@@ -207,6 +207,7 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     dropped = {d["skill"] for d in plan["deviations"]}
     assert dropped == {"data-review", "cloud-review", "ai-review"} - set(kept)
     assert all(d["action"] == "drop" and "no file matches" in d["why"] for d in plan["deviations"])
+    assert next(iter(plan)) == "schema" and plan["schema"] == "record/1"  # the version it writes (ADR 0026)
     assert plan["status"] == "needs-approval" and plan["approvals"][0] == {
         "point": "plan",
         "status": "pending",

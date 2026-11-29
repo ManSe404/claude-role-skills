@@ -103,8 +103,10 @@ record", and the executor skills do not exist
    and calls `report.py` with it. At the task level the run also ends in a pull
    request, which the person merges. A run of one skill ends the same way, with that skill's section. Built:
    `report.py RUN_FOLDER` checks every record with `record_check.py`, fills the templates of
-   `shared/report-templates.json` and draws the report through `render_page.py`
-   ([shared/record-format.md](../../shared/record-format.md#the-report)).
+   `shared/report-templates.json` and draws the report through `render_page.py`, in the profile's report language
+   ([shared/record-format.md](../../shared/record-format.md#the-report)). A change an executor took back
+   (`work.rolled_back`) opens the Problem section, like a blocked step or a gate at its limit
+   ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
 7. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
    Mission Control or a person can continue or read the run
    ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches

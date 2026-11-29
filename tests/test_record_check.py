@@ -108,6 +108,7 @@ def test_the_checker_agrees_with_render_page_on_every_page(page: Path) -> None:
 # ---------------------------------------------------------------------------- what the schema refuses
 
 Change = Callable[[Any], Any]
+WORK = {"branch": "run/2026-11-29-1015-architecture-assessment", "commit": "9c1e2f0", "files": ["a.py"], "tests": []}
 REFUSED: list[tuple[str, Change, str]] = [
     ("unknown field", lambda r: r.update(colour="red"), "record.colour: unknown field (known: cost, decisions,"),
     ("unknown nested field", lambda r: r["findings"][0].update(sevrity="high"), "record.findings[0].sevrity: unknown"),
@@ -140,6 +141,21 @@ REFUSED: list[tuple[str, Change, str]] = [
     ("block field", lambda r: r["section"]["blocks"][0].update(colour="x"), "record.section.blocks[0].colour: unknown"),
     ("empty section", lambda r: r["section"].update(blocks=[]), "record.section.blocks: at least 1 item(s)"),
     ("negative cost", lambda r: r["cost"].update(tokens=-1), "record.cost.tokens: must be at least 0"),
+    (
+        "no schema version",
+        lambda r: r.pop("schema"),
+        'record.schema: missing; every record, plan and run.json names its version, "schema": "record/1"',
+    ),
+    (
+        "unknown schema version",
+        lambda r: r.update(schema="record/2"),
+        "record.schema: must be one of record/1; another pack wrote this file: this checker reads record/1 (ADR 0026)",
+    ),
+    (
+        "rollback without a commit",
+        lambda r: r.update(work={**WORK, "rolled_back": {"at": "2026-11-29T10:50:00+01:00", "why": "x"}}),
+        "record.work.rolled_back.commit: missing",
+    ),
 ]
 
 
@@ -183,6 +199,35 @@ def test_a_record_cross_checks() -> None:
         "tests": [{"command": "make test", "result": "pass"}],
     }
     assert problems(record, "record") == ([], [])
+
+
+@pytest.mark.parametrize("kind", sorted(EXAMPLES))
+def test_every_kind_names_the_version_the_checker_writes(kind: str) -> None:
+    assert check.versions(SCHEMAS) == ["record/1"] and check.schema_version(SCHEMAS) == "record/1"
+    assert example(kind)["schema"] == "record/1"
+    data = example(kind)
+    del data["schema"]
+    assert problems(data, kind)[0] == [
+        f'{kind}.schema: missing; every record, plan and run.json names its version, "schema": "record/1"'
+    ]
+    assert jsonschema_errors(data, kind)
+
+
+def test_a_change_taken_back_is_recorded_by_its_own_step_with_another_commit() -> None:
+    record = example("record")
+    rolled = {"at": "2026-11-29T10:50:00+01:00", "why": "The gate failed three times.", "commit": "4b2d7e1"}
+    record["work"] = {**WORK, "rolled_back": rolled}
+    assert problems(record, "record") == ([], [])
+    record["work"]["rolled_back"] = {**rolled, "at": "2026-11-29T11:30:00+01:00", "commit": "9c1e2f0aa"}
+    assert problems(record, "record")[0] == [
+        "record.work.rolled_back.at: not between record.started and record.ended; the step whose change it was"
+        " records it while it runs (ADR 0026)",
+        "record.work.rolled_back.commit: the same as work.commit; work.commit is the change, rolled_back.commit the"
+        " commit that took it back (ADR 0026)",
+    ]
+    del record["work"]["commit"]
+    record["work"]["rolled_back"]["at"] = rolled["at"]
+    assert problems(record, "record") == ([], [])  # without work.commit there is nothing to compare
 
 
 def test_a_record_is_named_for_its_step_and_skill() -> None:

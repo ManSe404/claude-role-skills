@@ -62,8 +62,8 @@ the current repository, from `run_folder.py list <repo>`.
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
 10. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
-    writes `report.md` (and `report.html` at the architecture and epic level) and prints `{"md", "html", "note"}`; a
-    record that fails its check stops it with the problems. A step that needs a record is missing from the report, so
+    writes `report.md` (and `report.html` at the architecture and epic level), in the profile's `language.reports`,
+    and prints `{"md", "html", "lang", "note"}`; a record that fails its check stops it with the problems. A step that needs a record is missing from the report, so
     `summary.md` names it.
 11. Close: `run_folder.py close <folder> --status done` only when every step of the plan has its record; otherwise
     leave the run open and name the steps that still need one.

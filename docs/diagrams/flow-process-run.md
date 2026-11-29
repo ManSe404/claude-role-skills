@@ -12,7 +12,7 @@ template is the architecture assessment; of its steps `codebase-map` and `arch-c
 write pages ([flow-skill-run.md](flow-skill-run.md)), the
 executor skills are planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
-[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0025 in [adr/](../adr/).
+[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
 
 ### Levels and families
 

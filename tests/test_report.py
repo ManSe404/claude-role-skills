@@ -89,6 +89,7 @@ WORK = {
     "tests": [{"command": "make test", "result": "pass", "summary": "42 passed"}],
     "pull_request": "https://git.example.com/acme/acme-index/pull/7",
 }
+ROLLED = {"at": "2026-11-29T10:50:00+01:00", "why": "The gate make test failed three times.", "commit": "4b2d7e1"}
 CONFLICTING = {
     "title": "No test covers re-index when the embedder fails",
     "where": {"file": "src/acme_index/store.py", "line": 59},
@@ -104,7 +105,7 @@ CONFLICTING = {
 def test_the_example_run_renders_in_template_order(tmp_path: Path) -> None:
     folder = example(tmp_path)
     out, markdown = rendered(folder)
-    assert set(out) == {"md", "html", "note"}
+    assert set(out) == {"md", "html", "lang", "note"} and out["lang"] == "en"
     assert out["md"] == str((folder / "report.md").resolve())
     assert out["html"] == str((folder / "report.html").resolve())
     assert headings(markdown) == [
@@ -222,11 +223,15 @@ def gates(folder: Path, failures: int, last: str) -> None:
         (blocked, {"Problem"}),
         (lambda f: gates(f, 3, "fail"), {"Problem"}),
         (
+            lambda f: add(f, record("06", "implement", findings=[], work={**WORK, "rolled_back": ROLLED})),
+            {"Changes", "Problem"},
+        ),
+        (
             lambda f: (add(f, record("06", "implement", findings=[], work=WORK)), gates(f, 1, "fail")),
             {"Changes", "Conflicts"},
         ),
     ],
-    ids=["work", "severity-and-cause", "blocked-step", "gate-three-times", "gate-result"],
+    ids=["work", "severity-and-cause", "blocked-step", "gate-three-times", "rolled-back", "gate-result"],
 )
 def test_a_situational_section_appears_with_its_data(
     tmp_path: Path, setup: Callable[[Path], Any], expected: set[str]
@@ -264,6 +269,31 @@ def test_what_the_situational_sections_say(tmp_path: Path) -> None:
     assert "| add | `implement` |  | Added during the run; no reason recorded. |" in markdown
 
 
+def test_a_change_taken_back_opens_the_problem_section_and_shows_in_changes_and_its_chapter(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    verdict = {"text": "Taken back: the change broke the re-index test.", "tone": "warn"}
+    add(folder, record("06", "implement", findings=[], work={**WORK, "rolled_back": ROLLED}, verdict=verdict))
+    _, markdown = rendered(folder)
+    problem = markdown.split(". Problem\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "- **What happened:** Step 06 `implement` took its change (`9c1e2f0`) back at 2026-11-29T10:50:00+01:00, by"
+        " `4b2d7e1`." in problem
+    )
+    assert "- **When:** 2026-11-29T10:50:00+01:00" in problem
+    timeline = problem.split("### Timeline, from the records", 1)[1]
+    taken, ended = timeline.index("06 implement: change taken back by `4b2d7e1`"), timeline.index("06 implement: done")
+    assert taken < ended  # in the order it happened: the rollback before the step's end
+    assert "### Why the change was taken back, as step 06 states it" in problem
+    assert "> **watch:** The gate make test failed three times." in problem
+    assert (
+        "| 06 | `implement` | `9c1e2f0` | `4b2d7e1` | 2026-11-29T10:50:00+01:00 | The gate make test failed three"
+        " times. |" in markdown.split("### Changes taken back", 1)[1]
+    )
+    assert "- **Taken back:** 2026-11-29T10:50:00+01:00, by `4b2d7e1`: The gate make test failed three times." in (
+        markdown
+    )
+
+
 def test_a_level_section_for_data_cloud_or_ai_appears_only_with_a_record_for_it(tmp_path: Path) -> None:
     folder = example(tmp_path)
     facts = {"regions": [{"name": "EU", "why": "residency"}], "costs": []}
@@ -291,6 +321,189 @@ def test_each_family_has_its_base(tmp_path: Path, family: str, second: str, text
     names = headings(markdown)
     assert names[0] == "Problem and approach" and names[1] == second and names[-1] == "Records"
     assert text in markdown
+
+
+# ---------------------------------------------------------------------- the sections of the epic, feature, task level
+
+
+def at_level(folder: Path, level: str, family: str) -> None:
+    change(folder / "run.json", lambda d: d.update(level=level))
+    change(folder / "records" / "00-plan.json", lambda d: (d["level"].update(name=level), d.update(family=family)))
+
+
+@pytest.mark.parametrize(
+    ("level", "family", "sections"),
+    [
+        ("epic", "decision-and-plan", ["Features planned", "Dependencies between deployables"]),
+        ("epic", "assessment", ["Dependencies between deployables"]),
+        ("epic", "documentation", ["Features planned"]),
+        ("feature", "execution", ["Acceptance criteria", "Contract changes"]),
+        ("feature", "assessment", ["Contract changes"]),
+        ("task", "execution", ["The change", "Tests of the change", "Pull request of the change"]),
+        ("task", "documentation", ["The change", "Pull request of the change"]),
+        ("task", "assessment", []),
+    ],
+)
+def test_each_level_adds_its_sections_where_they_fit_the_family(
+    tmp_path: Path, level: str, family: str, sections: list[str]
+) -> None:
+    folder = example(tmp_path)
+    at_level(folder, level, family)
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    chapter = names.index("Code audit")
+    parts = ("Problem and approach", "Decisions and security", "Findings", "Changes", "Documents", "Problem")
+    assert [n for n in names[:chapter] if n not in parts] == sections, names
+
+
+def test_the_epic_sections_read_the_features_and_dependencies_the_records_hold(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    at_level(folder, "epic", "decision-and-plan")
+    _, markdown = rendered(folder)
+    features = markdown.split(". Features planned\n", 1)[1].split("\n## ", 1)[0]
+    assert "> **watch:** No record of this run holds `facts.features`." in features
+    assert "- Splitting an epic into features: `feature-spec` and `ticket-split` are planned" in features
+    facts = {
+        "features": [
+            {"name": "Re-index without losing documents", "status": "planned", "tracker": "#12"},
+            {"name": "Parse errors reported", "status": "in progress"},
+            "not an object, left out",
+        ],
+        "components": [{"id": "worker", "label": "Index worker", "kind": "worker", "tech": "Python"}],
+        "dependencies": [{"from": "Index worker", "to": "Embedding service", "how": "HTTP, embeds chunks"}],
+    }
+    add(folder, record("06", "arch-evolve", findings=[], facts=facts))
+    _, markdown = rendered(folder)
+    features = markdown.split(". Features planned\n", 1)[1].split("\n## ", 1)[0]
+    assert "| Feature | Status | Tracker item | Step |" in features
+    assert "| Re-index without losing documents | planned | #12 | 06 |" in features
+    assert "| Parse errors reported | in progress |  | 06 |" in features and "not an object" not in features
+    dependencies = markdown.split(". Dependencies between deployables\n", 1)[1].split("\n## ", 1)[0]
+    assert "| 06 | `arch-evolve` | done |" in dependencies  # a skill of the area, and it holds the facts
+    assert "| Index worker | worker | Python | 06 |" in dependencies
+    assert "| Index worker | Embedding service | HTTP, embeds chunks | 06 |" in dependencies
+    assert "Not covered yet" not in dependencies and "Still to run: the plan's steps 01 `codebase-map`" in dependencies
+
+
+def test_the_feature_sections_join_each_criterion_with_the_result_of_its_test(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    at_level(folder, "feature", "execution")
+    facts = {
+        "criteria": [
+            {"criterion": "A failed embedding keeps the old version", "test": "make test"},
+            {"criterion": "A parse error is reported", "test": "pytest tests/test_parse.py"},
+        ],
+        "contracts": [{"contract": "chunk table", "change": "a version column", "where": "src/acme_index/schema.sql"}],
+    }
+    add(folder, record("06", "implement", findings=[], facts=facts, work=WORK))
+    _, markdown = rendered(folder)
+    criteria = markdown.split(". Acceptance criteria\n", 1)[1].split("\n## ", 1)[0]
+    assert "| Criterion | Test that proves it | Last result | Step |" in criteria
+    assert "| A failed embedding keeps the old version | make test | pass | 06 |" in criteria
+    assert "| A parse error is reported | pytest tests/test_parse.py | no test run | 06 |" in criteria
+    contracts = markdown.split(". Contract changes\n", 1)[1].split("\n## ", 1)[0]
+    assert "| chunk table | a version column | src/acme_index/schema.sql | 06 |" in contracts
+
+
+def test_the_task_sections_show_the_change_its_tests_and_its_pull_request(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    at_level(folder, "task", "execution")
+    change(
+        folder / "records" / "00-plan.json", lambda d: d["approvals"].append({"point": "merge", "status": "pending"})
+    )
+    add(folder, record("06", "implement", findings=[], work={**WORK, "rolled_back": ROLLED}))
+    _, markdown = rendered(folder)
+    the_change = markdown.split(". The change\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "| 06 | `implement` | `run/2026-11-29-1015-architecture-assessment` | `9c1e2f0` | 2026-11-29T10:50:00+01:00, by"
+        " `4b2d7e1`: The gate make test failed three times. |" in the_change
+    )
+    assert "| `README.md` | 06 |" in the_change and "| `src/acme_index/store.py` | 06 |" in the_change
+    tests = markdown.split(". Tests of the change\n", 1)[1].split("\n## ", 1)[0]
+    assert "| 06 | `make test` | pass | 42 passed |" in tests
+    pull = markdown.split(". Pull request of the change\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "| 06 | https://git.example.com/acme/acme-index/pull/7 | `run/2026-11-29-1015-architecture-assessment` | `main`"
+        " | pending |" in pull
+    )
+
+
+# ---------------------------------------------------------------------------- the language
+
+
+def eventful(folder: Path) -> None:
+    """A run where every situational section has data, so every label of the report is drawn."""
+    add(folder, record("05", "test-gap", findings=[CONFLICTING]))
+    blocked(folder)
+    add(folder, record("06", "implement", findings=[], work={**WORK, "rolled_back": ROLLED}))
+    gates(folder, 3, "fail")
+
+
+def test_a_serbian_report_writes_its_own_words_in_serbian_and_keeps_the_records_as_written(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    eventful(folder)
+    out, markdown = rendered(folder, "--lang", "sr")
+    assert out["lang"] == "sr"
+    assert headings(markdown) == [
+        "Problem i pristup", "Odluke i bezbednost", "Nalazi", "Servisi", "Razvoj", "Bezbednost",
+        "Code audit", "Code audit", "Code audit", "Code audit", "Izmene", "Neslaganja", "Problem", "Zapisi",
+    ]  # fmt: skip
+    assert markdown.startswith("# Architecture assessment: acme-index\n")
+    assert "pokretanje 2026-11-29-1015-architecture-assessment · proces architecture-assessment" in markdown
+    assert "> **Zaključak (napomena):** Sažetak i preporuka još nisu napisani." in markdown
+    assert "- **Traženo:** " not in markdown and "**Traženo:** Assess acme-index before we take it over." in markdown
+    assert "Re-index deletes the document before it embeds the new version" in markdown  # the record, as written
+    assert "*Ispravka:* Embed first, then delete and insert in one transaction." in markdown
+    assert "so the double write is not shown. [pretpostavka]" in markdown
+    assert "| Korak | Veština | Visoki | Srednji | Niski | Info | Činjenice | Pretpostavke |" in markdown
+    assert "Korak 03 `dependency-audit` je blokiran. Provera `make test` je pala 3 puta zaredom" in markdown
+    assert "Korak 06 `implement` povukao je svoju izmenu (`9c1e2f0`) 2026-11-29T10:50:00+01:00, komitom" in markdown
+    assert "Napisao report.py iz zapisa pokretanja 2026-11-29-1015-architecture-assessment (5 zapisa)" in markdown
+    assert out["note"].startswith("2026-11-29 acme-index: architecture assessment (nivo architecture, running), ")
+    assert ", 3 visoka nalaza, 5 otvorenih stavki: [izveštaj](file:" in out["note"]
+    page = Path(out["html"]).read_text(encoding="utf-8")
+    assert '<html lang="sr">' in page and '<span class="label">Zaključak</span>' in page
+    assert '<span class="fix-label">Ispravka</span>' in page and '<span class="label">rizik</span>' in page
+    english = [
+        text
+        for _, pair in pairs({k: v for k, v in TEMPLATES.items() if k not in ("parts", "description")})
+        if pair["en"] != pair["sr"]
+        for text in re.split(r"{\w+}", pair["en"])
+        if len(text.strip()) >= 10
+    ]
+    assert len(english) > 100
+    content = "".join(path.read_text(encoding="utf-8") for path in (folder / "records").glob("*.json"))
+    leaked = sorted({text for text in english if (text in markdown or text in page) and text not in content})
+    assert leaked == [], leaked  # no English word of the report's own in a Serbian report
+
+
+def test_the_language_comes_from_the_profile_unless_asked(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    serbian = example(tmp_path / "sr")
+    rendered(serbian, "--lang", "sr")
+    expected = (serbian / "report.md").read_bytes()
+    change(folder / "run.json", lambda d: d["profile"]["settings"]["language"].update(reports="sr"))
+    out, _ = rendered(folder)
+    assert out["lang"] == "sr" and (folder / "report.md").read_bytes() == expected
+    change(folder / "run.json", lambda d: d["profile"]["settings"]["language"].update(docs="sr", reports="docs"))
+    assert rendered(folder)[0]["lang"] == "sr"  # docs follows the documents
+    out, markdown = rendered(folder, "--lang", "en")
+    assert out["lang"] == "en" and "## 1. Problem and approach" in markdown
+    change(folder / "run.json", lambda d: d["profile"].pop("settings"))
+    assert rendered(folder)[0]["lang"] == "en"  # a run without its settings: English
+
+
+@pytest.mark.parametrize("lang", report.LANGUAGES)
+def test_the_report_page_matches_the_page_schema_in_every_language_and_level(tmp_path: Path, lang: str) -> None:
+    for level, family in (("epic", "decision-and-plan"), ("feature", "execution"), ("task", "execution")):
+        folder = example(tmp_path / level)
+        at_level(folder, level, family)
+        eventful(folder)
+        facts = {"features": [{"name": "x"}], "criteria": [{"criterion": "y", "test": "make test"}]}
+        add(folder, record("07", "arch-evolve", findings=[], facts=facts))
+        page = report.Report(report.Run(folder, render), TEMPLATES, render, "Summary.", lang).page()
+        jsonschema.validate(page, PAGE_SCHEMA)
+        assert render.validate(page) == [] and render.schema_problems(page, PAGE_SCHEMA) == []
 
 
 # ---------------------------------------------------------------------------- checks, exit codes, the same output
@@ -394,20 +607,89 @@ def test_the_section_template_of_every_skill_is_the_archetype_its_skill_md_names
     assert TEMPLATES["skills"] == dict(sorted(named.items()))
     for level, areas in TEMPLATES["levels"].items():
         for area in areas:
-            assert set(area["skills"]) <= set(named), f"{level}.{area['id']}"
-            assert area["when"] in ("always", "data") and set(area["facts"]) <= {
-                "components",
-                "data",
-                "regions",
-                "costs",
-            }
+            where = f"{level}.{area['id']}"
+            assert set(area["skills"]) <= set(named), where
+            assert area["when"] in ("always", "data") and area["covered_by"] in ("skills", "data"), where
+            assert area["families"] and set(area["families"]) <= set(TEMPLATES["bases"]), where
+            assert area["covered_by"] == "data" or area["skills"], where  # an area covered by skills names them
+            for field in area["reads"]:  # every field it reads is a fact table or a view report.py draws
+                assert field in TEMPLATES["reads"] or field in report.WORK_VIEWS, (where, field)
     assert [a["id"] for a in TEMPLATES["levels"]["architecture"]] == [
         "services", "development", "security", "data", "cloud", "ai"
     ]  # fmt: skip
+    assert {
+        level: [a["id"] for a in areas] for level, areas in TEMPLATES["levels"].items() if level != "architecture"
+    } == {
+        "epic": ["features", "dependencies"],
+        "feature": ["criteria", "contracts"],
+        "task": ["change", "tests", "pull-request"],
+    }
+    for field, table in TEMPLATES["reads"].items():
+        if field == "description":
+            continue
+        assert field.startswith("facts.") and table["columns"], field
+        assert all(("key" in c) != ("result_of" in c) for c in table["columns"]), field
 
 
 def test_the_legend_uses_the_page_s_tones() -> None:
     assert all(item.get("tone", "info") in render.TONES for item in TEMPLATES["legend"])
+
+
+def pairs(value: Any, path: str = "") -> list[tuple[str, dict[str, str]]]:
+    """Every en/sr pair in the templates, with where it is."""
+    if isinstance(value, dict) and set(value) == {"en", "sr"} and all(isinstance(v, str) for v in value.values()):
+        return [(path, value)]
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in pairs(v, f"{path}.{k}")]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in pairs(v, f"{path}[{i}]")]
+    return []
+
+
+def test_every_word_the_report_writes_is_an_en_sr_pair_with_the_same_placeholders() -> None:
+    assert TEMPLATES["languages"] == list(report.LANGUAGES)
+    found = pairs(TEMPLATES)
+    assert len(found) > 250
+    for path, pair in found:
+        assert pair["en"].strip() and pair["sr"].strip(), path
+        assert set(re.findall(r"{(\w+)}", pair["en"])) == set(re.findall(r"{(\w+)}", pair["sr"])), path
+    for name, part in TEMPLATES["parts"].items():
+        assert "title" not in part or set(part["title"]) == {"en", "sr"}, name
+    for level, areas in TEMPLATES["levels"].items():
+        for area in areas:
+            assert all(set(area[k]) == {"en", "sr"} for k in ("title", "intro")), f"{level}.{area['id']}"
+            assert all(set(item) == {"en", "sr"} for item in area["not_covered"]), f"{level}.{area['id']}"
+    assert all(set(item["label"]) == set(item["text"]) == {"en", "sr"} for item in TEMPLATES["legend"])
+    assert set(TEMPLATES["labels"]) == {k for k, v in TEMPLATES["labels"].items() if set(v) == {"en", "sr"}}
+    assert set(TEMPLATES["renderer"]) == set(render.WORDS)  # every word render_page.py writes itself
+    for name, forms in TEMPLATES["nouns"].items():
+        assert len(forms["en"]) == 2 and len(forms["sr"]) == 3, name
+
+
+def test_every_label_is_used_and_every_label_used_exists() -> None:
+    source = SCRIPT.read_text(encoding="utf-8")
+    used = set(re.findall(r'w\(\s*"([a-z_.]+)"', source)) | set(
+        re.findall(r"""\bw\.count\(.*?, ["']([a-z_]+)["']\)""", source)
+    )
+    used |= {f"col.{c}" for call in re.findall(r"self\.col\(([^)]*)\)", source) for c in re.findall(r'"(\w+)"', call)}
+    built = {"chosen.name", "chosen.rule", "chosen.person", "dev.drop.done", "dev.drop.blocked", "dev.drop.cancelled",
+             "kind.plan", "kind.step", "waiting.one", "waiting.many"}  # fmt: skip
+    labels = set(TEMPLATES["labels"]) | set(TEMPLATES["nouns"])
+    assert used - labels == set()
+    assert labels - used - built == set()
+
+
+@pytest.mark.parametrize(
+    ("count", "en", "sr"),
+    [(0, "records", "zapisa"), (1, "record", "zapis"), (2, "records", "zapisa"), (4, "records", "zapisa"),
+     (5, "records", "zapisa"), (11, "records", "zapisa"), (21, "records", "zapis"), (22, "records", "zapisa"),
+     (112, "records", "zapisa")],
+)  # fmt: skip
+def test_counted_words_take_their_language_s_plural(count: int, en: str, sr: str) -> None:
+    assert report.Words(TEMPLATES, "en").count(count, "record") == f"{count} {en}"
+    assert report.Words(TEMPLATES, "sr").count(count, "record") == f"{count} {sr}"
+    assert report.Words(TEMPLATES, "sr").count(3, "guess") == "3 pretpostavke"
+    assert report.Words(TEMPLATES, "sr").count(5, "high_finding") == "5 visokih nalaza"
 
 
 # ---------------------------------------------------------------------------- the index and the copy a skill gets

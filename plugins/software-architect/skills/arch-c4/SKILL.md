@@ -79,7 +79,8 @@ fields, never in a block:
 - `facts`: `scope` (the system at its commit), the counts, `components` (every container and outside system, with
   the drawing's ids), `data` where personal data is kept, `assumptions` and `diagrams` (their places);
 - `next`: the step it proposes, such as `code-audit` or `arch-review`;
-- the header (`version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on records.
+- the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
+  records.
 
 Write it in the language of the request; Serbian in Latin script.
 

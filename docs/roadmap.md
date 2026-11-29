@@ -73,8 +73,10 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `shared/templates/`, both skills, the sync, `tests/` and patch versions of the pack.
 1. **Step record schema and validator.** Done: `shared/record-schema.json` holds the step record, the plan and
    `run.json` (a section's stats and blocks are the page's, by reference), `shared/record_check.py` checks them and
-   `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. The planner writes the
-   plan record; `codebase-map` and `arch-c4` write theirs since phase 2, item 1 ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+   `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. Every file names its
+   schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
+   ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
+   `codebase-map` and `arch-c4` write theirs since phase 2, item 1 ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
    `chain_status.py --run` reads a run folder's records instead of pages
@@ -84,10 +86,10 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
    `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
    sections from what the records hold), as `report.md` and, at the architecture and epic level or on request,
-   `report.html` through `render_page.py`; `render_page.py --index` lists runs. The runner calls it (phase 2).
-   Open: no record field says that a change was rolled back, so a rollback does not open the Problem section; the
-   level sections of epic, feature and task are not defined; the report is in English, since it does not read the
-   profile's `language.reports` yet
+   `report.html` through `render_page.py`; `render_page.py --index` lists runs. A change taken back opens the Problem
+   section, the epic, feature and task levels have their sections, and the report is in the profile's
+   `language.reports` (English or Serbian). The runner calls it (phase 2). Open: the words inside a drawing stay
+   English in `render_page.py`, and the level sections of epic and feature read `facts` keys no skill writes yet
    ([ADR 0014](adr/0014-reports-are-rendered-from-records.md), [ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
 4. **Gate script.** Done: `shared/gates.py` runs the profile's gate commands (by default `make lint`, `make typecheck`,
    `make test`) without a shell and with a timeout each, stops with exit 4 and what is missing when a target is absent
@@ -230,8 +232,9 @@ and whether the orchestrator is a separate pack (the
 Also settled: the folder layout for runs and worktrees ([ADR 0019](adr/0019-run-folder-and-worktree-layout.md)), the
 rules the planner uses to set a level and choose a template
 ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), how work items are written to a tracker
-([ADR 0021](adr/0021-the-tracker-writer.md)) and where the tracker's names for the levels come from
-([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)). The pilot runs on a fixture, a personal repository and one from work,
+([ADR 0021](adr/0021-the-tracker-writer.md)), where the tracker's names for the levels come from
+([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)), and how a record names its schema version and a change
+taken back ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The pilot runs on a fixture, a personal repository and one from work,
 read only (phase 2).
 
 Still open:

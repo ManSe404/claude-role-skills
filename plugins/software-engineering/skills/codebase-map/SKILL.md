@@ -73,7 +73,8 @@ record's own fields, never in a block:
 - `facts`: `scope` (the repo at its commit), the script counts, and `components` (deployables, stores and outside
   systems, with the graph's ids), which the next steps join on;
 - `next`: the step it proposes, such as `arch-c4`, `code-audit` or `bug-hunt`;
-- the header (`version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on records.
+- the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
+  records.
 
 Write it in the language of the request; Serbian in Latin script.
 

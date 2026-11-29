@@ -6,14 +6,18 @@ Usage: python3 record_check.py FILE [--kind record|plan|run]   # JSON on stdout,
 The kind is detected when --kind is left out: a file named run.json, or one with a `profile`, is a run; one with a
 `template` is a plan; anything else is a step record. The prose is record-format.md beside this script.
 
+Every file names the version of the contract it was written to, `"schema": "record/1"` (ADR 0026); the schema lists
+the versions this checker reads, and a file without one, or with a version it does not know, is refused.
+
 What the check reports:
 - problems (exit 1): every place the file breaks the schema, with its JSON path (a misspelt field is an unknown
   field, not dropped); then what JSON Schema cannot say: a step that ends before it starts, a record that reads a
   record written after it, a file named for another step or skill, work done on a branch other than the run's, a
-  plan whose steps read a step that comes later or one in their own parallel group, a gate after a step the plan
-  does not have, a swap without the skill it replaces, a plan marked done before the person approved it, a run id
-  that does not end in its process (or its process and -N); and, when render_page.py sits beside this script, what
-  it finds in the section's blocks (edge ends, ids, totals);
+  change taken back outside the step's own time or by its own commit, a plan whose steps read a step that comes
+  later or one in their own parallel group, a gate after a step the plan does not have, a swap without the skill it
+  replaces, a plan marked done before the person approved it, a run id that does not end in its process (or its
+  process and -N); and, when render_page.py sits beside this script, what it finds in the section's blocks (edge
+  ends, ids, totals);
 - warnings: a file name that is not the run folder's (`NN-<skill>.json`, `run.json`), and block checks skipped
   because render_page.py is not beside this script.
 
@@ -216,6 +220,16 @@ def _type_ok(value: Json, kind: str) -> bool:
     return expected is not None and isinstance(value, expected) and not (kind != "boolean" and isinstance(value, bool))
 
 
+def versions(schemas: Schemas) -> list[str]:
+    """The schema versions this checker reads, oldest first; new files are written to the last (ADR 0026)."""
+    return [str(v) for v in schemas.document(SCHEMA_FILE)["$defs"]["schema_version"]["enum"]]
+
+
+def schema_version(schemas: Schemas) -> str:
+    """The version a new record, plan or run.json is written to."""
+    return versions(schemas)[-1]
+
+
 # ---------------------------------------------------------------------------- what the schema cannot say
 
 
@@ -251,6 +265,29 @@ def _branch(data: Json, path: str, run: str, errs: list[str]) -> None:
         errs.append(f"{path}.branch: must be run/{run}, the run's branch (ADRs 0013, 0019)")
 
 
+def _same_commit(one: str, other: str) -> bool:
+    """Two commit ids name the same commit when the shorter one starts the longer one."""
+    return one.startswith(other) or other.startswith(one)
+
+
+def _rollback(data: Json, errs: list[str]) -> None:
+    """A change taken back is recorded by its own step, while it ran, and by another commit (ADR 0026)."""
+    work = data["work"]
+    rolled = work.get("rolled_back")
+    if rolled is None:
+        return
+    if not _time(data["started"]) <= _time(rolled["at"]) <= _time(data["ended"]):
+        errs.append(
+            "record.work.rolled_back.at: not between record.started and record.ended; the step whose change it was"
+            " records it while it runs (ADR 0026)"
+        )
+    if "commit" in work and _same_commit(rolled["commit"], work["commit"]):
+        errs.append(
+            "record.work.rolled_back.commit: the same as work.commit; work.commit is the change, rolled_back.commit"
+            " the commit that took it back (ADR 0026)"
+        )
+
+
 def record_problems(data: Json, name: str, renderer: Any | None) -> tuple[list[str], list[str]]:
     errs: list[str] = []
     warns: list[str] = []
@@ -261,6 +298,7 @@ def record_problems(data: Json, name: str, renderer: Any | None) -> tuple[list[s
             errs.append(f"record.input.reads[{i}]: {read} is not a record written before step {data['step']}")
     if "work" in data:
         _branch(data["work"], "record.work", data["run"], errs)
+        _rollback(data, errs)
     if renderer is None:
         warns.append("record.section: render_page.py is not beside this script; block cross-references not checked")
         return errs, warns
@@ -341,12 +379,22 @@ def renderer_beside() -> Any | None:
     return module
 
 
+def _hint(error: str, kind: str, schemas: Schemas) -> str:
+    """The error with a hint where the field has its own place, or where the schema version is missing or unknown."""
+    if error.startswith(f"{kind}.schema: "):
+        known = ", ".join(versions(schemas))
+        if error.endswith(": missing"):
+            return f'{error}; every record, plan and run.json names its version, "schema": "{schema_version(schemas)}"'
+        return f"{error}; another pack wrote this file: this checker reads {known} (ADR 0026)"
+    return next((f"{error}; {h}" for end, h in HINTS.items() if error.endswith(end)), error)
+
+
 def check(data: Json, kind: str, name: str, schemas: Schemas, renderer: Any | None) -> tuple[list[str], list[str]]:
     """(problems, warnings) for one parsed file of the given kind; name is its file name."""
     root = schemas.document(SCHEMA_FILE)
     errs = schemas.problems(data, {"$ref": KINDS[kind]}, kind, root)
     if errs:
-        hinted = [next((f"{e}; {h}" for end, h in HINTS.items() if e.endswith(end)), e) for e in errs]
+        hinted = [_hint(e, kind, schemas) for e in errs]
         return hinted, []  # the cross-checks read fields the schema has not vouched for yet
     if kind == "record":
         return record_problems(data, name, renderer)
