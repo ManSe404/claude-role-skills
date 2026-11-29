@@ -201,11 +201,23 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "cloud-architect/cloud-review",
         "data-architect/data-review",
         "software-architect/arch-c4",
+        "software-engineering/code-audit",
         "software-engineering/codebase-map",
+        "software-engineering/dependency-audit",
+        "software-engineering/test-gap",
         "workflows/plan",
         "workflows/run",
     ]
-    assert [s.name for s in SECTION_SKILLS] == ["ai-review", "cloud-review", "data-review", "arch-c4", "codebase-map"]
+    assert [s.name for s in SECTION_SKILLS] == [
+        "ai-review",
+        "cloud-review",
+        "data-review",
+        "arch-c4",
+        "code-audit",
+        "codebase-map",
+        "dependency-audit",
+        "test-gap",
+    ]
 
 
 @pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])

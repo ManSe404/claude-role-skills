@@ -142,6 +142,39 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
     ]  # nothing else written, no temporary file left
 
 
+def test_new_records_the_commit_of_the_working_copy_it_is_given(tmp_path: Path) -> None:
+    """--git names the repository's working copy: run.json records the commit it is at, so the report of a run of one
+    skill names it; a folder git cannot read leaves the commit out with a warning, and run.json never holds the path."""
+    repo = tmp_path / "acme-index"
+    repo.mkdir()
+
+    def git(*args: str) -> str:
+        who = ["-c", "user.name=Ana Example", "-c", "user.email=ana@example.com"]
+        done = subprocess.run(["git", *who, *args], cwd=repo, capture_output=True, text=True, check=True, timeout=60)
+        return done.stdout.strip()
+
+    git("init", "-q")
+    (repo / "README.md").write_text("acme-index\n", encoding="utf-8")
+    git("add", "README.md")
+    git("commit", "-q", "-m", "Start")
+    head = git("rev-parse", "HEAD")
+    pages = tmp_path / "pages"
+    code, out = cli(pages, "new", "acme-index", "code-audit", "--level", "architecture", "--git", str(repo))
+    assert (code, out["commit"], out["warnings"]) == (0, head, []), out
+    run = assert_run_json_valid(Path(out["folder"]))
+    assert run["commit"] == head and list(run)[:5] == ["schema", "run", "process", "repo", "commit"]
+    assert str(tmp_path) not in json.dumps(run)
+
+    plain = tmp_path / "not-a-repo"
+    plain.mkdir()
+    code, out = cli(pages, "new", "acme-index", "code-audit", "--git", str(plain))
+    assert (code, out["commit"]) == (0, None), out
+    assert out["warnings"][0].startswith("commit: not recorded, not-a-repo: not a git working copy"), out
+    assert "commit" not in assert_run_json_valid(Path(out["folder"]))
+    code, out = cli(pages, "new", "acme-index", "code-audit")
+    assert (code, out["commit"], out["warnings"]) == (0, None, []), out  # without --git nothing is asked of git
+
+
 def test_the_default_pages_folder_is_claude_pages_in_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CLAUDE_PAGES_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))

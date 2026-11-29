@@ -60,8 +60,9 @@ a later run can compare.
 `facts`, at the top level of the JSON, is not drawn. It holds what a page decided or found in one shape (scope,
 regions, data classes, components, dated costs, decisions, assumptions, open items), so a later skill can join pages:
 `solution-blueprint` reads the specialists' `facts`, and a workflow step reads the previous step's
-([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)). `codebase-map`, `impact`, `bug-hunt`, `test-gap`,
-`dependency-audit`, `code-audit` and `ai-review` write no `facts` yet.
+([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)). `impact` and `bug-hunt` write no `facts` yet;
+`codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` write a step record, which has its own
+`facts` and `open`.
 
 ## The step record (planned use)
 
@@ -72,6 +73,8 @@ the run's branch (and whether that change was taken back), its status, the step 
 Every record, plan and `run.json` names the version of the schema it was written to, `record/1`, so a runner can tell
 which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
-example run folder is in `tests/data/runs/`. The planner writes the plan record, and `codebase-map`, `arch-c4`,
-`data-review`, `cloud-review` and `ai-review` write their step records; the runner stops any other step, which wrote a
-page, with "needs a record" (roadmap phase 2, item 1).
+example run folder is in `tests/data/runs/`. The planner writes the plan record, and the eight steps of the
+architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
+`cloud-review`, `ai-review`) write their step records; the runner stops any other step, which wrote a page, with
+"needs a record" (roadmap phase 2, item 1). `run.json` holds the commit the repository was at when
+`run_folder.py new --git` made the run, so the report of a run of one skill names it.

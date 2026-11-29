@@ -32,16 +32,18 @@ and status, linked to its `report.html`, or to `report.md` when it has no page; 
 
 ## A note instead of a page
 
-Eleven skills end in a note: `bug-hunt`, `change-review`, `dependency-audit`, `docs-draft`, `incident-triage`,
-`postmortem`, `test-gap`, `ai-stack`, `solution-brief`, `source-profile` and `pipeline-incident`. Their result is
-text, tables and findings, which belongs in a vault, a wiki or a pull request as Markdown. They write the same JSON,
-render the note first and the page beside it, and say the note's path at the end:
+Nine skills end in a note: `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`, `ai-stack`,
+`solution-brief`, `source-profile` and `pipeline-incident`. Their result is text, tables and findings, which belongs
+in a vault, a wiki or a pull request as Markdown. They write the same JSON, render the note first and the page beside
+it, and say the note's path at the end:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/render_page.py" PAGE.json --md -o PAGE.md
 ```
 
-Any other skill may add a note the same way when the request asks for one. Text, tables, lists, findings, code and
+`dependency-audit` and `test-gap` ended in a note too until they moved to step records (`record-format.md`): the
+report of their run is the note now, `report.md`, with `report.html` beside it. Any other skill may add a note the
+same way when the request asks for one. Text, tables, lists, findings, code and
 steps come out as Markdown; a graph, flowchart, architecture, model or chart comes out as its table, so a page with
 a drawing is still the page. Write the JSON once; the page and the note are two drawings of it.
 
