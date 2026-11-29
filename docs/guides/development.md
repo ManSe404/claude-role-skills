@@ -71,7 +71,8 @@ python3 shared/doc_check.py FILE --template adr          # the check a skill run
 ## Changing the repository profile
 
 The fields of the profile are fixed by [ADR 0018](../adr/0018-the-repository-profile.md), so a new field needs a new
-ADR first. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
+ADR first, as `tracker.types` had [ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md). A table inside a
+section merges key by key, any other value is replaced whole. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
 table in [setup.md](setup.md#writing-a-profile) change together, and `python3 tools/sync_shared.py` writes the copies.
 `tests/test_profile.py` checks the default and the example against the schema with `profile.py`'s own check and with
 `jsonschema`, so the two cannot drift apart. A skill takes the loader, the default and the schema by naming
@@ -80,6 +81,21 @@ table in [setup.md](setup.md#writing-a-profile) change together, and `python3 to
 ```bash
 python3 shared/profile.py --check shared/profiles/example.toml   # one profile file against the schema
 python3 shared/profile.py . --profile default                   # the built-in default as a repository gets it
+```
+
+## Changing the tracker writer
+
+`shared/tracker.py` writes to a real tracker, so it is developed against fakes only: `tests/test_tracker.py` puts a
+fake `gh` and a fake `az` first on `PATH`, small Python scripts that log each call and answer recorded JSON, and checks
+the calls they received. Never run `apply` against a real repository's issues or an Azure DevOps project while the
+script changes; `plan` shows the exact calls without making any. The plan it reads is
+`shared/work-items-schema.json`: a new field changes the schema, the script's docstring, [reference/data-model.md](../reference/data-model.md)
+and the tests in one commit. The script imports `record_check.py`, `doc_check.py` and `profile.py` from beside it, so
+its `SHARED` entry in `tools/sync_shared.py` carries them; a test holds that every module it imports is in the entry.
+
+```bash
+python3 shared/tracker.py plan work-items.json --repo <repo> --profile-json <profile.json>  # the calls, none made
+uv run pytest -q tests/test_tracker.py
 ```
 
 ## Changing the record schema

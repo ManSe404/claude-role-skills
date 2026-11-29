@@ -1,9 +1,10 @@
 # Command line
 
 Every shared script and every repository tool, with its commands and flags as its `--help` prints them. The shared
-scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except three, each
-writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder, and
-`gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do). In a
+scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except four, each
+writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder,
+`gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do), and `tracker.py` an
+approved plan of work items to the tracker, with their links into the item file and a state file beside the plan. In a
 skill a shared script is its copy, run as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; in the repository it is
 `python3 shared/NAME.py`. A skill's own scripts are listed per skill in [skills.md](skills.md), and its `SKILL.md`
 says how it runs them. The environment variables they read are in [configuration.md](configuration.md).
@@ -135,8 +136,7 @@ known profiles in the JSON.
 ### worktree.py
 
 Makes, inspects and removes the git worktree of a run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch
-`run/<run-id>`. The only shared script that writes, and only that worktree and its branch; it never commits, pushes,
-fetches or prunes.
+`run/<run-id>`. It writes only that worktree and its branch; it never commits, pushes, fetches or prunes.
 
 ```text
 worktree.py create REPO RUN_ID [--base BRANCH]
@@ -212,6 +212,49 @@ gates.py check REPO [--profile NAME | --profile-json FILE] [--only NAMES]
 Exit `1` when a gate failed, timed out or could not start; `2` on a usage error or an unreadable `gates.json`; `3` when
 the profile gives no usable gate commands; `4` when a gate cannot run (a missing target, no Makefile, a program not
 found), with the list of what is missing, and nothing runs.
+
+### tracker.py
+
+Writes an approved plan of work items (epics, features, tasks) to the tracker the profile names and writes their links
+back into the item file ([ADR 0021](../adr/0021-the-tracker-writer.md),
+[ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md)). The model writes the plan, a JSON file that follows
+`shared/work-items-schema.json` ([data-model.md](data-model.md)); the script writes exactly that plan.
+
+```text
+tracker.py plan PLAN.json [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
+tracker.py apply PLAN.json --approved-by NAME [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
+                           [--timeout SECONDS]
+tracker.py status PLAN.json
+```
+
+| Command or flag | Default | What it does |
+|---|---|---|
+| `plan` | | checks the plan and prints, parents first, what `apply` would create and link, with the exact calls; an id not known yet shows as `<number of KEY>` or `<id of KEY>`; calls nothing and writes nothing |
+| `apply` | | refused (exit 4) unless the profile's `tracker.write` is `approved`; then creates each item without an id, links it to its parent, records it in `<plan>.state.json` after every call, and writes the links into the item file |
+| `status` | | what exists (id, URL) and what is left (`create`, `link`) for each item, from the plan and its state file; calls nothing |
+| `--approved-by NAME` | required | the person who approved the plan; recorded in the state file with the time |
+| `--repo DIR` | the current folder | the repository: its profile, the folder `gh` and `az` run in, and the root `item_file` is relative to |
+| `--profile NAME` | the profile the remote picks | the named profile to merge |
+| `--profile-json FILE` | | a merged profile saved before, or a `run.json` |
+| `--org URL` | `az`'s configured or detected organisation | Azure DevOps: passed to every `az` call as `--org` |
+| `--timeout SECONDS` | 60 | per tracker call |
+
+On GitHub each call is `gh api` with a JSON body on stdin: the repository's labels listed once
+(`repos/{owner}/{repo}/labels --paginate`) and the missing ones created, each issue created with the label of its level
+(`tracker.types`) and its own labels, and each child linked with `POST repos/{owner}/{repo}/issues/<parent>/sub_issues`
+(`sub_issue_id` is the child's id, not its number). `gh` fills in `{owner}` and `{repo}` from the remote of `--repo`, or
+from `GH_REPO`. In Azure DevOps each item is `az boards work-item create --type <tracker.types> --project
+<tracker.project>`, with the body converted to HTML and the labels as `System.Tags`, then
+`az boards work-item relation add --relation-type parent`. A task body must pass `doc_check.py --template task-ticket`
+and start with its title as the H1, which leaves the body when it is sent. An item with an `id` in the plan exists
+already: it is neither created nor linked, and its children are linked to it. Every call is a list run without a shell,
+with a timeout.
+
+Exit `1` when the plan is invalid (the schema, a key used twice, a parent of the same or a lower level, a task body,
+an item file outside the repository or without its `Tracker:` line or Plan table), with nothing called; `3` when the
+profile gives no usable tracker (`kind = "none"`, Azure DevOps without a project or `tracker.types`, a state file of
+another tracker); `4` when the write is refused because `tracker.write` is `locked`; `5` when a tracker call failed:
+what was written before it is in the state file and the item file, and a rerun continues from there.
 
 ## The guard
 
