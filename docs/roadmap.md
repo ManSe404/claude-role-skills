@@ -81,18 +81,14 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
    No skill names it yet. Open: how an approved plan replaces the plan that waited for approval, since `add` refuses
    step 00 a second time.
-3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
-   situational sections chosen from what the records hold, always opening with the problem and the approach. The
-   model adds only the summary; the output is Markdown and one line for the person's notes, and an HTML page for a
-   run at the architecture or epic level or when the person asks ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
-   Each skill's Output section becomes its section template, used alone for a run of that one skill and as a chapter
-   in a process report. The six page archetypes become report templates; the layout follows the reference pages, the
-   colours stay the hive design.
-   The folder index (`--index`) lists a run by its `run.json` and links its `report.html`; today it lists only page
-   JSON with `skill` and `sections`, so it shows no run.
-   Touches `shared/render_page.py`, `shared/page-schema.json`, `shared/page-archetypes.json`,
-   [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md),
-   [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
+3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
+   `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
+   sections from what the records hold), as `report.md` and, at the architecture and epic level or on request,
+   `report.html` through `render_page.py`; `render_page.py --index` lists runs. No runner calls it yet (phase 2).
+   Open: no record field says that a change was rolled back, so a rollback does not open the Problem section; the
+   level sections of epic, feature and task are not defined; the report is in English, since it does not read the
+   profile's `language.reports` yet
+   ([ADR 0014](adr/0014-reports-are-rendered-from-records.md), [ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
 4. **Gate script.** Done: `shared/gates.py` runs the profile's gate commands (by default `make lint`, `make typecheck`,
    `make test`) without a shell and with a timeout each, stops with exit 4 and what is missing when a target is absent
    or runs nothing, prints each gate in the shape of a record's `work.tests`, and counts consecutive failures in the run

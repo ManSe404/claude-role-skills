@@ -50,8 +50,9 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (planned)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the record schema and its check,
-the repository profile, the run folder script, the gate script and the worktree helper exist, and no skill uses them
-yet; the planner, the runner, the templates and the report renderer do not exist ([roadmap.md](../roadmap.md)).
+the repository profile, the run folder script, the gate script, the worktree helper and the report renderer exist,
+and no skill uses them yet; the planner, the runner and the process templates do not exist
+([roadmap.md](../roadmap.md)).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
    Claude to propose it when a request in a git repository reads as work for a process
@@ -86,7 +87,10 @@ yet; the planner, the runner, the templates and the report renderer do not exist
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
    ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). At the task level the run also ends in a pull
-   request, which the person merges. A run of one skill ends the same way, with that skill's section.
+   request, which the person merges. A run of one skill ends the same way, with that skill's section. Built:
+   `report.py RUN_FOLDER` checks every record with `record_check.py`, fills the templates of
+   `shared/report-templates.json` and draws the report through `render_page.py`
+   ([shared/record-format.md](../../shared/record-format.md#the-report)).
 7. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
    Mission Control or a person can continue or read the run
    ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches
@@ -97,7 +101,7 @@ yet; the planner, the runner, the templates and the report renderer do not exist
 | Today | In the process system |
 |---|---|
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
-| Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
+| Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
 | `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, `chain_status.py --run`: built, used by no skill yet) |
 | Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |

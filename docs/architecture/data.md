@@ -27,9 +27,9 @@ Everything Claude reads goes into the model's context through the person's Claud
 | Data | Where | Written by | Kept |
 |---|---|---|---|
 | Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare and a chain can resume |
-| Folder index | `index.html` in the folder `--index` is given, the pages folder | `render_page.py --index` | rewritten on every run |
+| Folder index | `index.html` in the folder `--index` is given, the pages folder: its pages and its runs | `render_page.py --index` | rewritten on every run |
 | Script output | Claude's scratchpad | the skill's scripts | the session's |
-| Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, and the planned `report.md` and `report.html` | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`); no skill uses them yet, the report renderer is planned | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
+| Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, `report.md` and `report.html` | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`), `shared/report.py` (the report); no skill uses them yet | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
 | Run worktree | `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, its base in the branch's git config | `shared/worktree.py` | removed when the run closes; the branch until it is merged |
 | Repository profile | `$CLAUDE_PROCESS_DIR/profiles/`, `$CLAUDE_PROCESS_DIR/remotes.toml`, the repository's `.claude/process.toml` | the person | read by `shared/profile.py` |
 | Guard state | `claude-role-skills-guard/<session>.json` under the system temp folder: the prompt id of each skill's turn | `shared/guard.py` | dropped two days after its session was last touched |

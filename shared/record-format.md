@@ -136,9 +136,46 @@ as a chapter in a process report. `section` is that part's data:
 - `blocks`: page blocks, exactly as `page-format.md` defines them (`table`, `graph`, `steps`, `chart` and the rest).
 
 The report draws `verdict`, `findings`, `decisions` and `open` from their own fields, so the section does not repeat
-them: it holds what only this skill shows, such as the promises table and the call graph of `code-audit`.
+them: it holds what only this skill shows, such as the promises table and the call graph of `code-audit`. A finding
+therefore lives in `findings` alone, never in a `findings` block of the section: the report lists it in the step's
+chapter, counts it, lifts it to the top when it is high and compares its place with the other steps' findings.
 `record_check.py` checks the blocks against the page schema and, when `render_page.py` sits beside it, their
-cross-references too (edge ends, ids, totals).
+cross-references too (edge ends, ids, totals). A skill that writes records draws no page of its own: the report
+draws every page (ADR 0022), so the cross-references are checked at report time in any case. `report.py` checks every
+record with `record_check.py` and `render_page.py` beside it, and a record whose blocks break a cross-reference stops
+the report with exit 1, even when the step's own check skipped them because its skill carries no renderer.
+
+## The report
+
+When a step or the run ends, the runner renders the report from the run folder (ADRs 0014, 0022):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] [--summary FILE]
+```
+
+It checks `run.json`, the plan and every record (exit 1 with the problems when one fails), then writes `report.md`
+always and `report.html` with `--html yes`, or with `auto` (the default) when the run's level is `architecture` or
+`epic`, both into the run folder. It prints `{"md", "html", "note"}`: the two paths (`html` null when no page was
+written) and one line with a link to the report, for the person's notes. `--summary FILE` is the summary and the
+recommendation the model wrote, in plain paragraphs with the inline marks of `page-format.md`; without it the report
+says the summary is not written yet. The same records give the same report, byte for byte.
+
+`report-templates.json` (beside the script, in `references/` in a skill) holds the templates, and the script
+chooses the situational sections from the records:
+
+- `bases`: the sections of each family, in order; Problem and approach is always first, the records always last;
+- `levels`: the sections a level adds, which group the steps by area (the architecture level has services,
+  development, security, and data, cloud and AI when a record of one of their skills is there);
+- `chapters` and `skills`: the section template of every skill, from its archetype: the order in which the step's
+  verdict, findings, section blocks, decisions, work, open items and proposed next step are drawn;
+- the situational sections, drawn only when the records hold their data (or always, where a base says so): Changes (a record with `work`), Conflicts
+  (two steps' findings at the same place with another severity or title, or a gate whose last result in `gates.json`
+  differs from the last record that ran it), Decisions and security (decisions, and every high finding lifted to the
+  top) and Problem (a step `blocked`, or a gate at three failures in a row in `gates.json`).
+
+A run without a plan is a run of one skill: its report is the header, the problem and approach, the skill's section
+and the records. Nothing in the record says that a change was rolled back yet, so a rollback does not open the
+Problem section.
 
 ## The plan
 

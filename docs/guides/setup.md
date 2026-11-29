@@ -52,7 +52,7 @@ organization locks hooks to plugins; see [architecture/crosscutting.md](../archi
 
 Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<repo>/` when the variable is not set.
 Each page sits next to its JSON, so a later run can compare. Every run refreshes `index.html` in the pages folder,
-which lists every page under it.
+which lists every page under it, and every run of a process, `<repo>/runs/<run-id>/`, with a link to its report.
 
 `CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
 ([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set

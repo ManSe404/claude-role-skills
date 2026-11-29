@@ -40,15 +40,17 @@ PROFILE_FILES = {
     "shared/profile-default.toml": "references/profile-default.toml",
     "shared/profile-schema.json": "references/profile-schema.json",
 }
+# The renderer draws a page with the page format, its schema, the archetypes and the fonts.
+RENDER_FILES = {
+    "shared/render_page.py": "scripts/render_page.py",
+    "shared/page-format.md": "references/page-format.md",
+    "shared/page-schema.json": "references/page-schema.json",
+    "shared/page-archetypes.json": "references/page-archetypes.json",
+    **{f"shared/fonts/{f.name}": f"assets/fonts/{f.name}" for f in sorted((ROOT / "shared" / "fonts").iterdir())},
+}
 # marker named in SKILL.md -> {shared source: target inside the skill}
 SHARED = {
-    "render_page.py": {
-        "shared/render_page.py": "scripts/render_page.py",
-        "shared/page-format.md": "references/page-format.md",
-        "shared/page-schema.json": "references/page-schema.json",
-        "shared/page-archetypes.json": "references/page-archetypes.json",
-        **{f"shared/fonts/{f.name}": f"assets/fonts/{f.name}" for f in sorted((ROOT / "shared" / "fonts").iterdir())},
-    },
+    "render_page.py": RENDER_FILES,
     "ai_inventory.py": {"shared/ai_inventory.py": "scripts/ai_inventory.py"},
     "data_profile.py": {"shared/data_profile.py": "scripts/data_profile.py"},
     "sql_inventory.py": {"shared/sql_inventory.py": "scripts/sql_inventory.py"},
@@ -78,6 +80,15 @@ SHARED = {
         "shared/record_check.py": "scripts/record_check.py",
         **TEMPLATE_FILES,
         **PROFILE_FILES,
+    },
+    # The report renderer checks every record with record_check.py and draws the report with render_page.py, both
+    # imported from beside it, so the checker, the renderer and their schemas, formats and fonts travel with it. The
+    # marker is the script's path, so a name that merely ends in "report.py" cannot match.
+    "scripts/report.py": {
+        "shared/report.py": "scripts/report.py",
+        "shared/report-templates.json": "references/report-templates.json",
+        **RENDER_FILES,
+        **RECORD_FILES,
     },
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},

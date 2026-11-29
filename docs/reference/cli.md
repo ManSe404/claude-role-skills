@@ -40,7 +40,7 @@ render_page.py PAGE.json -o PAGE.html        # the page, one self-contained file
 render_page.py PAGE.json --md -o PAGE.md     # the same page as a Markdown note; drawings become tables
 render_page.py PAGE.json --check             # validate only, write nothing
 render_page.py --site SITE.json              # every page of a set, with a header linking them
-render_page.py --index FOLDER                # FOLDER/index.html, listing every page under it
+render_page.py --index FOLDER                # FOLDER/index.html, listing every page and run under it
 ```
 
 | Flag | What it does |
@@ -48,7 +48,7 @@ render_page.py --index FOLDER                # FOLDER/index.html, listing every 
 | `-o`, `--output OUTPUT` | where to write the HTML, or the Markdown with `--md` |
 | `--md` | write a Markdown note instead of HTML |
 | `--site SITE` | write all the pages of a site JSON; nothing is written when one of them is invalid |
-| `--index INDEX` | write `index.html` in that folder |
+| `--index INDEX` | write `index.html` in that folder: every page under it, and every run folder (`<repo>/runs/<run-id>/` with `run.json`) linked to its report |
 | `--check` | validate against `page-format.md`, `page-schema.json` and the page's archetype; write nothing |
 
 Exit `1` when the page is invalid, with each problem and its JSON path.
@@ -255,6 +255,25 @@ an item file outside the repository or without its `Tracker:` line or Plan table
 profile gives no usable tracker (`kind = "none"`, Azure DevOps without a project or `tracker.types`, a state file of
 another tracker); `4` when the write is refused because `tracker.write` is `locked`; `5` when a tracker call failed:
 what was written before it is in the state file and the item file, and a rerun continues from there.
+
+### report.py
+
+Renders the report of a run from its records into the run folder
+([ADR 0014](../adr/0014-reports-are-rendered-from-records.md), [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md);
+[shared/record-format.md](../../shared/record-format.md#the-report)).
+
+```text
+report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE]
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--html` | `auto` | `auto`: write `report.html` when the run's level is `architecture` or `epic`; `yes`: always; `no`: never. `report.md` is always written |
+| `--summary FILE` | | the summary and recommendation the model wrote, drawn at the top; without it the report says it is not written yet |
+
+Prints `{"md": path, "html": path or null, "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
+`run.json`, the plan or a record fails its check (`record_check.py`, block cross-references included), with
+`{"ok": false, "problems": [...]}`; `2` when the folder is not a run folder or a file cannot be read.
 
 ## The guard
 

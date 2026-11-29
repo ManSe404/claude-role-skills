@@ -63,7 +63,7 @@ sequenceDiagram
   participant S as Analysis skills
   participant X as Executor skills (planned)
   participant G as Gates
-  participant RP as Report renderer (planned)
+  participant RP as Report renderer
 
   P->>PL: the task
   PL->>PL: classify the level by the rules, pick a template, note deviations

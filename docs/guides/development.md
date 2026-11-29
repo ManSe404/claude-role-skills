@@ -34,7 +34,7 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 ## Changing a shared file
 
 `shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
-`record_check.py`, `run_folder.py`, the shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
+`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, the shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
 
 ```bash
 python3 tools/sync_shared.py
@@ -122,6 +122,25 @@ python3 tools/sync_shared.py
 CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment
 python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
 python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
+```
+
+## Changing the report
+
+`shared/report.py` renders the report of a run from its folder; `shared/report-templates.json` holds the templates:
+the base of each family (`bases`, the sections in order), the sections of each level (`levels`), the section template
+of each archetype (`chapters`), the archetype of each skill (`skills`) and the legend. A new family base or level
+section is a change to the templates file, reviewed like code ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md));
+`tests/test_report.py` checks that every base opens with the problem and closes with the records, that every archetype
+starts a base and has a chapter, and that `skills` names the archetype each `SKILL.md` names, so a new skill needs its
+line there. The report is drawn by `render_page.py`, so a new kind of block goes into the three places of the page
+first. Try it on a copy of the example run, never on the copy in `tests/data/runs/`, and look at the page:
+
+```bash
+RUN=<scratch-folder>/acme-index/runs/2026-11-29-1015-architecture-assessment
+mkdir -p "$(dirname "$RUN")" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$RUN"
+python3 shared/report.py "$RUN"                                 # report.md and, at this level, report.html
+python3 shared/report.py "$RUN" --html no --summary <summary-file>
+python3 shared/render_page.py --index <scratch-folder>          # the index lists the run
 ```
 
 ## Adding or changing a skill
