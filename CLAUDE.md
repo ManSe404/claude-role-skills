@@ -47,7 +47,8 @@ written before each pack was built are no longer in the repository; they are rea
   `docs/architecture/` and `docs/diagrams/`, and `docs/reference/skills.md`, which is generated: regenerate it
   with `python3 tools/skills_reference.py` after a skill or a manifest changes (`make lint` fails while it is stale).
 - `plugins/<role>/evals/` holds the eval cases for `claude plugin eval`.
-  In that sandbox shell commands cannot write files, so `page-made` checks the page's JSON, not its HTML. A grader
+  In that sandbox shell commands cannot write files, so `page-made` checks the page's JSON, not its HTML, and
+  `record-made` the record a skill on records wrote with the Write tool (its run folder's scripts cannot run). A grader
   never reads `target: trace`: the trace holds the text of SKILL.md, so a pattern found there proves nothing. Use
   `tool_used` on `Bash` with `input_match`. An `llm` grader sees only the final reply and not the code or the page.
 
@@ -66,10 +67,19 @@ written before each pack was built are no longer in the repository; they are rea
   python cannot open exits 2, and exit 2 blocks the call. `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
-  the process renders the report (ADRs 0010, 0012, 0014). The planner (`plan`) and the runner (`run`) write records and
-  no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
-- A page is JSON rendered by `render_page.py`; `references/example.json` is the filled example,
-  produced by running the skill on the fixture and then checked by hand. A text-only skill renders the note
+  the report is rendered from the records (ADRs 0010, 0012, 0014, 0022). The planner (`plan`) and the runner (`run`)
+  write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A new
+  block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
+- Moving a skill to records follows "Moving a skill to records" in `shared/record-format.md`, as `codebase-map` and
+  `arch-c4` did: the Output section becomes the section template (`` Section template: `<archetype>` `` and what
+  `section` holds), the last steps give the two ways to run in the words given there (in a process: add the record
+  to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, `summary.md`, close and
+  `report.py`), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync
+  copies them, `references/example-record.json` replaces `example.json`, the eval's `page-made` becomes
+  `record-made`, and the pack's patch version moves. A document the repository keeps goes into the record whole, as
+  a `code` block, and into the repository only after the person's yes.
+- A page is JSON rendered by `render_page.py`; `references/example.json` is the filled example (a skill on records
+  has `references/example-record.json`), produced by running the skill on the fixture and then checked by hand. A text-only skill renders the note
   (`--md`) first and the page beside it; `shared/page-format.md` lists those skills.
 - Nothing real in fixtures and examples: fictional names, `example.*` addresses, no client data.
 

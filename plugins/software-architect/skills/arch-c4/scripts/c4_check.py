@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check a C4 drawing for the things that make one misleading.
 
-Usage: python3 c4_check.py PAGE_OR_BLOCK.json
+Usage: python3 c4_check.py RECORD_OR_BLOCK.json
 
-The input is a `nested` block, or a page JSON that holds one or more. Errors: a person or an outside system
-inside another box, a link with no label, a container with no technology, a level that opens a box with
-nothing inside. Warnings: no context level, a box that nothing touches. Read-only, standard library only.
+The input is a `nested` block, a step record whose `section` holds one or more (record-format.md), or a page JSON
+that holds them in its sections. Errors: a person or an outside system inside another box, a link with no label, a
+container with no technology, a level that opens a box with nothing inside. Warnings: no context level, a box that
+nothing touches. Read-only, standard library only.
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ def blocks_of(data: Any) -> list[dict[str, Any]]:
         return [data]
     found: list[dict[str, Any]] = []
     if isinstance(data, dict):
-        for section in data.get("sections", []):
+        sections = [data["section"]] if isinstance(data.get("section"), dict) else data.get("sections", [])
+        for section in sections:
             found += [b for b in section.get("blocks", []) if isinstance(b, dict) and b.get("type") == "nested"]
     return found
 
@@ -67,7 +69,7 @@ def check_block(block: dict[str, Any]) -> tuple[list[str], list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a C4 drawing for the things that make one misleading.")
-    parser.add_argument("page", type=Path)
+    parser.add_argument("page", type=Path, help="a nested block, a step record or a page JSON")
     args = parser.parse_args(argv)
     try:
         data = json.loads(args.page.read_text(encoding="utf-8"))

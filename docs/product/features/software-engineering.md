@@ -4,7 +4,7 @@ The daily work on code: map a repository you do not know, find what a change rea
 
 | Skill | Use it when | It writes |
 |---|---|---|
-| [codebase-map](../../../plugins/software-engineering/skills/codebase-map/SKILL.md) | you open a repository you do not know | a map: purpose, entry points, module graph, flows traced hop by hop, boundaries, health, open questions |
+| [codebase-map](../../../plugins/software-engineering/skills/codebase-map/SKILL.md) | you open a repository you do not know | a step record, not a page: the map (purpose, entry points, module graph, flows traced hop by hop, boundaries, health) as its section, the surprises as findings with their file and line, the open questions, and the components the next steps join on; in a process it adds the record to the run, alone it makes a run of one step and renders its report, Markdown and HTML |
 | [impact](../../../plugins/software-engineering/skills/impact/SKILL.md) | before you change, rename or remove something | everything the change reaches, including dynamic calls, stored data and outside consumers, and the safe order of steps |
 | [bug-hunt](../../../plugins/software-engineering/skills/bug-hunt/SKILL.md) | an error, a failing test or a bug report needs its root cause | the cause with evidence, the commit that brought it, a failing regression test, the same weakness elsewhere, fix options |
 | [test-gap](../../../plugins/software-engineering/skills/test-gap/SKILL.md) | you need to know which tests to write first | code ranked by risk, change rate and missing coverage; missing cases with their expected results; weak and deleted tests |
@@ -19,6 +19,10 @@ The daily work on code: map a repository you do not know, find what a change rea
 `arch-review`. `incident-triage` runs while it burns, `bug-hunt` finds the cause, `postmortem` writes it up after.
 `change-review`, `incident-triage` and `postmortem` post nothing: the comments and the status update are on the page,
 and the user sends them.
+
+`codebase-map` is the first skill of the pack on the step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
+the report of its run draws the map, so it renders no page of its own
+([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). The other skills still end in a page.
 
 ## More
 

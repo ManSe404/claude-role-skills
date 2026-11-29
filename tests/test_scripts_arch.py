@@ -380,3 +380,11 @@ def test_warnings_ask_for_a_look(tmp_path: Path) -> None:
     warnings = checked(tmp_path, block)["warnings"]
     assert "no context level: add one with nothing open" in warnings
     assert "lonely: nothing links to it" in warnings
+
+
+def test_a_step_record_is_checked_through_its_section(tmp_path: Path) -> None:
+    """arch-c4 writes a step record: the nested block sits in its section, beside the Mermaid diagrams."""
+    record = {"skill": "arch-c4", "section": {"title": "C4 view", "blocks": [good(), {"type": "code", "code": "x"}]}}
+    assert checked(tmp_path, record)["counts"]["boxes"] == 4
+    record["section"]["blocks"][0]["links"][0].pop("label")
+    assert checked(tmp_path, record)["errors"] == ["link user -> api: no label"]

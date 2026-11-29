@@ -14,7 +14,7 @@ from typing import Any
 
 import jsonschema
 import pytest
-from conftest import PAGE_SKILLS, ROOT, load
+from conftest import PAGE_SKILLS, ROOT, SECTION_LINE, SECTION_SKILLS, load
 
 SCRIPT = ROOT / "shared" / "report.py"
 report = load(SCRIPT)
@@ -599,9 +599,11 @@ def test_every_archetype_starts_a_base_and_has_a_chapter() -> None:
 
 def test_the_section_template_of_every_skill_is_the_archetype_its_skill_md_names() -> None:
     named = {}
-    for skill in PAGE_SKILLS:  # the planner and the runner write records and no section of their own
+    for skill in PAGE_SKILLS:
         found = re.findall(r"^Page archetype: `([a-z]+)`", (skill / "SKILL.md").read_text(encoding="utf-8"), re.M)
         named[skill.name] = found[0]
+    for skill in SECTION_SKILLS:  # a skill on records names its section template; the planner and the runner none
+        named[skill.name] = SECTION_LINE.findall((skill / "SKILL.md").read_text(encoding="utf-8"))[0]
     assert TEMPLATES["skills"] == dict(sorted(named.items()))
     for level, areas in TEMPLATES["levels"].items():
         for area in areas:
@@ -739,3 +741,62 @@ def test_the_sync_ships_the_report_with_what_it_imports_and_it_works_from_a_skil
     other = example(tmp_path / "b")
     rendered(other)
     assert Path(out["html"]).read_bytes() == (other / "report.html").read_bytes()  # the same page as from shared/
+
+
+# ---------------------------------------------------------------------------- the example record of a skill on records
+
+
+@pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])
+def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, skill: Path) -> None:
+    """A skill run alone makes a one-step run with run_folder.py, adds its record and renders the report with its own
+    copies of the scripts; the example record goes through the same commands, at the architecture level."""
+    scripts = skill / "scripts"
+    record = read(skill / "references" / "example-record.json")
+    assert (record["skill"], record["step"], record["input"]["reads"]) == (skill.name, "01", [])
+    version = read(skill.parent.parent / ".claude-plugin" / "plugin.json")["version"]
+    assert record["version"] == version, "the example names the pack's version"
+    env = {"CLAUDE_PAGES_DIR": str(tmp_path / "pages"), "PATH": "/usr/bin:/bin"}
+
+    def run(*args: str) -> Any:
+        proc = subprocess.run([sys.executable, *args], capture_output=True, text=True, check=True, timeout=120, env=env)
+        return json.loads(proc.stdout)
+
+    made = run(str(scripts / "run_folder.py"), "new", "acme", skill.name, "--level", "architecture")
+    folder = Path(made["folder"])
+    record["run"] = made["run"]
+    source = write(folder / "records" / f"01-{skill.name}.json", record)
+    assert run(str(scripts / "run_folder.py"), "add", str(folder), str(source))["warnings"] == []
+    (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
+    assert run(str(scripts / "run_folder.py"), "close", str(folder), "--status", "done")["status"] == "done"
+    out = run(str(scripts / "report.py"), str(folder), "--summary", str(folder / "summary.md"))
+    assert out["html"] and Path(out["html"]).is_file()
+    markdown = Path(out["md"]).read_text(encoding="utf-8")
+    assert markdown.startswith(f"# {record['section']['title']} of acme\n")
+    for block in record["section"]["blocks"]:
+        assert f"### {block['title']}" in markdown, block["title"]
+    for finding in record["findings"]:
+        assert finding["title"] in markdown
+    assert all(item in markdown for item in record["open"])
+
+
+def test_the_c4_example_carries_its_mermaid_diagrams_whole_and_checked(tmp_path: Path) -> None:
+    """arch-c4 puts each diagram file into its record as a code block; each passes doc_check against its template."""
+    skill = ROOT / "plugins" / "software-architect" / "skills" / "arch-c4"
+    record = read(skill / "references" / "example-record.json")
+    codes = [b for b in record["section"]["blocks"] if b["type"] == "code"]
+    places = [b["where"] for b in codes]
+    assert places[:2] == ["docs/diagrams/context.md", "docs/diagrams/container.md"] and len(places) == 3
+    assert places == record["facts"]["diagrams"]
+    for block in codes:
+        name = block["where"].rsplit("/", 1)[1]
+        template = "diagram-flow" if name.startswith("flow-") else f"diagram-{name.removesuffix('.md')}"
+        path = tmp_path / name
+        path.write_text(block["code"], encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(skill / "scripts" / "doc_check.py"), str(path), "--template", template],
+            capture_output=True, text=True, check=False, timeout=60,
+        )  # fmt: skip
+        result = json.loads(proc.stdout)
+        assert result["ok"] and result["warnings"] == [], (name, result)
+    nested = [b for b in record["section"]["blocks"] if b["type"] == "nested"]
+    assert len(nested) == 1

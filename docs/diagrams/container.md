@@ -40,7 +40,7 @@ flowchart LR
   svc_manifest -->|"installs the folder as it is in git"| svc_skill
   ext_claude_code -->|"picks by description, loads the body and hooks, runs scripts"| svc_skill
   svc_skill -->|"writes pages and notes, files"| st_pages
-  svc_skill -.->|"writes step records, JSON"| st_runs
+  svc_skill -->|"skills on records write their step record, JSON"| st_runs
   svc_skill -->|"plan and run write the plan and the summary, JSON and Markdown"| st_runs
   ext_claude_code -->|"runs on every prompt, python3"| svc_hooks
   st_processes -->|"read by, files"| job_sync
@@ -69,7 +69,8 @@ flowchart LR
   person's machine.
 - The three stores of the process system are partial: `shared/profile.py`, `shared/worktree.py`, `shared/run_folder.py`
   and `shared/gates.py` exist and are tested; the planner and the runner (`plan`, `run` in `workflows`) write the plan
-  and the summary into the run folder, while a step writing its record there is planned, so that arrow is dotted
+  and the summary into the run folder, and the skills moved to records (`codebase-map`, `arch-c4` so far) write
+  their step record there
   ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). The process templates (one so far) are copied into
   the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).

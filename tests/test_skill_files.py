@@ -191,7 +191,8 @@ def test_marketplace_and_plugin_manifests_agree() -> None:
 
 
 def test_no_client_names_or_real_addresses_in_examples() -> None:
-    for path in list(ROOT.glob("plugins/*/skills/*/references/example.json")) + list((ROOT / "fixtures").rglob("*.*")):
+    examples = list(ROOT.glob("plugins/*/skills/*/references/example*.json"))
+    for path in examples + list((ROOT / "fixtures").rglob("*.*")):
         if path.is_file() and path.suffix in {".json", ".py", ".md", ".csv", ".log", ".yml", ".fixture", ".example"}:
             text = path.read_text(encoding="utf-8", errors="replace")
             emails = re.findall(r"[\w.+-]+@([\w-]+\.[\w.]+)", text)

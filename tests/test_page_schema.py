@@ -12,7 +12,7 @@ from typing import Any
 
 import jsonschema
 import pytest
-from conftest import ALL_SKILLS, PAGE_SKILLS, RECORD_SKILLS, ROOT, load
+from conftest import ALL_SKILLS, PAGE_SKILLS, RECORD_SKILLS, ROOT, SECTION_LINE, SECTION_SKILLS, load
 
 render = load(ROOT / "shared" / "render_page.py")
 SCHEMA = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
@@ -194,5 +194,29 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
     assert (skill / "references" / "record-format.md").is_file()
 
 
-def test_the_record_skills_are_the_planner_and_the_runner() -> None:
-    assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == ["workflows/plan", "workflows/run"]
+def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far() -> None:
+    """Skills move to records one at a time, when a process takes them in (ADR 0010); a move updates this list."""
+    assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == [
+        "software-architect/arch-c4",
+        "software-engineering/codebase-map",
+        "workflows/plan",
+        "workflows/run",
+    ]
+    assert [s.name for s in SECTION_SKILLS] == ["arch-c4", "codebase-map"]
+
+
+@pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])
+def test_a_step_skill_on_records_names_its_section_template_and_both_ways_to_run(skill: Path) -> None:
+    """The pattern of record-format.md, "Moving a skill to records": the section template, the example record, the
+    scripts that write and render it, and the two ways to run (in a process, alone)."""
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    named = SECTION_LINE.findall(text)
+    assert len(named) == 1 and named[0] in ARCHETYPES["archetypes"]
+    for script in ("record_check.py", "run_folder.py", "report.py"):
+        assert f'"${{CLAUDE_SKILL_DIR}}/scripts/{script}"' in text, script
+        assert (skill / "scripts" / script).is_file(), script
+    assert re.search(rf'run_folder\.py"? new <repo> {skill.name} --level architecture', text)
+    assert "run_folder.py add RUN_FOLDER RECORD.json" in text
+    assert "--summary RUN_FOLDER/summary.md" in text and "run_folder.py close RUN_FOLDER --status done" in text
+    assert "references/example-record.json" in text
+    assert (skill / "references" / "example-record.json").is_file()
