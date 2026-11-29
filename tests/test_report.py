@@ -14,7 +14,7 @@ from typing import Any
 
 import jsonschema
 import pytest
-from conftest import ALL_SKILLS, ROOT, load
+from conftest import PAGE_SKILLS, ROOT, load
 
 SCRIPT = ROOT / "shared" / "report.py"
 report = load(SCRIPT)
@@ -386,7 +386,7 @@ def test_every_archetype_starts_a_base_and_has_a_chapter() -> None:
 
 def test_the_section_template_of_every_skill_is_the_archetype_its_skill_md_names() -> None:
     named = {}
-    for skill in ALL_SKILLS:
+    for skill in PAGE_SKILLS:  # the planner and the runner write records and no section of their own
         found = re.findall(r"^Page archetype: `([a-z]+)`", (skill / "SKILL.md").read_text(encoding="utf-8"), re.M)
         named[skill.name] = found[0]
     assert TEMPLATES["skills"] == dict(sorted(named.items()))

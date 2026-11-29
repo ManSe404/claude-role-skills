@@ -14,6 +14,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "plugins" / "software-engineering" / "skills"
 AI_SKILLS = ROOT / "plugins" / "ai-architect" / "skills"
 ALL_SKILLS = sorted(p.parent for p in ROOT.glob("plugins/*/skills/*/SKILL.md"))
+# A skill that writes step records (the plan included) draws no page of its own (ADRs 0010, 0022): its SKILL.md names
+# record_check.py, and it has no archetype and no example page. Every other skill still writes a page.
+RECORD_SKILLS = [s for s in ALL_SKILLS if "record_check.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
+PAGE_SKILLS = [s for s in ALL_SKILLS if s not in RECORD_SKILLS]
 sys.path.insert(0, str(ROOT / "fixtures"))
 
 import build_fixture  # noqa: E402

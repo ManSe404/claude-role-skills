@@ -12,18 +12,22 @@ how they work together at run time is in [runtime.md](runtime.md). The full map 
 | Skill | `plugins/PACK/skills/SKILL/SKILL.md` | frontmatter (`name`, `description`, `when_to_use`, `argument-hint`, `hooks`), then the job, input, Steps, Output, Reads, Writes, Never |
 | Skill scripts | `plugins/PACK/skills/SKILL/scripts/` | the skill's own counting scripts and its copies of the shared ones |
 | Skill references | `plugins/PACK/skills/SKILL/references/` | `example.json` (a filled page from a run on a fixture), `page-format.md`, and the rules or tables the skill reads in its steps |
-| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, `tracker.py` with `work-items-schema.json`, `report.py` with `report-templates.json`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
+| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, `tracker.py` with `work-items-schema.json`, `report.py` with `report-templates.json`, `process_check.py` with `process-schema.json`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
 | Sync | `tools/sync_shared.py` | copies each shared file into every skill whose `SKILL.md` names it; `--check` fails when a copy is missing or differs |
 | Renderer | `shared/render_page.py` | validates a page JSON and draws it as HTML (`-o`), as a Markdown note (`--md`), as a set of pages with one header (`--site`), or as an index of a folder's pages and runs (`--index`); `--check` validates only, against the schema and the page's archetype |
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
 | Chain status | `shared/chain_status.py` | for a workflow: each step's newest page in a pages folder, with its date, verdict, findings and open items; with `--run`, each step's record in a run folder |
-| Record check | `shared/record_check.py` | checks a step record, a plan or a `run.json` against `shared/record-schema.json`; no skill writes records yet |
-| Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, says where the run stands, closes it and lists a repository's runs; no skill names it yet |
-| Report renderer | `shared/report.py`, `shared/report-templates.json` | renders the report of a run from its records: checks each with `record_check.py`, fills the family's base, the level's sections, each skill's section template and the situational sections, and draws it with `render_page.py` as `report.md` and, at the architecture and epic level, `report.html`; no runner calls it yet |
-| Gates | `shared/gates.py` | runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder's `gates.json`; no runner calls it yet |
+| Record check | `shared/record_check.py` | checks a step record, a plan or a `run.json` against `shared/record-schema.json`; the planner writes the plan, no step writes records yet |
+| Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, records the person's approval (`approve`), says where the run stands, closes it and lists a repository's runs; the planner and the runner use it |
+| Report renderer | `shared/report.py`, `shared/report-templates.json` | renders the report of a run from its records: checks each with `record_check.py`, fills the family's base, the level's sections, each skill's section template and the situational sections, and draws it with `render_page.py` as `report.md` and, at the architecture and epic level, `report.html`; the runner calls it at the end of a run |
+| Gates | `shared/gates.py` | runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder's `gates.json`; the runner calls it where a plan has gates |
+| Process templates | `plugins/workflows/processes/`, `shared/process_check.py`, `shared/process-schema.json` | one TOML file per process (family, level, inputs, the six phases with their steps, gates, approvals, report sections); `process_check.py` checks a template, lists them with the planner's rule, drafts a run's plan and holds a plan to its template |
+| Planner | `plugins/workflows/skills/plan/` | `/workflows:plan <task>`: sets the level and picks the template by written rules, writes the plan as the run's first record and waits for the person's yes ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md), [ADR 0024](../adr/0024-how-work-enters-the-process-system.md)) |
+| Runner | `plugins/workflows/skills/run/` | carries out an approved plan, each step in its own subagent with the records it reads, with gates and approvals, and ends in a summary and the report ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)) |
+| Prompt nudge | `plugins/workflows/hooks/` | a `UserPromptSubmit` hook that adds one line pointing a request that reads as process work to `/workflows:plan`; never blocks ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)) |
 | Document check | `shared/doc_check.py`, `shared/templates/` | checks an ADR, an item file, a task ticket, a postmortem or a diagram against its template, and prints a template as a skeleton |
-| Repository profile | `shared/profile.py`, `shared/profile-default.toml`, `shared/profile-schema.json` | merges a repository's profile from three layers and prints the layer that set each field; no skill reads it yet |
-| Run worktree | `shared/worktree.py` | makes, inspects and removes the git worktree and branch of a run; the one shared script that changes git state; no skill names it yet |
+| Repository profile | `shared/profile.py`, `shared/profile-default.toml`, `shared/profile-schema.json` | merges a repository's profile from three layers and prints the layer that set each field; the planner records it in `run.json` |
+| Run worktree | `shared/worktree.py` | makes, inspects and removes the git worktree and branch of a run; the one shared script that changes git state; the runner names it for steps that change code, which no template has yet |
 | Tracker writer | `shared/tracker.py`, `shared/work-items-schema.json` | prints the calls an approved work-item plan needs (`plan`), writes them through `gh api` or `az boards` only when the profile's `tracker.write` is `approved` and a person is named (`apply`), keeps each id in a state file beside the plan and in the item file so a rerun continues, and says what is left (`status`); no skill names it yet |
 | Fixtures | `fixtures/acme-*/`, `fixtures/build_fixture.py` | made-up projects with planted problems, built with their git history into an empty folder |
 | Evals | `plugins/PACK/evals/CASE/` | cases for `claude plugin eval`: `case.yaml`, `prompt.md`, `fixture.sh` and `graders/` |
@@ -41,8 +45,10 @@ The command line of every shared script and tool is in [reference/cli.md](../ref
 `shared/` is the only place a shared file is edited ([ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md)).
 `tools/sync_shared.py` holds a table of markers: when a skill's `SKILL.md` names a marker (for example
 `render_page.py`, `data_profile.py` or `references/cloud/`), the skill gets the files behind it at fixed places
-(`scripts/`, `references/`, `assets/fonts/`). Every skill names `render_page.py` and `guard.py`, so every skill carries
-both. The copies are committed, because the installed plugin is the folder as it is in git. `tests/test_skill_files.py`
+(`scripts/`, `references/`, `assets/fonts/`). Every skill names `guard.py`, and every skill that draws a page
+`render_page.py`; the planner writes records and carries no renderer, and the runner carries it only because
+`report.py` draws the report with it. The process templates are copied the
+same way, from `plugins/workflows/processes/` into the `plan` and `run` skills. The copies are committed, because the installed plugin is the folder as it is in git. `tests/test_skill_files.py`
 and CI run the sync with `--check`, so a shared file edited without a sync fails the build.
 
 A cloud provider is one pair of files, `shared/cloud/PROVIDER.md` and `.json`
@@ -54,9 +60,6 @@ provider.
 
 | Block | Where it will live | Decided in |
 |---|---|---|
-| Planner skill, `/workflows:plan` | `plugins/workflows/` | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0024](../adr/0024-how-work-enters-the-process-system.md) |
-| Runner skill, `run` | `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md) |
-| Process templates | data files in `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md) |
 | Executor skills | the role packs | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md) |
 
 Their order is in [roadmap.md](../roadmap.md).

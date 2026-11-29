@@ -1,0 +1,99 @@
+# The architecture assessment, the pilot of the process system (roadmap phase 2; ADRs 0017, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+
+name = "architecture-assessment"
+family = "assessment"
+level = "architecture"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Assess an existing system from its repository: map it, draw it in C4, audit the code and the dependencies, rank the missing tests, and review its data, cloud and AI parts when it has them. Read-only; ends in one report."
+inputs = ["repository"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# Read-only, so no gate (ADR 0017: gates guard code changes).
+gates = []
+
+[conditions.data]
+about = "SQL, dbt models or notebooks"
+files = ["**/*.sql", "**/*.hql", "**/*.ddl", "**/dbt_project.yml", "**/*.ipynb"]
+
+[conditions.cloud]
+about = "infrastructure code (Terraform, Bicep, ARM or CloudFormation)"
+files = ["**/*.tf", "**/*.bicep", "**/*.bicepparam", "**/azuredeploy*.json", "**/*cloudformation*.y*ml", "**/*.template.json", "**/template.y*ml"]
+
+[conditions.ai]
+about = "code that calls a language model or an LLM framework"
+files = ["**/*.py", "**/*.ts", "**/*.js", "**/*.cs", "**/requirements*.txt", "**/pyproject.toml", "**/package.json"]
+contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel)\\b"
+
+[phases.assess]
+steps = [
+  { skill = "codebase-map" },
+  { skill = "arch-c4", reads = ["codebase-map"] },
+  { skill = "code-audit", reads = ["codebase-map", "arch-c4"], parallel_group = "audits" },
+  { skill = "dependency-audit", reads = ["codebase-map"], parallel_group = "audits" },
+  { skill = "test-gap", reads = ["codebase-map", "code-audit"] },
+  { skill = "data-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "data" },
+  { skill = "cloud-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "cloud" },
+  { skill = "ai-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "ai" },
+]
+
+[phases.decide]
+none = "An assessment decides nothing: its findings feed the decision of the level that asked for it."
+
+[phases.plan]
+none = "The report's Next list names the follow-up work; the planner turns it into child plans when the person asks."
+
+[phases.do]
+none = "Read-only: the assessment changes nothing in the repository."
+
+[phases.check]
+none = "No code changes, so no code gates; the runner checks every record with run_folder.py add."
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level, the template and the conditional steps before any step runs."
+
+[report]
+base = "assessment"
+
+[[report.sections]]
+name = "services"
+title = "Services"
+from = ["codebase-map", "arch-c4"]
+
+[[report.sections]]
+name = "development"
+title = "Development"
+from = ["code-audit", "test-gap"]
+
+[[report.sections]]
+name = "security"
+title = "Security"
+from = ["dependency-audit", "code-audit"]
+not_covered = [
+  "A security review of the code: the security rules of code-audit are not one (security-audit is planned, roadmap phase 5).",
+  "A threat model: no skill draws one yet (threat-model is planned, roadmap phase 5).",
+]
+
+[[report.sections]]
+name = "data"
+title = "Data"
+from = ["data-review"]
+when = "data"
+
+[[report.sections]]
+name = "cloud"
+title = "Cloud"
+from = ["cloud-review"]
+when = "cloud"
+
+[[report.sections]]
+name = "ai"
+title = "AI"
+from = ["ai-review"]
+when = "ai"

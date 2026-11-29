@@ -1,10 +1,11 @@
 # Command line
 
 Every shared script and every repository tool, with its commands and flags as its `--help` prints them. The shared
-scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except four, each
+scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except five, each
 writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder,
-`gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do), and `tracker.py` an
-approved plan of work items to the tracker, with their links into the item file and a state file beside the plan. In a
+`gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do), `tracker.py` an
+approved plan of work items to the tracker, with their links into the item file and a state file beside the plan, and
+`process_check.py` the one new file `plan -o` names. In a
 skill a shared script is its copy, run as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; in the repository it is
 `python3 shared/NAME.py`. A skill's own scripts are listed per skill in [skills.md](skills.md), and its `SKILL.md`
 says how it runs them. The environment variables they read are in [configuration.md](configuration.md).
@@ -110,7 +111,39 @@ node id without a kind prefix, a class never defined); warnings do not fail.
 
 ## The process system
 
-None of these is used by a skill yet ([roadmap.md](../roadmap.md)).
+The planner (`plan`) and the runner (`run`) in the `workflows` pack use these ([roadmap.md](../roadmap.md), phase 2,
+item 0); `worktree.py` waits for a template that changes code.
+
+### process_check.py
+
+Checks the process templates, lists them with the planner's rule, drafts a run's plan from one and holds a plan to its
+template ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
+[ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md),
+[ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)).
+
+```text
+process_check.py check [TEMPLATE.toml ...]
+process_check.py list [--input KIND] [--level LEVEL]
+process_check.py plan NAME REPO --run RUN_ID --ask TEXT --level-rule TEXT --chosen-by name|rule|person --why TEXT
+                      [--version V] [-o PLAN.json]
+process_check.py check-plan PLAN.json
+```
+
+| Command or flag | What it does |
+|---|---|
+| `check` | each template (default: every one) against `process-schema.json` and the catalogue of skills: the six phases, known skills, reads of earlier steps only, parallel groups, conditions, gates and the merge where code changes, the plan approval, the report's base and sections |
+| `list` | every template with its family, level, status, inputs and steps; `start_by_name` while fewer than three are in the catalogue; with `--input` and `--level`, `matched` and `rule` (`one`, `none` or `several`) |
+| `plan` | the plan record drafted from template `NAME` for repository `REPO`: its conditions checked on the repository's files, a conditional step that does not apply dropped as a deviation, steps numbered with the records they read, parallel groups, gates, approvals (pending) and the estimate; checked with `record_check.py` |
+| `check-plan` | a plan with `record_check.py`, then against its template: family, level, steps and phases, deviations, gates, approval points |
+| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief` or `work-item` |
+| `--level` | `architecture`, `epic`, `feature` or `task` |
+| `--chosen-by` | `name` (started by name), `rule` (a written rule) or `person` (the person chose between two proposals) |
+| `--version` | the `workflows` pack's version; by default from its `plugin.json` |
+| `-o PLAN.json` | write the plan to this file, refused when it exists |
+| `--processes DIR` | the templates; by default `references/processes/` beside a skill's copy, else `plugins/workflows/processes/` |
+| `--catalogue DIR` | the packs whose skills are steps; by default the nearest folder above the script that holds other packs' skills |
+
+Exit `1` with the problems; `2` when a template, a folder or the catalogue named cannot be read.
 
 ### profile.py
 
@@ -169,6 +202,7 @@ step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-r
 ```text
 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
 run_folder.py add FOLDER RECORD.json
+run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
 run_folder.py status FOLDER
 run_folder.py close FOLDER --status done|blocked|cancelled
 run_folder.py list REPO
@@ -177,7 +211,8 @@ run_folder.py list REPO
 | Command or flag | What it does |
 |---|---|
 | `new` | make the folder and `records/`, write `run.json` with status `planned`, print the run id; a second run of the same process in the same minute gets `-2` |
-| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there, the run is closed or its currency differs |
+| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval, the run is closed or its currency differs |
+| `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
 | `close` | set the final status and end time; a run closed `done` or `cancelled` takes no more records |
 | `list` | the runs of a repository, newest first |

@@ -90,6 +90,18 @@ SHARED = {
         **RENDER_FILES,
         **RECORD_FILES,
     },
+    # The process template checker imports record_check.py for its schema check and the plan's check, so the record
+    # files travel with it, and so do the templates: their single source is the workflows pack's processes/ folder.
+    # The marker is the script's path, as for the profile.
+    "scripts/process_check.py": {
+        "shared/process_check.py": "scripts/process_check.py",
+        "shared/process-schema.json": "references/process-schema.json",
+        **RECORD_FILES,
+        **{
+            f"plugins/workflows/processes/{f.name}": f"references/processes/{f.name}"
+            for f in sorted((ROOT / "plugins" / "workflows" / "processes").glob("*.toml"))
+        },
+    },
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
     "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py"},

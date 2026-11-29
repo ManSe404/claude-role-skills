@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import ALL_SKILLS, ROOT, load
+from conftest import PAGE_SKILLS, ROOT, load
 
 render = load(ROOT / "shared" / "render_page.py")
 
@@ -136,7 +136,7 @@ def test_the_design_is_dark_and_the_fonts_are_inlined() -> None:
     assert "unicode-range:U+0100-02BA" in html  # Latin Extended: č ć đ š ž
 
 
-@pytest.mark.parametrize("skill", ALL_SKILLS, ids=lambda p: p.name)
+@pytest.mark.parametrize("skill", PAGE_SKILLS, ids=lambda p: p.name)
 def test_each_example_page_is_valid(skill: Path, tmp_path: Path) -> None:
     example = skill / "references" / "example.json"
     assert example.is_file(), f"{skill.name} has no references/example.json"

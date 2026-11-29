@@ -13,7 +13,7 @@ flowchart LR
   subgraph machine["The person's machine"]
     ext_claude_code["Claude Code<br/>CLI or desktop app"]
     subgraph sys["claude-role-skills"]
-      svc_packs["Ten packs, 50 skills<br/>SKILL.md, Python 3.11 scripts, guard hook"]
+      svc_packs["Ten packs, 52 skills<br/>SKILL.md, Python 3.11 scripts, guard hook"]
     end
     st_work[("The person's repository or data<br/>code, git history, logs, data files")]
     st_pages[("Pages folder<br/>CLAUDE_PAGES_DIR")]

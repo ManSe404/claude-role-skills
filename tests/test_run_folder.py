@@ -273,10 +273,74 @@ def test_a_plan_waiting_for_approval_and_a_run_closed_blocked_that_reopens(tmp_p
     assert out["waiting"] == ["00-plan.json"] and out["next"] is None
     assert cli(tmp_path, "close", str(folder), "--status", "blocked")[0] == 0
     assert "ended" in assert_run_json_valid(folder)
+    assert cli(tmp_path, "approve", str(folder), "--by", "person")[0] == 0
     code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))))
     assert (code, out["status"]) == (0, "running")
     run = assert_run_json_valid(folder)
     assert run["status"] == "running" and "ended" not in run
+
+
+def waiting_plan(run_id: str, **changes: Any) -> dict[str, Any]:
+    return plan(run_id, status="needs-approval", approvals=[{"point": "plan", "status": "pending"}], **changes)
+
+
+def test_approve_marks_the_plan_approved_and_the_run_approved(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", waiting_plan(run_id))))[0] == 0
+    step = write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))
+    code, out = cli(tmp_path, "add", str(folder), str(step))
+    assert code == 1 and out["problems"] == [
+        "record: the plan waits for the person's approval (ADR 0017); run_folder.py approve first"
+    ]
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "person", "--note", "Go ahead.")
+    assert code == 0 and (out["point"], out["status"]) == ("plan", "approved")
+    saved = json.loads((folder / "records" / "00-plan.json").read_text(encoding="utf-8"))
+    assert saved["status"] == "done" and saved["approvals"] == [
+        {"point": "plan", "status": "approved", "at": out["at"], "note": "Approved by person. Go ahead."}
+    ]
+    assert record_check.check_file(folder / "records" / "00-plan.json")["ok"]
+    assert assert_run_json_valid(folder)["status"] == "approved"
+    assert cli(tmp_path, "status", str(folder))[1]["waiting"] == []
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "person")
+    assert code == 1 and out["problems"] == ["approve: the approval point plan is already approved; nothing pending"]
+    assert cli(tmp_path, "add", str(folder), str(step))[1]["status"] == "running"
+
+
+def test_approve_at_a_later_point_and_its_refusals(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "person")
+    assert code == 1 and "the run has no plan" in out["problems"][0]
+    approvals = [{"point": "plan", "status": "approved"}, {"point": "level", "status": "pending", "note": "After 05."}]
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", plan(run_id, approvals=approvals))))[0] == 0
+    code, out = cli(tmp_path, "approve", str(folder), "--by", " ")
+    assert code == 1 and out["problems"] == ["approve: --by names who approved"]
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "merge")
+    assert code == 1 and out["problems"] == ["approve: the approval point merge is not in the plan; nothing pending"]
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "the lead", "--point", "level")
+    assert (code, out["status"]) == (0, "running")
+    saved = json.loads((folder / "records" / "00-plan.json").read_text(encoding="utf-8"))
+    assert saved["approvals"][1]["note"] == "After 05. Approved by the lead."
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+    code, out = cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "level")
+    assert code == 1 and out["problems"] == ["run: closed as done; nothing to approve"]
+
+
+def test_a_plan_waiting_for_approval_is_replaced_until_it_is_approved(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", waiting_plan(run_id))))[0] == 0
+    second = waiting_plan(run_id, open=["Changed after the person's first look."])
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "p2.json", second)))
+    assert code == 0 and out["warnings"] == [
+        "plan: replaces records/00-plan.json, which was still waiting for approval"
+    ]
+    assert json.loads((folder / "records" / "00-plan.json").read_text(encoding="utf-8"))["open"] == second["open"]
+    assert assert_run_json_valid(folder)["records"] == ["00-plan.json"]
+    assert cli(tmp_path, "approve", str(folder), "--by", "person")[0] == 0
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "p3.json", waiting_plan(run_id))))
+    assert code == 1 and out["problems"] == ["plan.step: step 00 is already in the run, records/00-plan.json"]
 
 
 def test_a_folder_without_run_json_exits_2(tmp_path: Path) -> None:

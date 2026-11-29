@@ -28,7 +28,10 @@ written before each pack was built are no longer in the repository; they are rea
   `scripts/tracker.py`: it writes an approved work-item plan through `gh` or `az` only when the profile allows it, and
   takes `record_check.py`, `doc_check.py` with the templates and `profile.py` with it, because it imports them), of
   `report.py` with `report-templates.json` (the report of a run, drawn through `render_page.py` from the records
-  `record_check.py` passed; marked by `scripts/report.py` and copied with both and their files), and of
+  `record_check.py` passed; marked by `scripts/report.py` and copied with both and their files), of `process_check.py`
+  with `process-schema.json` (the process templates: check, list, draft a run's plan, check a plan; marked by
+  `scripts/process_check.py`, and copied with the record files and the templates, whose single source is
+  `plugins/workflows/processes/`), and of
   `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
   of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
@@ -63,7 +66,8 @@ written before each pack was built are no longer in the repository; they are rea
   python cannot open exits 2, and exit 2 blocks the call. `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
-  the process renders the report (ADRs 0010, 0012, 0014). A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
+  the process renders the report (ADRs 0010, 0012, 0014). The planner (`plan`) and the runner (`run`) write records and
+  no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
 - A page is JSON rendered by `render_page.py`; `references/example.json` is the filled example,
   produced by running the skill on the fixture and then checked by hand. A text-only skill renders the note
   (`--md`) first and the page beside it; `shared/page-format.md` lists those skills.

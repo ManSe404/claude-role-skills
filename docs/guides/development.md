@@ -34,7 +34,8 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 ## Changing a shared file
 
 `shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
-`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, the shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
+`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, `process_check.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
+templates' single source is `plugins/workflows/processes/`. Edit the file there, then write the copies:
 
 ```bash
 python3 tools/sync_shared.py
@@ -120,6 +121,7 @@ python3 tools/sync_shared.py
 
 ```bash
 CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment
+python3 shared/run_folder.py approve <scratch-folder>/acme-index/runs/<run-id> --by person   # once a plan is added
 python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
 python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
 ```
@@ -142,6 +144,29 @@ python3 shared/report.py "$RUN"                                 # report.md and,
 python3 shared/report.py "$RUN" --html no --summary <summary-file>
 python3 shared/render_page.py --index <scratch-folder>          # the index lists the run
 ```
+
+## Changing a process template
+
+A process is one TOML file in `plugins/workflows/processes/` ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)),
+checked by `shared/process_check.py` against `shared/process-schema.json`: every phase of the skeleton (assess, decide,
+plan, do, check, report) holds steps or says in `none` why it has none, every step is a skill of the catalogue, a step
+reads only earlier steps, a parallel group stands together and never reads itself, `when` names a condition, and a
+template that changes code has a do step, a `gates` gate after it and the merge approval. The templates are copied
+into the `plan` and `run` skills, so run the sync after a change; a new template is a draft (`status = "draft"`) until
+its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+
+```bash
+python3 shared/process_check.py check                     # every template, against the schema and the catalogue
+python3 shared/process_check.py list --input repository --level architecture   # the planner's rule
+python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
+  --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
+python3 tools/sync_shared.py
+```
+
+The run folder takes the person's yes with `run_folder.py approve FOLDER --by person`; try it on a scratch
+`CLAUDE_PAGES_DIR` as below. The prompt hook of the pack is `plugins/workflows/hooks/prompt_nudge.py` with
+`hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
+change to the lists adds a sample.
 
 ## Adding or changing a skill
 

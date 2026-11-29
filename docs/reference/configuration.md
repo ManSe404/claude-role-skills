@@ -12,9 +12,8 @@ profile is a set of TOML files. What differs per machine is a variable, never a 
 | `CLAUDE_PROCESS_DIR` | `~/.claude/process` | the folder with your named repository profiles (`profiles/<name>.toml`) and the map from git remotes to them (`remotes.toml`) | `config_dir()` in `shared/profile.py` |
 | `CLAUDE_WORKTREES_DIR` | `~/.local/share/claude-worktrees` | the folder that holds the git worktree of each run that changes code, `<repo>/<run-id>/` on the branch `run/<run-id>`; refused inside a repository, inside any other git working tree and inside the folder that holds the repository. Set it per side, as the pages folder | `worktrees_root()` in `shared/worktree.py`, the one place that reads it |
 
-The profile, the run folder script, the gate script, the worktree helper and the tracker writer are not used by any
-skill yet; their
-variables matter once the process system runs ([roadmap.md](../roadmap.md)). The docstring of `shared/run_folder.py`
+The planner and the runner use the profile, the run folder script and the gate script; the worktree helper waits
+for a template that changes code, and the tracker writer is used by no skill yet ([roadmap.md](../roadmap.md)). The docstring of `shared/run_folder.py`
 says it is the only file in `shared/` that reads `CLAUDE_PAGES_DIR`; `shared/guard.py` reads it too, to let page
 writes through.
 
@@ -25,7 +24,7 @@ You do not set these; the skills depend on them.
 | Variable | What it is | Where it is used |
 |---|---|---|
 | `CLAUDE_SKILL_DIR` | the folder of the skill Claude is running | every `SKILL.md` runs its scripts as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`. It does not expand in hook commands, so the `hooks:` block cannot use it |
-| `CLAUDE_PLUGIN_ROOT` | the folder of the installed plugin | the first place the `hooks:` command of every `SKILL.md` looks for `skills/SKILL/scripts/guard.py` |
+| `CLAUDE_PLUGIN_ROOT` | the folder of the installed plugin | the first place the `hooks:` command of every `SKILL.md` looks for `skills/SKILL/scripts/guard.py`; the `workflows` prompt hook runs `hooks/prompt_nudge.py` from it |
 | `CLAUDE_PROJECT_DIR` | the project Claude Code was started in | the second place the hook looks, `$CLAUDE_PROJECT_DIR/.claude/skills/SKILL/scripts/guard.py`, for skills copied into a project |
 | `HOME` | the user's home folder | the third place the hook looks, `$HOME/.claude`; the default of `CLAUDE_PAGES_DIR` in `shared/guard.py`; the defaults of `CLAUDE_PROCESS_DIR` and `CLAUDE_WORKTREES_DIR` (`Path.home()`) |
 | `TMPDIR` | the temp folder | `temp_roots()` in `shared/guard.py`: writes there, in the system temp folder, `/tmp` and `/var/tmp` pass the guard. The guard keeps its per-session state in `claude-role-skills-guard/` under the system temp folder and drops a session's file after two days |
@@ -44,6 +43,8 @@ when it finds no guard is in [architecture/crosscutting.md](../architecture/cros
 | `profiles/<name>.toml` | `$CLAUDE_PROCESS_DIR` | a named profile: only the fields that differ from the profile it `extends`; what belongs to an employer or a client lives here, never in a repository | `shared/profile.py` |
 | `remotes.toml` | `$CLAUDE_PROCESS_DIR` | one line per git remote pattern and the profile it picks | `shared/profile.py` |
 | `.claude/process.toml` | the target repository | `extends` and the fields where one repository departs from its profile | `shared/profile.py` |
+| `processes/<name>.toml` | `plugins/workflows/`, and `references/processes/` in the `plan` and `run` skills | one process template each, checked against `shared/process-schema.json` | `shared/process_check.py` |
+| `hooks/hooks.json` | `plugins/workflows/` | the pack's `UserPromptSubmit` hook, run through a shell with `${CLAUDE_PLUGIN_ROOT}`; it steps aside when its script is missing | Claude Code |
 
 Every field, its values and its default are in [guides/setup.md](../guides/setup.md#writing-a-profile); the fields are
 fixed by [ADR 0018](../adr/0018-the-repository-profile.md) and checked against `shared/profile-schema.json`, which

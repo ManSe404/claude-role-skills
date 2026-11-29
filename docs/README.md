@@ -2,7 +2,8 @@
 
 claude-role-skills is becoming a process system built on Claude Code skills by role: a planner composes a process (one
 family at one level) from the skills, each skill writes a step record, and the process ends in one report. Most of
-that is planned (ADRs 0010 to 0025); today each skill counts with its own scripts and ends in one self-contained page.
+that is planned (ADRs 0010 to 0025): the planner, the runner, the run folder, the report renderer and the first
+process template exist, while each skill still counts with its own scripts and ends in one self-contained page.
 Read in this order:
 
 | # | Document | What it answers | Status | Last checked |
@@ -25,7 +26,7 @@ Read in this order:
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-29 |
 | 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-29 |
 | 15 | [architecture/overview.md](architecture/overview.md) | the context, goals and constraints, how it is checked, what is open, and where each part of the architecture is described | current | 2026-11-29 |
-| 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report (planned) | current | 2026-11-29 |
+| 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report (partly built) | current | 2026-11-29 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-29 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-29 |
 | 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the page | current | 2026-11-29 |

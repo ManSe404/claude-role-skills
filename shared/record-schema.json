@@ -67,7 +67,7 @@
         "branch": {"type": "string", "description": "run/<run-id> when the run has a worktree (ADR 0019)."},
         "level": {"$ref": "#/$defs/level/properties/name", "description": "The level the run works at (ADRs 0011, 0020); the plan sets it, and the plan's level.rule says why."},
         "profile": {"$ref": "#/$defs/profile"},
-        "status": {"enum": ["planned", "running", "needs-approval", "blocked", "done", "cancelled"]},
+        "status": {"enum": ["planned", "needs-approval", "approved", "running", "blocked", "done", "cancelled"], "description": "planned: made, no plan yet; needs-approval: the plan or a step waits for the person; approved: the person approved the plan and no step has run since; running, blocked, done, cancelled."},
         "started": {"$ref": "#/$defs/time"},
         "ended": {"$ref": "#/$defs/time"},
         "records": {"type": "array", "items": {"$ref": "#/$defs/record_file"}, "description": "The record files in records/, in step order, the plan included; run_folder.py add keeps it."},

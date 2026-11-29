@@ -27,10 +27,24 @@ def test_every_skill_has_a_case() -> None:
     assert covered == OURS
 
 
+# `plan` and `run` are ordinary words, in prompts as everywhere; a prompt names them only as the command.
+WORD_NAMED = {"plan", "run"}
+
+
 def test_no_prompt_names_a_skill() -> None:
     for case in CASES:
-        for skill in OURS:
+        for skill in OURS - WORD_NAMED:
             assert skill not in case["prompt"], (case["id"], skill)
+        for skill in WORD_NAMED:
+            assert f":{skill}" not in case["prompt"] and f"/{skill}" not in case["prompt"], (case["id"], skill)
+
+
+def test_short_and_serbian_requests_expect_the_planner() -> None:
+    """ADR 0024: how often plain work reaches the process system is a number, in Serbian and short form too."""
+    planner = [case for case in CASES if case["expect"] == ["plan"]]
+    serbian = [case for case in planner if case["id"].startswith("sr-")]
+    assert len(serbian) >= 15 and len(planner) - len(serbian) >= 3
+    assert any(len(case["prompt"].split()) <= 2 for case in serbian)
 
 
 def test_there_are_cases_where_nothing_should_fire() -> None:

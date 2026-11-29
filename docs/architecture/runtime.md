@@ -47,12 +47,12 @@ but none of its open questions ([roadmap.md](../roadmap.md#phase-2-pilot-archite
 These seven chains are the first of the three ways the earlier plan weighed (one workflow skill per process, in one
 session). The process system replaces them with templates the planner composes from.
 
-## A run of the process system (planned)
+## A run of the process system (partly built)
 
-See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the record schema and its check,
-the repository profile, the run folder script, the gate script, the worktree helper and the report renderer exist,
-and no skill uses them yet; the planner, the runner and the process templates do not exist
-([roadmap.md](../roadmap.md)).
+See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
+folder, the runner, the gate script and the report renderer exist, with one template, `architecture-assessment`; the
+steps still write pages, so the runner stops each with "needs a record", and the executor skills do not exist
+([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
    Claude to propose it when a request in a git repository reads as work for a process
@@ -60,22 +60,28 @@ and no skill uses them yet; the planner, the runner and the process templates do
 2. **Plan.** The planner reads the task and the repository profile ([ADR 0018](../adr/0018-the-repository-profile.md)),
    sets the level by written rules (crossing a service boundary or a contract, where data lives, the security model,
    the platform or the cost class, a change revert cannot undo, several teams or repositories, a choice between
-   technologies), picks a template from the catalogue, records every deviation with its reason and writes the plan
-   as a record. When no rule or two rules match, it gives two proposals and the person chooses
-   ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
-   [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). The person approves the plan.
-3. **Run folder.** The runner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
-   (`run_folder.py new`) and adds the plan as step 00; how the approved plan replaces the one that waited for approval
-   is open ([roadmap.md](../roadmap.md#phase-1-foundations), item 2;
-   [ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). A run that changes code gets its worktree,
+   technologies), picks a template by the kind of input and the level (`process_check.py list`), drafts the plan from
+   it (`process_check.py plan`, which checks the template's conditions on the repository's files and drops a
+   conditional step with the reason), records every other deviation with its reason and checks the plan against the
+   template (`process_check.py check-plan`). When no rule or two rules match, it gives two proposals and the person
+   chooses ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
+   [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Until three processes are in the catalogue,
+   a process is started by name.
+3. **Run folder.** The planner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
+   (`run_folder.py new`) and adds the plan as step 00, status `needs-approval`; a new plan may replace it until the
+   person approves. The person's yes is `run_folder.py approve`: the plan becomes `done` and the run `approved`, and
+   `add` refuses a step record before that ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). A run that
+   changes code gets its worktree,
    `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from `shared/worktree.py`
    ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 4. **Steps.** The runner starts each step in its own subagent with a clean context: the step's skill, its input and
    the paths of the records it reads. The step writes one record, `records/NN-<skill>.json`, which `run_folder.py add`
    checks with `record_check.py` before it lands; `run_folder.py status` says where the run stands, so any runner can
    continue it ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)). Steps that do not read each other's
-   records run in parallel. The runner reads only the records, never a step's context, and never plans: an analysis
-   step may be inserted without asking, a change of scope goes back to the planner and waits for approval
+   records run in parallel. The runner reads only the records, never a step's context, and never plans: a blocked
+   step, a gate failed three times or anything the plan does not cover goes back to the planner, which proposes a new
+   run (inserting a step into a running plan is not built yet). A step whose skill still writes a page is stopped
+   with "needs a record" and listed in the run's `summary.md`
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
@@ -86,7 +92,8 @@ and no skill uses them yet; the planner, the runner and the process templates do
 6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
-   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). At the task level the run also ends in a pull
+   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner writes the summary into `summary.md`
+   and calls `report.py` with it. At the task level the run also ends in a pull
    request, which the person merges. A run of one skill ends the same way, with that skill's section. Built:
    `report.py RUN_FOLDER` checks every record with `record_check.py`, fills the templates of
    `shared/report-templates.json` and draws the report through `render_page.py`
@@ -102,7 +109,7 @@ and no skill uses them yet; the planner, the runner and the process templates do
 |---|---|
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
-| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, `chain_status.py --run`: built, used by no skill yet) |
-| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with the first template; the chains stay until each is rebuilt) |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |
