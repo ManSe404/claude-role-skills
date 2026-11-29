@@ -1,35 +1,56 @@
-# Context view
+# claude-role-skills: context
 
-Who uses the skills, what they run in and what they reach. The parts inside the repository are in the
-[container view](container.md).
+## Question
+
+Who uses the skills, what do they run in, and which outside systems do they reach?
+
+## Diagram
 
 ```mermaid
 flowchart LR
-  user["Person using Claude Code<br/>(an engineer, architect, analyst or scientist)"]
-  maint["Maintainer of this repository"]
-  cc["Claude Code<br/>installs the packs, picks a skill,<br/>runs its hook and its scripts"]
-  repo["claude-role-skills<br/>marketplace of ten packs, 50 skills"]
-  work[("The person's repository or data<br/>code, git history, logs, data files,<br/>briefs, infrastructure code")]
-  pages[("Pages folder<br/>CLAUDE_PAGES_DIR, default ~/claude-pages")]
-  registries["Package registries and OSV<br/>dependency-audit --online"]
-  prices["Azure and AWS price lists<br/>cloud prices --online"]
-  model["Claude models<br/>evals and the selection check"]
-
-  user --> cc
-  cc -- "/plugin marketplace add, /plugin install" --> repo
-  cc -- "the skill's scripts read it, read-only" --> work
-  cc -- "page JSON, HTML and Markdown note" --> pages
-  user -- "opens and sends on" --> pages
-  cc -. "opt-in, the guard asks first" .-> registries
-  cc -. "opt-in, the guard asks first" .-> prices
-  maint -- "claude plugin eval, tools/selection_check.py" --> model
-  maint -- "edits, tests, CI" --> repo
+  usr_person["Person using Claude Code<br/>engineer, architect, analyst or scientist"]
+  usr_maintainer["Maintainer of this repository"]
+  subgraph machine["The person's machine"]
+    ext_claude_code["Claude Code<br/>CLI or desktop app"]
+    subgraph sys["claude-role-skills"]
+      svc_packs["Ten packs, 50 skills<br/>SKILL.md, Python 3.11 scripts, guard hook"]
+    end
+    st_work[("The person's repository or data<br/>code, git history, logs, data files")]
+    st_pages[("Pages folder<br/>CLAUDE_PAGES_DIR")]
+  end
+  ext_github["GitHub<br/>the marketplace repository"]
+  mdl_claude["Claude<br/>the model the session runs"]
+  ext_registries["OSV and package registries<br/>HTTPS"]
+  ext_prices["Azure and AWS price lists<br/>HTTPS"]
+  ext_tracker["GitHub issues or Azure DevOps<br/>the work tracker"]
+  usr_person -->|"asks, or calls /PACK:SKILL"| ext_claude_code
+  ext_claude_code -->|"adds the marketplace and installs packs, git over HTTPS"| ext_github
+  ext_claude_code -->|"loads SKILL.md and the hook, runs the scripts, python3"| svc_packs
+  ext_claude_code -->|"sends the skill and what it reads, HTTPS"| mdl_claude
+  svc_packs -->|"reads, read-only files and git"| st_work
+  svc_packs -->|"writes page JSON, HTML and notes, files"| st_pages
+  usr_person -->|"opens and sends on, browser"| st_pages
+  svc_packs -.->|"opt-in --online, the guard asks, HTTPS"| ext_registries
+  svc_packs -.->|"opt-in --online, the guard asks, HTTPS"| ext_prices
+  svc_packs -.->|"writes an approved plan of work items, gh or az"| ext_tracker
+  usr_maintainer -->|"pushes branches and pull requests, git"| ext_github
+  usr_maintainer -->|"runs evals and the selection check, claude CLI"| ext_claude_code
+  classDef shipped fill:#221a0f,stroke:#8ae0a3,stroke-width:2px,color:#f7f0e3
+  classDef partial fill:#221a0f,stroke:#ff8f45,stroke-width:2px,color:#f7f0e3
+  classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
+  classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
+  class svc_packs shipped
+  class ext_tracker planned
 ```
 
+## Notes
+
 - Nothing in the repository runs as a service. The scripts run on the person's machine with `python3` and the
-  standard library.
-- The only outbound calls are opt-in: `--online` in `plugins/software-engineering/skills/dependency-audit/scripts/deps.py`
-  (OSV, PyPI, npm, NuGet) and in `shared/cloud_prices.py` (the endpoints in `shared/cloud/PROVIDER.json`). Every one
-  has a timeout, and the guard asks before any of them during the skill's turn.
-- The evals and the selection check start real Claude sessions through the `claude` CLI; the skills themselves call
-  no model.
+  standard library; the skills themselves call no model, Claude Code does.
+- The only outbound calls of the scripts are opt-in: `--online` in
+  `plugins/software-engineering/skills/dependency-audit/scripts/deps.py` (OSV, PyPI, npm, NuGet) and in
+  `shared/cloud_prices.py` (the endpoints in `shared/cloud/PROVIDER.json`). Every one has a timeout, and the guard asks
+  before any of them during the skill's turn.
+- The tracker writer is planned ([ADR 0021](../adr/0021-the-tracker-writer.md)); nothing writes to a tracker today.
+- The parts inside the repository are in the [container view](container.md); what is sent to the model is in
+  [reference/ai.md](../reference/ai.md).

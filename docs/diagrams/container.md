@@ -1,40 +1,69 @@
-# Container view
+# claude-role-skills: containers
 
-The parts of the repository, how a pack reaches Claude Code and how the shared files reach each skill. Every box is a
-folder or file in the repository, except Claude Code and the pages folder.
+## Question
+
+Which parts make up the repository, how does a pack reach Claude Code, how do the shared files reach each skill, and
+which folders outside the repository do they write?
+
+## Diagram
 
 ```mermaid
 flowchart LR
-  user["Person using Claude Code"]
-  cc["Claude Code"]
-  pages[("Pages folder<br/>CLAUDE_PAGES_DIR, default ~/claude-pages")]
-
-  subgraph repo["claude-role-skills repository"]
-    market[".claude-plugin/marketplace.json<br/>one entry per pack"]
-    subgraph pack["plugins/PACK/"]
-      manifest[".claude-plugin/plugin.json<br/>name, version, dependencies"]
-      skill["skills/SKILL/<br/>SKILL.md, scripts/, references/, assets/fonts/"]
-      evals["evals/CASE/<br/>case.yaml, prompt.md, fixture.sh, graders/"]
+  usr_person["Person using Claude Code"]
+  usr_maintainer["Maintainer"]
+  ext_claude_code["Claude Code<br/>CLI or desktop app"]
+  subgraph repo["claude-role-skills repository, git"]
+    svc_marketplace[".claude-plugin/marketplace.json<br/>JSON, one entry per pack"]
+    subgraph pack["plugins/PACK/, one per role, installed on its own"]
+      svc_manifest[".claude-plugin/plugin.json<br/>name, version, dependencies"]
+      svc_skill["skills/SKILL/<br/>SKILL.md, scripts/, references/, assets/fonts/"]
+      job_evals["evals/CASE/<br/>case.yaml, prompt.md, fixture.sh, graders/"]
     end
-    shared["shared/<br/>render_page.py, guard.py, page-format.md, fonts/,<br/>cloud/, the shared scripts"]
-    sync["tools/sync_shared.py"]
-    fixtures["fixtures/acme-*/<br/>build_fixture.py"]
-    tests["tests/<br/>pytest"]
-    tools["tools/selection_check.py<br/>tools/eval_table.py"]
-    roles["roles/<br/>CLAUDE.md starters"]
+    st_shared["shared/<br/>renderer, guard, scripts, schemas, templates, cloud/"]
+    job_sync["tools/sync_shared.py<br/>Python"]
+    job_tools["tools/selection_check.py, eval_table.py<br/>Python"]
+    st_fixtures["fixtures/acme-*/<br/>build_fixture.py"]
+    job_checks["tests/ and CI<br/>make: ruff, mypy, pytest"]
+    st_roles["roles/<br/>CLAUDE.md starters"]
   end
-
-  user --> cc
-  cc -- "/plugin marketplace add, /plugin install" --> market
-  market --> manifest
-  manifest --> skill
-  cc -- "picks by description and when_to_use,<br/>then loads the body and the hooks" --> skill
-  skill -- "page JSON, HTML and note" --> pages
-  shared --> sync
-  sync -- "copies a file into every skill<br/>whose SKILL.md names it" --> skill
-  fixtures -- "fixture.sh builds the project<br/>an eval case runs on" --> evals
-  tests -- "scripts, renderer, guard,<br/>fixtures, skill files" --> shared
-  tests --> fixtures
-  tools -- "loads every pack,<br/>one model call per prompt" --> cc
-  user -. "copies into a project" .-> roles
+  subgraph outside["The person's machine, outside every repository"]
+    st_pages[("Pages folder<br/>CLAUDE_PAGES_DIR")]
+    st_runs[("Run folder<br/>CLAUDE_PAGES_DIR/REPO/runs/")]
+    st_worktrees[("Run worktrees<br/>CLAUDE_WORKTREES_DIR")]
+    st_config[("Process configuration<br/>CLAUDE_PROCESS_DIR")]
+  end
+  usr_person -->|"asks, terminal or app"| ext_claude_code
+  ext_claude_code -->|"adds the marketplace, git"| svc_marketplace
+  svc_marketplace -->|"lists the packs, JSON"| svc_manifest
+  svc_manifest -->|"installs the folder as it is in git"| svc_skill
+  ext_claude_code -->|"picks by description, loads the body and hooks, runs scripts"| svc_skill
+  svc_skill -->|"writes pages and notes, files"| st_pages
+  svc_skill -.->|"writes step records, JSON"| st_runs
+  st_shared -->|"read by, files"| job_sync
+  job_sync -->|"copies into every skill that names a file"| svc_skill
+  st_shared -.->|"profile.py reads, TOML"| st_config
+  st_shared -.->|"worktree.py creates and removes, git"| st_worktrees
+  st_fixtures -->|"fixture.sh builds the project, git"| job_evals
+  job_checks -->|"tests, pytest"| st_shared
+  job_checks -->|"builds and tests, pytest"| st_fixtures
+  job_tools -->|"loads every pack, claude CLI"| ext_claude_code
+  usr_maintainer -->|"runs make check, shell"| job_checks
+  usr_person -.->|"copies into a project"| st_roles
+  classDef shipped fill:#221a0f,stroke:#8ae0a3,stroke-width:2px,color:#f7f0e3
+  classDef partial fill:#221a0f,stroke:#ff8f45,stroke-width:2px,color:#f7f0e3
+  classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
+  classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
+  class svc_marketplace,svc_manifest,svc_skill,job_evals,st_shared,job_sync,job_tools,st_fixtures,job_checks,st_roles,st_pages shipped
+  class st_config,st_worktrees partial
+  class st_runs planned
 ```
+
+## Notes
+
+- Every box inside the repository is a folder or a file in it; Claude Code and the folders outside are on the
+  person's machine.
+- `st_config` and `st_worktrees` are partial: `shared/profile.py` and `shared/worktree.py` exist and are tested, but
+  no skill names them yet, so the dotted arrows start at `shared/`. The run folder is planned
+  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
+- What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
+  outside systems are in the [context view](context.md).

@@ -115,7 +115,7 @@ python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architectur
 2. Name the shared files the skill needs in its `SKILL.md`, then run `python3 tools/sync_shared.py`.
 3. Add the skill's name to its pack's `plugin.json` description (a test checks every skill is named there). When the
    pack's version moves, change it in `plugin.json` and `.claude-plugin/marketplace.json` together (a test checks
-   they agree).
+   they agree); [release.md](release.md) says when it moves and how it reaches people.
 4. Produce `references/example.json` by running the skill on a fixture, check it by hand, and render it.
 5. Add an eval case under `plugins/PACK/evals/` (a test checks every skill has one).
 6. Update the documents the change makes wrong, in the same commit:

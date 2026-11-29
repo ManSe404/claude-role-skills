@@ -1,7 +1,10 @@
 # A skill run
 
-What happens from a request to the page, with the guard hook on every tool call during the skill's turn. The data
-skills (guard called with `personal`) also pass Bash and Read output through the guard after the call.
+## Question
+
+What happens from a request to the page, and where does the guard hook act?
+
+## Diagram
 
 ```mermaid
 sequenceDiagram
@@ -32,3 +35,9 @@ sequenceDiagram
   CC-->>U: the verdict and where to open the page
   U->>CC: next message: the guard steps aside, normal permissions apply
 ```
+
+## Notes
+
+The guard runs on every tool call during the turn that invoked the skill. The data skills (guard called with
+`personal`) also pass Bash and Read output through the guard after the call. The steps in words are in
+[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today).

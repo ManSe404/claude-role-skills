@@ -1,7 +1,7 @@
 # Glossary
 
 The words this repository uses for its process system, in the sense it uses them. The model behind them is drawn in
-[diagrams/process-model.md](../diagrams/process-model.md); the decisions are ADRs 0010 to 0021 in [adr/](../adr/).
+[diagrams/flow-process-run.md](../diagrams/flow-process-run.md); the decisions are ADRs 0010 to 0021 in [adr/](../adr/).
 Most of what is described here is planned; the [roadmap](../roadmap.md) says what exists.
 
 | Term | Meaning |

@@ -1,0 +1,71 @@
+# Data: what is read, what is written, and where it lives
+
+The skills keep no database and nothing in the repository they look at. They read the person's repository or data,
+write pages outside it, and, in the process system, records and worktrees outside it too. The formats are defined
+once, in [reference/data-model.md](../reference/data-model.md); the variables that place them are in
+[reference/configuration.md](../reference/configuration.md).
+
+## What the skills read
+
+- **The person's repository:** code, git history, documents, CI and infrastructure code. Scripts read it read-only
+  and print names and counts. Secrets are kept out by the scripts themselves: `ai_inventory.py` never opens `.env`
+  files and prints secrets as kind and length only; `cloud_inventory.py` never opens `*.tfvars`, `*.tfstate` or
+  parameter files and masks values that look like secrets; `containers.py` and `codebase-map`'s `inventory.py` read
+  setting names, never values.
+- **Data files the person points at:** samples, exports, predictions, logs. `data_profile.py` and `measure.py` print
+  counts, never a value of a personal column and never sample rows. For the skills that ship `data_profile.py`, the
+  guard refuses a raw read of a file whose header names a personal column and removes e-mail addresses, IBANs and
+  JMBGs from shell and Read output ([crosscutting.md](crosscutting.md#the-guard-hook)).
+- **Earlier pages:** a workflow step, `solution-blueprint` and `postmortem` read earlier pages' JSON, never their
+  prose.
+
+Everything Claude reads goes into the model's context through the person's Claude Code session; see
+[reference/ai.md](../reference/ai.md).
+
+## What is written, and where
+
+| Data | Where | Written by | Kept |
+|---|---|---|---|
+| Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare and a chain can resume |
+| Folder index | `index.html` in the folder `--index` is given, the pages folder | `render_page.py --index` | rewritten on every run |
+| Script output | Claude's scratchpad | the skill's scripts | the session's |
+| Run folder (planned) | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `report.md`, `report.html` | the runner, the steps, the report renderer | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
+| Run worktree | `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, its base in the branch's git config | `shared/worktree.py` | removed when the run closes; the branch until it is merged |
+| Repository profile | `$CLAUDE_PROCESS_DIR/profiles/`, `$CLAUDE_PROCESS_DIR/remotes.toml`, the repository's `.claude/process.toml` | the person | read by `shared/profile.py` |
+| Guard state | `claude-role-skills-guard/<session>.json` under the system temp folder: the prompt id of each skill's turn | `shared/guard.py` | dropped two days after its session was last touched |
+| Eval results | `plugins/PACK/evals/results/`, ignored by git | `claude plugin eval` | outside the repository's history; sum them with `tools/eval_table.py` |
+| Selection results | `selection.json` in `--out` | `tools/selection_check.py` | the default `--out` is `selection-results` in the current folder, which `.gitignore` does not list ([roadmap.md](../roadmap.md#phase-1-foundations), item 9) |
+
+Pages and records hold no path that exists only on the machine that made them, so they read the same anywhere
+([shared/page-format.md](../../shared/page-format.md)). A person who works for an employer and on their own sets
+`CLAUDE_PAGES_DIR` and `CLAUDE_WORKTREES_DIR` per side, so the two never mix.
+
+## The page and its JSON
+
+A page is JSON: `skill`, `title`, `sections` of typed blocks, and on top a `verdict` and `stats`. The format, every
+block type and the rule that a page never holds a path from the machine that made it are in
+[shared/page-format.md](../../shared/page-format.md). The look and the interactions are in
+[design/page-design.md](../design/page-design.md).
+
+Each page declares its `archetype` (`decision`, `map`, `review`, `incident`, `chain` or `report`), and
+`render_page.py --check` holds it to `shared/page-schema.json` (a JSON Schema of every field, unknown fields refused)
+and to that archetype's rules in `shared/page-archetypes.json`. So pages of one kind have the same structure whoever
+wrote them; a page without an archetype is checked as before and only warned about
+([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
+
+A page embeds its fonts and its script and fetches nothing, so it can be sent to anyone. The JSON is kept beside it so
+a later run can compare.
+
+`facts`, at the top level of the JSON, is not drawn. It holds what a page decided or found in one shape (scope,
+regions, data classes, components, dated costs, decisions, assumptions, open items), so a later skill can join pages:
+`solution-blueprint` reads the specialists' `facts`, and a workflow step reads the previous step's
+([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)). `codebase-map`, `impact`, `bug-hunt`, `test-gap`,
+`dependency-audit`, `code-audit` and `ai-review` write no `facts` yet.
+
+## The step record (planned use)
+
+The step record grows from the page: a section's stats and blocks are the page's, by reference, and the record adds
+what the step read, its findings with their place and tag, its decisions, open items and verdict, the work it did on
+the run's branch, its status, the step it proposes next and its cost
+([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [shared/record-format.md](../../shared/record-format.md)).
+`shared/record_check.py` checks it, and an example run folder is in `tests/data/runs/`. No skill writes one yet.

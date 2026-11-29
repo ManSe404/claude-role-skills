@@ -1,0 +1,94 @@
+# The process model
+
+## Question
+
+How do processes move down the levels, from a decision at one level to the plans of the next, and how does one run go
+from the task to the report?
+
+## Diagram
+
+Planned: today the `workflows` pack runs fixed chains of analysis skills ([flow-workflow-chain.md](flow-workflow-chain.md))
+and each skill writes its own page ([flow-skill-run.md](flow-skill-run.md)). The words are defined in the
+[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0024 in [adr/](../adr/).
+
+### Levels and families
+
+A process is one family at one level. Every level has the same skeleton; a decision at one level, once approved,
+becomes the children of the level below. Code changes only at the task level. Research brings a missing fact to a
+decision at any level.
+
+```mermaid
+flowchart TB
+  subgraph ARCH["Architecture"]
+    job_arch_assess["Assessment<br/>services, development, security, data, cloud, AI"] -->|"findings"| job_arch_decide["Decision and plan<br/>ADR, then epics"]
+    job_arch_decide -->|"the decision"| job_arch_docs["Documentation<br/>architecture, C4, ADR"]
+  end
+  subgraph EPIC["Epic"]
+    job_epic_assess["Assessment<br/>risks, dependencies"] -->|"findings"| job_epic_decide["Decision and plan<br/>approach, then features"]
+    job_epic_decide -->|"the decision"| job_epic_docs["Documentation<br/>a line in the roadmap"]
+  end
+  subgraph FEAT["Feature"]
+    job_feat_assess["Assessment<br/>impact"] -->|"findings"| job_feat_decide["Decision and plan<br/>design, then tasks"]
+    job_feat_decide -->|"the decision"| job_feat_docs["Documentation<br/>the feature's file"]
+  end
+  subgraph TASK["Task"]
+    job_task_assess["Assessment<br/>bug-hunt, test-gap"] -->|"findings"| job_task_decide["Decision and plan<br/>steps of the change"]
+    job_task_decide -->|"the approved steps"| job_task_change["Execution<br/>run branch, then pull request"]
+    job_task_change -->|"the change"| job_task_docs["Documentation<br/>docs kept true, changelog"]
+  end
+  job_research["Research, a side track<br/>data analysis, spike, proof of concept"]
+  job_arch_decide -->|"approved plan: epics"| job_epic_assess
+  job_epic_decide -->|"approved plan: features"| job_feat_assess
+  job_feat_decide -->|"approved plan: tasks"| job_task_assess
+  job_research -.->|"a missing fact"| job_arch_decide
+  job_research -.->|"a missing fact"| job_epic_decide
+  job_research -.->|"a missing fact"| job_feat_decide
+  classDef shipped fill:#221a0f,stroke:#8ae0a3,stroke-width:2px,color:#f7f0e3
+  classDef partial fill:#221a0f,stroke:#ff8f45,stroke-width:2px,color:#f7f0e3
+  classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
+  classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
+  class job_arch_assess,job_arch_decide,job_arch_docs,job_epic_assess,job_epic_decide,job_epic_docs,job_feat_assess,job_feat_decide,job_feat_docs,job_task_assess,job_task_decide,job_task_change,job_task_docs,job_research planned
+```
+
+### One run
+
+The planner proposes, the person approves, the steps write records, the gates decide, and a script renders the
+report from the records. Every participant marked "planned" does not exist yet.
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant PL as Planner (planned)
+  participant RF as Run folder (planned)
+  participant S as Analysis skills
+  participant X as Executor skills (planned)
+  participant G as Gates
+  participant RP as Report renderer (planned)
+
+  P->>PL: the task
+  PL->>PL: classify the level by the rules, pick a template, note deviations
+  PL->>RF: plan record
+  PL-->>P: the plan: process, level and the rule that set it, steps, why
+  P->>PL: approve the plan
+  loop each analysis step
+    S->>RF: step record (facts, findings, verdict, next)
+  end
+  opt something unplanned
+    PL->>RF: an inserted analysis step, recorded with its reason
+    PL-->>P: a change of scope waits for approval
+  end
+  opt task level
+    X->>X: change code on the run's branch, in a worktree
+    X->>G: make lint typecheck test, then change-review
+    G-->>X: red: back to the change, at most three rounds, then stop and ask
+    X->>RF: step record with the work: branch, commit, files, tests
+  end
+  RP->>RF: read the run's records
+  RP-->>P: one report: Markdown, HTML, a line in the person's notes
+  P->>P: merge the pull request (task level)
+```
+
+## Notes
+
+The steps of one run in words, with the ADR behind each, are in
+[architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system-planned).

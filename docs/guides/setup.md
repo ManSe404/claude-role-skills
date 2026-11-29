@@ -54,11 +54,10 @@ Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<rep
 Each page sits next to its JSON, so a later run can compare. Every run refreshes `index.html` in the pages folder,
 which lists every page under it.
 
-| Setting | Default | What it does |
-|---|---|---|
-| `CLAUDE_PAGES_DIR` | `~/claude-pages` | the folder the skills write their pages, notes and JSON to; the guard lets writes there through |
-| `CLAUDE_PROCESS_DIR` | `~/.claude/process` | the folder with your named repository profiles (`profiles/`) and the map from git remotes to them (`remotes.toml`); see [below](#the-repository-profile) |
-| `CLAUDE_WORKTREES_DIR` | `~/.local/share/claude-worktrees` | the folder that holds the git worktree of each run that changes code, `<repo>/<run-id>/` on the branch `run/<run-id>` (`shared/worktree.py`); it is refused inside a repository, inside any other git working tree and inside the folder that holds the repository. Set it per side, as the pages folder, when work and personal runs must stay apart |
+`CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
+([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set
+the pages and worktree folders per side when work and personal runs must stay apart. Every variable, its default and
+the code that reads it: [reference/configuration.md](../reference/configuration.md).
 
 ## The repository profile
 
