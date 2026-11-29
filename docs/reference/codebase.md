@@ -62,6 +62,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `profile-default.toml` | the built-in default profile, the GitHub flow, with a comment on every field; copied with `profile.py` |
 | `profile-schema.json` | the merged profile as a JSON Schema (Draft 2020-12): every field, the enums, unknown keys refused; copied with `profile.py` |
 | `profiles/example.toml` | an example named profile without names (an Azure DevOps flow); documentation only, never copied |
+| `worktree.py` | makes, inspects, lists and removes a run's git worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from the profile's target branch; the only shared script that writes, and only that worktree and its branch. A skill takes it by naming `scripts/worktree.py` |
 | `incident_timeline.py` | one timeline from log files, the git history and deploy markers, with the counts an incident needs |
 | `measure.py` | counts one measure on sample data: filters, a time window, one row per key, then a sum, a count or a ratio |
 | `model_stats.py` | the statistics the data-scientist scripts share; imported, not run |

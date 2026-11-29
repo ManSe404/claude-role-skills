@@ -94,9 +94,10 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    without them stops the process with what is missing. This repository has them: the `Makefile` gives one command
    per verb, and CI calls it ([#14](https://github.com/ManSe404/claude-role-skills/issues/14)). Touches `shared/`,
    `tests/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
-5. **Worktree helper.** Planned. One git worktree per run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch
-   `run/<run-id>`, never in the projects folder, removed when the run closes while the records stay. Touches `shared/`,
-   `tests/` ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
+5. **Worktree helper.** Done: `shared/worktree.py` (`create`, `status`, `remove`, `list`) makes one git worktree per
+   run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, refuses a place inside a repository or
+   beside it, and removes it when the run closes while the records stay; no skill names it yet
+   ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
    [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 6. **What the archetypes recommend.** Open. `render_page.py --check` warns where a page holds less than its kind
    asks: the review pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` have no
