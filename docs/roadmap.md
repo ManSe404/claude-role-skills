@@ -60,23 +60,38 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 
 ### Phase 1: foundations
 
+0. **Templates of the repository standard.** Planned, first. Templates in `shared/templates/` for the item file
+   (Problem, Approach, Acceptance criteria, Plan, Decisions, Status, Open), the task ticket, the postmortem (the nine
+   sections in [ADR 0014](adr/0014-reports-are-rendered-from-records.md)), the ADR, and the Mermaid diagram skeletons
+   (the conventions in [ADR 0016](adr/0016-where-processes-run-and-where-work-items-live.md)). `docs-draft` and
+   `postmortem` follow them at once: the `references/repo-layout.md` of `docs-draft` still says "only what applies"
+   instead of the same base set, and lacks the model card and dataset documents, `operations/postmortems/`, the
+   Mermaid conventions, the work items and the wiki rule; `postmortem` has other sections and writes no file in
+   `docs/operations/postmortems/`. `arch-c4` gets Mermaid output when it moves to records in the pilot. Touches
+   `shared/templates/`, both skills, the sync, `tests/` and patch versions of the pack.
 1. **Step record schema and validator.** Planned. One JSON Schema for the record a step writes (who and when, the
    input, facts, findings, decisions, open items, verdict, the work done, status, next step, cost) and a validator.
    Touches `shared/`, `tests/` ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
-2. **Run id and run folder.** Planned. One folder per run outside the repository, its root taken from a setting.
-   Touches `shared/chain_status.py`, `tests/` ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+2. **Run id and run folder.** Planned. One folder per run, `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/`,
+   with `run.json`, `records/NN-<skill>.json` and the report. Touches `shared/chain_status.py`, `tests/`
+   ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
    situational sections chosen from what the records hold, always opening with the problem and the approach. The
    model adds only the summary; the output is Markdown, HTML and one line for the person's notes. The six page
    archetypes become report templates; the layout follows the reference pages, the colours stay the hive design.
+   The folder index (`--index`) lists a run by its `run.json` and links its `report.html`; today it lists only page
+   JSON with `skill` and `sections`, so it shows no run.
    Touches `shared/render_page.py`, `shared/page-schema.json`, `shared/page-archetypes.json`,
-   [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)).
+   [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md),
+   [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 4. **Gate script.** Planned. Runs the repository's `make lint`, `make typecheck` and `make test`; a repository
    without them stops the process with what is missing. This repository has no Makefile yet (CI calls `uv run`
    directly), so it gets `make lint`, `make typecheck` and `make test` first, and CI calls them. Touches `shared/`,
    `tests/`, a new `Makefile`, `.github/workflows/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
-5. **Worktree helper.** Planned. One git worktree per run, outside the projects folder, removed when the run closes.
-   Touches `shared/`, `tests/` ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+5. **Worktree helper.** Planned. One git worktree per run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch
+   `run/<run-id>`, never in the projects folder, removed when the run closes while the records stay. Touches `shared/`,
+   `tests/` ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
+   [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 6. **What the archetypes recommend.** Open. `render_page.py --check` warns where a page holds less than its kind
    asks: the review pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` have no
    `facts.open` (the same gap as phase 2, item 2), `codebase-map` has no `facts.components`, and the decision pages of
@@ -153,14 +168,22 @@ The same process as a Mission Control mission, for long and unattended runs, onc
 ### Phase 4: two more processes, then the planner's choice
 
 Two more processes enter the catalogue; which two is open. Then the planner picks the process for a task, by rules
-first and the model second. It needs at least three processes to choose from, and the selection check measures it
-([ADR 0015](adr/0015-the-planner-starts-from-templates.md)). The step that plans a level's children is part of every
+first; when they do not decide, the person chooses between two proposals. It needs at least three processes to choose
+from, and the selection check measures it ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
+[ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)). The step that plans a level's children is part of every
 process from the start.
 
 1. **software-engineering, phase 2:** an `engineering-lead` orchestrator, started only when phase 1 has run on a real
    repository. **Phase 3:** connectors, reading first and posting last. See the
    [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
    The planner takes the orchestrator's place; the connectors stay a plan.
+2. **The planner's rules.** Planned. Levels by the boundary a change crosses, templates by the kind of input and the
+   level; when no rule or two rules match, two proposals with reason and cost and the person chooses. Rules tested on
+   examples. Touches the `workflows` pack, `tools/selection_check.py`, `tests/`
+   ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
+3. **The tracker writer.** Planned. `tracker.py plan|apply` writes the approved plan of work items through `gh api`
+   (issues, labels, sub-issues) or `az`, writes the ids back into the item file, and is tested with fake `gh` and `az`
+   and no network. Touches `shared/`, `tests/` ([ADR 0021](adr/0021-the-tracker-writer.md)).
 
 ### Phase 5: the rest of the catalogue
 
@@ -180,15 +203,18 @@ A proposal for pack versions people can pull, a stable channel and a regression 
 
 ## Open decisions
 
-Settled by ADRs 0010 to 0017: where the workflow definitions live, who says "done" and whether a workflow may change
+Settled by ADRs 0010 to 0021: where the workflow definitions live, who says "done" and whether a workflow may change
 code (the open questions of the
 [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#open-questions)),
 and whether the orchestrator is a separate pack (the
 [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#open-decisions)).
 
+Also settled: the folder layout for runs and worktrees ([ADR 0019](adr/0019-run-folder-and-worktree-layout.md)), the
+rules the planner uses to set a level and choose a template
+([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), and how work items are written to a tracker
+([ADR 0021](adr/0021-the-tracker-writer.md)). The pilot runs on a fixture, a personal repository and one from work,
+read only (phase 2).
+
 Still open:
 
-- which real repositories the pilot runs on;
-- the folder layout for runs and worktrees;
-- the rules the planner uses to choose a template;
-- through which tracker connector the feature process writes its work items (their shape is settled in ADR 0016).
+- the code skeletons for a data platform and for infrastructure as code.
