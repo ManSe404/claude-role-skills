@@ -21,7 +21,7 @@ flowchart LR
   ext_github["GitHub<br/>the marketplace repository"]
   mdl_claude["Claude<br/>the model the session runs"]
   ext_registries["OSV and package registries<br/>HTTPS"]
-  ext_prices["Azure and AWS price lists<br/>HTTPS"]
+  ext_prices["Azure, AWS and Google Cloud price lists<br/>HTTPS"]
   ext_tracker["GitHub issues or Azure DevOps<br/>the work tracker"]
   usr_person -->|"asks, or calls /PACK:SKILL"| ext_claude_code
   ext_claude_code -->|"adds the marketplace and installs packs, git over HTTPS"| ext_github
@@ -50,7 +50,8 @@ flowchart LR
 - The only outbound calls of the scripts are opt-in: `--online` in
   `plugins/software-engineering/skills/dependency-audit/scripts/deps.py` (OSV, PyPI, npm, NuGet) and in
   `shared/cloud_prices.py` (the endpoints in `shared/cloud/PROVIDER.json`). Every one has a timeout, and the guard asks
-  before any of them during the skill's turn.
+  before any of them during the skill's turn. Google Cloud's price list also needs an API key from
+  `GOOGLE_CLOUD_PRICING_API_KEY`; without it nothing is called.
 - The tracker writer, `shared/tracker.py`, exists and is tested against fake `gh` and `az`, but no skill calls it yet,
   so the tracker is partial ([ADR 0021](../adr/0021-the-tracker-writer.md)). It writes only a plan a person approved,
   and only when the profile's `tracker.write` is `approved`.

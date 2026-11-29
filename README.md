@@ -68,4 +68,5 @@ for development and testing. Rules for agents working here are in [CLAUDE.md](CL
 MIT, see [LICENSE](LICENSE). Notices for the page design and the fonts are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Everything
 in the fixtures and the example pages is fictional, except the public Azure and AWS list prices saved in
-`fixtures/acme-cloud` and `fixtures/acme-cloud-aws`.
+`fixtures/acme-cloud` and `fixtures/acme-cloud-aws`; the Google Cloud price answers in `fixtures/acme-cloud-gcp` are
+made up.

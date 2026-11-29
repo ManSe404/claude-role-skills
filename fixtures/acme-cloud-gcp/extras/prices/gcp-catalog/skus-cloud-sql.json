@@ -1,0 +1,190 @@
+{
+ "_note": "Shaped like an answer of the Cloud Billing Catalog API v1, recorded for the tests. Everything in it is made up: the service and SKU ids, the descriptions and the prices are not Google's list prices.",
+ "skus": [
+  {
+   "name": "services/0A0A-0000-0003/skus/0C0C-0000-0001",
+   "skuId": "0C0C-0000-0001",
+   "description": "Cloud SQL for PostgreSQL: Zonal - vCPU in Belgium",
+   "category": {
+    "serviceDisplayName": "Cloud SQL",
+    "resourceFamily": "ApplicationServices",
+    "resourceGroup": "SQLGen2InstancesCPU",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "h",
+      "displayQuantity": 1,
+      "usageUnitDescription": "hour",
+      "baseUnit": "h",
+      "baseUnitDescription": "hour",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 40000000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "europe-west1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0003/skus/0C0C-0000-0002",
+   "skuId": "0C0C-0000-0002",
+   "description": "Cloud SQL for PostgreSQL: Regional - vCPU in Belgium",
+   "category": {
+    "serviceDisplayName": "Cloud SQL",
+    "resourceFamily": "ApplicationServices",
+    "resourceGroup": "SQLGen2InstancesCPU",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "h",
+      "displayQuantity": 1,
+      "usageUnitDescription": "hour",
+      "baseUnit": "h",
+      "baseUnitDescription": "hour",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 80000000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "europe-west1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0003/skus/0C0C-0000-0003",
+   "skuId": "0C0C-0000-0003",
+   "description": "Cloud SQL for PostgreSQL: Zonal - RAM in Belgium",
+   "category": {
+    "serviceDisplayName": "Cloud SQL",
+    "resourceFamily": "ApplicationServices",
+    "resourceGroup": "SQLGen2InstancesRAM",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "GiBy.h",
+      "displayQuantity": 1,
+      "usageUnitDescription": "gibibyte hour",
+      "baseUnit": "GiBy.h",
+      "baseUnitDescription": "gibibyte hour",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 7000000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "europe-west1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0003/skus/0C0C-0000-0004",
+   "skuId": "0C0C-0000-0004",
+   "description": "Cloud SQL for PostgreSQL: Zonal - Standard storage in Belgium",
+   "category": {
+    "serviceDisplayName": "Cloud SQL",
+    "resourceFamily": "ApplicationServices",
+    "resourceGroup": "SSD",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "GiBy.mo",
+      "displayQuantity": 1,
+      "usageUnitDescription": "gibibyte month",
+      "baseUnit": "GiBy.mo",
+      "baseUnitDescription": "gibibyte month",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 200000000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "europe-west1"
+    ]
+   }
+  }
+ ],
+ "nextPageToken": ""
+}

@@ -1,0 +1,339 @@
+[
+ {
+  "name": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "assetType": "cloudresourcemanager.googleapis.com/Project",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-shop-prod",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Organization"
+ },
+ {
+  "name": "//serviceusage.googleapis.com/projects/000000000000/services/run.googleapis.com",
+  "assetType": "serviceusage.googleapis.com/Service",
+  "project": "projects/000000000000",
+  "displayName": "run.googleapis.com",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/networks/larkspur-prod",
+  "assetType": "compute.googleapis.com/Network",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/regions/europe-west1/subnetworks/larkspur-prod-app",
+  "assetType": "compute.googleapis.com/Subnetwork",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-app",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/firewalls/larkspur-prod-internal",
+  "assetType": "compute.googleapis.com/Firewall",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-internal",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/firewalls/larkspur-prod-admin-ssh",
+  "assetType": "compute.googleapis.com/Firewall",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-admin-ssh",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/regions/europe-west1/routers/larkspur-prod-router",
+  "assetType": "compute.googleapis.com/Router",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-router",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/addresses/larkspur-prod-private-services",
+  "assetType": "compute.googleapis.com/GlobalAddress",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-private-services",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/addresses/larkspur-prod-web-ip",
+  "assetType": "compute.googleapis.com/GlobalAddress",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-ip",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/sslCertificates/larkspur-prod-web-cert",
+  "assetType": "compute.googleapis.com/SslCertificate",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-cert",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/regions/europe-west1/networkEndpointGroups/larkspur-prod-web-neg",
+  "assetType": "compute.googleapis.com/NetworkEndpointGroup",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-neg",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/backendServices/larkspur-prod-web",
+  "assetType": "compute.googleapis.com/BackendService",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/urlMaps/larkspur-prod-web",
+  "assetType": "compute.googleapis.com/UrlMap",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/urlMaps/larkspur-prod-web-redirect",
+  "assetType": "compute.googleapis.com/UrlMap",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-redirect",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/targetHttpsProxies/larkspur-prod-web-https",
+  "assetType": "compute.googleapis.com/TargetHttpsProxy",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-https",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/targetHttpProxies/larkspur-prod-web-http",
+  "assetType": "compute.googleapis.com/TargetHttpProxy",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-http",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/forwardingRules/larkspur-prod-web-https",
+  "assetType": "compute.googleapis.com/GlobalForwardingRule",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-https",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/global/forwardingRules/larkspur-prod-web-http",
+  "assetType": "compute.googleapis.com/GlobalForwardingRule",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-http",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/zones/europe-west1-b/instances/larkspur-prod-admin",
+  "assetType": "compute.googleapis.com/Instance",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-admin",
+  "location": "europe-west1-b",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project",
+  "state": "RUNNING"
+ },
+ {
+  "name": "//compute.googleapis.com/projects/larkspur-shop-prod/zones/europe-west1-b/disks/larkspur-prod-admin",
+  "assetType": "compute.googleapis.com/Disk",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-admin",
+  "location": "europe-west1-b",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project",
+  "state": "READY"
+ },
+ {
+  "name": "//run.googleapis.com/projects/larkspur-shop-prod/locations/europe-west1/services/larkspur-prod-web",
+  "assetType": "run.googleapis.com/Service",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//run.googleapis.com/projects/larkspur-shop-prod/locations/europe-west1/services/larkspur-prod-web/revisions/larkspur-prod-web-00042-kx7",
+  "assetType": "run.googleapis.com/Revision",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-web-00042-kx7",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "run.googleapis.com/Service"
+ },
+ {
+  "name": "//run.googleapis.com/projects/larkspur-shop-prod/locations/europe-west1/services/larkspur-prod-worker",
+  "assetType": "run.googleapis.com/Service",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-worker",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//artifactregistry.googleapis.com/projects/larkspur-shop-prod/locations/europe-west1/repositories/larkspur-images",
+  "assetType": "artifactregistry.googleapis.com/Repository",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-images",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//cloudsql.googleapis.com/projects/larkspur-shop-prod/instances/larkspur-prod-orders",
+  "assetType": "sqladmin.googleapis.com/Instance",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-prod-orders",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project",
+  "state": "RUNNABLE"
+ },
+ {
+  "name": "//redis.googleapis.com/projects/larkspur-shop-prod/locations/europe-west1/instances/larkspur-sessions-prod",
+  "assetType": "redis.googleapis.com/Instance",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-sessions-prod",
+  "location": "europe-west1",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project",
+  "state": "READY"
+ },
+ {
+  "name": "//secretmanager.googleapis.com/projects/000000000000/secrets/db-password",
+  "assetType": "secretmanager.googleapis.com/Secret",
+  "project": "projects/000000000000",
+  "displayName": "db-password",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//secretmanager.googleapis.com/projects/000000000000/secrets/db-password/versions/1",
+  "assetType": "secretmanager.googleapis.com/SecretVersion",
+  "project": "projects/000000000000",
+  "displayName": "1",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "secretmanager.googleapis.com/Secret"
+ },
+ {
+  "name": "//storage.googleapis.com/larkspur-covers-prod",
+  "assetType": "storage.googleapis.com/Bucket",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-covers-prod",
+  "location": "eu",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//storage.googleapis.com/larkspur-exports-prod",
+  "assetType": "storage.googleapis.com/Bucket",
+  "project": "projects/000000000000",
+  "displayName": "larkspur-exports-prod",
+  "location": "eu",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//pubsub.googleapis.com/projects/larkspur-shop-prod/topics/orders",
+  "assetType": "pubsub.googleapis.com/Topic",
+  "project": "projects/000000000000",
+  "displayName": "orders",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//pubsub.googleapis.com/projects/larkspur-shop-prod/subscriptions/orders-worker",
+  "assetType": "pubsub.googleapis.com/Subscription",
+  "project": "projects/000000000000",
+  "displayName": "orders-worker",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//iam.googleapis.com/projects/larkspur-shop-prod/serviceAccounts/000000000000000000001",
+  "assetType": "iam.googleapis.com/ServiceAccount",
+  "project": "projects/000000000000",
+  "displayName": "Shop web",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//iam.googleapis.com/projects/larkspur-shop-prod/serviceAccounts/000000000000000000002",
+  "assetType": "iam.googleapis.com/ServiceAccount",
+  "project": "projects/000000000000",
+  "displayName": "Order worker",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//iam.googleapis.com/projects/larkspur-shop-prod/serviceAccounts/000000000000000000003",
+  "assetType": "iam.googleapis.com/ServiceAccount",
+  "project": "projects/000000000000",
+  "displayName": "Compute Engine default service account",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//logging.googleapis.com/projects/000000000000/locations/global/buckets/_Default",
+  "assetType": "logging.googleapis.com/LogBucket",
+  "project": "projects/000000000000",
+  "displayName": "_Default",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ },
+ {
+  "name": "//monitoring.googleapis.com/projects/larkspur-shop-prod/alertPolicies/0000000000000000001",
+  "assetType": "monitoring.googleapis.com/AlertPolicy",
+  "project": "projects/000000000000",
+  "displayName": "Shop web errors",
+  "location": "global",
+  "parentFullResourceName": "//cloudresourcemanager.googleapis.com/projects/000000000000",
+  "parentAssetType": "cloudresourcemanager.googleapis.com/Project"
+ }
+]

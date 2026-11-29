@@ -80,7 +80,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `sql_inventory.py` | reads a repository's SQL, dbt models and notebooks into a table-level inventory and lineage |
 | `cloud_inventory.py` | reads a repository's cloud infrastructure code into one normalised inventory |
 | `cloud_prices.py` | prices a bill of materials against a provider's list prices |
-| `cloud/PROVIDER.md`, `cloud/PROVIDER.json` | one pair per cloud provider (`azure`, `aws`): everything provider-specific |
+| `cloud/PROVIDER.md`, `cloud/PROVIDER.json` | one pair per cloud provider (`azure`, `aws`, `gcp`): everything provider-specific |
 
 ## `tools/`
 
@@ -107,6 +107,7 @@ ignores the machine's global git config.
 | `acme-logistics` | a .NET, TypeScript and Python system with eight structural problems |
 | `acme-cloud` | an Azure estate in Terraform and Bicep with eight planted problems and drift |
 | `acme-cloud-aws` | an AWS estate in Terraform and CloudFormation with planted problems and drift |
+| `acme-cloud-gcp` | a Google Cloud estate in Terraform with eight planted problems, drift against an asset inventory export, and recorded Cloud Billing Catalog answers with made-up prices |
 | `acme-solution` | a client brief with the specialist pages written about it and ten planted conflicts between them |
 | `acme-sales` | a sales analytics project with planted metric problems, a late day and two systems that disagree |
 | `acme-churn` | a churn model with its training and scoring data |
@@ -114,7 +115,8 @@ ignores the machine's global git config.
 | `acme-index` | an indexing service with seven planted bugs and four decoys |
 | `acme-pipeline` | a food distributor's data platform with planted problems and decoys for every data-engineer skill |
 
-The cloud fixtures hold the only real data in the repository: public Azure and AWS list prices.
+The cloud fixtures hold the only real data in the repository: public Azure and AWS list prices. The Google Cloud
+price answers in `acme-cloud-gcp` have the API's shape but made-up ids and prices, and say so: that list needs a key.
 
 ## `tests/`
 
@@ -136,6 +138,7 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 | `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record, run-folder, chain-status and report tests read |
 | `test_scripts*.py` | the skills' scripts, grouped by pack or theme |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |
+| `test_scripts_cloud_gcp.py` | the cloud scripts on Google Cloud: the inventory on `acme-cloud-gcp` (nesting, global types, exposure, reach through the load balancer, the planted hits, drift, the asset export) and small Terraform cases; `cloud_prices.py` against recorded catalog answers (pages, the key in a header and never in the output, no key means no price and no call, a refused key, a list too long, the dated table it returns) |
 | `test_selection_check.py` | the selection check: its cases name real skills and the judging is right; it calls no model |
 | `conftest.py` | helpers that load and run the scripts, and session fixtures that build the acme fixtures |
 

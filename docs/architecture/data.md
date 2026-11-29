@@ -10,7 +10,8 @@ once, in [reference/data-model.md](../reference/data-model.md); the variables th
 - **The person's repository:** code, git history, documents, CI and infrastructure code. Scripts read it read-only
   and print names and counts. Secrets are kept out by the scripts themselves: `ai_inventory.py` never opens `.env`
   files and prints secrets as kind and length only; `cloud_inventory.py` never opens `*.tfvars`, `*.tfstate` or
-  parameter files and masks values that look like secrets; `containers.py` and `codebase-map`'s `inventory.py` read
+  parameter files and masks values that look like secrets (names, ids and roles a provider file lists stay readable
+  unless they have the shape of a credential); `containers.py` and `codebase-map`'s `inventory.py` read
   setting names, never values.
 - **Data files the person points at:** samples, exports, predictions, logs. `data_profile.py` and `measure.py` print
   counts, never a value of a personal column and never sample rows. For the skills that ship `data_profile.py`, the

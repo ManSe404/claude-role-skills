@@ -1,0 +1,116 @@
+{
+ "_note": "Shaped like an answer of the Cloud Billing Catalog API v1, recorded for the tests. Everything in it is made up: the service and SKU ids, the descriptions and the prices are not Google's list prices.",
+ "skus": [
+  {
+   "name": "services/0A0A-0000-0002/skus/0B0B-0000-0004",
+   "skuId": "0B0B-0000-0004",
+   "description": "Memory Allocation Time (tier 1)",
+   "category": {
+    "serviceDisplayName": "Cloud Run",
+    "resourceFamily": "Compute",
+    "resourceGroup": "RAM",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1",
+    "us-central1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "GiBy.s",
+      "displayQuantity": 1,
+      "usageUnitDescription": "gibibyte second",
+      "baseUnit": "GiBy.s",
+      "baseUnitDescription": "gibibyte second",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 0
+        }
+       },
+       {
+        "startUsageAmount": 360000,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 2000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "MULTI_REGIONAL",
+    "regions": [
+     "europe-west1",
+     "us-central1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0002/skus/0B0B-0000-0005",
+   "skuId": "0B0B-0000-0005",
+   "description": "Requests",
+   "category": {
+    "serviceDisplayName": "Cloud Run",
+    "resourceFamily": "ApplicationServices",
+    "resourceGroup": "Requests",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "global"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "count",
+      "displayQuantity": 1,
+      "usageUnitDescription": "count",
+      "baseUnit": "count",
+      "baseUnitDescription": "count",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 0
+        }
+       },
+       {
+        "startUsageAmount": 2000000,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 400
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "global"
+    ]
+   }
+  }
+ ],
+ "nextPageToken": ""
+}

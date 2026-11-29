@@ -1,0 +1,162 @@
+{
+ "_note": "Shaped like an answer of the Cloud Billing Catalog API v1, recorded for the tests. Everything in it is made up: the service and SKU ids, the descriptions and the prices are not Google's list prices.",
+ "skus": [
+  {
+   "name": "services/0A0A-0000-0002/skus/0B0B-0000-0001",
+   "skuId": "0B0B-0000-0001",
+   "description": "CPU Allocation Time (tier 1)",
+   "category": {
+    "serviceDisplayName": "Cloud Run",
+    "resourceFamily": "Compute",
+    "resourceGroup": "CPU",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "europe-west1",
+    "us-central1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "s",
+      "displayQuantity": 1,
+      "usageUnitDescription": "second",
+      "baseUnit": "s",
+      "baseUnitDescription": "second",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 0
+        }
+       },
+       {
+        "startUsageAmount": 180000,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 20000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "MULTI_REGIONAL",
+    "regions": [
+     "europe-west1",
+     "us-central1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0002/skus/0B0B-0000-0002",
+   "skuId": "0B0B-0000-0002",
+   "description": "CPU Allocation Time (tier 2)",
+   "category": {
+    "serviceDisplayName": "Cloud Run",
+    "resourceFamily": "Compute",
+    "resourceGroup": "CPU",
+    "usageType": "OnDemand"
+   },
+   "serviceRegions": [
+    "southamerica-east1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "s",
+      "displayQuantity": 1,
+      "usageUnitDescription": "second",
+      "baseUnit": "s",
+      "baseUnitDescription": "second",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 0
+        }
+       },
+       {
+        "startUsageAmount": 180000,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 30000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "southamerica-east1"
+    ]
+   }
+  },
+  {
+   "name": "services/0A0A-0000-0002/skus/0B0B-0000-0003",
+   "skuId": "0B0B-0000-0003",
+   "description": "Commitment: CPU Allocation Time (tier 1)",
+   "category": {
+    "serviceDisplayName": "Cloud Run",
+    "resourceFamily": "Compute",
+    "resourceGroup": "CPU",
+    "usageType": "Commit1Yr"
+   },
+   "serviceRegions": [
+    "europe-west1"
+   ],
+   "pricingInfo": [
+    {
+     "summary": "",
+     "pricingExpression": {
+      "usageUnit": "s",
+      "displayQuantity": 1,
+      "usageUnitDescription": "second",
+      "baseUnit": "s",
+      "baseUnitDescription": "second",
+      "baseUnitConversionFactor": 1,
+      "tieredRates": [
+       {
+        "startUsageAmount": 0,
+        "unitPrice": {
+         "currencyCode": "USD",
+         "units": "0",
+         "nanos": 15000
+        }
+       }
+      ]
+     },
+     "currencyConversionRate": 1,
+     "effectiveTime": "2026-11-10T08:00:00.000Z"
+    }
+   ],
+   "serviceProviderName": "Google",
+   "geoTaxonomy": {
+    "type": "REGIONAL",
+    "regions": [
+     "europe-west1"
+    ]
+   }
+  }
+ ],
+ "nextPageToken": "page-2"
+}
