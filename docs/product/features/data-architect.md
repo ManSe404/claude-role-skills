@@ -15,5 +15,5 @@ Prices are not part of this pack: it sizes a platform in GB and rows, and what i
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#data-architect).
-- [roadmap/data-architect.md](../../roadmap/data-architect.md): the plan of the pack, including the `facts` format.
-- [roadmap/architect-packs.md](../../roadmap/architect-packs.md): the series of architect packs.
+- [roadmap/data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md): the plan of the pack, including the `facts` format.
+- [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md): the series of architect packs.

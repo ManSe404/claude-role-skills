@@ -20,4 +20,4 @@ plugin. Read-only: a contract, an incident-log entry or an e-mail is a draft on 
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#data-engineer).
-- [roadmap/data-engineer.md](../../roadmap/data-engineer.md): the plan of the pack.
+- [roadmap/data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md): the plan of the pack.

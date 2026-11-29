@@ -12,8 +12,8 @@ The vendor skills (`microsoft/azure-skills`, `awslabs/agent-plugins`) cover one 
 multi-cloud skills give text tables with no real prices and no drawings. The gap was one brief compared across clouds
 with real prices, drawn and reviewed the same way, starting from infrastructure code with no cloud login. Comparing needs
 both clouds in the same skill. Source: "3. cloud-architect" in
-[roadmap/architect-packs.md](../roadmap/architect-packs.md#3-cloud-architect) and
-[roadmap/cloud-architect.md](../roadmap/cloud-architect.md).
+[roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md#3-cloud-architect) and
+[roadmap/cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md).
 
 ## Decision
 

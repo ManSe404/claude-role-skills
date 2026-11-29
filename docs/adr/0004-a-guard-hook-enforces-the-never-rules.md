@@ -11,7 +11,7 @@ Accepted
 Each skill's Never list was text only. Hooks had been turned down earlier because a hook cannot tell when the user has
 said yes. Two facts from the hooks documentation changed that: a hook declared in a skill's frontmatter is registered
 when the skill is invoked, and every hook call carries the id of the user's prompt. Source: "Hooks (2026-11-10)" in
-[roadmap/architect-packs.md](../roadmap/architect-packs.md#hooks-2026-11-10).
+[roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md#hooks-2026-11-10).
 
 ## Decision
 

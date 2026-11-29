@@ -1,12 +1,15 @@
 # Documentation
 
-claude-role-skills is a Claude Code marketplace of skill packs by role, each skill counting with its own scripts and
-ending in one self-contained page. Read in this order:
+claude-role-skills is becoming a process system built on Claude Code skills by role: a planner composes a process (one
+family at one level) from the skills, each skill writes a step record, and the process ends in one report. Most of
+that is planned (ADRs 0010 to 0017); today each skill counts with its own scripts and ends in one self-contained page.
+Read in this order:
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
-| 1 | [product/vision.md](product/vision.md) | the problem the skills solve and how, why this way, for whom, what they are not, how we know they work | current | 2026-11-16 |
-| 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-23 |
+| 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-29 |
+| 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-29 |
+| 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-29 |
 | 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-16 |
 | 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-16 |
 | 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-16 |
@@ -16,10 +19,11 @@ ending in one self-contained page. Read in this order:
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-16 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-16 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-16 |
-| 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains and the skills each one runs | current | 2026-11-16 |
+| 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-29 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, and where pages go | current | 2026-11-16 |
-| 14 | [roadmap.md](roadmap.md) | the status of each pack, what comes next in priority order, the open decisions | current | 2026-11-23 |
-| 15 | [architecture/overview.md](architecture/overview.md) | how packs, skills, shared files, the renderer, the guard and the evals fit together | current | 2026-11-23 |
+| 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-29 |
+| 15 | [architecture/overview.md](architecture/overview.md) | how packs, skills, shared files, the renderer, the guard and the evals fit together, and what the process system moves | current | 2026-11-29 |
+| 15a | [diagrams/process-model.md](diagrams/process-model.md) | levels × families, and one run from the plan to the report (planned) | current | 2026-11-29 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-16 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-16 |
 | 18 | [diagrams/skill-run.md](diagrams/skill-run.md) | a skill run from the request to the page | current | 2026-11-16 |
@@ -49,44 +53,39 @@ edited once accepted; a new one supersedes it.
 | 31 | [0006 One cloud pack, with a pair of files per provider](adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md) | accepted | 2026-11-16 |
 | 32 | [0007 Deciding skills rule options out and never choose](adr/0007-deciding-skills-rule-options-out-and-never-choose.md) | accepted | 2026-11-16 |
 | 33 | [0008 Descriptions name their subject, checked with every pack loaded](adr/0008-descriptions-name-their-subject.md) | accepted | 2026-11-16 |
-| 34 | [0009 Pages declare an archetype, checked against a schema](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) | accepted | 2026-11-23 |
+| 34 | [0009 Pages declare an archetype, checked against a schema](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) | accepted; the page per skill is superseded by 0010 | 2026-11-29 |
+| 35 | [0010 Processes compose skills; skills write records, processes write reports](adr/0010-processes-compose-skills-skills-write-records.md) | accepted | 2026-11-29 |
+| 36 | [0011 Two axes: family and level, one skeleton per level](adr/0011-two-axes-family-and-level.md) | accepted | 2026-11-29 |
+| 37 | [0012 Step records in a run folder](adr/0012-step-records-in-a-run-folder.md) | accepted | 2026-11-29 |
+| 38 | [0013 Executor skills change code only on a run branch](adr/0013-executor-skills-change-code-only-on-a-run-branch.md) | accepted | 2026-11-29 |
+| 39 | [0014 Reports are rendered from records](adr/0014-reports-are-rendered-from-records.md) | accepted | 2026-11-29 |
+| 40 | [0015 The planner starts from templates](adr/0015-the-planner-starts-from-templates.md) | accepted | 2026-11-29 |
+| 41 | [0016 Where processes run and where work items live](adr/0016-where-processes-run-and-where-work-items-live.md) | accepted | 2026-11-29 |
+| 42 | [0017 Gates, approvals and evals](adr/0017-gates-approvals-and-evals.md) | accepted | 2026-11-29 |
 
-## Plans
+Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
+repository; nothing else in those records changed.
 
-The plan behind each step, kept for its reasoning and its open decisions. Each describes the state when it was
-written; the documents above are the current truth, and what is still to do is in [roadmap.md](roadmap.md).
+## Plans written before building
 
-| # | Document | What it planned | Status | Last checked |
-|---|---|---|---|---|
-| 34 | [roadmap/architect-packs.md](roadmap/architect-packs.md) | the series of architect packs and the decisions taken early | plan, built | 2026-11-16 |
-| 35 | [roadmap/ai-architect.md](roadmap/ai-architect.md) | the ai-architect pack | plan, built | 2026-11-16 |
-| 36 | [roadmap/data-architect.md](roadmap/data-architect.md) | the data-architect pack and the `facts` format | plan, built | 2026-11-16 |
-| 37 | [roadmap/software-architect.md](roadmap/software-architect.md) | the software-architect pack | plan, built | 2026-11-16 |
-| 38 | [roadmap/cloud-architect.md](roadmap/cloud-architect.md) | the cloud-architect pack, Azure and AWS | plan, built except Google Cloud | 2026-11-16 |
-| 39 | [roadmap/solutions-architect.md](roadmap/solutions-architect.md) | the solutions-architect pack | plan, built | 2026-11-16 |
-| 40 | [roadmap/code-audit.md](roadmap/code-audit.md) | code-audit, and arch-review as a design review only | plan, built; its routing of pull requests predates change-review | 2026-11-16 |
-| 41 | [roadmap/engineering-pack-v2.md](roadmap/engineering-pack-v2.md) | the second round of software-engineering | plan, phase 1 built, phases 2 and 3 not | 2026-11-16 |
-| 42 | [roadmap/data-engineer.md](roadmap/data-engineer.md) | the data-engineer pack | plan, built | 2026-11-16 |
-| 43 | [roadmap/data-analyst.md](roadmap/data-analyst.md) | the data-analyst pack | plan, built | 2026-11-16 |
-| 44 | [roadmap/data-scientist.md](roadmap/data-scientist.md) | the data-scientist pack | plan, built | 2026-11-16 |
-| 45 | [roadmap/workflows.md](roadmap/workflows.md) | process workflows over the skills, three ways to run them | plan, first way built; the rest is in roadmap.md | 2026-11-16 |
+The plan behind each pack was written before it was built and describes the state at that time. Those plans left the
+repository on 2026-11-29 (planned work now lives one file per item in `product/features/`, ADR 0016) and stay
+readable at commit `b1f3804`: [docs/roadmap/ at b1f3804](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap).
 
 ## Open decisions
 
-- **Versions and release channels:** the design is proposed, not agreed, and not in the repository. Once agreed it goes
-  to `roadmap/` with the other plans and gets a row in this index.
+- **Versions and release channels:** the design is proposed, not agreed, and not in the repository. Once agreed it gets
+  its own file in `product/features/` and a line in [roadmap.md](roadmap.md).
 - **[reference/skills.md](reference/skills.md)** is regenerated by a script kept at the end of the file itself, and
-  nothing checks that it is current. The script can become a tool in `tools/` with a test
-  ([roadmap.md](roadmap.md#next-in-priority-order), item 4).
-- **The plans in `roadmap/`:** eleven of the twelve describe packs that are built, so the folder is a record of how
-  each pack was planned rather than a roadmap. The decisions in them whose reasons are recorded are now in `adr/`;
-  whether the built plans stay in `roadmap/`, move to a folder named for what they are, or leave the repository is the
-  owner's call.
+  nothing checks that it is current ([roadmap.md](roadmap.md#phase-1-foundations), item 8).
+- **The base set of documents** (the same folders and files in every repository) is not complete here yet: see
+  [roadmap.md](roadmap.md#phase-1-foundations).
+- The open decisions of the process system are at the end of [roadmap.md](roadmap.md#open-decisions).
 
 ## Layout
 
-`product/` holds why and what (`product/features/README.md` is the catalogue), `roadmap.md` what comes next and
-`roadmap/` the plan behind each pack, `adr/` the decisions, `design/` the look of the pages, `architecture/` how it is
+`product/` holds why and what (`product/features/README.md` is the catalogue, one file per pack or planned item),
+`roadmap.md` what comes next, one line per item, `adr/` the decisions, `design/` the look of the pages, `architecture/` how it is
 built, `diagrams/` the Mermaid drawings, `reference/` what exists, checkable against the code, and `guides/` how to set
 up, develop and test. Eval and selection-check results are not kept in the repository. A change updates the documents
 it makes wrong in the same commit.

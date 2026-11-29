@@ -16,10 +16,28 @@ A workflow is a recipe, not a new kind of skill: each step is one of the skills 
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped, and the chain ends in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
-Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is in
-[roadmap/workflows.md](../../roadmap/workflows.md).
+Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
+[workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) (kept at
+commit `b1f3804`).
+
+## Where this is going
+
+The pack becomes the home of the process system, decided in ADRs
+[0010](../../adr/0010-processes-compose-skills-skills-write-records.md) to
+[0017](../../adr/0017-gates-approvals-and-evals.md):
+
+- process templates, each one family of work (assessment, decision and plan, execution, documentation) on one level
+  (architecture, epic, feature, task);
+- a planner that composes each run from those templates;
+- steps that write records instead of pages;
+- one report per run, rendered from the records.
+
+None of it is built yet. The first process on the new model is an architecture assessment that reworks
+`take-over`. The seven workflows above keep running as they are until each is reworked. See the
+[roadmap](../../roadmap.md#phases) and the [glossary](../glossary.md).
 
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#workflows).
-- [roadmap/workflows.md](../../roadmap/workflows.md): the plan, with the two other ways to run the same chains.
+- The [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md), with
+  the two other ways to run the same chains.

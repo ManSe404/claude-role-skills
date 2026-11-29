@@ -11,7 +11,7 @@ Accepted
 Claude picks a skill from its `description` and `when_to_use` alone. Five skills match "draw the architecture":
 `codebase-map`, `ai-architecture`, `data-map`, `arch-c4` and `cloud-map`. `claude plugin eval` loads one pack at a time,
 so it cannot show which skill Claude picks among all of them. Source: "Settled early" in
-[roadmap/architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later).
+[roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later).
 
 ## Decision
 
