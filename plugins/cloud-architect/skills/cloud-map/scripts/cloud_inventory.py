@@ -988,6 +988,20 @@ class Raw:
     scope: dict[str, Any] = field(default_factory=dict)  # nesting levels the code states directly
 
 
+def _scope_from_attrs(provider: Provider | None, tree: dict[str, Any]) -> dict[str, str]:
+    """Nesting levels a resource states in its own attributes, for a provider whose resources carry them (the provider
+    file's `scope_attrs`). Only plain text counts; a level's `pattern` keeps the `value` group, so a zone can give its
+    region. A level stated here wins over the provider block's."""
+    found: dict[str, str] = {}
+    for level, rule in (provider.table.get("scope_attrs", {}) if provider else {}).items():
+        value = next((tree[name] for name in rule.get("attrs", []) if isinstance(tree.get(name), str)), None)
+        if not value:
+            continue
+        match = re.fullmatch(rule["pattern"], value) if rule.get("pattern") else None
+        found[level] = match.group("value") if match else value
+    return found
+
+
 class TfModule(Scope):
     """One instance of a Terraform module: a directory of .tf files with its inputs."""
 
@@ -1133,6 +1147,7 @@ class TfModule(Scope):
         chosen = block.body.attrs.get("provider")
         if chosen is not None:
             raw.scope.update(self.aliased.get(_node_text(chosen.expr), {}))
+        raw.scope.update(_scope_from_attrs(self.inv.provider_of_prefix(tf_type), tree))
         self.inv.raws.append(raw)
 
     def _body_tree(self, body: Body, path: str, rec: Rec, lines: dict[str, int], owner: str) -> dict[str, Any]:
@@ -2615,6 +2630,10 @@ class Res:
     def compute_nesting(self, resources: dict[str, Res]) -> None:
         table = self.provider.table if self.provider else {}
         levels = table.get("levels", [])
+        fixed = self.spec.get("location")
+        if fixed and table.get("location_level") in levels:
+            # A type that exists in no one region (a global network, say) does not take the provider block's region.
+            self.nesting[table["location_level"]] = fixed
         if self.raw.fmt in ("bicep", "export") and self.raw.scope_rg and "resource_group" in levels:
             self.nesting.setdefault("resource_group", self.raw.scope_rg)
         for level, value in self.raw.scope.items():
@@ -2651,12 +2670,16 @@ class Res:
         return out
 
     def location(self) -> Any:
-        """The resource's own location, or the level that says where it is for a provider with no such attribute."""
-        location = self.raw.tree.get("location")
-        if location is None and self.provider:
-            level = self.provider.table.get("location_level")
-            if level:
-                return self.nesting.get(level)
+        """The resource's own location: its type's fixed one, the first location attribute the provider file names
+        (`location_attrs`, default `location`), or the level that says where it is for a provider with no such
+        attribute."""
+        table = self.provider.table if self.provider else {}
+        if self.spec.get("location") and self.raw.fmt != "export":
+            return self.spec["location"]
+        names = table.get("location_attrs", ["location"]) if self.raw.fmt != "export" else ["location"]
+        location = next((self.raw.tree[n] for n in names if self.raw.tree.get(n) is not None), None)
+        if location is None and table.get("location_level"):
+            return self.nesting.get(table["location_level"])
         return location
 
     def row(self) -> dict[str, Any]:
@@ -2726,6 +2749,10 @@ def _is_secret_text(name: str, value: Any, provider: Provider | None) -> bool:
         return False
     if provider and any(re.search(p, text) for p in provider.table.get("secret_references", [])):
         return False
+    if provider and name in provider.table.get("identifier_attrs", []):
+        # A name, an id or a role (a secret's id, `roles/secretmanager.secretAccessor`) is not a value: only a value
+        # that has the shape of a credential is hidden here.
+        return any(p.search(text) for p in SECRET_VALUE[:3])
     named = bool(SECRET_NAME.search(name))
     if isinstance(value, Unknown):
         return any(p.search(text) for p in SECRET_VALUE[:3])
@@ -2844,6 +2871,11 @@ def _settings(hits: list[tuple[Any, str]], raw: Raw, res: Res, attr: str) -> dic
     for value, path in hits:
         items: list[tuple[str, Any, str]] = []
         pair = _named_pair(value) if isinstance(value, dict) else None
+        if isinstance(value, dict) and pair is None and isinstance(value.get("name", value.get("Name")), str):
+            # One setting written as a block whose value is a reference (`value_source`), not a map of settings.
+            setting = next((value[k] for k in ("secretRef", "secret_name", "value_source") if k in value), None)
+            items.append((str(value.get("name", value.get("Name"))), setting, path))
+            value = []
         if isinstance(value, dict) and pair is not None:
             items.append((pair[2], value[pair[1]], path))
         elif isinstance(value, dict):
@@ -2853,7 +2885,7 @@ def _settings(hits: list[tuple[Any, str]], raw: Raw, res: Res, attr: str) -> dic
                 if isinstance(item, dict) and ("name" in item or "Name" in item):
                     name = str(item.get("name", item.get("Name")))
                     setting = next(
-                        (item[k] for k in ("value", "Value", "secretRef", "secret_name") if k in item),
+                        (item[k] for k in ("value", "Value", "secretRef", "secret_name", "value_source") if k in item),
                         None,
                     )
                     items.append((name, setting, f"{path}[{index}]"))
@@ -2862,8 +2894,9 @@ def _settings(hits: list[tuple[Any, str]], raw: Raw, res: Res, attr: str) -> dic
             continue
         for name, setting, here in items:
             out[name] = setting
+            # The value's own line when it has one: a setting written as a block starts a line or two above it.
             res.attr_lines[f"{attr}.{name}"] = raw.lines.get(
-                here, raw.lines.get(f"{here}.value", raw.lines.get(f"{here}.Value", raw.line))
+                f"{here}.value", raw.lines.get(f"{here}.Value", raw.lines.get(here, raw.line))
             )
     res.attr_lines[attr] = raw.lines.get(hits[0][1], raw.line)
     return out
@@ -2994,10 +3027,18 @@ def holds(res: Res, cond: dict[str, Any], resources: dict[str, Res]) -> Any:
         return UNKNOWN_RESULT if unknown else None
     if "referred_by" in cond:
         wanted = _as_list(cond["referred_by"])
+        unknown = False
         for other in res.referrers:
-            if other.type in wanted:
+            if other.type not in wanted:
+                continue
+            if "where" not in cond:
                 return {"file": other.raw.file, "line": other.raw.line, "resource": other.id}
-        return None
+            result = holds(other, cond["where"], resources)
+            if result == UNKNOWN_RESULT:
+                unknown = True
+            elif result is not None:
+                return {**result, "resource": other.id}
+        return UNKNOWN_RESULT if unknown else None
     if "parent" in cond:
         if res.parent is None or res.parent not in resources:
             return None
@@ -3317,11 +3358,17 @@ def _export_row_from_shape(row: dict[str, Any], shapes: list[dict[str, Any]], id
             continue
         resource_id = str(row.get(shape["id"]) or "")
         parts = {k: v for k, v in row.items() if isinstance(v, str)}
+        if shape.get("id_parts"):
+            # Named parts of the id (project, location, short name) that a row does not carry as fields of its own.
+            found_parts = re.search(shape["id_parts"], resource_id)
+            if found_parts:
+                parts = {**parts, **{k: v for k, v in found_parts.groupdict().items() if v}}
         name: Any = None
         rtype = row.get(shape["type"]) if "type" in shape else None
         for name_field in _as_list(shape.get("name", [])):
-            if row.get(name_field):
-                name = str(row[name_field])
+            value = parts.get(name_field) or row.get(name_field)
+            if value:
+                name = str(value)
                 break
         if shape.get("id_pattern"):
             match = re.search(shape["id_pattern"], resource_id)
@@ -3355,7 +3402,7 @@ def _export_row_from_shape(row: dict[str, Any], shapes: list[dict[str, Any]], id
             "type": str(rtype),
             "name": str(name),
             "resource_group": None,
-            "location": parts.get(shape.get("location", "")),
+            "location": next((parts[f] for f in _as_list(shape.get("location", "")) if parts.get(f)), None),
             "scope": scope,
         }
     return None
@@ -3470,7 +3517,7 @@ def compare(
         row = candidates[0]
         matched_rows.add(id(row))
         in_both.append({"id": res.id, "name": res.name, "type": res.type})
-        location = _plain_value(res.location())
+        location = res.location()  # a location the code leaves unknown (a variable with no default) is not a drift
         if (
             isinstance(location, str)
             and isinstance(row["location"], str)

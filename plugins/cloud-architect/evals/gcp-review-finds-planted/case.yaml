@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: gcp-review-finds-planted
+tags: [cloud-architect, cloud-review, gcp]
+context:
+  scaffold_script: fixture.sh

@@ -9,6 +9,8 @@
   "keywords": [
     "cloud-architecture",
     "azure",
+    "aws",
+    "google-cloud",
     "terraform",
     "bicep",
     "well-architected",

@@ -40,7 +40,7 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 | [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
 | [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
 | [software-architect](product/features/software-architect.md) | built | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
-| [cloud-architect](product/features/cloud-architect.md) | built for Azure and AWS; Google Cloud is a plan | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
+| [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
 | [solutions-architect](product/features/solutions-architect.md) | built | [solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md) |
 | [data-engineer](product/features/data-engineer.md) | built | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
@@ -215,7 +215,9 @@ process from the start.
    [ai-architect plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) and
    the [architect packs plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md);
    not planned in detail.
-4. **cloud-architect, Google Cloud:** a provider is one pair of files in `shared/cloud/`; its price API needs a key.
+4. **cloud-architect, Google Cloud.** Done: `shared/cloud/gcp.md` and `gcp.json` (Terraform `google_*`, an asset
+   inventory export, the six pillars), prices from the Cloud Billing Catalog API with a key from
+   `GOOGLE_CLOUD_PRICING_API_KEY` (no key, no price), and the `acme-cloud-gcp` fixture.
 
 ## Versions and release channels
 

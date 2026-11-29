@@ -14,11 +14,14 @@ matches.
 region, unit, unit_price, tier_min, currency, effective_from}]} or a list of such tables; --prices can be given once per
 table, so one bill can be priced against two clouds. --online asks the provider's public price list instead
 (cloud/<provider>.json says how), with a timeout on every call. A provider that publishes whole price files has them
-streamed to a temporary file under a size ceiling: a file too large or too slow is reported, not guessed at.
+streamed to a temporary file under a size ceiling: a file too large or too slow is reported, not guessed at. A provider
+whose price list needs a key names the environment variable in its file; the key travels in a header, never in a URL or
+the output, and without it each of that provider's items says so and gets no price.
 
 Output: each item with its price, date and source, or the reason it could not be priced, and a total per cloud and
-variant. An item that matches several prices is not priced: it says which, so the bill can be made exact.
-Read-only, standard library only, JSON on stdout. Prices move: every row carries its date and source.
+variant. An item that matches several prices is not priced: it says which, so the bill can be made exact. Online, the
+rows behind the priced items also come back as dated tables (`tables`): saved to a file, one is the --prices table for
+the next run. Read-only, standard library only, JSON on stdout. Prices move: every row carries its date and source.
 
 Single source: shared/cloud_prices.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -28,6 +31,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 import tempfile
@@ -36,7 +40,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import IO, Any
 
@@ -63,8 +67,8 @@ def _provider_tables() -> dict[str, dict[str, Any]]:
     return tables
 
 
-def _fetch_json(url: str, timeout: float) -> Any:
-    request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+def _fetch_json(url: str, timeout: float, headers: dict[str, str] | None = None) -> Any:
+    request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
@@ -85,6 +89,14 @@ class PriceFileTooSlow(PriceFileRefused):
 
 class PriceFileMissing(PriceFileRefused):
     status = "not_found"
+
+
+class PriceKeyMissing(PriceFileRefused):
+    status = "no_key"
+
+
+class PriceKeyRefused(PriceFileRefused):
+    status = "key_refused"
 
 
 def download_file(url: str, dest: Path, timeout: float, max_bytes: int, max_seconds: float) -> int:
@@ -345,6 +357,152 @@ def fetch_rows(item: dict[str, Any], spec: dict[str, Any], currency: str, timeou
     return rows
 
 
+def _path(value: Any, path: str) -> Any:
+    """The value at a dotted path; a number steps into a list. None when any step is missing."""
+    for part in path.split("."):
+        if isinstance(value, list) and part.isdigit():
+            value = value[int(part)] if int(part) < len(value) else None
+        elif isinstance(value, dict):
+            value = value.get(part)
+        else:
+            return None
+    return value
+
+
+def catalog_rows(sku: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    """One entry of a catalog price list in the saved-table shape: a row for each region it serves and each tier. A
+    price written as whole units and billionths is added up here."""
+    base = {field: _path(sku, path) for field, path in spec["row"].items()}
+    regions = _path(sku, spec["regions"])
+    tiers = _path(sku, spec["tiers"])
+    rows = []
+    for region in regions if isinstance(regions, list) and regions else [None]:
+        for tier in tiers if isinstance(tiers, list) else []:
+            units = _path(tier, spec["money"]["units"]) or 0
+            nanos = _path(tier, spec["money"]["nanos"]) or 0
+            rows.append(
+                {
+                    **base,
+                    "region": region,
+                    **{field: _path(tier, path) for field, path in spec["tier_row"].items()},
+                    "unit_price": round(float(units) + float(nanos) / 1e9, 12),
+                }
+            )
+    return rows
+
+
+class CatalogPrices:
+    """A price list that answers a query per service, page by page, and needs a key. Each service is listed once for
+    the bill, and only the rows some item of the bill can use are kept."""
+
+    def __init__(
+        self,
+        items: list[dict[str, Any]],
+        specs: dict[str, dict[str, Any]],
+        currency: str,
+        timeout: float,
+        max_seconds: float,
+        env: Mapping[str, str],
+    ) -> None:
+        self.items = items
+        self.specs = specs
+        self.currency = currency
+        self.timeout = timeout
+        self.max_seconds = max_seconds
+        self.env = env
+        self.service_ids: dict[str, dict[str, str]] = {}
+        self.done: dict[tuple[str, str], list[dict[str, Any]] | PriceFileRefused] = {}
+
+    def rows(self, item: dict[str, Any]) -> list[dict[str, Any]]:
+        key = (item["cloud"], str(item["service"]))
+        if key not in self.done:
+            self.done[key] = self._read(*key)
+        found = self.done[key]
+        if isinstance(found, PriceFileRefused):
+            raise found
+        return found
+
+    def _key(self, spec: dict[str, Any]) -> str:
+        key = self.env.get(spec["key_env"], "").strip()
+        if not key:
+            raise PriceKeyMissing(
+                f"No price: this price list needs an API key in the environment variable {spec['key_env']}, and it is "
+                f"not set. {spec.get('key_hint', '')}. Set it and run again, or give a saved table with --prices."
+            )
+        return key
+
+    def _pages(
+        self, url: str, spec: dict[str, Any], items_key: str, key: str, deadline: float, params: dict[str, Any]
+    ) -> Iterator[list[dict[str, Any]]]:
+        token = ""
+        max_pages = int(spec.get("max_pages", MAX_PAGES))
+        for _ in range(max_pages):
+            if time.monotonic() > deadline:
+                raise PriceFileTooSlow(f"not finished after {self.max_seconds:.0f} seconds")
+            query = {**params, spec["page_size_param"]: spec.get("page_size"), spec["page_param"]: token}
+            text = urllib.parse.urlencode({k: v for k, v in query.items() if v not in (None, "")})
+            payload = _fetch_json(f"{url}?{text}" if text else url, self.timeout, {spec["key_header"]: key})
+            yield list(payload.get(items_key, []))
+            token = str(payload.get(spec["next_key"]) or "")
+            if not token:
+                return
+        raise PriceFileTooLarge(f"longer than {max_pages} pages")
+
+    def _service_id(self, cloud: str, spec: dict[str, Any], service: str, key: str, deadline: float) -> str:
+        if re.fullmatch(spec["service_id_pattern"], service):
+            return service
+        if cloud not in self.service_ids:
+            names: dict[str, str] = {}
+            for page in self._pages(spec["services_url"], spec, spec["services_key"], key, deadline, {}):
+                for entry in page:
+                    names[str(entry.get(spec["service_name_field"], "")).lower()] = str(
+                        entry.get(spec["service_id_field"])
+                    )
+            self.service_ids[cloud] = names
+        found = self.service_ids[cloud].get(service.lower())
+        if found is None:
+            raise PriceFileMissing(f"no service is called {service!r} in the price list: give its exact name or its id")
+        return found
+
+    def _read(self, cloud: str, service: str) -> list[dict[str, Any]] | PriceFileRefused:
+        spec = self.specs[cloud]
+        label = f"The price list of {service}"
+        way_out = "Save the rows you need in a table and give it with --prices TABLE.json"
+        deadline = time.monotonic() + self.max_seconds
+        wanted = [
+            {f: i.get(f) for f in ("product", "sku", "meter", "region")}
+            for i in self.items
+            if (i["cloud"], str(i["service"])) == (cloud, service)
+        ]
+        try:
+            key = self._key(spec)
+            service_id = self._service_id(cloud, spec, service, key, deadline)
+            url = spec["items_url"].format(service=urllib.parse.quote(service_id))
+            rows: list[dict[str, Any]] = []
+            for page in self._pages(
+                url, spec, spec["items_key"], key, deadline, {spec["currency_param"]: self.currency}
+            ):
+                for entry in page:
+                    if any(str(_path(entry, path)) != str(value) for path, value in spec.get("keep", {}).items()):
+                        continue
+                    rows += [row for row in catalog_rows(entry, spec) if any(_row_fits(row, w) for w in wanted)]
+            return rows
+        except PriceFileTooLarge as exc:
+            return PriceFileTooLarge(f"{label} is {exc}. {way_out}.")
+        except PriceFileTooSlow as exc:
+            return PriceFileTooSlow(f"{label} was {exc}. {way_out}, or raise --max-download-seconds.")
+        except PriceFileRefused as exc:
+            return exc
+        except urllib.error.HTTPError as exc:
+            if exc.code in (400, 401, 403):
+                return PriceKeyRefused(f"{label} refused the request ({exc.code}): check the key. {spec['key_hint']}.")
+            if exc.code == 404:
+                return PriceFileMissing(f"{label} does not exist ({exc.code}): check the service name or id.")
+            raise
+        except TimeoutError as exc:
+            return PriceFileTooSlow(f"{label} timed out ({exc}). {way_out}, or raise --timeout.")
+
+
 def _normal_row(row: dict[str, Any], as_of: str, source: str, currency: str) -> dict[str, Any]:
     effective = row.get("effective_from")
     return {
@@ -519,6 +677,7 @@ def run(
     timeout: float,
     max_file_mb: int = MAX_FILE_MB,
     max_seconds: float = MAX_DOWNLOAD_SECONDS,
+    env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     defaults = {k: bom[k] for k in ("region", "cloud") if bom.get(k)}
     currency = str(bom.get("currency", "USD"))
@@ -526,25 +685,37 @@ def run(
     paths = [prices] if isinstance(prices, Path) else (prices or [])
     tables = load_tables(paths)
     specs = _provider_tables() if online else {}
+    environ = os.environ if env is None else env
     items = [{**defaults, **raw_item} for raw_item in bom["items"]]
     bulk = BulkFiles(items, specs, currency, timeout, max_file_mb, max_seconds)
+    catalog = CatalogPrices(items, specs, currency, timeout, max_seconds, environ)
     results = []
     errors = []
+    used: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in items:
         cloud = item["cloud"]
         try:
+            match = item
             if online:
                 spec = specs.get(cloud)
                 if not spec:
                     results.append(_status_row(item, "not_found", f"no price list known for {cloud!r}", cloud))
                     continue
-                fetched = (
-                    bulk.rows(item) if spec.get("api") == "bulk_file" else fetch_rows(item, spec, currency, timeout)
-                )
+                if spec.get("api") == "bulk_file":
+                    fetched = bulk.rows(item)
+                elif spec.get("api") == "catalog":
+                    fetched = catalog.rows(item)
+                    match = {**item, "service": None}  # listed per service already; the row names it as the list does
+                else:
+                    fetched = fetch_rows(item, spec, currency, timeout)
                 rows = [_normal_row(r, today, spec["source"], currency) for r in fetched]
             else:
                 rows = tables.get(cloud, [])
-            results.append(price_item(item, _rows_for(item, rows), cloud))
+            found = _rows_for(match, rows)
+            result = price_item(item, found, cloud)
+            results.append(result)
+            if online and result["status"] == "priced":
+                used[cloud] += found
         except PriceFileRefused as exc:
             errors.append({"id": item["id"], "error": str(exc)})
             results.append(_status_row(item, exc.status, str(exc), cloud))
@@ -552,17 +723,55 @@ def run(
             errors.append({"id": item["id"], "error": f"{type(exc).__name__}: {exc}"})
             results.append(_status_row(item, "error", f"the price list could not be read: {type(exc).__name__}", cloud))
     totals = _totals(results)
-    return {
+    out = {
         "as_of": today if online else None,
         "mode": "online" if online else "saved table",
         "items": results,
         "totals": totals,
         "not_priced": [r["id"] for r in results if r["status"] != "priced"],
         "errors": errors,
+        "tables": _saved_tables(used, today, currency),
         "note": "A total covers only priced items; `not_priced` lists the rest. List prices without discounts or "
         "reservations, in the given currency, before tax. Quantities are monthly: they are the estimate this bill "
         "stands on.",
     }
+    keys = [environ.get(str(s["key_env"]), "").strip() for s in specs.values() if s.get("key_env")]
+    hidden = _hide(out, [k for k in keys if len(k) >= 4])
+    assert isinstance(hidden, dict)
+    return hidden
+
+
+def _saved_tables(used: dict[str, list[dict[str, Any]]], today: str, currency: str) -> list[dict[str, Any]]:
+    """The rows behind the priced items, one dated table per cloud, in the shape --prices reads."""
+    tables = []
+    for cloud, rows in sorted(used.items()):
+        seen: set[str] = set()
+        kept = []
+        for row in rows:
+            plain = {k: v for k, v in row.items() if k not in ("as_of", "source")}
+            fingerprint = json.dumps(plain, sort_keys=True, default=str)
+            if fingerprint not in seen:
+                seen.add(fingerprint)
+                kept.append(plain)
+        sources = sorted({str(r["source"]) for r in rows})
+        tables.append(
+            {"cloud": cloud, "as_of": today, "currency": currency, "source": "; ".join(sources), "rows": kept}
+        )
+    return tables
+
+
+def _hide(value: Any, secrets: list[str]) -> Any:
+    """A key never reaches the output, even inside an error message."""
+    if not secrets:
+        return value
+    if isinstance(value, dict):
+        return {k: _hide(v, secrets) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_hide(v, secrets) for v in value]
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, "<hidden: key>")
+    return value
 
 
 def _totals(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -602,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
         "--max-download-seconds",
         type=float,
         default=MAX_DOWNLOAD_SECONDS,
-        help=f"longest one price file may take (default {MAX_DOWNLOAD_SECONDS:.0f})",
+        help=f"longest one price file, or one service's price pages, may take (default {MAX_DOWNLOAD_SECONDS:.0f})",
     )
     args = parser.parse_args(argv)
     if bool(args.prices) == bool(args.online):

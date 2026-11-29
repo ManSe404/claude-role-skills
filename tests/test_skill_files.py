@@ -137,7 +137,8 @@ def test_cloud_skill_text_is_provider_neutral(skill: Path) -> None:
         "Secrets Manager",
         "IAM",
     )
-    for word in (*azure, *aws):
+    gcp = ("Google", "google_", "gcloud", "Cloud Run", "Cloud SQL", "GKE", "googleapis", "Cloud Armor")
+    for word in (*azure, *aws, *gcp):
         assert word not in body, f"{word!r} belongs in a provider file, not in {skill.name}/SKILL.md"
     assert "references/cloud/" in body
 
@@ -145,10 +146,10 @@ def test_cloud_skill_text_is_provider_neutral(skill: Path) -> None:
 def test_cloud_core_scripts_name_no_provider() -> None:
     for name in ("shared/cloud_inventory.py", "shared/cloud_prices.py"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        for word in ("azurerm", "Microsoft.", "prices.azure.com", "AWS::", "aws_", "amazonaws"):
+        for word in ("azurerm", "Microsoft.", "prices.azure.com", "AWS::", "aws_", "amazonaws", "google", "Google"):
             assert word not in text, f"{word!r} belongs in a provider file, not in {name}"
     rules = (ROOT / "plugins/cloud-architect/skills/cloud-design/scripts/cloud_rules.py").read_text("utf-8").lower()
-    for word in ("azure", "aws", "microsoft"):
+    for word in ("azure", "aws", "microsoft", "google", "gcp"):
         assert word not in rules, word
 
 

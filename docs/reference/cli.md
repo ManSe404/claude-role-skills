@@ -366,12 +366,15 @@ cloud_prices.py BOM.json --online [--timeout 20] [--max-file-mb 64] [--max-downl
 |---|---|---|
 | `BOM` | | a bill of materials JSON file, or `-` for stdin |
 | `--prices PRICES` | | a saved, dated price table; repeat it for several |
-| `--online` | off | ask the provider's public price list (endpoints in `shared/cloud/PROVIDER.json`); the guard asks first |
+| `--online` | off | ask the provider's price list (endpoints in `shared/cloud/PROVIDER.json`); the guard asks first. Google Cloud's needs a key in `GOOGLE_CLOUD_PRICING_API_KEY`: without it its items come back `no_key`, with no price and no call |
 | `--timeout TIMEOUT` | 20 | seconds per request or read |
 | `--max-file-mb MAX_FILE_MB` | 64 | the largest price file to fetch |
-| `--max-download-seconds MAX_DOWNLOAD_SECONDS` | 120 | the longest one price file may take |
+| `--max-download-seconds MAX_DOWNLOAD_SECONDS` | 120 | the longest one price file, or one service's price pages, may take |
 
-Exactly one of `--prices` and `--online`. Exit `1` when the bill of materials is invalid.
+Exactly one of `--prices` and `--online`. Exit `1` when the bill of materials is invalid. Online, `tables` in the
+output holds the rows behind the priced items as dated tables, in the shape `--prices` reads. An item that is not
+priced says why in `status`: `not_found`, `ambiguous`, `unit_mismatch`, `too_large`, `too_slow`, `no_key`,
+`key_refused` or `error`.
 
 ## Repository tools
 

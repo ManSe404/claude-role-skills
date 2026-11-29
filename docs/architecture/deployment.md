@@ -26,7 +26,9 @@ skill needs is inside it, and the shared files are copied in and committed
 
 What the skills write lands outside every repository, in folders the person's environment names
 ([data.md](data.md), [reference/configuration.md](../reference/configuration.md)). The only network calls are opt-in
-(`--online` in `deps.py` and `cloud_prices.py`), each with a timeout, and the guard asks before them.
+(`--online` in `deps.py` and `cloud_prices.py`), each with a timeout, and the guard asks before them. Google Cloud's
+price list also needs an API key the person sets in `GOOGLE_CLOUD_PRICING_API_KEY`; it goes in a header and never
+into the output.
 
 ## Versions
 

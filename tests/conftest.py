@@ -109,6 +109,14 @@ def aws_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
+def gcp_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The acme-cloud-gcp fixture, built once per test run. Tests must not change it."""
+    target = tmp_path_factory.mktemp("fixture") / "acme-cloud-gcp"
+    build_fixture.build("acme-cloud-gcp", target)
+    return target
+
+
+@pytest.fixture(scope="session")
 def solution_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The acme-solution fixture, built once per test run. Tests must not change it."""
     target = tmp_path_factory.mktemp("fixture") / "acme-solution"

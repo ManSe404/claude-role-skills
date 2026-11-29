@@ -227,7 +227,11 @@ and a `code` block that holds a Markdown file keeps it whole in `report.md`.
 
 A provider is `shared/cloud/PROVIDER.md` and `shared/cloud/PROVIDER.json`. Nothing provider-specific goes in a
 `SKILL.md` or in the core of a script, and tests check that. Every skill that names `references/cloud/` gets all
-provider files on the next sync, so `tools/sync_shared.py` needs no change.
+provider files on the next sync, so `tools/sync_shared.py` needs no change. The three files show the keys the core
+reads: `gcp.json` adds `scope_attrs` (nesting levels a resource states itself), `location_attrs`, a type's fixed
+`location`, `identifier_attrs` (names that are never hidden as secrets), an export shape with `id_parts`, and a
+price list of the `catalog` kind with `key_env`. Give the provider a fixture and a `tests/test_scripts_cloud_PROVIDER.py`
+that runs the inventory on it and the prices on recorded answers, never the network.
 
 ## Fixtures
 
