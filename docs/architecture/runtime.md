@@ -32,8 +32,8 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
 
 What the page holds and where it goes is in [data.md](data.md).
 
-A skill moved to step records (`codebase-map` and `arch-c4` so far) replaces steps 5 and 6: it writes its record
-into the run folder the runner gave it and adds it with `run_folder.py add`, or, run alone, makes a run of one step
+A skill moved to step records (`codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` so far)
+replaces steps 5 and 6: it writes its record into the run folder the runner gave it and adds it with `run_folder.py add`, or, run alone, makes a run of one step
 (`run_folder.py new`), adds the record, closes the run and renders its report with `report.py`, then says where the
 report is. It renders no page of its own; `arch-c4` writes its Mermaid diagrams into the repository only after the
 person's yes ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
@@ -57,8 +57,8 @@ session). The process system replaces them with templates the planner composes f
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
 folder, the runner, the gate script and the report renderer exist, with one template, `architecture-assessment`; the
-steps other than `codebase-map` and `arch-c4` still write pages, so the runner stops each of those with "needs a
-record", and the executor skills do not exist
+steps other than `codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` still write pages, so the
+runner stops each of those with "needs a record", and the executor skills do not exist
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges

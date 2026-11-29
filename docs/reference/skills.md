@@ -9,16 +9,16 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.13 | 10 | nothing |
-| [ai-architect](#ai-architect) | 0.2.11 | 4 | nothing |
-| [data-architect](#data-architect) | 0.2.11 | 4 | nothing |
+| [software-engineering](#software-engineering) | 0.4.14 | 10 | nothing |
+| [ai-architect](#ai-architect) | 0.2.12 | 4 | nothing |
+| [data-architect](#data-architect) | 0.2.12 | 4 | nothing |
 | [data-engineer](#data-engineer) | 0.1.8 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.11 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.12 | 3 | nothing |
+| [software-architect](#software-architect) | 0.3.12 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.13 | 3 | nothing |
 | [solutions-architect](#solutions-architect) | 0.2.10 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
 | [data-analyst](#data-analyst) | 0.2.10 | 4 | nothing |
 | [data-scientist](#data-scientist) | 0.2.10 | 5 | nothing |
-| [workflows](#workflows) | 0.1.8 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
+| [workflows](#workflows) | 0.1.9 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -41,25 +41,25 @@ Ten skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dep
 
 ## ai-architect
 
-Four skills for AI solutions architects: ai-pattern, ai-stack, ai-architecture and ai-review. They decide what an AI solution should be, pick and price its stack, draw it as an interactive page and review one that exists. Each counts with its own scripts and ends in one self-contained web page.
+Four skills for AI solutions architects: ai-pattern, ai-stack, ai-architecture and ai-review. They decide what an AI solution should be, pick and price its stack, draw it as an interactive page and review one that exists. Each counts with its own scripts and ends in one self-contained web page, except ai-review, which writes a step record that the report of its run draws.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
 | [ai-architecture](../../plugins/ai-architect/skills/ai-architecture/SKILL.md)<br>`/ai-architect:ai-architecture [ai-pattern or ai-stack page JSON, a description, or a repo]` | Draws an AI or LLM solution as one interactive page, with components in zones, request flows step by step, variants and the trust boundaries untrusted text crosses. | Use when an AI or LLM solution must be shown or explained to a client or a team, from its design or its repository. | `map` | none | `ai_inventory.py` | pre |
 | [ai-pattern](../../plugins/ai-architect/skills/ai-pattern/SKILL.md)<br>`/ai-architect:ai-pattern [brief file or text] [documents folder]` | Decides what an AI or LLM solution should be, from no LLM to RAG, a workflow or agents, by ruling options out against the brief, with acceptance criteria and an ADR draft. | Use before building an AI or LLM solution, when a brief or use case arrives and the approach is still open. | `decision` | `corpus_stats.py`, `decide.py` | `doc_check.py` | pre |
-| [ai-review](../../plugins/ai-architect/skills/ai-review/SKILL.md)<br>`/ai-architect:ai-review [repo] [brief]` | Reviews the code of an AI or LLM solution for the common failures, such as untrusted text reaching actions, agent loops without limits, no evals, no timeouts and unknown cost, with file:line fixes. | Use before a release, a takeover or a handover of an AI or LLM solution. For general bugs in code use code-audit. | `review` | none | `ai_inventory.py` | pre |
+| [ai-review](../../plugins/ai-architect/skills/ai-review/SKILL.md)<br>`/ai-architect:ai-review [repo] [brief]` | Reviews the code of an AI or LLM solution for the common failures, such as untrusted text reaching actions, agent loops without limits, no evals, no timeouts and unknown cost, with file:line fixes. | Use before a release, a takeover or a handover of an AI or LLM solution. For general bugs in code use code-audit. | `record` (`review`) | none | `ai_inventory.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [ai-stack](../../plugins/ai-architect/skills/ai-stack/SKILL.md)<br>`/ai-architect:ai-stack [ai-pattern page JSON or a description] [constraints]` | Picks the models, embeddings, store, orchestration, hosting, tracing, evals and guardrails for an AI solution, in up to two variants, with monthly cost and latency from a dated price table. | Use when the pattern of an AI or LLM solution is chosen and the tools must be picked, such as which vector database or which model. | `decision` | `cost_model.py` | none | pre |
 
 ## data-architect
 
-Four skills for data architects: data-platform, data-model, data-map and data-review. They decide what a data platform should be and size it, design the model with its grain and keys, map what exists from the code, and review it. Each counts with its own scripts and ends in one self-contained web page.
+Four skills for data architects: data-platform, data-model, data-map and data-review. They decide what a data platform should be and size it, design the model with its grain and keys, map what exists from the code, and review it. Each counts with its own scripts and ends in one self-contained web page, except data-review, which writes a step record that the report of its run draws.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
 | [data-map](../../plugins/data-architect/skills/data-map/SKILL.md)<br>`/data-architect:data-map [repository of the data platform]` | Maps a data platform from its SQL, dbt, notebooks and pipelines, with sources, layers, consumers, table lineage, owners, unused tables and where personal data travels. | Use when you inherit a data platform or must explain one. | `map` | none | `sql_inventory.py` | pre |
 | [data-model](../../plugins/data-architect/skills/data-model/SKILL.md)<br>`/data-architect:data-model [DDL, dbt project or samples folder] [the questions it must answer]` | Models a subject area of a data platform, choosing the modelling style, the grain of every fact, the keys and the history, ending in a clickable model and DDL drafts. | Use when a subject area must be modelled from source schemas, DDL, dbt or sample files. | `map` | `model_check.py` | `data_profile.py`, `sql_inventory.py` | pre + personal |
 | [data-platform](../../plugins/data-architect/skills/data-platform/SKILL.md)<br>`/data-architect:data-platform [brief file or text] [samples folder]` | Decides what a data platform should be, from reports on the source to a warehouse, lakehouse or streaming path, by ruling options out against the brief, with sizing, layers and an ADR draft. | Use before building or rebuilding a data platform, when a brief or a list of sources arrives, or when choosing between products such as Snowflake and Fabric. | `decision` | `platform_rules.py` | `data_profile.py`, `doc_check.py` | pre + personal |
-| [data-review](../../plugins/data-architect/skills/data-review/SKILL.md)<br>`/data-architect:data-review [repository of the data platform] [samples folder]` | Reviews the models and loads of a data platform for the common failures, such as mixed grain, joins that multiply rows, loads that cannot be rerun and personal data served unmasked, with file:line fixes. | Use before a release, a takeover or a handover of a data platform. | `review` | none | `data_profile.py`, `sql_inventory.py` | pre + personal |
+| [data-review](../../plugins/data-architect/skills/data-review/SKILL.md)<br>`/data-architect:data-review [repository of the data platform] [samples folder]` | Reviews the models and loads of a data platform for the common failures, such as mixed grain, joins that multiply rows, loads that cannot be rerun and personal data served unmasked, with file:line fixes. | Use before a release, a takeover or a handover of a data platform. | `record` (`review`) | none | `data_profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `sql_inventory.py` | pre + personal |
 
 ## data-engineer
 
@@ -88,13 +88,13 @@ Four skills for software architects: arch-style, arch-c4, arch-review and arch-e
 
 ## cloud-architect
 
-Three skills for cloud architects: cloud-map, cloud-design and cloud-review. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, and review it against the provider's Well-Architected pillars. Each counts with its own scripts and ends in one self-contained web page.
+Three skills for cloud architects: cloud-map, cloud-design and cloud-review. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, and review it against the provider's Well-Architected pillars. Each counts with its own scripts and ends in one self-contained web page, except cloud-review, which writes a step record that the report of its run draws.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
 | [cloud-design](../../plugins/cloud-architect/skills/cloud-design/SKILL.md)<br>`/cloud-architect:cloud-design [brief file or text] [saved price table]` | Decides what a system should run on in the cloud and compares up to two variants or two clouds, costed from each provider's price list, with an ADR draft. | Use before building or moving a system to the cloud, when a brief arrives or a platform such as AKS or App Service is being picked. | `decision` | `cloud_rules.py` | `cloud_prices.py`, `doc_check.py` | pre |
 | [cloud-map](../../plugins/cloud-architect/skills/cloud-map/SKILL.md)<br>`/cloud-architect:cloud-map [repository] [saved export]` | Draws cloud infrastructure from Terraform, Bicep, ARM, CloudFormation or a saved export as nested boxes, with request flows, what the internet reaches and drift between code and account. | Use when you inherit cloud infrastructure or must explain it, from infrastructure code or a read-only export, with no cloud login. | `map` | none | `cloud_inventory.py` | pre |
-| [cloud-review](../../plugins/cloud-architect/skills/cloud-review/SKILL.md)<br>`/cloud-architect:cloud-review [repository] [saved export] [brief or requirements]` | Reviews cloud infrastructure code or a saved export against the provider's Well-Architected pillars, with problems tied to file:line or a resource and what to fix first. | Use before a release, an audit or a takeover of cloud infrastructure. | `review` | none | `cloud_inventory.py` | pre |
+| [cloud-review](../../plugins/cloud-architect/skills/cloud-review/SKILL.md)<br>`/cloud-architect:cloud-review [repository] [saved export] [brief or requirements]` | Reviews cloud infrastructure code or a saved export against the provider's Well-Architected pillars, with problems tied to file:line or a resource and what to fix first. | Use before a release, an audit or a takeover of cloud infrastructure. | `record` (`review`) | none | `cloud_inventory.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 
 ## solutions-architect
 
