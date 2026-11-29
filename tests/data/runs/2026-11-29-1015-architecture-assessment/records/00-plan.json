@@ -1,0 +1,40 @@
+{
+  "run": "2026-11-29-1015-architecture-assessment",
+  "step": "00",
+  "skill": "plan",
+  "version": "0.2.0",
+  "started": "2026-11-29T10:15:00+01:00",
+  "ended": "2026-11-29T10:19:30+01:00",
+  "input": {"ask": "Assess acme-index before we take it over.", "reads": []},
+  "template": {
+    "name": "architecture-assessment",
+    "chosen_by": "rule",
+    "why": "A repository with no earlier run (ADR 0020)."
+  },
+  "family": "assessment",
+  "level": {
+    "name": "architecture",
+    "rule": "The work reads the whole system, both deployables and the contract between them (ADR 0020: architecture)."
+  },
+  "steps": [
+    {"step": "01", "skill": "codebase-map", "phase": "assess", "reads": ["00-plan.json"]},
+    {"step": "02", "skill": "code-audit", "phase": "assess", "reads": ["00-plan.json", "01-codebase-map.json"], "parallel": "audit"},
+    {"step": "03", "skill": "dependency-audit", "phase": "assess", "reads": ["01-codebase-map.json"], "parallel": "audit"},
+    {"step": "04", "skill": "arch-c4", "phase": "assess", "reads": ["01-codebase-map.json"], "parallel": "audit"},
+    {"step": "05", "skill": "test-gap", "phase": "assess", "reads": ["01-codebase-map.json", "02-code-audit.json"]}
+  ],
+  "deviations": [
+    {"action": "drop", "skill": "data-review", "why": "acme-index has no SQL, dbt models or notebooks; its only store is the chunk table."},
+    {"action": "drop", "skill": "cloud-review", "why": "No infrastructure code in the repository."}
+  ],
+  "gates": [
+    {"name": "the repository's own checks", "after": "01", "check": "make lint typecheck test"}
+  ],
+  "approvals": [
+    {"point": "plan", "status": "approved", "at": "2026-11-29T10:21:00+01:00", "note": "Level and template confirmed."}
+  ],
+  "open": ["Whether the embedding service's own repository belongs in the assessment."],
+  "estimate": {"tokens": 900000, "money": 11.5, "currency": "USD", "minutes": 45},
+  "status": "done",
+  "cost": {"tokens": 38000, "money": 0.4, "currency": "USD", "minutes": 4.5}
+}

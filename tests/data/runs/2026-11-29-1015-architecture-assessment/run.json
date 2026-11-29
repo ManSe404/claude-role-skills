@@ -1,0 +1,18 @@
+{
+  "run": "2026-11-29-1015-architecture-assessment",
+  "process": "architecture-assessment",
+  "repo": "acme-index",
+  "commit": "acd5c88",
+  "profile": {
+    "name": "default",
+    "settings": {
+      "git": {"target": "main", "merge": "squash", "commit": "conventional", "work_item_ref": "Closes #{n}"},
+      "language": {"docs": "en", "reports": "en"},
+      "code": {"standard": "repository"},
+      "tracker": {"kind": "github", "project": "", "write": "locked"},
+      "gates": {"commands": ["make lint", "make typecheck", "make test"]}
+    }
+  },
+  "status": "running",
+  "started": "2026-11-29T10:15:00+01:00"
+}

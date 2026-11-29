@@ -1,0 +1,114 @@
+{
+  "run": "2026-11-29-1015-architecture-assessment",
+  "step": "02",
+  "skill": "code-audit",
+  "version": "0.4.9",
+  "started": "2026-11-29T10:31:40+01:00",
+  "ended": "2026-11-29T10:52:10+01:00",
+  "input": {
+    "ask": "Review the code of acme-index as it stands for bugs, failure handling, promises no code keeps and structure that makes it hard to change.",
+    "reads": ["00-plan.json", "01-codebase-map.json"]
+  },
+  "facts": {
+    "scope": "acme-index at acd5c88, all tracked files",
+    "files_read": 17,
+    "promises": 21,
+    "promises_broken": 14,
+    "scan_hits": 10,
+    "scan_hits_confirmed": 6
+  },
+  "findings": [
+    {
+      "title": "Re-index deletes the document before it embeds the new version",
+      "where": {"file": "src/acme_index/store.py", "line": 59},
+      "severity": "high",
+      "evidence": "`reindex` commits the DELETE in its own transaction (lines 59-60), then calls the embedder (line 61); when the embedder fails the document is gone from search.",
+      "tag": "fact",
+      "fix": "Embed first, then delete and insert in one transaction. Test: `test_reindex_keeps_the_old_version_when_embedding_fails`.",
+      "status": "open"
+    },
+    {
+      "title": "parse_document swallows every error and returns no paragraphs",
+      "where": {"file": "src/acme_index/parse.py", "line": 24},
+      "severity": "high",
+      "evidence": "`except Exception: return []` turns an unreadable file into an empty document, which an index job stores as nothing and marks done.",
+      "tag": "fact",
+      "fix": "Raise ParseError with the path for OSError, UnicodeDecodeError and ImportError; dead-letter it at once.",
+      "status": "open"
+    },
+    {
+      "title": "The README promises that parse errors are reported; no code keeps it",
+      "where": {"document": "README.md", "line": 13},
+      "severity": "high",
+      "evidence": "\"Parse errors are reported, never hidden\"; the only handler is the blanket except in parse.py:24.",
+      "tag": "fact"
+    },
+    {
+      "title": "The embedder call has no timeout",
+      "where": {"file": "src/acme_index/embedder.py", "line": 53},
+      "severity": "medium",
+      "evidence": "`urlopen(request)` without `timeout=`; a stalled embedding service holds the worker for ever.",
+      "tag": "fact",
+      "fix": "Pass a timeout from settings and treat the timeout as retryable."
+    },
+    {
+      "title": "A crash between a job's write and its done mark may index a document twice",
+      "where": {"file": "src/acme_index/worker.py", "line": 140},
+      "severity": "low",
+      "evidence": "The chunks and the done mark are committed on two connections; no test kills the worker between them, so the double write is not shown.",
+      "tag": "guess"
+    }
+  ],
+  "decisions": [],
+  "open": [
+    "Whether the embedding service retries on its side, which changes how many attempts the worker should make."
+  ],
+  "verdict": {
+    "text": "Not safe to build on yet: re-index and parsing lose documents without an error. Fix those two first; each is a few lines with its test named.",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Code audit",
+    "intro": "What the code does against what its documents promise, and the structure around the worker.",
+    "stats": [
+      {"label": "Files read", "value": 17, "note": "all tracked files", "tone": "info"},
+      {"label": "Promises broken", "value": "14 of 21", "tone": "bad"},
+      {"label": "High findings", "value": 3, "tone": "bad"}
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "Promises",
+        "columns": ["Promise", "Where stated", "Kept by", "Status"],
+        "rows": [
+          ["Re-indexing never removes a document from search", "docs/contracts.md:7", "nothing", "broken"],
+          ["Parse errors are reported, never hidden", "README.md:13", "nothing", "broken"],
+          ["Jobs are retried at most three times", "docs/contracts.md:12", "src/acme_index/worker.py:96", "kept"]
+        ]
+      },
+      {
+        "type": "graph",
+        "title": "Who calls whom around the worker",
+        "nodes": [
+          {"id": "worker", "label": "worker.py", "group": "entry"},
+          {"id": "parse", "label": "parse.py", "group": "module"},
+          {"id": "store", "label": "store.py", "group": "data"},
+          {"id": "embedder", "label": "embedder.py", "group": "external"}
+        ],
+        "edges": [
+          {"from": "worker", "to": "parse", "label": "reads the file"},
+          {"from": "worker", "to": "store", "label": "index, reindex"},
+          {"from": "store", "to": "embedder", "label": "embeds chunks"}
+        ]
+      },
+      {
+        "type": "list",
+        "title": "What this audit did not cover",
+        "items": ["A security review of the code and a threat model.", "The embedding service, which lives in another repository."]
+      }
+    ]
+  },
+  "status": "done",
+  "next": {"skill": "test-gap", "why": "Four of the five findings have no test that would catch them."},
+  "cost": {"tokens": 212000, "money": 2.9, "currency": "USD", "minutes": 20.5}
+}

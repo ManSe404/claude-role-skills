@@ -33,6 +33,16 @@ SHARED = {
     "model_stats.py": {"shared/model_stats.py": "scripts/model_stats.py"},
     "guard.py": {"shared/guard.py": "scripts/guard.py"},
     "chain_status.py": {"shared/chain_status.py": "scripts/chain_status.py"},
+    # A record's section holds page blocks and run.json the merged profile: the schemas they reference, and the page
+    # format that describes the blocks, travel with the record schema.
+    "record_check.py": {
+        "shared/record_check.py": "scripts/record_check.py",
+        "shared/record-schema.json": "references/record-schema.json",
+        "shared/record-format.md": "references/record-format.md",
+        "shared/page-schema.json": "references/page-schema.json",
+        "shared/page-format.md": "references/page-format.md",
+        "shared/profile-schema.json": "references/profile-schema.json",
+    },
     # The templates of the repository standard travel with their checker.
     "doc_check.py": {
         "shared/doc_check.py": "scripts/doc_check.py",

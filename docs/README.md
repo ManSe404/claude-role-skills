@@ -35,8 +35,9 @@ Read in this order:
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-29 |
 | 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-16 |
 
-The page JSON format every skill writes is [shared/page-format.md](../shared/page-format.md), and the rules for agents
-working in the repository are in [CLAUDE.md](../CLAUDE.md).
+The page JSON format every skill writes is [shared/page-format.md](../shared/page-format.md), the step record a step
+of a process will write is [shared/record-format.md](../shared/record-format.md), and the rules for agents working in
+the repository are in [CLAUDE.md](../CLAUDE.md).
 
 ## Decisions
 
