@@ -2,7 +2,7 @@
 
 How processes are organised and how one run goes. Planned: today the `workflows` pack runs fixed chains of analysis
 skills ([workflow-chain.md](workflow-chain.md)) and each skill writes its own page ([skill-run.md](skill-run.md)).
-The words are defined in the [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0022 in
+The words are defined in the [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0023 in
 [adr/](../adr/).
 
 ## Levels and families
