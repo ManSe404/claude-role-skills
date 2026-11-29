@@ -17,6 +17,11 @@ Usage:
 The fonts (Bricolage Grotesque and JetBrains Mono, SIL OFL 1.1) are read from ../assets/fonts and
 inlined, so the page is one file; without them it falls back to system fonts.
 
+The few words the renderer writes itself around a page and its plain blocks (the verdict's label, the tone labels,
+a finding's fix, an empty table) are English; render() and render_markdown() take `words` to replace them, and
+render() takes `lang` for the page's language, so report.py can draw a report in the profile's language. The words
+inside a drawing (graph, flowchart, decision, architecture, nested, model, chart) stay English.
+
 Single source: shared/render_page.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
@@ -2978,6 +2983,26 @@ def _chart(block: Json) -> str:
 
 
 TONE_LABEL = {"ok": "ok", "warn": "watch", "bad": "risk", "info": "note"}
+# The words the renderer writes itself around a page and its plain blocks; render() and render_markdown() take
+# replacements for any of them (report.py passes them in the profile's language).
+WORDS: dict[str, str] = {
+    "verdict": "Verdict",
+    **{f"tone.{tone}": label for tone, label in TONE_LABEL.items()},
+    "fix": "Fix",
+    "declined": "Declined because",
+    "empty_table": "Nothing to list.",
+    "no_findings": "No findings.",
+    "stat_value": "Value",
+    "stat_note": "Note",
+}
+
+
+def _words(words: dict[str, str] | None) -> dict[str, str]:
+    """The renderer's words with the given replacements; a key it does not know is refused."""
+    unknown = sorted(set(words or {}) - set(WORDS))
+    if unknown:
+        raise ValueError(f"unknown words: {', '.join(unknown)}")
+    return {**WORDS, **(words or {})}
 
 
 def _cell(value: Json) -> str:
@@ -2988,7 +3013,7 @@ def _cell(value: Json) -> str:
     return _inline(value) if isinstance(value, str) else ""
 
 
-def _table(block: Json) -> str:
+def _table(block: Json, words: dict[str, str] = WORDS) -> str:
     columns = block["columns"]
     rows = block["rows"]
     align = block.get("align") or [
@@ -3000,15 +3025,15 @@ def _table(block: Json) -> str:
         "<tr>" + "".join(f'<td class="a-{a}">{_cell(v)}</td>' for v, a in zip(row, align, strict=True)) + "</tr>"
         for row in rows
     )
-    empty = "" if rows else f'<tr><td colspan="{len(columns)}" class="muted">Nothing to list.</td></tr>'
+    empty = "" if rows else f'<tr><td colspan="{len(columns)}" class="muted">{_esc(words["empty_table"])}</td></tr>'
     return f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{body}{empty}</tbody></table></div>'
 
 
-def _findings(block: Json) -> str:
+def _findings(block: Json, words: dict[str, str] = WORDS) -> str:
     order = {s: i for i, s in enumerate(SEVERITIES)}
     items = sorted(block["items"], key=lambda f: order[f["severity"]])
     if not items:
-        return '<p class="muted">No findings.</p>'
+        return f'<p class="muted">{_esc(words["no_findings"])}</p>'
     cards = []
     for item in items:
         status = item.get("status", "open")
@@ -3021,10 +3046,12 @@ def _findings(block: Json) -> str:
         if item.get("evidence"):
             body.append(f'<div class="evidence">{_paragraphs(item["evidence"])}</div>')
         if item.get("fix"):
-            body.append(f'<div class="fix"><span class="fix-label">Fix</span>{_paragraphs(item["fix"])}</div>')
+            fix = f'<span class="fix-label">{_esc(words["fix"])}</span>{_paragraphs(item["fix"])}'
+            body.append(f'<div class="fix">{fix}</div>')
         if item.get("reason"):
             reason = _paragraphs(item["reason"])
-            body.append(f'<div class="fix reason"><span class="fix-label">Declined because</span>{reason}</div>')
+            label = _esc(words["declined"])
+            body.append(f'<div class="fix reason"><span class="fix-label">{label}</span>{reason}</div>')
         cards.append(
             f'<article class="finding f-{item["severity"]} s-{status}"><header>{chips}</header>'
             f"<h4>{_inline(item['title'])}</h4>{''.join(body)}</article>"
@@ -3078,7 +3105,7 @@ def _details(block: Json) -> str:
     return f'<div class="dets">{"".join(items)}</div>'
 
 
-def _block(block: Json) -> str:
+def _block(block: Json, words: dict[str, str] = WORDS) -> str:
     kind = block["type"]
     title = f"<h3>{_inline(block['title'])}</h3>" if block.get("title") else ""
     if kind == "text":
@@ -3086,16 +3113,16 @@ def _block(block: Json) -> str:
     elif kind == "callout":
         tone = block.get("tone", "info")
         body = (
-            f'<div class="callout plate labelled c-{tone}"><span class="label">{TONE_LABEL[tone]}</span>'
+            f'<div class="callout plate labelled c-{tone}"><span class="label">{_esc(words["tone." + tone])}</span>'
             f"{_paragraphs(block['text'])}</div>"
         )
     elif kind == "list":
         tag = "ol" if block.get("ordered") else "ul"
         body = f'<{tag} class="bul">{"".join(f"<li>{_inline(i)}</li>" for i in block["items"])}</{tag}>'
     elif kind == "table":
-        body = _table(block)
+        body = _table(block, words)
     elif kind == "findings":
-        body = _findings(block)
+        body = _findings(block, words)
     elif kind == "code":
         body = _code(block)
     elif kind == "graph":
@@ -4157,8 +4184,12 @@ def _extra_css(page: Json) -> str:
     return ""
 
 
-def render(page: Json, bar: str = "") -> str:
-    """Return the HTML of a page that validate() accepted, under the header of its set if it has one."""
+def render(page: Json, bar: str = "", *, lang: str = "en", words: dict[str, str] | None = None) -> str:
+    """Return the HTML of a page that validate() accepted, under the header of its set if it has one.
+
+    lang is the page's language for the browser; words replaces any of the renderer's own words (WORDS).
+    """
+    said = _words(words)
     skill = page["skill"]
     meta = page.get("meta", {})
     status = f'<span class="skill"><i></i>{_esc(skill)}</span>' + "".join(
@@ -4166,7 +4197,7 @@ def render(page: Json, bar: str = "") -> str:
     )
     verdict = page.get("verdict")
     verdict_html = (
-        f'<div class="verdict plate v-{verdict.get("tone", "info")}"><span class="label">Verdict</span>'
+        f'<div class="verdict plate v-{verdict.get("tone", "info")}"><span class="label">{_esc(said["verdict"])}</span>'
         f"{_paragraphs(verdict['text'])}</div>"
         if verdict
         else ""
@@ -4178,7 +4209,7 @@ def render(page: Json, bar: str = "") -> str:
         toc.append(f'<a href="#{_esc(sid)}"><span>{number:02d}</span>{_esc(section["title"])}</a>')
         intro = f'<p class="intro">{_inline(section["intro"])}</p>' if section.get("intro") else ""
         stats = _facts(section.get("stats", []))
-        blocks = "".join(_block(b) for b in section.get("blocks", []))
+        blocks = "".join(_block(b, said) for b in section.get("blocks", []))
         sections.append(
             f'<section id="{_esc(sid)}"><header><span class="n">{number:02d}</span>'
             f"<h2>{_inline(section['title'])}</h2></header>{intro}{stats}{blocks}</section>"
@@ -4186,7 +4217,7 @@ def render(page: Json, bar: str = "") -> str:
     toc_html = f'<nav class="toc">{"".join(toc)}</nav>' if len(toc) >= 3 else ""
     date = f" · {_esc(meta['date'])}" if isinstance(meta.get("date"), str) else ""
     return (
-        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        f'<!doctype html>\n<html lang="{_esc(lang)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">'
         f'<meta name="generator" content="claude-role-skills/{_esc(skill)}">'
         f"<title>{_esc(page['title'])}</title><style>{font_css()}{CSS}{_extra_css(page)}{SITE_CSS if bar else ''}"
@@ -4237,7 +4268,7 @@ def _md_quote(text: str) -> str:
     return "\n".join(f"> {line}" for line in text.split("\n"))
 
 
-def _md_block(block: Json) -> str:
+def _md_block(block: Json, words: dict[str, str] = WORDS) -> str:
     """One block as Markdown. A drawing becomes its table; the page keeps the drawing."""
     kind = block["type"]
     out: list[str] = []
@@ -4246,7 +4277,7 @@ def _md_block(block: Json) -> str:
     if kind == "text":
         out.append(block["text"])
     elif kind == "callout":
-        out.append(_md_quote(f"**{TONE_LABEL[block.get('tone', 'info')]}:** {block['text']}"))
+        out.append(_md_quote(f"**{words['tone.' + block.get('tone', 'info')]}:** {block['text']}"))
     elif kind == "list":
         ordered = block.get("ordered", False)
         out.append("\n".join((f"{i}. " if ordered else "- ") + item for i, item in enumerate(block["items"], 1)))
@@ -4278,9 +4309,9 @@ def _md_block(block: Json) -> str:
             if item.get("evidence"):
                 parts.append(item["evidence"])
             if item.get("fix"):
-                parts.append(f"*Fix:* {item['fix']}")
+                parts.append(f"*{words['fix']}:* {item['fix']}")
             if item.get("reason"):
-                parts.append(f"*Declined because:* {item['reason']}")
+                parts.append(f"*{words['declined']}:* {item['reason']}")
             out.append("\n\n".join(parts))
     elif kind in ("graph", "flowchart"):
         names = {n["id"]: n["label"] for n in block["nodes"]}
@@ -4363,12 +4394,17 @@ def _md_block(block: Json) -> str:
     return "\n\n".join(out)
 
 
-def _md_stats(stats: list[Json]) -> str:
-    return _md_table(["", "Value", "Note"], [[s["label"], s["value"], s.get("note", "")] for s in stats])
+def _md_stats(stats: list[Json], words: dict[str, str] = WORDS) -> str:
+    columns = ["", words["stat_value"], words["stat_note"]]
+    return _md_table(columns, [[s["label"], s["value"], s.get("note", "")] for s in stats])
 
 
-def render_markdown(page: Json) -> str:
-    """The same page as a Markdown note, for a vault, a wiki or a pull request. Drawings become their tables."""
+def render_markdown(page: Json, *, words: dict[str, str] | None = None) -> str:
+    """The same page as a Markdown note, for a vault, a wiki or a pull request. Drawings become their tables.
+
+    words replaces any of the renderer's own words (WORDS).
+    """
+    said = _words(words)
     meta = page.get("meta", {})
     out = [f"# {page['title']}"]
     if page.get("subtitle"):
@@ -4376,16 +4412,17 @@ def render_markdown(page: Json) -> str:
     out.append(" · ".join([f"`{page['skill']}`", *[f"{k} {_plain(v)}" for k, v in meta.items()]]))
     verdict = page.get("verdict")
     if verdict:
-        out.append(_md_quote(f"**Verdict ({TONE_LABEL[verdict.get('tone', 'info')]}):** {verdict['text']}"))
+        tone = said["tone." + verdict.get("tone", "info")]
+        out.append(_md_quote(f"**{said['verdict']} ({tone}):** {verdict['text']}"))
     if page.get("stats"):
-        out.append(_md_stats(page["stats"]))
+        out.append(_md_stats(page["stats"], said))
     for number, section in enumerate(page["sections"], 1):
         out.append(f"## {number}. {section['title']}")
         if section.get("intro"):
             out.append(section["intro"])
         if section.get("stats"):
-            out.append(_md_stats(section["stats"]))
-        out.extend(_md_block(b) for b in section.get("blocks", []))
+            out.append(_md_stats(section["stats"], said))
+        out.extend(_md_block(b, said) for b in section.get("blocks", []))
     date = f" · {meta['date']}" if isinstance(meta.get("date"), str) else ""
     out.append(
         f"*{page['footer']}*"

@@ -66,8 +66,10 @@ regions, data classes, components, dated costs, decisions, assumptions, open ite
 
 The step record grows from the page: a section's stats and blocks are the page's, by reference, and the record adds
 what the step read, its findings with their place and tag, its decisions, open items and verdict, the work it did on
-the run's branch, its status, the step it proposes next and its cost
+the run's branch (and whether that change was taken back), its status, the step it proposes next and its cost
 ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [shared/record-format.md](../../shared/record-format.md)).
+Every record, plan and `run.json` names the version of the schema it was written to, `record/1`, so a runner can tell
+which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
 example run folder is in `tests/data/runs/`. The planner writes the plan record; no step writes a record yet, so the
 runner stops a step that wrote a page with "needs a record" (roadmap phase 2, item 1).

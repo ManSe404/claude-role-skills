@@ -2,7 +2,7 @@
 
 claude-role-skills is becoming a process system built on Claude Code skills by role: a planner composes a process (one
 family at one level) from the skills, each skill writes a step record, and the process ends in one report. Most of
-that is planned (ADRs 0010 to 0025): the planner, the runner, the run folder, the report renderer and the first
+that is planned (ADRs 0010 to 0026): the planner, the runner, the run folder, the report renderer and the first
 process template exist, while each skill still counts with its own scripts and ends in one self-contained page.
 Read in this order:
 
@@ -75,7 +75,7 @@ edited once accepted; a new one supersedes it.
 | 34 | [0009 Pages declare an archetype, checked against a schema](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) | accepted; the page per skill is superseded by 0010 | 2026-11-29 |
 | 35 | [0010 Processes compose skills; skills write records, processes write reports](adr/0010-processes-compose-skills-skills-write-records.md) | accepted | 2026-11-29 |
 | 36 | [0011 Two axes: family and level, one skeleton per level](adr/0011-two-axes-family-and-level.md) | accepted | 2026-11-29 |
-| 37 | [0012 Step records in a run folder](adr/0012-step-records-in-a-run-folder.md) | accepted | 2026-11-29 |
+| 37 | [0012 Step records in a run folder](adr/0012-step-records-in-a-run-folder.md) | accepted; `schema` and `work.rolled_back` added by 0026 | 2026-11-29 |
 | 38 | [0013 Executor skills change code only on a run branch](adr/0013-executor-skills-change-code-only-on-a-run-branch.md) | accepted | 2026-11-29 |
 | 39 | [0014 Reports are rendered from records](adr/0014-reports-are-rendered-from-records.md) | accepted | 2026-11-29 |
 | 40 | [0015 The planner starts from templates](adr/0015-the-planner-starts-from-templates.md) | accepted | 2026-11-29 |
@@ -89,6 +89,7 @@ edited once accepted; a new one supersedes it.
 | 48 | [0023 Each step runs in its own subagent](adr/0023-each-step-runs-in-its-own-subagent.md) | accepted | 2026-11-29 |
 | 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
 | 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
+| 51 | [0026 Records name their schema version, and a change taken back says so](adr/0026-record-schema-version-and-rollback.md) | accepted; amends the field list of 0012 | 2026-11-29 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

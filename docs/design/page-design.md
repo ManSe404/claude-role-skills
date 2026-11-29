@@ -51,9 +51,11 @@ the report has the look above and no design of its own. The page follows the ref
    against the estimate, time.
 5. **Numbered sections,** in the order of the family's base in `shared/report-templates.json`: Problem and approach
    always first (the ask, the process, the level and the rule that set it, the steps and every deviation with its
-   reason, the gates, the approvals); then the base's sections, the level's sections (services, development,
-   security, and data, cloud and AI when a record covers them, at the architecture level), one chapter per step in
-   step order, each with its key numbers under its intro; the records always last.
+   reason, the gates, the approvals); then the base's sections, the level's sections that fit the family (services,
+   development, security, and data, cloud and AI when a record covers them, at the architecture level; the features
+   planned and the dependencies between deployables at the epic level; the acceptance criteria with the result of each
+   one's test and the contract changes at the feature level; the change, its tests and its pull request at the task
+   level), one chapter per step in step order, each with its key numbers under its intro; the records always last.
 6. **Where sources disagree:** the Conflicts section, only when two records disagree on a severity or a cause at the
    same place, or a gate's result differs between `gates.json` and the last record that ran it.
 7. **Details on click:** in Records, each record opens to what it was asked, what it read, its times, cost and facts
@@ -69,6 +71,11 @@ security in a decision report). The chapters link to their record, and the step 
 level tables link to their chapter on the page; the Markdown keeps the links to the records and drops the links
 inside the page, whose anchors differ in every tool. A run of one skill gives the provenance line, the intro, the
 cards, Problem and approach, the skill's chapter and the records.
+
+The report is in the language of the profile (`language.reports`), English or Serbian in Latin script: the headings,
+labels, sentences and the renderer's own words (the verdict's label, the tones, a finding's fix) come from the en/sr
+pairs of `shared/report-templates.json`, and the HTML page says its language. What the records hold is drawn as it was
+written, and so are the words inside a drawing, which `render_page.py` writes in English.
 
 The legend, the details and a section's key numbers carry their own few lines of CSS, which only a page that uses them
 includes, so every skill's page stays byte for byte as it was.

@@ -118,7 +118,7 @@ is one for a team on Azure DevOps. Every file and the merged result are checked 
 | `git.commit` | the commit message convention | `conventional` (Conventional Commits) |
 | `git.work_item_ref` | how a commit or pull request names its work item: `{n}` is an issue number, `{id}` a work item id; empty for none | `Closes #{n}` |
 | `language.docs` | `en` or `sr` | `en` |
-| `language.reports` | `en`, `sr`, or `docs` to follow the documents; the merged profile holds the language it resolved to | `docs` |
+| `language.reports` | `en`, `sr`, or `docs` to follow the documents; the merged profile holds the language it resolved to, and `report.py` writes a run's report in it (Serbian in Latin script) | `docs` |
 | `code.standard` | the coding standard that applies | `repository` (the repository's own conventions) |
 | `tracker.kind` | `github`, `azure-devops` or `none` | `github` |
 | `tracker.project` | the project in the tracker; empty on GitHub | empty |

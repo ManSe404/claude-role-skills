@@ -2,13 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ManSe404/claude-role-skills/shared/record-schema.json",
   "title": "Step record, plan and run",
-  "description": "What a step writes when it ends (ADR 0012), the run's plan, which is a record too (ADRs 0012, 0015, 0020), and run.json (ADR 0019). The root is the step record; the plan and the run are $defs/plan and $defs/run. The prose is record-format.md; record_check.py checks a file against this schema and the cross-checks JSON Schema cannot express. A section's stats and blocks are the page's own definitions, referenced from page-schema.json, and a run's profile settings are the merged profile of profile-schema.json, so each is defined once.",
+  "description": "What a step writes when it ends (ADR 0012), the run's plan, which is a record too (ADRs 0012, 0015, 0020), and run.json (ADR 0019), each naming the version of this contract it was written to (ADR 0026). The root is the step record; the plan and the run are $defs/plan and $defs/run. The prose is record-format.md; record_check.py checks a file against this schema and the cross-checks JSON Schema cannot express. A section's stats and blocks are the page's own definitions, referenced from page-schema.json, and a run's profile settings are the merged profile of profile-schema.json, so each is defined once.",
   "$ref": "#/$defs/record",
   "$defs": {
     "record": {
       "type": "object",
       "description": "One step's record, records/NN-<skill>.json in the run folder.",
       "properties": {
+        "schema": {"$ref": "#/$defs/schema_version"},
         "run": {"$ref": "#/$defs/run_id"},
         "step": {"type": "string", "pattern": "^(0[1-9]|[1-9][0-9])$", "description": "Two digits, in the order the steps ran; 00 is the plan."},
         "skill": {"$ref": "#/$defs/name"},
@@ -28,12 +29,13 @@
         "cost": {"$ref": "#/$defs/cost"}
       },
       "additionalProperties": false,
-      "required": ["run", "step", "skill", "version", "started", "ended", "input", "facts", "findings", "decisions", "open", "verdict", "section", "status", "cost"]
+      "required": ["schema", "run", "step", "skill", "version", "started", "ended", "input", "facts", "findings", "decisions", "open", "verdict", "section", "status", "cost"]
     },
     "plan": {
       "type": "object",
       "description": "The run's plan, records/00-plan.json, written by the planner before any step runs.",
       "properties": {
+        "schema": {"$ref": "#/$defs/schema_version"},
         "run": {"$ref": "#/$defs/run_id"},
         "step": {"const": "00"},
         "skill": {"$ref": "#/$defs/name"},
@@ -54,12 +56,13 @@
         "cost": {"$ref": "#/$defs/cost"}
       },
       "additionalProperties": false,
-      "required": ["run", "step", "skill", "version", "started", "ended", "input", "template", "family", "level", "steps", "deviations", "gates", "approvals", "open", "status", "cost"]
+      "required": ["schema", "run", "step", "skill", "version", "started", "ended", "input", "template", "family", "level", "steps", "deviations", "gates", "approvals", "open", "status", "cost"]
     },
     "run": {
       "type": "object",
       "description": "run.json at the top of the run folder, written by the runner.",
       "properties": {
+        "schema": {"$ref": "#/$defs/schema_version"},
         "run": {"$ref": "#/$defs/run_id"},
         "process": {"$ref": "#/$defs/name", "description": "The process template, or the skill for a run of one skill; the run id ends in it."},
         "repo": {"type": "string", "description": "The repository's name, the folder above runs/; never its path."},
@@ -74,7 +77,11 @@
         "cost": {"$ref": "#/$defs/cost", "description": "The sum of the records' costs, the plan's included; run_folder.py add keeps it."}
       },
       "additionalProperties": false,
-      "required": ["run", "process", "repo", "profile", "status", "started"]
+      "required": ["schema", "run", "process", "repo", "profile", "status", "started"]
+    },
+    "schema_version": {
+      "enum": ["record/1"],
+      "description": "The version of this contract the file was written to, record/<n> (ADR 0026). The list holds every version record_check.py reads, oldest first; new files are written to the last. The number goes up when a file of the older version would no longer pass."
     },
     "run_id": {
       "type": "string",
@@ -206,10 +213,22 @@
             "required": ["command", "result"]
           }
         },
-        "pull_request": {"type": "string"}
+        "pull_request": {"type": "string"},
+        "rolled_back": {"$ref": "#/$defs/rollback"}
       },
       "additionalProperties": false,
       "required": ["branch", "files", "tests"]
+    },
+    "rollback": {
+      "type": "object",
+      "description": "The step's change was taken back (ADR 0026), before its record was written; work.commit stays the commit of the change.",
+      "properties": {
+        "at": {"$ref": "#/$defs/time", "description": "When it was taken back: between the record's started and ended."},
+        "why": {"type": "string", "description": "Why, in a sentence or two."},
+        "commit": {"$ref": "#/$defs/commit", "description": "The commit that took it back; not work.commit."}
+      },
+      "additionalProperties": false,
+      "required": ["at", "why", "commit"]
     },
     "next": {
       "type": "object",
