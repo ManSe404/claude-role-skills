@@ -109,23 +109,13 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` have no `decision` block. Touches
    those skills' Output sections and examples ([ADR 0009](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
    With item 3 the archetypes become report templates, so these gaps move to the records of those skills.
-7. **The guard asks before `gh`.** Open. `change-review` takes a PR number "when `gh` is available (fetching it goes
-   online, so the guard asks)", but `gh` is not in `NETWORK_COMMANDS` in `shared/guard.py`, so `gh pr diff 123` runs
-   without a prompt during the skill's turn. Touches `shared/guard.py`, `tests/test_guard.py`, the sync, a patch
-   version of every pack. Open: whether every `gh` call asks, or only the ones that reach the network.
-8. **A test that `reference/skills.md` is current.** Open. The generator lives at the end of the file and nothing
-   runs it in CI; the file still said software-engineering 0.4.4 after two pull requests had moved it to 0.4.6.
-   Touches `tools/` (the generator as a tool), `tests/`, [guides/development.md](guides/development.md).
-9. **The selection check writes outside the repository by default.** Open. `tools/selection_check.py` defaults
-   `--out` to `selection-results` in the current folder, which `.gitignore` does not list, so a run from the root
-   leaves results and costs in the working tree for the next `git add`. Touches `tools/selection_check.py` or
-   `.gitignore`.
-10. **Small fixes.** The `cloud-architect` `plugin.json` description still ends in "Azure first" although AWS is
-    built. Eleven of the fourteen shared scripts lack the "Single source ... never edit a copy" line that
-    `render_page.py`, `chain_status.py` and `ai_inventory.py` carry. `pyproject.toml` leaves
-    `plugins/workflows/skills` out of mypy (it holds only shared copies today). The copy command in
-    [guides/setup.md](guides/setup.md) leaves out the workflow skills, and whether they are meant to be copied is not
-    stated.
+7. **The guard asks before `gh`.** Done: every `gh` call asks in a skill's turn, except help, version and completion.
+8. **A test that `reference/skills.md` is current.** Done: `tools/skills_reference.py --check`, in `make lint` and
+   the tests.
+9. **The selection check writes outside the repository by default.** Done: `--out` defaults to
+   `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<run>/`.
+10. **Small fixes.** Done: the cloud description, the single-source line and mypy coverage (both tested), and the
+    workflow skills in the copy command of [guides/setup.md](guides/setup.md).
 11. **The base set of documents.** Open. Every repository with `docs/` has the same folders and files; what does not
     apply holds one line saying so and why. Missing here: `product/users-and-problems.md`,
     `architecture/building-blocks.md`, `runtime.md`, `data.md`, `deployment.md`, `risks.md`, `reference/services/`,

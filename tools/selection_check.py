@@ -17,19 +17,23 @@ Offering only Skill pushes Claude towards a skill, so `--all-tools` offers its o
 to Read or Grep is counted as `looked_first`: the case neither picked a skill nor refused one, and it fails only if a
 skill was expected, because one turn cannot show what it would have done next.
 
-Real calls, real money: the run stops when --budget is reached. Results go to --out; nothing in the repository changes.
+Real calls, real money: the run stops when --budget is reached. Results go to --out, by default a new folder per run
+under ${CLAUDE_PAGES_DIR:-~/claude-pages}/claude-role-skills/selection/, outside the working tree; nothing in the
+repository changes.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -193,9 +197,18 @@ def summarise(outcomes: list[Outcome]) -> dict[str, Any]:
     }
 
 
+def default_out(env: dict[str, str], now: datetime) -> Path:
+    """`$CLAUDE_PAGES_DIR/claude-role-skills/selection/<YYYY-MM-DD-HHMM>/`, `~/claude-pages` when it is not set.
+
+    Results and costs never land in the working tree, where the next `git add` would pick them up.
+    """
+    pages = Path(env.get("CLAUDE_PAGES_DIR") or Path.home() / "claude-pages").expanduser()
+    return pages / "claude-role-skills" / "selection" / now.strftime("%Y-%m-%d-%H%M")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=Path("selection-results"))
+    parser.add_argument("--out", type=Path, help="where selection.json goes (default: a new folder per run, see above)")
     parser.add_argument("--budget", type=float, default=25.0)
     parser.add_argument("-j", "--concurrency", type=int, default=4)
     parser.add_argument("--model")
@@ -203,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--all-tools", action="store_true", help="offer Claude's ordinary tools, not only Skill")
     args = parser.parse_args(argv)
+    out: Path = args.out or default_out(dict(os.environ), datetime.now())
     cases: list[dict[str, Any]] = json.loads(CASES.read_text("utf-8"))
     if args.only:
         cases = [c for c in cases if args.only in c["id"]]
@@ -240,9 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     summary["model"] = next((o.model for o in outcomes if o.model), None)
     summary["skills_listed"] = next((o.skills_listed for o in outcomes if o.skills_listed), None)
     summary["our_skills"] = len(ours)
-    args.out.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     payload = {"summary": summary, "outcomes": [o.__dict__ for o in outcomes]}
-    (args.out / "selection.json").write_text(json.dumps(payload, indent=1, ensure_ascii=False), "utf-8")
+    (out / "selection.json").write_text(json.dumps(payload, indent=1, ensure_ascii=False), "utf-8")
+    print(f"wrote {out / 'selection.json'}", file=sys.stderr)
     json.dump(summary, sys.stdout, indent=1)
     sys.stdout.write("\n")
     return 0

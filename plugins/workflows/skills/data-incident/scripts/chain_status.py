@@ -16,8 +16,7 @@ script when it is there (`checked`); its date is the day it ended; its open item
 blocked or needs approval is `waiting`, and the run is done when no step is missing or waiting. Exit 2 when the folder
 has no run.json.
 
-Single source: shared/chain_status.py in claude-role-skills. The copies under each skill's scripts/ are written by
-tools/sync_shared.py; edit the shared file, never a copy.
+Single source: shared/chain_status.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

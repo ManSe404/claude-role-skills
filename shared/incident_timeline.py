@@ -28,6 +28,8 @@ What comes out, all read-only, standard library only, JSON on stdout:
 --since and --until cut the window; --window (default 72) is the hours before the first error that count as "before".
 The git call has a timeout. A personal value that no pattern recognises is kept out only by the caller never printing
 raw lines; the entries this script prints are signatures, not lines.
+
+Single source: shared/incident_timeline.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

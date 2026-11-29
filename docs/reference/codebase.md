@@ -78,7 +78,8 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | File | What it does |
 |---|---|
 | `sync_shared.py` | copies the shared files into every skill that names them; `--check` exits 1 when a copy is missing or differs |
-| `selection_check.py` | loads every pack and checks which skill Claude picks for each prompt; real model calls |
+| `skills_reference.py` | writes `docs/reference/skills.md` from the marketplace, the pack manifests and the `SKILL.md` files; `--check` exits 1 when the file is stale (`make lint` runs it) |
+| `selection_check.py` | loads every pack and checks which skill Claude picks for each prompt; real model calls; results go to `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<run>/` unless `--out` says otherwise |
 | `selection_cases.json` | the prompts for the selection check, each with the skills that are a right answer |
 | `eval_table.py` | sums up the eval results under `plugins/PACK/evals/results/` into one Markdown page |
 
@@ -110,7 +111,7 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 
 | Files | What they cover |
 |---|---|
-| `test_skill_files.py` | every SKILL.md, manifest and eval case: sections and frontmatter, links that resolve, the `hooks:` block and that the hook command finds the guard or steps aside, provider-free cloud skills, the shared sync, the marketplace against the manifests, an eval for every skill, graders that never read the whole trace, no real addresses in examples and fixtures |
+| `test_skill_files.py` | every SKILL.md, manifest and eval case: sections and frontmatter, links that resolve, the `hooks:` block and that the hook command finds the guard or steps aside, provider-free cloud skills, the shared sync, the single-source line of every shared script, that mypy checks every skill script that is not a shared copy, that `docs/reference/skills.md` is current, the marketplace against the manifests, an eval for every skill, graders that never read the whole trace, no real addresses in examples and fixtures |
 | `test_render_page.py` | the renderer: validation and the blocks |
 | `test_flow_index_md.py` | the `flowchart` block, the Markdown note (`--md`) and the folder index (`--index`) |
 | `test_site_header.py` | a set of pages with one header (`--site`) |

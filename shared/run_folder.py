@@ -32,8 +32,7 @@ JSON on stdout. Exit 1 when a change is refused, or when status finds a file tha
 exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
 each file whole. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in shared/ (ADR 0019).
 
-Single source: shared/run_folder.py in claude-role-skills. The copies under each skill's scripts/ are written by
-tools/sync_shared.py; edit the shared file, never a copy.
+Single source: shared/run_folder.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

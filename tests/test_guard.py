@@ -221,6 +221,11 @@ def test_a_command_the_guard_cannot_parse_passes(repo: Path) -> None:
         "git -C repo pull",
         "az account show",
         "aws sts get-caller-identity",
+        "gh pr diff 123",
+        "gh pr view 7 --json files",
+        "gh api repos/example/tool/pulls/7",
+        "gh auth status",
+        "cd src && gh issue list | head -5",
         "terraform plan",
         "npm audit",
         "pip-audit -r requirements.txt",
@@ -230,6 +235,15 @@ def test_a_command_the_guard_cannot_parse_passes(repo: Path) -> None:
 )
 def test_going_online_asks(repo: Path, command: str) -> None:
     assert bash(repo, command) == "ask", command
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["gh", "gh help pr", "gh version", "gh --version", "gh completion -s zsh", "gh pr diff --help", "gh api -h"],
+)
+def test_gh_that_only_prints_text_passes(repo: Path, command: str) -> None:
+    """Every other gh subcommand talks to GitHub; help, version and completion print text and stay offline."""
+    assert bash(repo, command) is None, command
 
 
 def test_web_tools_ask(repo: Path) -> None:

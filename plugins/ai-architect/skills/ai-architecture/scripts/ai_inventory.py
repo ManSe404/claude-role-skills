@@ -16,8 +16,7 @@ Prints JSON with file:line for every hit:
 Python is read with the ast module, C#, TypeScript and JavaScript with patterns, so treat those
 hits as leads to read. Never opens .env files. Read-only, standard library only.
 
-Single source: shared/ai_inventory.py in claude-role-skills, copied into the skills that use it by
-tools/sync_shared.py; edit the shared file, never a copy.
+Single source: shared/ai_inventory.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

@@ -60,6 +60,8 @@ Test files (tests/, test_*.py, *_test.py, *.spec.ts and the like) are counted bu
 or .env.* are never opened, and folders with those names are not walked. `counts` holds the total per rule;
 `hits` keeps at most --max-per-rule of each. Read-only, standard library only, JSON on stdout. The git call has a
 timeout.
+
+Single source: shared/audit_scan.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

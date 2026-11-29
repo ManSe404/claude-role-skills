@@ -11,6 +11,8 @@ data by column name and by value checks (e-mail, IBAN, JMBG).
 
 It prints counts, never values of a personal column and never sample rows. Read-only, standard library
 only, JSON on stdout.
+
+Single source: shared/data_profile.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

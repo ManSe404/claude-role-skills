@@ -12,6 +12,8 @@ nobody in the repository reads, cycles, and dynamic SQL, which cannot be read an
 
 Lineage is per table, not per column, and a script without `;` or GO gives coarser edges. Only names are
 read from the code, never data. Read-only, standard library only, JSON on stdout.
+
+Single source: shared/sql_inventory.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

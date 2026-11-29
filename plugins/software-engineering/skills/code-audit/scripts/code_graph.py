@@ -17,6 +17,8 @@ their modules (a pair with no link is hidden coupling); hot spots (commits x lin
 commits, the authors and the share of the top author.
 
 Read-only, standard library only, JSON on stdout. Git calls have a timeout.
+
+Single source: shared/code_graph.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

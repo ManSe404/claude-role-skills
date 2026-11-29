@@ -11,7 +11,9 @@ Only during the turn in which Claude invoked the skill:
 - Changes need the user's click. A Write, Edit or NotebookEdit outside the pages folder, a temp folder or the skill's
   own page file, and a shell command that changes files, git or the installed packages, make Claude Code ask the user.
 - Going online needs the user's click: WebFetch, WebSearch, and shell commands that reach the network (curl, wget, git
-  fetch, pull or clone, az, aws, gcloud, terraform init or plan, dependency audits, any `--online` flag).
+  fetch, pull or clone, gh, az, aws, gcloud, terraform init or plan, dependency audits, any `--online` flag). Every gh
+  subcommand talks to GitHub except `gh help`, `gh version`, `gh completion` and a help or version flag, so only those
+  pass.
 - With `personal` (the data skills): reading a data file whose header names a personal column with Read, cat, head and
   the like is refused, because the skill's scripts print counts instead; e-mail addresses, IBANs and JMBGs are removed
   from shell and Read output before Claude sees them; a Write or Edit that would put one on a page is refused.
@@ -26,6 +28,8 @@ socket) is not parsed, and personal values that no pattern recognises, such as n
 the raw reads. On an error of its own it lets the call through: exit 1 shows the error and blocks nothing.
 
 Standard library only.
+
+Single source: shared/guard.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations
@@ -53,8 +57,9 @@ VIEWERS = {
 PATH_CHANGERS = {"rm", "rmdir", "mv", "cp", "touch", "mkdir", "ln", "chmod", "chown", "truncate", "tee", "install"}
 NETWORK_COMMANDS = {
     "curl", "wget", "http", "https", "httpie", "nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp", "ftp",
-    "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "pip-audit", "safety", "osv-scanner", "trivy", "snyk",
+    "gh", "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "pip-audit", "safety", "osv-scanner", "trivy", "snyk",
 }  # fmt: skip
+GH_OFFLINE = {"help", "version", "completion"}  # the gh subcommands that print text and never call GitHub
 GIT_CHANGES = {
     "commit", "push", "reset", "checkout", "switch", "restore", "clean", "rebase", "merge", "cherry-pick", "revert",
     "am", "apply", "rm", "mv", "add", "init", "pull", "fetch", "clone", "submodule", "worktree", "tag", "branch",
@@ -354,6 +359,8 @@ def online_in(simple: Simple) -> str | None:
     first = next((a for a in args if not a.startswith("-")), "")
     if "--online" in args or any(a.startswith("--online=") for a in args):
         return f"it runs {name} --online"
+    if name == "gh" and (first in GH_OFFLINE or not first or any(a in ("-h", "--help") for a in args)):
+        return None
     if name in NETWORK_COMMANDS:
         return f"it runs {name}"
     if name == "git" and subcommand(args)[0] in GIT_ONLINE:

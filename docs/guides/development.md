@@ -16,7 +16,7 @@ make install
 ## Checks before a push
 
 ```bash
-make lint        # ruff format --check, ruff check, tools/sync_shared.py --check
+make lint        # ruff format --check, ruff check, tools/sync_shared.py --check, tools/skills_reference.py --check
 make typecheck   # mypy, strict
 make test        # pytest
 claude plugin validate .
@@ -40,8 +40,11 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 python3 tools/sync_shared.py
 ```
 
-Never edit a copy under a skill: the next sync overwrites it and the check fails until it does. A skill gets a copy
-when its `SKILL.md` names the file; the table of names is `SHARED` in `tools/sync_shared.py`.
+Never edit a copy under a skill: the next sync overwrites it and the check fails until it does. Every shared script
+says so in its docstring (`Single source: shared/<name>; never edit a copy under a skill (tools/sync_shared.py).`), and
+a test holds the line, so a new shared script carries it too. A skill gets a copy when its `SKILL.md` names the file;
+the table of names is `SHARED` in `tools/sync_shared.py`. The copies are left out of mypy (`exclude` in
+`pyproject.toml`), since `shared/` is checked once: add a new shared script's name there as well.
 
 A change to `render_page.py` or `guard.py` reaches every skill. Check a change to the page by rendering an
 `example.json` and looking at it (headless Chrome `--screenshot` does):
@@ -118,13 +121,14 @@ python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architectur
 6. Update the documents the change makes wrong, in the same commit:
    - the pack's page in [product/features/](../product/features/) (what the skill writes, in words), and the
      [feature catalogue](../product/features/README.md) when the pack's skills or status change;
-   - [reference/skills.md](../reference/skills.md), regenerated: from the repository root,
-     `` awk '/^```$/{f=0} f; /^```python$/{f=1}' docs/reference/skills.md | python3 - ``;
+   - [reference/skills.md](../reference/skills.md), regenerated with `python3 tools/skills_reference.py` (`make lint`
+     fails while it is stale);
    - [architecture/](../architecture/) and [diagrams/](../diagrams/) when the way the parts fit together changes;
    - [roadmap.md](../roadmap.md) when a planned step is built.
 
 A new pack also needs its entry in `.claude-plugin/marketplace.json`, its `skills` folder in the mypy `files` of
-`pyproject.toml`, a feature page, a row in the feature catalogue and in the roadmap and, when the role is new, a
+`pyproject.toml` once a skill holds a script of its own (mypy refuses a folder of shared copies only, and a test fails
+when a script of its own is left out), a feature page, a row in the feature catalogue and in the roadmap and, when the role is new, a
 starter in `roles/`.
 
 ## Adding a cloud provider
