@@ -144,7 +144,9 @@ when its eval passes three runs out of three and the process enters the catalogu
 0. **The runner and the first template.** Planned. The skill `run` in `workflows` carries out an approved plan:
    it calls the steps, hands each the records before it, runs the gates, waits for approvals and renders the report;
    it never plans. Each step works in its own subagent with a clean context, and independent steps run in parallel
-   ([ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md)). The architecture assessment is the first process template, a data file in `workflows`; `take-over`
+   ([ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md)). Work enters through `/workflows:plan <task>`; a
+   `UserPromptSubmit` hook in the pack nudges a plain request toward it, and `tools/selection_cases.json` gets Serbian
+   and short requests with the planner as the expected skill ([ADR 0024](adr/0024-how-work-enters-the-process-system.md)). The architecture assessment is the first process template, a data file in `workflows`; `take-over`
    stays a skill until this template replaces it. Touches `plugins/workflows/`, `shared/`, `tests/`
    ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md), [ADR 0015](adr/0015-the-planner-starts-from-templates.md)).
 1. **The pilot's steps write records.** Planned. `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`,
