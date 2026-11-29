@@ -24,7 +24,9 @@ claude plugin validate .
 
 `make check` runs the first three, as CI does; `make format` applies formatting and safe lint fixes; `make install`
 runs `uv sync --frozen`. Each target is one line in the `Makefile`, so CI, the gate script of the process system and
-people run the same commands.
+people run the same commands. The process system runs this repository's gates the same way, through the default
+profile: `python3 shared/gates.py run .` runs `make lint`, `make typecheck` and `make test` (`check` only asks whether
+each can run, `--only lint,test` picks some).
 
 CI (`.github/workflows/ci.yml`) runs `make install`, `make lint`, `make typecheck` and `make test` on every push to `main`
 and every pull request. `claude plugin validate` and the evals stay out of it: they need the Claude CLI and money.
