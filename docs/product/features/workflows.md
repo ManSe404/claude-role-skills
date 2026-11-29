@@ -32,9 +32,10 @@ approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: of the pilot's steps, `codebase-map` and `arch-c4` write records and add them to the run; the others
-still write pages, so the runner stops each of those with "needs a record" and lists it in `summary.md` until they move
-to records (roadmap phase 2, item 1), and the report `report.py` renders at the end holds the plan and those two steps; a step cannot yet be inserted into a running plan, so the planner proposes a new run instead; and
+What waits: of the pilot's steps, `codebase-map`, `arch-c4` and the three conditional reviews (`data-review`,
+`cloud-review`, `ai-review`) write records and add them to the run; the others still write pages, so the runner stops
+each of those with "needs a record" and lists it in `summary.md` until they move to records (roadmap phase 2, item 1),
+and the report `report.py` renders at the end holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner proposes a new run instead; and
 until three processes are in the catalogue, a process is started by name
 ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md)).
 
@@ -56,10 +57,10 @@ says what was found and whether the chain is done.
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
-for the processes to come). A step whose skill writes records, `codebase-map` in `take-over` and `arch-c4` in
-`new-solution`, has no page: `chain_status.py` takes the newest record of that skill from the pages folder's runs in
-its place, and the chain reads that record. `solution-blueprint` joins pages only, so it does not see `arch-c4`'s
-record yet. The chain ends in one page and note: each step's
+for the processes to come). A step whose skill writes records, `codebase-map` in `take-over` and `arch-c4`,
+`data-review`, `cloud-review` and `ai-review` in `new-solution`, has no page: `chain_status.py` takes the newest record
+of that skill from the pages folder's runs in its place, and the chain reads that record. `solution-blueprint` joins
+pages only, so it does not see `arch-c4`'s record yet. The chain ends in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
 Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
 [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) (kept at

@@ -208,8 +208,8 @@ starter in `roles/`.
 A skill moves from its page to a step record when a process takes it in
 ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)); the steps, with the exact wording of the
 two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
-`codebase-map` and `arch-c4` are the models. Check the example record the way the skill run alone makes it, on a
-scratch pages folder, with the skill's own copies:
+`codebase-map` and `arch-c4` are the models of a map, `data-review`, `cloud-review` and `ai-review` of a review.
+Check the example record the way the skill run alone makes it, on a scratch pages folder, with the skill's own copies:
 
 ```bash
 SKILL=plugins/software-architect/skills/arch-c4

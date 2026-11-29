@@ -76,7 +76,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. Every file names its
    schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
    ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
-   `codebase-map` and `arch-c4` write theirs since phase 2, item 1 ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+   `codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` write theirs since phase 2, item 1
+   ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
    `chain_status.py --run` reads a run folder's records instead of pages
@@ -137,8 +138,8 @@ when its eval passes three runs out of three and the process enters the catalogu
    `plugins/workflows/processes/` (schema `shared/process-schema.json`), the first `architecture-assessment`; the
    `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 22 Serbian and short
    cases for the planner; at the end the runner calls `report.py` with its summary. Waiting: the steps' records
-   (item 1; `codebase-map` and `arch-c4` write theirs); until then the runner stops a step that wrote a page with
-   "needs a record". Inserting a step into a running plan is not
+   (item 1; `codebase-map`, `arch-c4` and the data, cloud and AI reviews write theirs); until then the runner stops a
+   step that wrote a page with "needs a record". Inserting a step into a running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
    [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
@@ -146,19 +147,23 @@ when its eval passes three runs out of three and the process enters the catalogu
    the section template, `map`), add it to the runner's run folder or, run alone, make a run of one step and render its
    report; `arch-c4` also writes the context, container and flow diagrams in Mermaid, checked by `doc_check.py`, into
    its record and, after the yes, into `docs/diagrams/`; the pattern for the rest is "Moving a skill to records" in
-   `shared/record-format.md`. Still to move: `code-audit`, `dependency-audit`, `test-gap` and, when the repository
-   has them, `data-review`, `cloud-review` and `ai-review`, when the pilot takes them in
+   `shared/record-format.md`. The three conditional steps, `data-review`, `cloud-review` and `ai-review`, write
+   records too (section template `review`): their records carry `facts.data`, `facts.components` and `facts.regions`,
+   which the report's Data, Cloud and AI sections read (Cloud and AI now read `facts.components` as well), and the
+   AI condition of the template names the model libraries `ai_inventory.py` knows. Still to move: `code-audit`,
+   `dependency-audit` and `test-gap`, when the pilot takes them in
    ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)). Open: `run_folder.py new` records no
    commit, so a report's header says "commit not recorded"; `solution-blueprint` joins pages only and does not see
-   `arch-c4`'s record.
+   the records of `arch-c4` and the three reviews; the cloud condition finds CloudFormation and ARM templates by file
+   name only, while `cloud_inventory.py` reads any JSON or YAML template.
    Each skill that moves closes the gaps its archetype warns about (from phase 1, item 6): `facts.open` on the review
-   pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap`, and a `decision`
-   block on `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` (`codebase-map`'s record
+   pages of `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` (`ai-review`'s record has `open`),
+   and a `decision` block on `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` (`codebase-map`'s record
    has `facts.components`).
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
    `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; `codebase-map`'s
    record carries its open items, which `chain_status.py` reads. Still missing on `impact`, `bug-hunt`, `test-gap`,
-   `dependency-audit` and `code-audit` (and `ai-review`).
+   `dependency-audit` and `code-audit` (`ai-review` writes a record, whose `facts` and `open` close it).
    `chain_status.py` takes a step's open items only from `facts.open`, so `take-over`, `ship-change` and
    `incident-run` show none of those steps' open questions. Touches each skill's `SKILL.md` Output section and
    `references/example.json`, and the pack versions. From the

@@ -24,8 +24,10 @@ files = ["**/*.tf", "**/*.bicep", "**/*.bicepparam", "**/azuredeploy*.json", "**
 
 [conditions.ai]
 about = "code that calls a language model or an LLM framework"
-files = ["**/*.py", "**/*.ts", "**/*.js", "**/*.cs", "**/requirements*.txt", "**/pyproject.toml", "**/package.json"]
-contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel)\\b"
+files = ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.cs", "**/requirements*.txt", "**/pyproject.toml", "**/package.json"]
+# The model SDKs and agent frameworks that ai_inventory.py (the inventory of ai-review) names, but for the names too
+# common to tell a model call (ai, agents, transformers).
+contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel|semantickernel|google\\.generativeai|google\\.genai|google/genai|vertexai|generative-ai|mistralai|cohere|litellm|azure\\.ai\\.inference|microsoft\\.extensions\\.ai|ai-sdk|haystack|dspy|crewai|autogen|pydantic_ai|smolagents)\\b"
 
 [phases.assess]
 steps = [

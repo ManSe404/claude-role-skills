@@ -1,0 +1,328 @@
+# Record format
+
+A step of a process writes one record when it ends: JSON that the next steps, the runner and the report read
+(ADRs 0010, 0012). A record is not a page and is never drawn on its own; the report of the run is rendered from the
+records (ADRs 0014, 0022). Skills move from pages to records one at a time, when a process takes them in; until then
+they write pages as in `page-format.md`. How a skill moves is the last section, [Moving a skill to
+records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first.
+
+Before the step is done, check the record and fix every problem:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json
+```
+
+It prints JSON (`kind`, `ok`, `problems`, `warnings`), each problem with its JSON path, and exits 1 when there is
+one. `record-schema.json` beside this file is the contract (JSON Schema, Draft 2020-12, unknown fields refused).
+
+Every record, plan and `run.json` names the version of that contract it was written to, `"schema": "record/1"`, as
+its first field (ADR 0026). The schema lists the versions the checker reads; a file without the field, or with a
+version the checker does not know (another pack wrote it), is refused. The number goes up when a file of the older
+version would no longer pass; an optional field added keeps it.
+
+## Where the record goes
+
+Into the run folder, outside the repository (ADR 0019):
+
+```
+$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
+  run.json                 the process, the profile it ran with, its status
+  records/00-plan.json     the plan
+  records/NN-<skill>.json  one record per step, numbered in the order the steps ran
+  report.md, report.html   the report rendered from the records
+  gates.json               consecutive failures per gate command, kept by gates.py --run (three in a row: blocked)
+```
+
+The run id is `<YYYY-MM-DD-HHMM>-<process>` in local time; a second run of the same process started in the same minute
+gets `-2` after it, a third `-3`. A skill run on its own is a run of one step: its process is the skill.
+
+## Adding the record to the run
+
+`run_folder.py` beside `record_check.py` keeps the folder; nothing else writes `run.json`. Write the record anywhere
+(the scratch folder, or straight into `records/` under its final name), then add it:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" add RUN_FOLDER RECORD.json
+```
+
+It checks the record with `record_check.py` and refuses it, with the problems as JSON and exit 1, when the check
+fails, when its `run` is another run's id, when its `step` is already in the folder (a plan may replace one that still
+waits for approval, before any step ran), when it is a step record and the run's plan still waits for the person's
+approval, when the run is closed (done or cancelled), or when its cost is in another currency than the records before
+it. Otherwise it writes the record as
+`records/NN-<skill>.json`, from its `step` and `skill`, and updates `run.json`: `records`, `cost` (the totals) and
+`status` (a step that ends `done` leaves the run `running`; `blocked` and `needs-approval` carry over). It warns,
+without refusing, when the record reads a file the folder lacks or when the plan gives its step to another skill. A
+step run again takes the next free number, never the old one.
+
+The other commands, for the runner (ADR 0022) and for any runner that continues a run (ADR 0012):
+
+```bash
+python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]   # the folder and run.json, status planned
+python3 run_folder.py approve RUN_FOLDER --by WHO [--point P] [--note T]   # the person's yes at a point of the plan
+python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
+python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
+python3 run_folder.py list REPO                                            # the runs of a repository, newest first
+```
+
+`new` makes the folder under `$CLAUDE_PAGES_DIR` (`~/claude-pages` when it is unset) and prints the run id, the folder
+and `run.json`; `--profile-json` takes what `profile.py` printed. `status` checks every record again and reports the
+last one, the next step it proposes, the plan's steps not yet recorded, the records still blocked or waiting for
+approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added.
+
+## The record
+
+```json
+{
+  "schema": "record/1",
+  "run": "2026-11-29-1015-architecture-assessment",
+  "step": "02",
+  "skill": "code-audit",
+  "version": "0.4.9",
+  "started": "2026-11-29T10:31:40+01:00",
+  "ended": "2026-11-29T10:52:10+01:00",
+  "input": {"ask": "Review the code of acme-index as it stands.", "reads": ["00-plan.json", "01-codebase-map.json"]},
+  "facts": {"scope": "acme-index at acd5c88", "files_read": 17},
+  "findings": [
+    {
+      "title": "Re-index deletes the document before it embeds the new version",
+      "where": {"file": "src/acme_index/store.py", "line": 59},
+      "severity": "high",
+      "evidence": "The DELETE commits before the embedder runs.",
+      "tag": "fact",
+      "fix": "Embed first, then delete and insert in one transaction."
+    }
+  ],
+  "decisions": [],
+  "open": ["Whether the embedding service retries on its side."],
+  "verdict": {"text": "Not safe to build on yet.", "tone": "bad"},
+  "section": {
+    "title": "Code audit",
+    "stats": [{"label": "Files read", "value": 17, "tone": "info"}],
+    "blocks": [{"type": "list", "title": "Not covered", "items": ["A security review of the code."]}]
+  },
+  "status": "done",
+  "next": {"skill": "test-gap", "why": "Four findings have no test that would catch them."},
+  "cost": {"tokens": 212000, "money": 2.9, "currency": "USD", "minutes": 20.5}
+}
+```
+
+A whole run folder with a plan, a record and `run.json` is under `tests/data/runs/` in claude-role-skills.
+
+| Field | What it holds |
+|---|---|
+| `schema` | the contract and its version, `record/1` (ADR 0026) |
+| `run`, `step`, `skill`, `version` | the run id, the step's two digits (`01` on; `00` is the plan), the skill, its pack's version |
+| `started`, `ended` | ISO 8601 with a UTC offset; `ended` is not before `started` |
+| `input` | `ask`: what the step was asked, in the words it got; `reads`: the file names of the earlier records it read, an empty list when none |
+| `facts` | what the scripts counted, under keys the skill names (ADR 0001); the joining keys of the page facts (`scope`, `regions`, `data`, `components`, `costs`, `assumptions`, `specialists`, `budget`) keep their page shape |
+| `findings` | each: `title`, `where`, `severity` (high, medium, low, info), `evidence`, `tag` (`fact`: read or counted and shown; `guess`: not checked); optional `fix`, `status` (open, accepted, declined, fixed) and `reason` |
+| `decisions` | each: `title`, `chosen`, optional `because` and `adr` (where the ADR draft is) |
+| `open` | what is still open, one line each; an empty list when nothing is |
+| `verdict` | `text` and `tone` (ok, warn, bad, info), as on a page |
+| `section` | the data of this skill's part of the report, below |
+| `work` | what an executor changed: `branch` (always `run/<run-id>`), `commit`, `files`, `tests` [{`command`, `result`: pass, fail, error; `summary`}], `pull_request`, and `rolled_back` when the change was taken back (below); analysis skills leave it out |
+| `status` | `done`, `blocked` (say why in `verdict` and `open`) or `needs-approval` |
+| `next` | the step this one proposes: `skill` and `why`; the planner decides whether it runs |
+| `cost` | `tokens`, `money`, `minutes`; `currency` is USD when left out |
+
+`facts`, `findings`, `decisions` and `open` are always there, empty when there is nothing, so a reader never has to
+guess whether a step looked. Decisions and open items are the record's own fields, never `facts.decisions` or
+`facts.open`.
+
+**A change taken back** (ADR 0026): `work.rolled_back` holds `at` (when), `why` (a sentence or two) and `commit`
+(the commit that took it back); `work.commit` stays the commit of the change. The step whose change it was writes it
+before its record, so `at` lies between the record's `started` and `ended`, and the two commits differ. Taking a change
+back after its run ended is new work, in a run of its own. The report opens its Problem section on it.
+
+**A finding's place** is a file in the repository, `{"file": "src/x.py", "line": 12}`, or a document,
+`{"document": "docs/design.md", "line": 40}`, each relative to its root; `line` is left out when the finding is
+about the whole file. A finding without a place is refused.
+
+**Paths** follow the page rule: nothing that exists only on the machine that ran the step (no `/home/<user>/…`,
+`/tmp/…` or scratch folder, no one's folder layout); a place in the repository is relative to its root.
+
+## The section
+
+ADR 0022 gives each skill a section template: what its part of a report shows, alone for a run of that one skill,
+as a chapter in a process report. `section` is that part's data:
+
+- `title`, and an optional `intro`;
+- `stats`: the page's key numbers, 3 to 6 of them, [{`label`, `value`, `note`, `tone`}];
+- `blocks`: page blocks, exactly as `page-format.md` defines them (`table`, `graph`, `steps`, `chart` and the rest).
+
+The report draws `verdict`, `findings`, `decisions` and `open` from their own fields, so the section does not repeat
+them: it holds what only this skill shows, such as the promises table and the call graph of `code-audit`. A finding
+therefore lives in `findings` alone, never in a `findings` block of the section: the report lists it in the step's
+chapter, counts it, lifts it to the top when it is high and compares its place with the other steps' findings.
+`record_check.py` checks the blocks against the page schema and, when `render_page.py` sits beside it, their
+cross-references too (edge ends, ids, totals). A skill that writes records draws no page of its own: the report
+draws every page (ADR 0022), so the cross-references are checked at report time in any case. `report.py` checks every
+record with `record_check.py` and `render_page.py` beside it, and a record whose blocks break a cross-reference stops
+the report with exit 1, even when the step's own check skipped them because its skill carries no renderer.
+
+## The report
+
+When a step or the run ends, the runner renders the report from the run folder (ADRs 0014, 0022):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
+```
+
+It checks `run.json`, the plan and every record (exit 1 with the problems when one fails), then writes `report.md`
+always and `report.html` with `--html yes`, or with `auto` (the default) when the run's level is `architecture` or
+`epic`, both into the run folder. It prints `{"md", "html", "lang", "note"}`: the two paths (`html` null when no page
+was written), the language and one line with a link to the report, for the person's notes. `--summary FILE` is the
+summary and the recommendation the model wrote, in plain paragraphs with the inline marks of `page-format.md`; without
+it the report says the summary is not written yet. The same records give the same report, byte for byte.
+
+The report is in the language of the profile in `run.json`, `language.reports` (`docs` follows `language.docs`), or of
+`--lang`; English when neither says. English and Serbian (Latin script) exist. Every word the report writes itself is
+in that language: headings, labels, sentences, counted words, and the words `render_page.py` writes around a page
+(the verdict's label, the tone labels, a finding's fix). What the records hold stays as it was written, and so do the
+words inside a drawing of a record's section (graph, flowchart, decision, architecture, nested, model, chart), which
+`render_page.py` writes in English.
+
+`report-templates.json` (beside the script, in `references/` in a skill) holds the templates, and the script
+chooses the situational sections from the records:
+
+- `bases`: the sections of each family, in order; Problem and approach is always first, the records always last;
+- `levels`: the sections a level adds, each in the families where it fits (`families`), covered by the records of its
+  skills or, with `covered_by` `data`, by any record that holds what it reads, and naming the record fields it reads
+  (`reads`). The architecture level has services (`facts.components`), development, security, and data
+  (`facts.data`), cloud (`facts.components`, `facts.regions`, `facts.costs`) and AI (`facts.components`,
+  `facts.costs`) when a record of one of their skills is there. The epic level has the features planned (`facts.features`, in decision and plan and in
+  documentation) and the dependencies between deployables (`facts.components`, `facts.dependencies`, in assessment and
+  in decision and plan). The feature level has the acceptance criteria (`facts.criteria`, each with the last result of
+  the test it names, from `work.tests`) and the contract changes (`facts.contracts`). The task level has the change
+  (`work`: branch, commit, files, whether it was taken back), its tests (`work.tests`) and its pull request
+  (`work.pull_request`, with the profile's target branch and the plan's merge approval), in execution and, but for the
+  tests, in documentation;
+- `reads`: what each `facts.<key>` a level reads draws, a table whose columns are keys of the fact's items. The keys
+  that join pages (`components`, `data`, `regions`, `costs`) keep their page shape; `features` [{`name`, `status`,
+  `tracker`}], `dependencies` [{`from`, `to`, `how`}], `criteria` [{`criterion`, `test`}] and `contracts`
+  [{`contract`, `change`, `where`}] are keys a skill names, which the schema does not check, so the report draws only
+  the items that are objects;
+- `chapters` and `skills`: the section template of every skill, from its archetype: the order in which the step's
+  verdict, findings, section blocks, decisions, work, open items and proposed next step are drawn;
+- the situational sections, drawn only when the records hold their data (or always, where a base says so): Changes (a record with `work`), Conflicts
+  (two steps' findings at the same place with another severity or title, or a gate whose last result in `gates.json`
+  differs from the last record that ran it), Decisions and security (decisions, and every high finding lifted to the
+  top) and Problem (a step `blocked`, a gate at three failures in a row in `gates.json`, or a change taken back,
+  `work.rolled_back`); Changes also lists the changes taken back;
+- `labels`, `nouns` and `renderer`: every word the report writes itself, as en/sr pairs (a counted word has two forms
+  in English, three in Serbian), and titles, intros and the legend are pairs too.
+
+A run without a plan is a run of one skill: its report is the header, the problem and approach, the skill's section
+and the records.
+
+## The plan
+
+The planner writes the plan as the run's first record, `records/00-plan.json` (ADRs 0012, 0015, 0020). It has the
+header of a record (`schema`, `run`, `step` `00`, `skill`, `version`, `started`, `ended`, `input`, `open`, `status`, `cost`)
+and:
+
+| Field | What it holds |
+|---|---|
+| `template` | `name`, `chosen_by` (`name`: started by name; `rule`: a written rule picked it; `person`: the person chose between two proposals) and `why` (the rule, or the person's reason) |
+| `family` | the template's family: assessment, decision-and-plan, execution or documentation today |
+| `level` | `name` (architecture, epic, feature, task) and `rule`, the rule that set it |
+| `steps` | each: `step`, `skill`, `reads` (record file names: the plan or an earlier step), optional `phase` and `parallel`: steps with the same `parallel` run at once and never read each other |
+| `deviations` | each step added, dropped or swapped against the template: `action` (add, drop, swap), `skill`, `replaces` for a swap, `why` |
+| `gates` | each: `name`, `after` (a step of the plan), `check` (the command, or the step whose verdict decides) |
+| `approvals` | each: `point` (plan, level, scope, merge), `status` (pending, approved, declined), optional `at` and `note`; the plan point is always there |
+| `estimate` | the cost line before the run, shaped like `cost` |
+
+The plan's `status` is `needs-approval` until the person approves the plan, then `done`. `run_folder.py approve`
+makes that change: it marks the plan point `approved` with the time and who gave it (in `note`), sets the plan `done`
+and the run `approved`; at another point (`--point level`, `scope`, `merge`) it marks that approval and sets the run
+`running`. The planner drafts the plan from its process template with `process_check.py plan`, and
+`process_check.py check-plan` holds a plan to that template.
+
+## run.json
+
+The runner writes it at the top of the run folder through `run_folder.py` (ADRs 0019, 0022): `schema` (`new` writes
+the version the checker writes to), `run`, `process` (the
+run id ends in it, or in it and `-N`), `repo` (the repository's name, not its path), `profile` (`name`, and
+`settings`, the merged profile as `profile.py` returned it, checked against `profile-schema.json`), `status`
+(planned, needs-approval, approved, running, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
+started), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
+plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
+the plan's included).
+
+## What the check looks at
+
+`record_check.py FILE --kind record|plan|run`; without `--kind`, a file named `run.json` or with a `profile` is a
+run, one with a `template` a plan, anything else a record. Problems: every break of the schema (a missing or unknown
+`schema` version among them, with a hint), then a step that ends before it starts, a record that reads one written
+after it, a file named for another step or skill, work on a branch that is not the run's, a change taken back outside
+the step's own time or by the commit of the change itself, a plan step that reads a later step or one of its own
+parallel group, a gate after a step the plan lacks, a swap without `replaces`, a plan `done` before its approval, a
+run id that does not end in its process (or in its process and `-N`). Warnings: a file not named as in a run folder,
+and block cross-references skipped when `render_page.py` is not beside the script.
+
+## Moving a skill to records
+
+A skill moves when a process takes it in (ADR 0010), and `codebase-map` and `arch-c4` (claude-role-skills, roadmap
+phase 2, item 1) show the result. Every analysis step and every script call stays as it is; only what the skill
+hands over changes. In one pull request per pack:
+
+1. **Output becomes the section template.** The section opens with "One step record and no page of its own (ADRs
+   0012, 0022)", links this file and `references/example-record.json`, and has the line
+   `` Section template: `<archetype>` ``: the archetype the page declared, the skill's entry under `skills` in
+   `report-templates.json`. Then what `section` holds (`title`, an `intro`, the `stats`, the titled `blocks` in their
+   order) and what goes in the record's own fields: `findings` (each with its place and `fact` or `guess`), `open`,
+   `verdict`, `facts` (with the joining keys the archetype asks for, such as `components` on a map), `next`, and
+   the header as in step 3. The `Page archetype:` line, `render_page.py --check` and the render line go. What the
+   page showed as a `findings` block, `facts.open` or `facts.decisions` moves to `findings`, `open` and
+   `decisions`; the section never repeats them.
+2. **Two ways to run.** `Input` ends with "In a process the runner also gives a run folder, a step number and the
+   records to read." The last steps read, with the skill's name and its level (`architecture` for a skill that reads
+   a whole system or service, otherwise the level of its work):
+
+   ```
+   N. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <skill> --level architecture` prints the
+      run id and the folder; the step is `01`.
+   N+1. Write the record (Output) as `RUN_FOLDER/records/NN-<skill>.json`, with that run id and the records you
+      read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
+      every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
+   N+2. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to
+      do first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
+      `report.html` is.
+   ```
+
+   At the feature or task level the report is Markdown only: say where `report.md` is. `Reads` adds "in a run, the
+   records the runner names"; `Writes` becomes "the record in the run folder and, run alone, its `summary.md` and
+   report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
+3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
+   version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
+   `started` and `ended` carry a UTC offset (`date -Iseconds`); `status` is `done`, or `blocked` with the reason in
+   `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
+   does not, minutes from `started` to `ended`.
+4. **A document for the repository.** When the skill's work includes a document the repository keeps (the Mermaid
+   diagrams of `arch-c4`), the record carries it whole: one `code` block per file, `where` its place in the
+   repository (`docs/diagrams/context.md`), `code` the file as `doc_check.py --template` passed it. Run alone, the
+   skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes
+   after the report, so `open` says the document waits for it.
+5. **The example.** `references/example.json` gives way to `references/example-record.json`: run the skill's
+   scripts on the fixture the example page came from, carry the checked content over, check every number against the
+   scripts and every place against the fixture by hand, and pass `record_check.py`. It is a run alone: step `01`,
+   `input.reads` empty, the pack's new version. The tests render it as a one-step run with the skill's own copies of
+   `run_folder.py` and `report.py`.
+6. **The evals.** Shell commands cannot write files in the eval sandbox, so `run_folder.py` and `report.py` cannot
+   run there. The prompt asks for the run folder's files under `./pages/<repo>/runs/<run id>/` with the Write tool
+   (`run.json` and `records/01-<skill>.json`), the record checked with `record_check.py`, and no report.
+   `page-made` becomes `record-made` (`file_exists` on `pages/**/records/01-<skill>.json`), `record-checked` is
+   added (`tool_used` on `Bash`, `record_check\.py`), and an `llm` grader that speaks of a page speaks of the record.
+7. **The sync markers.** The SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py`,
+   written as in step 2, and `doc_check.py` when it writes a document from a template; then
+   `python3 tools/sync_shared.py` copies the checker, the run folder script and the report renderer with their schemas,
+   formats and templates. The renderer and the page format stay in the skill, because `report.py` draws with them.
+8. **The rest of the change.** The skill joins the list of record skills in `tests/test_page_schema.py`, whose
+   tests then hold it to no archetype and no example page, the section template, both ways to run and the example
+   record. Bump the pack's patch version in its `plugin.json` and in `marketplace.json` together, change the pack's
+   description where it says every skill ends in a page, regenerate `docs/reference/skills.md`
+   (`python3 tools/skills_reference.py`), and update the pack's page in `docs/product/features/` and roadmap phase 2,
+   item 1.
