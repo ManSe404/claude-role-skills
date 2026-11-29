@@ -1,0 +1,366 @@
+"""run_folder.py: the run id, the run folder, adding records, status, close and list (ADRs 0012, 0019)."""
+
+from __future__ import annotations
+
+import copy
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import ROOT, load
+
+SCRIPT = ROOT / "shared" / "run_folder.py"
+rf = load(SCRIPT)
+record_check = load(ROOT / "shared" / "record_check.py")
+sync = load(ROOT / "tools" / "sync_shared.py")
+EXAMPLE = ROOT / "tests" / "data" / "runs" / "2026-11-29-1015-architecture-assessment"
+PLAN = json.loads((EXAMPLE / "records" / "00-plan.json").read_text(encoding="utf-8"))
+AUDIT = json.loads((EXAMPLE / "records" / "02-code-audit.json").read_text(encoding="utf-8"))
+SETTINGS = json.loads((EXAMPLE / "run.json").read_text(encoding="utf-8"))["profile"]["settings"]
+NOW = datetime.datetime(2026, 11, 29, 10, 15, 7, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
+
+
+def cli(pages: Path, *args: str, cwd: Path | None = None, script: Path = SCRIPT) -> tuple[int, Any]:
+    """Run the script as a skill does, with pages as CLAUDE_PAGES_DIR; (exit code, parsed stdout or stderr)."""
+    env = {**os.environ, "CLAUDE_PAGES_DIR": str(pages)}
+    proc = subprocess.run(
+        [sys.executable, str(script), *args], capture_output=True, text=True, check=False, timeout=60, env=env, cwd=cwd
+    )
+    return proc.returncode, json.loads(proc.stdout) if proc.stdout else proc.stderr
+
+
+def plan(run_id: str, **changes: Any) -> dict[str, Any]:
+    data = copy.deepcopy(PLAN)
+    data.update(run=run_id, **changes)
+    return data
+
+
+def record(run_id: str, step: str, skill: str, **changes: Any) -> dict[str, Any]:
+    """The example code-audit record, moved to another run, step and skill."""
+    data = copy.deepcopy(AUDIT)
+    data.update(run=run_id, step=step, skill=skill)
+    data["input"]["reads"] = [r for r in ("00-plan.json", "01-codebase-map.json") if r[:2] < step]
+    data.update(changes)
+    return data
+
+
+def write(path: Path, data: Any) -> Path:
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return path
+
+
+def assert_run_json_valid(folder: Path) -> dict[str, Any]:
+    result = record_check.check_file(folder / "run.json")
+    assert result["ok"], result["problems"]
+    data: dict[str, Any] = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    return data
+
+
+def new(pages: Path, *args: str) -> Path:
+    code, out = cli(pages, "new", "acme-index", "architecture-assessment", *args)
+    assert code == 0, out
+    return Path(out["folder"])
+
+
+# ---------------------------------------------------------------------------- the whole life of a run
+
+
+def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
+    pages = tmp_path / "pages"
+    printed = write(tmp_path / "profile.json", {"status": "ok", "repo": "/elsewhere/acme-index", "name": "default"})
+    printed.write_text(json.dumps({**json.loads(printed.read_text()), "profile": SETTINGS}), encoding="utf-8")
+    code, out = cli(
+        pages, "new", "acme-index", "architecture-assessment", "--level", "epic", "--profile-json", str(printed)
+    )
+    assert code == 0, out
+    folder = Path(out["folder"])
+    run_id = out["run"]
+    assert folder == pages.resolve() / "acme-index" / "runs" / run_id
+    assert out["run_json"] == str(folder / "run.json") and (folder / "records").is_dir()
+    assert run_id[16:] == "architecture-assessment" and len(run_id) == 16 + len("architecture-assessment")
+    run = assert_run_json_valid(folder)
+    assert run["status"] == "planned" and run["level"] == "epic" and run["records"] == []
+    assert run["profile"] == {"name": "default", "settings": SETTINGS}  # the profile, never the repository's path
+    assert run["cost"] == {"tokens": 0, "money": 0.0, "currency": "USD", "minutes": 0.0}
+
+    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "plan.json", plan(run_id))))
+    assert (code, out["kind"], out["status"]) == (0, "plan", "running"), out
+    assert out["warnings"] == ["run.level: epic becomes architecture, the level the plan set"]
+    assert (folder / "records" / "00-plan.json").read_text(encoding="utf-8") == (tmp_path / "plan.json").read_text()
+    assert assert_run_json_valid(folder)["level"] == "architecture"
+
+    first = record(run_id, "01", "codebase-map", next={"skill": "code-audit", "why": "Read the code next."})
+    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "first.json", first)))
+    assert (code, out["record"], out["warnings"]) == (0, str(folder / "records" / "01-codebase-map.json"), []), out
+    assert_run_json_valid(folder)
+
+    blocked = record(run_id, "02", "code-audit", status="blocked", open=["The embedder's repository is private."])
+    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "second.json", blocked)))
+    assert (code, out["status"]) == (0, "blocked"), out
+    run = assert_run_json_valid(folder)
+    assert run["records"] == ["00-plan.json", "01-codebase-map.json", "02-code-audit.json"]
+    assert run["cost"] == {"tokens": 38000 + 2 * 212000, "money": 6.2, "currency": "USD", "minutes": 45.5}
+
+    code, out = cli(pages, "status", str(folder))
+    assert code == 0 and out["ok"] and out["problems"] == []
+    assert (out["run"], out["status"], out["level"]) == (run_id, "blocked", "architecture")
+    assert [r["file"] for r in out["records"]] == run["records"]
+    assert out["last"] == {"file": "02-code-audit.json", "step": "02", "skill": "code-audit", "status": "blocked"}
+    assert out["next"] == {**AUDIT["next"], "from": "02-code-audit.json"}
+    assert [s["skill"] for s in out["remaining"]] == ["dependency-audit", "arch-c4", "test-gap"]
+    assert out["waiting"] == ["02-code-audit.json"]
+    assert out["open"] == [
+        {"file": "00-plan.json", "item": PLAN["open"][0]},
+        {"file": "01-codebase-map.json", "item": AUDIT["open"][0]},
+        {"file": "02-code-audit.json", "item": "The embedder's repository is private."},
+    ]
+    assert out["cost"] == run["cost"] and out["estimate"] == PLAN["estimate"]
+
+    code, out = cli(pages, "close", str(folder), "--status", "done")
+    assert (code, out["status"]) == (0, "done"), out
+    run = assert_run_json_valid(folder)
+    assert run["status"] == "done" and "ended" in run
+    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "third.json", record(run_id, "03", "test-gap"))))
+    assert (code, out["problems"]) == (1, ["run: closed as done; it takes no more records"])
+    code, out = cli(pages, "close", str(folder), "--status", "cancelled")
+    assert (code, out["problems"]) == (1, ["run: already closed as done"])
+    assert sorted(p.name for p in folder.rglob("*")) == [
+        "00-plan.json",
+        "01-codebase-map.json",
+        "02-code-audit.json",
+        "records",
+        "run.json",
+    ]  # nothing else written, no temporary file left
+
+
+def test_the_default_pages_folder_is_claude_pages_in_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLAUDE_PAGES_DIR", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert rf.pages_dir() == tmp_path.resolve() / "claude-pages"
+    monkeypatch.setenv("CLAUDE_PAGES_DIR", "")
+    assert rf.pages_dir() == tmp_path.resolve() / "claude-pages"
+    monkeypatch.setenv("CLAUDE_PAGES_DIR", str(tmp_path / "work"))
+    assert rf.pages_dir() == tmp_path.resolve() / "work"
+
+
+# ---------------------------------------------------------------------------- the run id
+
+
+def test_a_clash_in_the_same_minute_adds_2_then_3(tmp_path: Path) -> None:
+    check = rf.Check()
+    made = [rf.new_run(tmp_path, "acme-index", "take-over", None, {"name": "default"}, NOW, check) for _ in range(3)]
+    assert [m["run"] for m in made] == [
+        "2026-11-29-1015-take-over",
+        "2026-11-29-1015-take-over-2",
+        "2026-11-29-1015-take-over-3",
+    ]
+    for m in made:
+        run = assert_run_json_valid(Path(m["folder"]))
+        assert (run["run"], run["started"]) == (m["run"], "2026-11-29T10:15:07+01:00")
+    later = rf.new_run(tmp_path, "acme-index", "take-over", None, {"name": "default"}, NOW.replace(minute=16), check)
+    assert later["run"] == "2026-11-29-1016-take-over"
+
+
+@pytest.mark.parametrize(
+    ("repo", "process", "problem"),
+    [
+        ("../acme", "take-over", "repo: '../acme' must be the repository's name, not a path"),
+        ("acme/index", "take-over", "repo: 'acme/index' must be the repository's name, not a path"),
+        ("acme-index", "Take Over", "process: 'Take Over' must be a template or skill name"),
+    ],
+)
+def test_new_refuses_a_path_for_a_repo_and_a_bad_process_name(
+    tmp_path: Path, repo: str, process: str, problem: str
+) -> None:
+    code, out = cli(tmp_path, "new", repo, process)
+    assert code == 1 and out["problems"][0].startswith(problem)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_new_refuses_a_profile_the_schema_refuses_and_makes_no_folder(tmp_path: Path) -> None:
+    bad = write(tmp_path / "profile.json", {"name": "default", "settings": {"git": {"merge": "fast-forward"}}})
+    code, out = cli(tmp_path / "pages", "new", "acme-index", "take-over", "--profile-json", str(bad))
+    assert code == 1 and "run.profile.settings.git.merge: must be one of squash, merge, rebase" in out["problems"]
+    assert not (tmp_path / "pages").exists()
+
+
+# ---------------------------------------------------------------------------- what add refuses
+
+
+def test_an_invalid_record_is_refused_and_nothing_changes(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    before = (folder / "run.json").read_text(encoding="utf-8")
+    broken = record(run_id, "01", "codebase-map")
+    del broken["findings"][0]["where"]
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "broken.json", broken)))
+    assert (code, out["ok"], out["problems"]) == (1, False, ["record.findings[0].where: missing"])
+    code, out = cli(
+        tmp_path, "add", str(folder), str(write(tmp_path / "other.json", record("2026-01-01-0900-x", "01", "x")))
+    )
+    assert code == 1 and out["problems"] == [f"record.run: 2026-01-01-0900-x is another run; this folder is {run_id}"]
+    (tmp_path / "text.json").write_text("{", encoding="utf-8")
+    code, out = cli(tmp_path, "add", str(folder), str(tmp_path / "text.json"))
+    assert code == 1 and out["problems"][0].startswith("record: not JSON:")
+    code, out = cli(tmp_path, "add", str(folder), str(folder / "run.json"))
+    assert code == 1 and out["problems"] == ["record: this is a run.json, not a step record or a plan"]
+    assert list((folder / "records").iterdir()) == []
+    assert (folder / "run.json").read_text(encoding="utf-8") == before
+
+
+def test_a_duplicate_step_is_refused(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    code, _ = cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "02", "code-audit"))))
+    assert code == 0
+    for skill in ("code-audit", "dependency-audit"):
+        code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "b.json", record(run_id, "02", skill))))
+        assert code == 1
+        assert out["problems"] == ["record.step: step 02 is already in the run, records/02-code-audit.json"]
+    code, out = cli(tmp_path, "add", str(folder), str(folder / "records" / "02-code-audit.json"))
+    assert code == 1 and out["problems"] == ["record: records/02-code-audit.json is already added"]
+    assert assert_run_json_valid(folder)["records"] == ["02-code-audit.json"]
+
+
+def test_a_record_written_into_records_is_added_in_place(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    write(folder / "records" / "01-codebase-map.json", record(folder.name, "01", "codebase-map"))
+    code, out = cli(tmp_path, "add", str(folder), str(folder / "records" / "01-codebase-map.json"))
+    assert code == 0 and out["records"] == ["01-codebase-map.json"], out
+    misnamed = write(folder / "records" / "map.json", record(folder.name, "02", "code-audit"))
+    code, out = cli(tmp_path, "add", str(folder), str(misnamed))
+    assert code == 1 and "lies in records/ under another name than 02-code-audit.json" in out["problems"][0]
+
+
+def test_a_record_in_another_currency_is_refused(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    code, _ = cli(
+        tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(folder.name, "01", "codebase-map")))
+    )
+    assert code == 0
+    euro = record(folder.name, "02", "code-audit", cost={"tokens": 1, "money": 1.0, "currency": "EUR", "minutes": 1})
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "b.json", euro)))
+    assert code == 1 and out["problems"] == ["cost: the records are priced in EUR, USD; a run sums one"]
+
+
+def test_add_warns_about_reads_the_folder_lacks_and_steps_the_plan_lacks(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", plan(run_id))))[0] == 0
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "02", "ai-review"))))
+    assert code == 0
+    assert out["warnings"] == [
+        "record.input.reads: 01-codebase-map.json is not in records/",
+        "record.skill: the plan gives step 02 to code-audit",
+    ]
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "b.json", record(run_id, "07", "cloud-review"))))
+    assert code == 0 and "record.step: the plan has no step 07" in out["warnings"]
+
+
+def test_a_plan_waiting_for_approval_and_a_run_closed_blocked_that_reopens(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    waiting = plan(run_id, status="needs-approval", approvals=[{"point": "plan", "status": "pending"}])
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", waiting)))
+    assert (code, out["status"]) == (0, "needs-approval")
+    code, out = cli(tmp_path, "status", str(folder))
+    assert out["waiting"] == ["00-plan.json"] and out["next"] is None
+    assert cli(tmp_path, "close", str(folder), "--status", "blocked")[0] == 0
+    assert "ended" in assert_run_json_valid(folder)
+    code, out = cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))))
+    assert (code, out["status"]) == (0, "running")
+    run = assert_run_json_valid(folder)
+    assert run["status"] == "running" and "ended" not in run
+
+
+def test_a_folder_without_run_json_exits_2(tmp_path: Path) -> None:
+    for args in (("status", str(tmp_path)), ("close", str(tmp_path), "--status", "done")):
+        code, err = cli(tmp_path, *args)
+        assert code == 2 and "not a run folder (no run.json)" in err
+    code, err = cli(tmp_path, "add", str(tmp_path), str(tmp_path / "x.json"))
+    assert code == 2 and "not a run folder" in err
+
+
+# ---------------------------------------------------------------------------- status and list
+
+
+def test_status_of_the_example_run_matches_its_run_json(tmp_path: Path) -> None:
+    code, out = cli(tmp_path, "status", str(EXAMPLE))
+    run = json.loads((EXAMPLE / "run.json").read_text(encoding="utf-8"))
+    assert code == 0 and out["ok"], out["problems"]
+    assert out["cost"] == run["cost"] and [r["file"] for r in out["records"]] == run["records"]
+    assert [s["step"] for s in out["remaining"]] == ["01", "03", "04", "05"]
+
+
+def test_status_reports_a_record_that_fails_its_check(tmp_path: Path) -> None:
+    folder = tmp_path / EXAMPLE.name
+    shutil.copytree(EXAMPLE, folder)
+    broken = record(folder.name, "02", "code-audit", status="finished")
+    write(folder / "records" / "02-code-audit.json", broken)
+    write(folder / "records" / "03-dependency-audit.json", record("2026-01-01-0900-x", "03", "dependency-audit"))
+    shutil.copy(folder / "run.json", folder / "records" / "04-arch-c4.json")
+    code, out = cli(tmp_path, "status", str(folder))
+    assert code == 1 and not out["ok"]
+    assert out["problems"] == [
+        "records/02-code-audit.json: record.status: must be one of done, blocked, needs-approval",
+        "records/03-dependency-audit.json: record.run: 2026-01-01-0900-x is another run",
+        "records/04-arch-c4.json: a run.json, not a step record or a plan",
+    ]
+    assert [r["valid"] for r in out["records"]] == [True, False, False, False]
+    assert out["last"]["file"] == "00-plan.json"
+
+
+def test_list_gives_the_runs_of_a_repo_newest_first(tmp_path: Path) -> None:
+    check = rf.Check()
+    for minute in (15, 40, 5):
+        rf.new_run(tmp_path, "acme-index", "take-over", None, {"name": "default"}, NOW.replace(minute=minute), check)
+    rf.new_run(tmp_path, "acme-index", "take-over", None, {"name": "default"}, NOW.replace(minute=40, second=9), check)
+    rf.new_run(tmp_path, "acme-other", "take-over", None, {"name": "default"}, NOW, check)
+    (tmp_path / "acme-index" / "runs" / "loose-folder").mkdir()
+    code, out = cli(tmp_path, "list", "acme-index")
+    assert code == 0
+    assert [r["run"] for r in out["runs"]] == [
+        "2026-11-29-1040-take-over-2",
+        "2026-11-29-1040-take-over",
+        "2026-11-29-1015-take-over",
+        "2026-11-29-1005-take-over",
+    ]
+    assert {r["status"] for r in out["runs"]} == {"planned"} and {r["records"] for r in out["runs"]} == {0}
+    assert cli(tmp_path, "list", "nobody")[1]["runs"] == []
+
+
+# ---------------------------------------------------------------------------- the copy a skill gets
+
+
+def test_the_sync_ships_the_record_checker_with_it_and_it_works_from_a_skill(tmp_path: Path) -> None:
+    files = sync.SHARED["scripts/run_folder.py"]
+    assert files == {"shared/run_folder.py": "scripts/run_folder.py", **sync.SHARED["record_check.py"]}
+    skill = tmp_path / "skill"
+    for source, target in files.items():
+        (skill / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / source, skill / target)
+    script = skill / "scripts" / "run_folder.py"
+    code, out = cli(tmp_path / "pages", "new", "acme-index", "code-audit", script=script)
+    assert code == 0, out
+    folder = Path(out["folder"])
+    one = record(out["run"], "01", "code-audit", input={"ask": "Review the code.", "reads": []})
+    code, out = cli(tmp_path / "pages", "add", str(folder), str(write(tmp_path / "r.json", one)), script=script)
+    assert code == 0 and out["warnings"] == [
+        "record.section: render_page.py is not beside this script; block cross-references not checked"
+    ]
+
+
+def test_no_marker_is_found_inside_the_reference_to_another_script() -> None:
+    """A skill takes a copy when its SKILL.md contains the marker; a marker inside another script's name would copy
+    files the skill never asked for, as `profile.py` inside `data_profile.py` would."""
+    scripts = {target for files in sync.SHARED.values() for target in files.values() if target.startswith("scripts/")}
+    for marker, files in sync.SHARED.items():
+        for script in scripts:
+            if marker in f"${{CLAUDE_SKILL_DIR}}/{script}":
+                assert script in files.values(), f"{marker!r} is inside {script}"

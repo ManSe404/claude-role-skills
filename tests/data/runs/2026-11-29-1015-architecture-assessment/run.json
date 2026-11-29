@@ -3,6 +3,7 @@
   "process": "architecture-assessment",
   "repo": "acme-index",
   "commit": "acd5c88",
+  "level": "architecture",
   "profile": {
     "name": "default",
     "settings": {
@@ -14,5 +15,7 @@
     }
   },
   "status": "running",
-  "started": "2026-11-29T10:15:00+01:00"
+  "started": "2026-11-29T10:15:00+01:00",
+  "records": ["00-plan.json", "02-code-audit.json"],
+  "cost": {"tokens": 250000, "money": 3.3, "currency": "USD", "minutes": 25.0}
 }

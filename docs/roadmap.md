@@ -75,9 +75,12 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `run.json` (a section's stats and blocks are the page's, by reference), `shared/record_check.py` checks them and
    `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. No skill writes records
    yet (phase 2) ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
-2. **Run id and run folder.** Planned. One folder per run, `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/`,
-   with `run.json`, `records/NN-<skill>.json` and the report. Touches `shared/chain_status.py`, `tests/`
+2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
+   (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
+   `chain_status.py --run` reads a run folder's records instead of pages
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
+   No skill names it yet. Open: how an approved plan replaces the plan that waited for approval, since `add` refuses
+   step 00 a second time.
 3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
    situational sections chosen from what the records hold, always opening with the problem and the approach. The
    model adds only the summary; the output is Markdown and one line for the person's notes, and an HTML page for a

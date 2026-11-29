@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Make a run folder, add each step's record to it, and read where the run stands (ADRs 0012, 0019).
+
+Usage:
+    python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
+    python3 run_folder.py add FOLDER RECORD.json
+    python3 run_folder.py status FOLDER
+    python3 run_folder.py close FOLDER --status done|blocked|cancelled
+    python3 run_folder.py list REPO
+
+A run is one folder, $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/ (~/claude-pages when the variable is unset), holding
+run.json and records/NN-<skill>.json. The run id is <YYYY-MM-DD-HHMM>-<process> in local time; a second run of the
+same process started in the same minute gets -2 after it, a third -3.
+
+- new: makes the folder and its records/, writes run.json with status planned, and prints the run id, the folder and
+  run.json. --level is the level the run works at; --profile-json is what profile.py printed, or {"name", "settings"};
+  without it the run records the profile name default and no settings.
+- add: checks the record or the plan with record_check.py beside this script and refuses it when the check fails, when
+  it belongs to another run, when its step is already in the folder, when the run is closed, or when it is priced in
+  another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
+  record files, the cost totals, and the status (a step that ends done leaves the run running; blocked and
+  needs-approval carry over). A plan sets the run's level. Warnings: a record that reads a file the folder lacks, a
+  step the plan does not have.
+- status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
+  still blocked or waiting for approval, the open items and the cost totals, each record checked again. Any runner
+  continues a run from this (ADR 0012).
+- close: sets the run's final status and end time. A run closed done or cancelled takes no more records; one closed
+  blocked reopens when a record is added.
+- list: the runs of a repository, newest first.
+
+JSON on stdout. Exit 1 when a change is refused, or when status finds a file that fails its check, with the problems;
+exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
+each file whole. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in shared/ (ADR 0019).
+
+Single source: shared/run_folder.py in claude-role-skills. The copies under each skill's scripts/ are written by
+tools/sync_shared.py; edit the shared file, never a copy.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import importlib.util
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+# JSON input is untyped by nature; record_check.py vouches for every shape before this script reads it.
+Json = Any
+
+PAGES_VARIABLE = "CLAUDE_PAGES_DIR"
+PAGES_DEFAULT = "claude-pages"  # under the home folder, as the skills use it today
+RUN_FILE = "run.json"
+RECORDS = "records"
+LEVELS = ("architecture", "epic", "feature", "task")
+FINAL = ("done", "blocked", "cancelled")
+CLOSED = ("done", "cancelled")
+WAITING = ("blocked", "needs-approval")
+RUN_STATUS = {"done": "running", "blocked": "blocked", "needs-approval": "needs-approval"}
+CURRENCY = "USD"
+MAX_SAME_MINUTE = 99
+REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
+
+
+class Refused(Exception):
+    """A change the folder does not take, or a folder whose files fail their check: exit 1."""
+
+    def __init__(self, problems: list[str], warnings: list[str] | None = None) -> None:
+        super().__init__("; ".join(problems))
+        self.problems = problems
+        self.warnings = warnings or []
+
+
+class CannotRead(Exception):
+    """Not a run folder, a file that cannot be read, or record_check.py missing: exit 2."""
+
+
+# ---------------------------------------------------------------------------- settings and the checker
+
+
+def pages_dir() -> Path:
+    """$CLAUDE_PAGES_DIR, or ~/claude-pages when it is unset or empty."""
+    value = os.environ.get(PAGES_VARIABLE, "")
+    return (Path(value).expanduser() if value else Path.home() / PAGES_DEFAULT).resolve()
+
+
+class Check:
+    """record_check.py beside this script: the schema, the cross-checks and, with render_page.py there, the blocks."""
+
+    def __init__(self) -> None:
+        self.module = _beside("record_check.py")
+        self.schemas = self.module.Schemas(self.module.schema_folder())
+        self.renderer = self.module.renderer_beside()
+
+    def __call__(self, data: Json, kind: str, name: str) -> tuple[list[str], list[str]]:
+        problems, warnings = self.module.check(data, kind, name, self.schemas, self.renderer)
+        return list(problems), list(warnings)
+
+    def kind(self, data: Json, name: str) -> str:
+        return str(self.module.detect(data, name))
+
+
+def _beside(name: str) -> ModuleType:
+    path = Path(__file__).resolve().parent / name
+    spec = importlib.util.spec_from_file_location(path.stem, path) if path.is_file() else None
+    if spec is None or spec.loader is None:
+        raise CannotRead(f"{name} is not beside {Path(__file__).name}; it checks every record")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# ---------------------------------------------------------------------------- files
+
+
+def _read(path: Path) -> Json:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise CannotRead(f"{path}: {exc}") from exc
+
+
+def _write(path: Path, text: str) -> None:
+    """Replace path whole: a temporary file beside it, then a rename, so a reader never sees half a file."""
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            out.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def _dump(data: Json) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def _time(value: str) -> datetime.datetime:
+    return datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _stamp(now: datetime.datetime) -> str:
+    return now.isoformat(timespec="seconds")
+
+
+def record_files(folder: Path) -> list[Path]:
+    """The record files in records/, in step order; anything not named NN-<skill>.json is not a record."""
+    records = folder / RECORDS
+    return sorted(p for p in records.glob("*.json") if RECORD_FILE.match(p.name)) if records.is_dir() else []
+
+
+def read_run(folder: Path, check: Check) -> dict[str, Any]:
+    """run.json of a run folder, refused when it fails its check."""
+    path = folder / RUN_FILE
+    if not path.is_file():
+        raise CannotRead(f"{folder}: not a run folder (no {RUN_FILE})")
+    data = _read(path)
+    problems, _ = check(data, "run", RUN_FILE)
+    if problems:
+        raise Refused([f"{RUN_FILE}: {p}" for p in problems])
+    result: dict[str, Any] = data
+    return result
+
+
+def totals(costs: list[Json]) -> tuple[dict[str, Any], list[str]]:
+    """The sum of the costs, and the problem when they are priced in more than one currency."""
+    currencies = sorted({str(c.get("currency", CURRENCY)) for c in costs})
+    total = {
+        "tokens": sum(int(c["tokens"]) for c in costs),
+        "money": round(sum(float(c["money"]) for c in costs), 6),
+        "currency": currencies[0] if len(currencies) == 1 else CURRENCY,
+        "minutes": round(sum(float(c["minutes"]) for c in costs), 2),
+    }
+    problems = (
+        [f"cost: the records are priced in {', '.join(currencies)}; a run sums one"] if len(currencies) > 1 else []
+    )
+    return total, problems
+
+
+def _earlier(path: Path) -> dict[str, Any]:
+    """A record already in the folder, refused when it is no longer readable (status says what is wrong with it)."""
+    try:
+        data = _read(path)
+    except CannotRead:
+        data = None
+    cost = data.get("cost") if isinstance(data, dict) else None
+    numbers = isinstance(cost, dict) and all(
+        isinstance(cost.get(k), (int, float)) and not isinstance(cost.get(k), bool)
+        for k in ("tokens", "money", "minutes")
+    )
+    if not isinstance(data, dict) or not numbers:
+        raise Refused([f"{RECORDS}/{path.name}: unreadable or without a cost; run status to see what is wrong"])
+    result: dict[str, Any] = data
+    return result
+
+
+# ---------------------------------------------------------------------------- the commands
+
+
+def new_run(
+    root: Path, repo: str, process: str, level: str | None, profile: Json, now: datetime.datetime, check: Check
+) -> dict[str, Any]:
+    """Make <root>/<repo>/runs/<run-id>/ with records/ and run.json, status planned."""
+    problems = []
+    if not REPO_NAME.match(repo):
+        problems.append(f"repo: {repo!r} must be the repository's name, not a path (letters, digits, '.', '_', '-')")
+    if not NAME.match(process):
+        problems.append(f"process: {process!r} must be a template or skill name, lower-case words joined by '-'")
+    if problems:
+        raise Refused(problems)
+    base = f"{now:%Y-%m-%d-%H%M}-{process}"
+    run: dict[str, Any] = {"run": base, "process": process, "repo": repo}
+    if level:
+        run["level"] = level
+    run.update(profile=profile, status="planned", started=_stamp(now), records=[], cost=totals([])[0])
+    problems, _ = check(run, "run", RUN_FILE)
+    if problems:
+        raise Refused(problems)
+    runs = root / repo / "runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    for n in range(1, MAX_SAME_MINUTE + 1):
+        run_id = base if n == 1 else f"{base}-{n}"
+        try:
+            (runs / run_id).mkdir()
+        except FileExistsError:
+            continue
+        break
+    else:
+        raise Refused([f"run: {MAX_SAME_MINUTE} runs of {process} already started at {now:%Y-%m-%d %H:%M}"])
+    folder = runs / run_id
+    run["run"] = run_id
+    (folder / RECORDS).mkdir()
+    _write(folder / RUN_FILE, _dump(run))
+    return {"ok": True, "run": run_id, "folder": str(folder), "run_json": str(folder / RUN_FILE)}
+
+
+def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
+    """Check a record or plan, write it as records/NN-<skill>.json and update run.json."""
+    run = read_run(folder, check)
+    if run["status"] in CLOSED:
+        raise Refused([f"run: closed as {run['status']}; it takes no more records"])
+    try:
+        text = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise CannotRead(f"{source}: {exc}") from exc
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise Refused([f"record: not JSON: {exc}"]) from exc
+    kind = check.kind(data, source.name)
+    if kind == "run":
+        raise Refused(["record: this is a run.json, not a step record or a plan"])
+    named = isinstance(data, dict) and isinstance(data.get("step"), str) and isinstance(data.get("skill"), str)
+    name = f"{data['step']}-{data['skill']}.json" if named else source.name
+    problems, warnings = check(data, kind, name)
+    if problems:
+        raise Refused(problems, warnings)
+
+    records = folder / RECORDS
+    target = records / name
+    in_place = source.resolve() == target.resolve()
+    if data["run"] != run["run"]:
+        problems.append(f"{kind}.run: {data['run']} is another run; this folder is {run['run']}")
+    if source.resolve().parent == records.resolve() and not in_place:
+        problems.append(f"{kind}: {source.name} lies in {RECORDS}/ under another name than {name}; write it elsewhere")
+    others = [p for p in record_files(folder) if p.resolve() != source.resolve()]
+    for path in others:
+        if path.name[:2] == data["step"]:
+            problems.append(f"{kind}.step: step {data['step']} is already in the run, {RECORDS}/{path.name}")
+    if in_place and name in run.get("records", []):
+        problems.append(f"{kind}: {RECORDS}/{name} is already added")
+    for read in data["input"]["reads"]:
+        if not (records / read).is_file():
+            warnings.append(f"{kind}.input.reads: {read} is not in {RECORDS}/")
+    earlier = {p.name: _earlier(p) for p in others}
+    plan = next((d for f, d in earlier.items() if f.startswith("00-")), None)
+    if kind == "record" and plan is not None:
+        planned = {s.get("step"): s.get("skill") for s in plan.get("steps", []) if isinstance(s, dict)}
+        if data["step"] not in planned:
+            warnings.append(f"record.step: the plan has no step {data['step']}")
+        elif planned[data["step"]] != data["skill"]:
+            warnings.append(f"record.skill: the plan gives step {data['step']} to {planned[data['step']]}")
+    cost, currency_problems = totals([*(d["cost"] for d in earlier.values()), data["cost"]])
+    problems += currency_problems
+    if problems:
+        raise Refused(problems, warnings)
+
+    run["records"] = sorted({*earlier, name})
+    run["cost"] = cost
+    run["status"] = RUN_STATUS[data["status"]]
+    run.pop("ended", None)  # a run closed blocked reopens
+    if kind == "plan" and run.get("level") != data["level"]["name"]:
+        if "level" in run:
+            warnings.append(f"run.level: {run['level']} becomes {data['level']['name']}, the level the plan set")
+        run["level"] = data["level"]["name"]
+    run_problems, _ = check(run, "run", RUN_FILE)
+    if run_problems:
+        raise Refused([f"{RUN_FILE}: {p}" for p in run_problems], warnings)
+    if not in_place:
+        _write(target, text)
+    _write(folder / RUN_FILE, _dump(run))
+    return {
+        "ok": True,
+        "kind": kind,
+        "record": str(target),
+        "run_json": str(folder / RUN_FILE),
+        "status": run["status"],
+        "records": run["records"],
+        "cost": cost,
+        "warnings": warnings,
+    }
+
+
+def run_status(folder: Path, check: Check) -> dict[str, Any]:
+    """Where the run stands, from its records, each checked again."""
+    path = folder / RUN_FILE
+    if not path.is_file():
+        raise CannotRead(f"{folder}: not a run folder (no {RUN_FILE})")
+    run = _read(path)
+    problems = [f"{RUN_FILE}: {p}" for p in check(run, "run", RUN_FILE)[0]]
+    run = run if isinstance(run, dict) else {}
+    entries: list[dict[str, Any]] = []
+    good: list[tuple[str, str, Json]] = []  # (file, kind, data) of the records that pass
+    for record in record_files(folder):
+        entry: dict[str, Any] = {"file": record.name}
+        try:
+            data = json.loads(record.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errs, kind = [f"not JSON: {exc}"], "record"
+        else:
+            kind = check.kind(data, record.name)
+            errs = ["a run.json, not a step record or a plan"] if kind == "run" else check(data, kind, record.name)[0]
+            if not errs and data["run"] != run.get("run"):
+                errs = [f"{kind}.run: {data['run']} is another run"]
+        entry.update(kind=kind, valid=not errs)
+        if errs:
+            problems += [f"{RECORDS}/{record.name}: {e}" for e in errs]
+        else:
+            verdict = data.get("verdict")
+            entry.update(step=data["step"], skill=data["skill"], status=data["status"], ended=data["ended"])
+            entry["verdict"] = {"tone": verdict.get("tone", "info"), "text": verdict["text"]} if verdict else None
+            good.append((record.name, kind, data))
+        entries.append(entry)
+
+    last = good[-1] if good else None
+    plan = next((d for _, k, d in good if k == "plan"), None)
+    done_steps = {d["step"] for _, _, d in good}
+    later_skills: dict[str, str] = {}  # skill -> its highest step
+    for _, _, data in good:
+        later_skills[data["skill"]] = data["step"]
+    waiting = [f for f, _, d in good if d["status"] in WAITING and later_skills[d["skill"]] == d["step"]]
+    cost, currency_problems = totals([d["cost"] for _, _, d in good])
+    problems += currency_problems
+    return {
+        "ok": not problems,
+        "run": run.get("run", folder.name),
+        "folder": str(folder),
+        "repo": run.get("repo"),
+        "process": run.get("process"),
+        "level": run.get("level"),
+        "status": run.get("status"),
+        "started": run.get("started"),
+        "ended": run.get("ended"),
+        "records": entries,
+        "last": {"file": last[0], "step": last[2]["step"], "skill": last[2]["skill"], "status": last[2]["status"]}
+        if last
+        else None,
+        "next": {**last[2]["next"], "from": last[0]} if last and "next" in last[2] else None,
+        "remaining": [s for s in plan["steps"] if s["step"] not in done_steps] if plan else [],
+        "waiting": waiting,
+        "open": [{"file": f, "item": item} for f, _, d in good for item in d["open"]],
+        "cost": cost,
+        "estimate": plan.get("estimate") if plan else None,
+        "problems": problems,
+    }
+
+
+def close_run(folder: Path, status: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
+    """Set the run's final status and its end time."""
+    run = read_run(folder, check)
+    if run["status"] in CLOSED:
+        raise Refused([f"run: already closed as {run['status']}"])
+    run["status"] = status
+    run["ended"] = _stamp(now)
+    problems, _ = check(run, "run", RUN_FILE)
+    if problems:
+        raise Refused([f"{RUN_FILE}: {p}" for p in problems])
+    _write(folder / RUN_FILE, _dump(run))
+    return {"ok": True, "run": run["run"], "status": status, "ended": run["ended"], "run_json": str(folder / RUN_FILE)}
+
+
+def list_runs(root: Path, repo: str, check: Check) -> dict[str, Any]:
+    """The runs of a repository, newest first; a run whose run.json fails its check is listed with its problems."""
+    if not REPO_NAME.match(repo):
+        raise Refused([f"repo: {repo!r} must be the repository's name, not a path"])
+    runs = root / repo / "runs"
+    found: list[tuple[float, str, dict[str, Any]]] = []
+    for folder in sorted(runs.iterdir()) if runs.is_dir() else []:
+        if not (folder / RUN_FILE).is_file():
+            continue
+        entry: dict[str, Any] = {"run": folder.name, "folder": str(folder)}
+        try:
+            data = _read(folder / RUN_FILE)
+        except CannotRead as exc:
+            data, problems = {}, [str(exc)]
+        else:
+            problems = check(data, "run", RUN_FILE)[0]
+        data = data if isinstance(data, dict) else {}
+        for key in ("run", "process", "level", "status", "started", "ended"):
+            if key in data:
+                entry[key] = data[key]
+        entry["records"] = len(record_files(folder))
+        if problems:
+            entry["problems"] = problems
+        try:
+            when = _time(str(data["started"])).timestamp()
+        except (KeyError, ValueError):
+            when = 0.0
+        found.append((when, folder.name, entry))
+    found.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return {"repo": repo, "runs_folder": str(runs), "runs": [entry for _, _, entry in found]}
+
+
+def _profile(path: Path | None) -> Json:
+    """run.json's profile: from what profile.py printed, from {"name", "settings"}, or the name default alone."""
+    if path is None:
+        return {"name": "default"}
+    data = _read(path)
+    if isinstance(data, dict) and "name" in data and "profile" in data:
+        return {"name": data["name"], "settings": data["profile"]}
+    return data
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    new = commands.add_parser("new", help="make a run folder with run.json, status planned")
+    new.add_argument("repo", help="the repository's name, the folder under $CLAUDE_PAGES_DIR")
+    new.add_argument("process", help="the process template, or the skill for a run of one skill")
+    new.add_argument("--level", choices=LEVELS, help="the level the run works at")
+    new.add_argument("--profile-json", type=Path, metavar="FILE", help="the profile as profile.py printed it")
+    add = commands.add_parser("add", help="check a record or the plan and add it to the run")
+    add.add_argument("folder", type=Path, help="the run folder")
+    add.add_argument("record", type=Path, help="the record or plan JSON")
+    status = commands.add_parser("status", help="where the run stands, from its records")
+    status.add_argument("folder", type=Path, help="the run folder")
+    close = commands.add_parser("close", help="set the run's final status")
+    close.add_argument("folder", type=Path, help="the run folder")
+    close.add_argument("--status", required=True, choices=FINAL)
+    listing = commands.add_parser("list", help="the runs of a repository, newest first")
+    listing.add_argument("repo", help="the repository's name")
+    args = parser.parse_args(argv)
+    now = datetime.datetime.now().astimezone()
+    try:
+        check = Check()
+        if args.command == "new":
+            result = new_run(pages_dir(), args.repo, args.process, args.level, _profile(args.profile_json), now, check)
+        elif args.command == "add":
+            result = add_record(args.folder, args.record, check)
+        elif args.command == "status":
+            result = run_status(args.folder, check)
+        elif args.command == "close":
+            result = close_run(args.folder, args.status, now, check)
+        else:
+            result = list_runs(pages_dir(), args.repo, check)
+    except Refused as exc:
+        print(
+            json.dumps({"ok": False, "problems": exc.problems, "warnings": exc.warnings}, ensure_ascii=False, indent=2)
+        )
+        return 1
+    except (CannotRead, OSError) as exc:
+        print(f"run_folder: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

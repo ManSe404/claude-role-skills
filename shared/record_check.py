@@ -12,8 +12,8 @@ What the check reports:
   record written after it, a file named for another step or skill, work done on a branch other than the run's, a
   plan whose steps read a step that comes later or one in their own parallel group, a gate after a step the plan
   does not have, a swap without the skill it replaces, a plan marked done before the person approved it, a run id
-  that does not end in its process; and, when render_page.py sits beside this script, what it finds in the section's
-  blocks (edge ends, ids, totals);
+  that does not end in its process (or its process and -N); and, when render_page.py sits beside this script, what
+  it finds in the section's blocks (edge ends, ids, totals);
 - warnings: a file name that is not the run folder's (`NN-<skill>.json`, `run.json`), and block checks skipped
   because render_page.py is not beside this script.
 
@@ -318,8 +318,11 @@ def run_problems(data: Json, name: str) -> tuple[list[str], list[str]]:
     warns: list[str] = []
     if name != "run.json":
         warns.append("run: the file is not named run.json, as it is in a run folder")
-    if not data["run"].endswith(f"-{data['process']}"):
-        errs.append(f"run.run: the run id ends in its process, -{data['process']} (ADR 0019)")
+    if not re.search(rf"-{re.escape(data['process'])}(-[1-9][0-9]*)?$", data["run"]):
+        errs.append(
+            f"run.run: the run id ends in its process, -{data['process']}, or in -{data['process']}-N for the Nth run"
+            " started in the same minute (ADR 0019)"
+        )
     _order(data, "run", errs)
     _branch(data, "run", data["run"], errs)
     return errs, warns
