@@ -72,7 +72,11 @@ def packs_of(root: Path) -> list[dict[str, Any]]:
 def render(root: Path) -> str:
     """The text of docs/reference/skills.md for the repository at ROOT."""
     packs = packs_of(root)
-    everywhere: set[str] = set.intersection(*(set(s["copies"]) for p in packs for s in p["skills"]))
+    skills = [s for p in packs for s in p["skills"]]
+    everywhere: set[str] = set.intersection(*(set(s["copies"]) for s in skills))
+    # A skill that writes records draws no page (ADR 0022), so the renderer is common only to the skills with a page.
+    drawing = [set(s["copies"]) for s in skills if s["archetype"] != "none"]
+    with_page: set[str] = (set.intersection(*drawing) if drawing else set()) - everywhere
     total = sum(len(p["skills"]) for p in packs)
     out = [
         "# Packs and skills",
@@ -96,7 +100,15 @@ def render(root: Path) -> str:
         "",
         "Every skill carries copies of "
         + " and ".join(f"`shared/{s}`" for s in sorted(everywhere))
-        + " in its `scripts/`. The table lists a skill's own scripts and its other copies from `shared/`. "
+        + " in its `scripts/`"
+        + (
+            ", and every skill that draws a page also "
+            + " and ".join(f"`shared/{s}`" for s in sorted(with_page))
+            + " (a skill whose page column says `none` writes step records instead)"
+            if with_page
+            else ""
+        )
+        + ". The table lists a skill's own scripts and its other copies from `shared/`. "
         "The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before "
         "going online; `pre + personal` also keeps personal data out (see "
         "[architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's "
@@ -113,7 +125,8 @@ def render(root: Path) -> str:
         for s in pack["skills"]:
             call = f"`/{name}:{s['name']}" + (f" {s['argument']}`" if s["argument"] else "`")
             own = ", ".join(f"`{x}`" for x in s["own"]) or "none"
-            copies = ", ".join(f"`{x}`" for x in s["copies"] if x not in everywhere) or "none"
+            common = everywhere | (with_page if s["archetype"] != "none" else set())
+            copies = ", ".join(f"`{x}`" for x in s["copies"] if x not in common) or "none"
             guard = "pre + personal" if s["personal"] else "pre"
             out.append(
                 f"| [{s['name']}](../../{s['path']})<br>{cell(call)} | {cell(s['description'])} | {cell(s['when'])} "

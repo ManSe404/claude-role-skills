@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ManSe404/claude-role-skills/shared/process-schema.json",
+  "title": "Process template",
+  "description": "One process (a family at a level, ADR 0011) as a template the planner starts from (ADR 0015) and the runner carries out (ADR 0022): plugins/workflows/processes/<name>.toml, read as TOML and checked as JSON. process_check.py checks a template against this schema and what JSON Schema cannot say (the skills in the catalogue, the order of reads, the parallel groups, the gates of a template that changes code).",
+  "type": "object",
+  "properties": {
+    "name": {"$ref": "#/$defs/name", "description": "The process's name; the file is <name>.toml and a run id ends in it."},
+    "family": {"$ref": "#/$defs/name", "description": "assessment, decision-and-plan, execution or documentation today (ADR 0011). Not an enum: the list of families is built from the templates."},
+    "level": {"enum": ["architecture", "epic", "feature", "task"], "description": "The level the process works at (ADRs 0011, 0020)."},
+    "status": {"enum": ["draft", "catalogue"], "description": "draft: started only by name; catalogue: its eval passed three runs out of three and the planner may choose it (ADRs 0015, 0017)."},
+    "summary": {"type": "string", "minLength": 1, "description": "What the process does, in one or two sentences, for the planner's list and its proposals."},
+    "inputs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/input"},
+      "minItems": 1,
+      "description": "The kinds of input this template answers; with the level, the planner's rule for picking it (ADR 0020)."
+    },
+    "changes_code": {"type": "boolean", "description": "Whether a run changes files in the repository (on the run's branch, ADR 0013). true needs a gate after a step of the do phase and the merge approval."},
+    "estimate_per_step": {"$ref": "#/$defs/cost", "description": "What one step is expected to cost; the plan's estimate is this times its steps."},
+    "conditions": {
+      "type": "object",
+      "description": "Named conditions a step's `when` refers to, each a rule a script checks on the repository, so the plan does not depend on the model's judgement.",
+      "additionalProperties": {"$ref": "#/$defs/condition"}
+    },
+    "phases": {
+      "type": "object",
+      "description": "The skeleton every level shares (ADR 0011), all six phases in this order; a phase with no step says why.",
+      "properties": {
+        "assess": {"$ref": "#/$defs/phase"},
+        "decide": {"$ref": "#/$defs/phase"},
+        "plan": {"$ref": "#/$defs/phase"},
+        "do": {"$ref": "#/$defs/phase"},
+        "check": {"$ref": "#/$defs/phase"},
+        "report": {"$ref": "#/$defs/phase"}
+      },
+      "additionalProperties": false,
+      "required": ["assess", "decide", "plan", "do", "check", "report"]
+    },
+    "gates": {"type": "array", "items": {"$ref": "#/$defs/gate"}},
+    "approvals": {"type": "array", "items": {"$ref": "#/$defs/approval"}, "minItems": 1},
+    "report": {"$ref": "#/$defs/report"}
+  },
+  "additionalProperties": false,
+  "required": ["name", "family", "level", "status", "summary", "inputs", "changes_code", "phases", "gates", "approvals", "report"],
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "input": {
+      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item"],
+      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item."
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "tokens": {"type": "integer", "minimum": 0},
+        "money": {"type": "number", "minimum": 0},
+        "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "minutes": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false,
+      "required": ["tokens", "money", "minutes"]
+    },
+    "condition": {
+      "type": "object",
+      "properties": {
+        "about": {"type": "string", "minLength": 1, "description": "What holds when the condition holds, in words, for the plan's deviations."},
+        "files": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Glob patterns relative to the repository root (** crosses folders); the condition holds when a file matches."},
+        "contains": {"type": "string", "minLength": 1, "description": "A regular expression; when given, the condition holds only when a matching file's text matches it."}
+      },
+      "additionalProperties": false,
+      "required": ["about", "files"]
+    },
+    "phase": {
+      "type": "object",
+      "properties": {
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}, "minItems": 1},
+        "none": {"type": "string", "minLength": 1, "description": "Why the phase has no step in this process."}
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "skill": {"$ref": "#/$defs/name", "description": "A skill of the catalogue, plugins/*/skills/<skill>/."},
+        "id": {"$ref": "#/$defs/name", "description": "The step's name for reads and gates; the skill when left out, so it is needed only when a skill runs twice."},
+        "reads": {"type": "array", "items": {"$ref": "#/$defs/name"}, "description": "The earlier steps whose records this step takes, by id."},
+        "parallel_group": {"$ref": "#/$defs/name", "description": "Steps of one group run at the same time and never read each other; they stand next to each other."},
+        "when": {"$ref": "#/$defs/name", "description": "A condition of `conditions`; the step runs only when it holds, and the plan records it as dropped otherwise."}
+      },
+      "additionalProperties": false,
+      "required": ["skill"]
+    },
+    "gate": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "after": {"$ref": "#/$defs/name", "description": "The step after which the gate runs, by id."},
+        "check": {"type": "string", "minLength": 1, "description": "gates: the repository profile's gate commands through gates.py; otherwise the id of the step whose verdict decides."}
+      },
+      "additionalProperties": false,
+      "required": ["name", "after", "check"]
+    },
+    "approval": {
+      "type": "object",
+      "properties": {
+        "point": {"enum": ["plan", "level", "scope", "merge"], "description": "Where the person decides (ADR 0017)."},
+        "after": {"$ref": "#/$defs/name", "description": "The step after which the runner waits, by id; the plan point needs none."},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["point"]
+    },
+    "report": {
+      "type": "object",
+      "description": "The report of a run (ADRs 0014, 0022): the family's base, then the level's sections.",
+      "properties": {
+        "base": {"$ref": "#/$defs/name", "description": "The family base; equal to the template's family."},
+        "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}, "minItems": 1}
+      },
+      "additionalProperties": false,
+      "required": ["base", "sections"]
+    },
+    "section": {
+      "type": "object",
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "title": {"type": "string", "minLength": 1},
+        "from": {"type": "array", "items": {"$ref": "#/$defs/name"}, "minItems": 1, "description": "The steps whose records feed the section, by id."},
+        "when": {"$ref": "#/$defs/name", "description": "A condition of `conditions`; the section appears only when it holds."},
+        "not_covered": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "What the steps do not cover, said in the section so nobody reads it as covered."}
+      },
+      "additionalProperties": false,
+      "required": ["name", "title", "from"]
+    }
+  }
+}

@@ -18,6 +18,8 @@ flowchart LR
       svc_manifest[".claude-plugin/plugin.json<br/>name, version, dependencies"]
       svc_skill["skills/SKILL/<br/>SKILL.md, scripts/, references/, assets/fonts/"]
       job_evals["evals/CASE/<br/>case.yaml, prompt.md, fixture.sh, graders/"]
+      st_processes["processes/NAME.toml<br/>TOML, workflows only"]
+      svc_hooks["hooks/hooks.json<br/>UserPromptSubmit, workflows only"]
     end
     st_shared["shared/<br/>renderer, guard, scripts, schemas, templates, cloud/"]
     job_sync["tools/sync_shared.py<br/>Python"]
@@ -39,6 +41,9 @@ flowchart LR
   ext_claude_code -->|"picks by description, loads the body and hooks, runs scripts"| svc_skill
   svc_skill -->|"writes pages and notes, files"| st_pages
   svc_skill -.->|"writes step records, JSON"| st_runs
+  svc_skill -->|"plan and run write the plan and the summary, JSON and Markdown"| st_runs
+  ext_claude_code -->|"runs on every prompt, python3"| svc_hooks
+  st_processes -->|"read by, files"| job_sync
   st_shared -->|"read by, files"| job_sync
   job_sync -->|"copies into every skill that names a file"| svc_skill
   st_shared -.->|"profile.py reads, TOML"| st_config
@@ -54,8 +59,8 @@ flowchart LR
   classDef partial fill:#221a0f,stroke:#ff8f45,stroke-width:2px,color:#f7f0e3
   classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
   classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
-  class svc_marketplace,svc_manifest,svc_skill,job_evals,st_shared,job_sync,job_tools,st_fixtures,job_checks,st_roles,st_pages shipped
-  class st_config,st_worktrees,st_runs partial
+  class svc_marketplace,svc_manifest,svc_skill,job_evals,st_shared,job_sync,job_tools,st_fixtures,job_checks,st_roles,st_pages,svc_hooks shipped
+  class st_config,st_worktrees,st_runs,st_processes partial
 ```
 
 ## Notes
@@ -63,8 +68,10 @@ flowchart LR
 - Every box inside the repository is a folder or a file in it; Claude Code and the folders outside are on the
   person's machine.
 - The three stores of the process system are partial: `shared/profile.py`, `shared/worktree.py`, `shared/run_folder.py`
-  and `shared/gates.py` exist and are tested, but no skill names them yet, so their dotted arrows start at `shared/`;
-  a skill writing its step record into the run folder is planned
-  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
+  and `shared/gates.py` exist and are tested; the planner and the runner (`plan`, `run` in `workflows`) write the plan
+  and the summary into the run folder, while a step writing its record there is planned, so that arrow is dotted
+  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). The process templates (one so far) are copied into
+  the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
+  ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
 - What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
   outside systems are in the [context view](context.md).

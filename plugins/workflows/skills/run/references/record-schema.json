@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ManSe404/claude-role-skills/shared/record-schema.json",
+  "title": "Step record, plan and run",
+  "description": "What a step writes when it ends (ADR 0012), the run's plan, which is a record too (ADRs 0012, 0015, 0020), and run.json (ADR 0019). The root is the step record; the plan and the run are $defs/plan and $defs/run. The prose is record-format.md; record_check.py checks a file against this schema and the cross-checks JSON Schema cannot express. A section's stats and blocks are the page's own definitions, referenced from page-schema.json, and a run's profile settings are the merged profile of profile-schema.json, so each is defined once.",
+  "$ref": "#/$defs/record",
+  "$defs": {
+    "record": {
+      "type": "object",
+      "description": "One step's record, records/NN-<skill>.json in the run folder.",
+      "properties": {
+        "run": {"$ref": "#/$defs/run_id"},
+        "step": {"type": "string", "pattern": "^(0[1-9]|[1-9][0-9])$", "description": "Two digits, in the order the steps ran; 00 is the plan."},
+        "skill": {"$ref": "#/$defs/name"},
+        "version": {"$ref": "#/$defs/version"},
+        "started": {"$ref": "#/$defs/time"},
+        "ended": {"$ref": "#/$defs/time"},
+        "input": {"$ref": "#/$defs/input"},
+        "facts": {"$ref": "#/$defs/facts"},
+        "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/decision"}},
+        "open": {"$ref": "#/$defs/lines"},
+        "verdict": {"$ref": "page-schema.json#/properties/verdict"},
+        "section": {"$ref": "#/$defs/section"},
+        "work": {"$ref": "#/$defs/work"},
+        "status": {"$ref": "#/$defs/status"},
+        "next": {"$ref": "#/$defs/next"},
+        "cost": {"$ref": "#/$defs/cost"}
+      },
+      "additionalProperties": false,
+      "required": ["run", "step", "skill", "version", "started", "ended", "input", "facts", "findings", "decisions", "open", "verdict", "section", "status", "cost"]
+    },
+    "plan": {
+      "type": "object",
+      "description": "The run's plan, records/00-plan.json, written by the planner before any step runs.",
+      "properties": {
+        "run": {"$ref": "#/$defs/run_id"},
+        "step": {"const": "00"},
+        "skill": {"$ref": "#/$defs/name"},
+        "version": {"$ref": "#/$defs/version"},
+        "started": {"$ref": "#/$defs/time"},
+        "ended": {"$ref": "#/$defs/time"},
+        "input": {"$ref": "#/$defs/input"},
+        "template": {"$ref": "#/$defs/template"},
+        "family": {"$ref": "#/$defs/name", "description": "The family field of the template (ADR 0011): assessment, decision-and-plan, execution or documentation today. Not an enum, because the list of families is built from the templates."},
+        "level": {"$ref": "#/$defs/level"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/plan_step"}, "minItems": 1},
+        "deviations": {"type": "array", "items": {"$ref": "#/$defs/deviation"}},
+        "gates": {"type": "array", "items": {"$ref": "#/$defs/gate"}},
+        "approvals": {"type": "array", "items": {"$ref": "#/$defs/approval"}, "minItems": 1},
+        "open": {"$ref": "#/$defs/lines"},
+        "estimate": {"$ref": "#/$defs/cost", "description": "The cost line before the run: what the steps are expected to cost."},
+        "status": {"$ref": "#/$defs/status"},
+        "cost": {"$ref": "#/$defs/cost"}
+      },
+      "additionalProperties": false,
+      "required": ["run", "step", "skill", "version", "started", "ended", "input", "template", "family", "level", "steps", "deviations", "gates", "approvals", "open", "status", "cost"]
+    },
+    "run": {
+      "type": "object",
+      "description": "run.json at the top of the run folder, written by the runner.",
+      "properties": {
+        "run": {"$ref": "#/$defs/run_id"},
+        "process": {"$ref": "#/$defs/name", "description": "The process template, or the skill for a run of one skill; the run id ends in it."},
+        "repo": {"type": "string", "description": "The repository's name, the folder above runs/; never its path."},
+        "commit": {"$ref": "#/$defs/commit", "description": "The commit the run started from."},
+        "branch": {"type": "string", "description": "run/<run-id> when the run has a worktree (ADR 0019)."},
+        "level": {"$ref": "#/$defs/level/properties/name", "description": "The level the run works at (ADRs 0011, 0020); the plan sets it, and the plan's level.rule says why."},
+        "profile": {"$ref": "#/$defs/profile"},
+        "status": {"enum": ["planned", "needs-approval", "approved", "running", "blocked", "done", "cancelled"], "description": "planned: made, no plan yet; needs-approval: the plan or a step waits for the person; approved: the person approved the plan and no step has run since; running, blocked, done, cancelled."},
+        "started": {"$ref": "#/$defs/time"},
+        "ended": {"$ref": "#/$defs/time"},
+        "records": {"type": "array", "items": {"$ref": "#/$defs/record_file"}, "description": "The record files in records/, in step order, the plan included; run_folder.py add keeps it."},
+        "cost": {"$ref": "#/$defs/cost", "description": "The sum of the records' costs, the plan's included; run_folder.py add keeps it."}
+      },
+      "additionalProperties": false,
+      "required": ["run", "process", "repo", "profile", "status", "started"]
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-\\d{4}-[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "<YYYY-MM-DD-HHMM>-<process> in local time (ADR 0019); -2, -3 after it for the second and third run of the process started in the same minute."
+    },
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "The version of the pack the skill came from."},
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "ISO 8601 with a UTC offset: 2026-11-29T10:15:00+01:00."
+    },
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "record_file": {"type": "string", "pattern": "^\\d{2}-[a-z0-9]+(-[a-z0-9]+)*\\.json$", "description": "A record's file name in records/: NN-<skill>.json."},
+    "lines": {"type": "array", "items": {"type": "string"}},
+    "input": {
+      "type": "object",
+      "properties": {
+        "ask": {"type": "string", "description": "What the step was asked, in the words it got."},
+        "reads": {"type": "array", "items": {"$ref": "#/$defs/record_file"}, "description": "The earlier records it read; an empty list when none."}
+      },
+      "additionalProperties": false,
+      "required": ["ask", "reads"]
+    },
+    "status": {"enum": ["done", "blocked", "needs-approval"]},
+    "cost": {
+      "type": "object",
+      "properties": {
+        "tokens": {"type": "integer", "minimum": 0},
+        "money": {"type": "number", "minimum": 0},
+        "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "USD when left out."},
+        "minutes": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false,
+      "required": ["tokens", "money", "minutes"]
+    },
+    "facts": {
+      "type": "object",
+      "description": "What the scripts counted (ADR 0001), under keys the skill names. The keys of the page facts that join several steps (ADR 0003) keep their page shape. Decisions and open items are fields of the record, not facts.",
+      "properties": {
+        "version": {"$ref": "page-schema.json#/$defs/facts/properties/version"},
+        "scope": {"$ref": "page-schema.json#/$defs/facts/properties/scope"},
+        "regions": {"$ref": "page-schema.json#/$defs/facts/properties/regions"},
+        "data": {"$ref": "page-schema.json#/$defs/facts/properties/data"},
+        "components": {"$ref": "page-schema.json#/$defs/facts/properties/components"},
+        "costs": {"$ref": "page-schema.json#/$defs/facts/properties/costs"},
+        "assumptions": {"$ref": "page-schema.json#/$defs/facts/properties/assumptions"},
+        "specialists": {"$ref": "page-schema.json#/$defs/facts/properties/specialists"},
+        "budget": {"$ref": "page-schema.json#/$defs/facts/properties/budget"},
+        "decisions": false,
+        "open": false
+      },
+      "additionalProperties": true
+    },
+    "severity": {"$ref": "page-schema.json#/$defs/block_findings/properties/items/items/properties/severity"},
+    "place": {
+      "description": "Where a finding is: a file in the repository, or a document, each relative to its root, with a line when there is one.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {"file": {"type": "string"}, "line": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false,
+          "required": ["file"]
+        },
+        {
+          "type": "object",
+          "properties": {"document": {"type": "string"}, "line": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false,
+          "required": ["document"]
+        }
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string"},
+        "where": {"$ref": "#/$defs/place"},
+        "severity": {"$ref": "#/$defs/severity"},
+        "evidence": {"type": "string"},
+        "tag": {"enum": ["fact", "guess"], "description": "fact: read or counted and shown; guess: not checked."},
+        "fix": {"type": "string"},
+        "status": {"$ref": "page-schema.json#/$defs/block_findings/properties/items/items/properties/status"},
+        "reason": {"type": "string", "description": "Why a finding was declined or accepted."}
+      },
+      "additionalProperties": false,
+      "required": ["title", "where", "severity", "evidence", "tag"]
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string"},
+        "chosen": {"type": "string"},
+        "because": {"type": "string"},
+        "adr": {"type": "string", "description": "Where the ADR draft for it is, relative to the repository or the run folder."}
+      },
+      "additionalProperties": false,
+      "required": ["title", "chosen"]
+    },
+    "section": {
+      "type": "object",
+      "description": "The data of this skill's part of a report (ADR 0022): the report of a run of this skill alone, or one chapter of a process report.",
+      "properties": {
+        "title": {"type": "string"},
+        "intro": {"type": "string"},
+        "stats": {"$ref": "page-schema.json#/properties/stats"},
+        "blocks": {"type": "array", "items": {"$ref": "page-schema.json#/$defs/block"}, "minItems": 1}
+      },
+      "additionalProperties": false,
+      "required": ["title", "blocks"]
+    },
+    "work": {
+      "type": "object",
+      "description": "What an executor changed, on the run's branch (ADR 0013).",
+      "properties": {
+        "branch": {"type": "string"},
+        "commit": {"$ref": "#/$defs/commit"},
+        "files": {"$ref": "#/$defs/lines", "description": "Changed files, relative to the repository root."},
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": {"type": "string"},
+              "result": {"enum": ["pass", "fail", "error"]},
+              "summary": {"type": "string"}
+            },
+            "additionalProperties": false,
+            "required": ["command", "result"]
+          }
+        },
+        "pull_request": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["branch", "files", "tests"]
+    },
+    "next": {
+      "type": "object",
+      "description": "The step this one proposes; the planner decides whether it runs.",
+      "properties": {
+        "skill": {"$ref": "#/$defs/name"},
+        "why": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["skill", "why"]
+    },
+    "template": {
+      "type": "object",
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "chosen_by": {"enum": ["name", "rule", "person"], "description": "name: the process was started by name; rule: a written rule picked it; person: the person chose between two proposals (ADR 0020)."},
+        "why": {"type": "string", "description": "The rule, or the person's reason."}
+      },
+      "additionalProperties": false,
+      "required": ["name", "chosen_by", "why"]
+    },
+    "level": {
+      "type": "object",
+      "properties": {
+        "name": {"enum": ["architecture", "epic", "feature", "task"]},
+        "rule": {"type": "string", "description": "The rule that set the level (ADRs 0011, 0020); the person confirms it with the plan."}
+      },
+      "additionalProperties": false,
+      "required": ["name", "rule"]
+    },
+    "plan_step": {
+      "type": "object",
+      "properties": {
+        "step": {"type": "string", "pattern": "^(0[1-9]|[1-9][0-9])$"},
+        "skill": {"$ref": "#/$defs/name"},
+        "phase": {"$ref": "#/$defs/name", "description": "The template's phase the step fills."},
+        "reads": {"type": "array", "items": {"$ref": "#/$defs/record_file"}},
+        "parallel": {"type": "string", "description": "Steps with the same value run at the same time and never read each other's records; leave it out for a step that runs alone."}
+      },
+      "additionalProperties": false,
+      "required": ["step", "skill", "reads"]
+    },
+    "deviation": {
+      "type": "object",
+      "description": "A step added, dropped or swapped against the template (ADR 0015).",
+      "properties": {
+        "action": {"enum": ["add", "drop", "swap"]},
+        "skill": {"$ref": "#/$defs/name"},
+        "replaces": {"$ref": "#/$defs/name", "description": "The template's skill a swap replaces."},
+        "why": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["action", "skill", "why"]
+    },
+    "gate": {
+      "type": "object",
+      "description": "A check a script runs, not a judgement (ADR 0017).",
+      "properties": {
+        "name": {"type": "string"},
+        "after": {"type": "string", "pattern": "^(0[1-9]|[1-9][0-9])$", "description": "The step after which it runs."},
+        "check": {"type": "string", "description": "The command, or the step whose verdict decides."}
+      },
+      "additionalProperties": false,
+      "required": ["name", "after", "check"]
+    },
+    "approval": {
+      "type": "object",
+      "description": "Where the person decides (ADR 0017): the plan, a level, a widened scope, the merge.",
+      "properties": {
+        "point": {"enum": ["plan", "level", "scope", "merge"]},
+        "status": {"enum": ["pending", "approved", "declined"]},
+        "at": {"$ref": "#/$defs/time"},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["point", "status"]
+    },
+    "profile": {
+      "type": "object",
+      "description": "The repository profile the run used (ADR 0018).",
+      "properties": {
+        "name": {"type": "string", "description": "default, or the named profile the git remote chose."},
+        "settings": {"$ref": "profile-schema.json", "description": "The merged profile as profile.py returned it."}
+      },
+      "additionalProperties": false,
+      "required": ["name"]
+    }
+  }
+}

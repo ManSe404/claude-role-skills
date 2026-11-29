@@ -10,9 +10,10 @@ record, and the process ends in one report of a standard shape. Why and how:
 
 The skills exist today and are the catalogue of steps: scripts do the counting, Claude tags every claim it did not
 count, and each skill run ends in one self-contained web page you can read and share (or a Markdown note with the
-page beside it). The step record has its schema and check; the planner, the reports, the executor skills and the
-move of the skills to records are planned; the [roadmap](docs/roadmap.md) says in which order, starting with an
-architecture assessment.
+page beside it). The step record has its schema and check, and the planner (`/workflows:plan <task>`) and the runner
+carry a first process template, the architecture assessment, from an approved plan through its steps; the reports,
+the executor skills and the move of the skills to records are planned; the [roadmap](docs/roadmap.md) says in which
+order.
 
 | Pack | For | Skills |
 |---|---|---|
@@ -25,7 +26,7 @@ architecture assessment.
 | [solutions-architect](docs/product/features/solutions-architect.md) | solutions architects, who join the specialists' work | solution-brief, solution-blueprint |
 | [data-analyst](docs/product/features/data-analyst.md) | data analysts | metric-spec, number-moved, number-reconcile, report-review |
 | [data-scientist](docs/product/features/data-scientist.md) | data scientists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment |
-| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above; today seven fixed chains, planned: the planner and the process templates | take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
+| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above: the planner, the runner and the process templates (one so far), and seven fixed chains | plan, run, take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
 
 Every pack and tool with its status, and where each lives in the code: the
 [feature catalogue](docs/product/features/README.md). What comes next: [docs/roadmap.md](docs/roadmap.md).

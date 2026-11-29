@@ -9,7 +9,8 @@ design is in [architecture/overview.md](../architecture/overview.md#how-it-is-ch
 uv run pytest
 ```
 
-They cover the scripts, the renderer, the guard, the fixtures, the selection check's judging and the skill files.
+They cover the scripts, the renderer, the guard, the fixtures, the process templates and the `workflows` prompt hook,
+the selection check's judging and the skill files.
 They build the fixtures into temporary folders and call no model. `tests/test_page_script.py` drives the page
 script in headless Chrome or Chromium and is skipped when neither is installed. CI runs them on every push to `main`
 and every pull request.
@@ -59,7 +60,11 @@ python3 tools/eval_table.py -o "$(mktemp -d)/evals.md"
 
 The evals load one pack at a time, so they cannot show whether Claude picks the right skill among all of them. The
 selection check does: it loads every pack from this repository and makes one model call per prompt in
-`tools/selection_cases.json`, about 15 cents each.
+`tools/selection_cases.json`, about 15 cents each. The cases whose id starts with `sr-` or `en-short-` are Serbian
+and short requests with the planner as the expected skill, so how often plain work reaches the process system is a
+number ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)). The skills `plan` and `run` are ordinary
+words: a case names them only as the command, and the check judges a pick by its bare name, so a pick of another
+plugin's `run` skill counts as ours.
 
 ```bash
 uv run python tools/selection_check.py

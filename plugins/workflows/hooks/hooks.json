@@ -1,0 +1,16 @@
+{
+  "description": "Nudges a request that reads as process work toward /workflows:plan (ADR 0024). It adds one line of context, never blocks, and steps aside when its script is missing.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/prompt_nudge.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

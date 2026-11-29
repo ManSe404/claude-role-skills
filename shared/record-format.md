@@ -40,8 +40,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" add RUN_FOLDER RECORD.json
 ```
 
 It checks the record with `record_check.py` and refuses it, with the problems as JSON and exit 1, when the check
-fails, when its `run` is another run's id, when its `step` is already in the folder, when the run is closed (done or
-cancelled), or when its cost is in another currency than the records before it. Otherwise it writes the record as
+fails, when its `run` is another run's id, when its `step` is already in the folder (a plan may replace one that still
+waits for approval, before any step ran), when it is a step record and the run's plan still waits for the person's
+approval, when the run is closed (done or cancelled), or when its cost is in another currency than the records before
+it. Otherwise it writes the record as
 `records/NN-<skill>.json`, from its `step` and `skill`, and updates `run.json`: `records`, `cost` (the totals) and
 `status` (a step that ends `done` leaves the run `running`; `blocked` and `needs-approval` carry over). It warns,
 without refusing, when the record reads a file the folder lacks or when the plan gives its step to another skill. A
@@ -51,6 +53,7 @@ The other commands, for the runner (ADR 0022) and for any runner that continues 
 
 ```bash
 python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]   # the folder and run.json, status planned
+python3 run_folder.py approve RUN_FOLDER --by WHO [--point P] [--note T]   # the person's yes at a point of the plan
 python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
 python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
 python3 run_folder.py list REPO                                            # the runs of a repository, newest first
@@ -157,14 +160,18 @@ and:
 | `approvals` | each: `point` (plan, level, scope, merge), `status` (pending, approved, declined), optional `at` and `note`; the plan point is always there |
 | `estimate` | the cost line before the run, shaped like `cost` |
 
-The plan's `status` is `needs-approval` until the person approves the plan, then `done`.
+The plan's `status` is `needs-approval` until the person approves the plan, then `done`. `run_folder.py approve`
+makes that change: it marks the plan point `approved` with the time and who gave it (in `note`), sets the plan `done`
+and the run `approved`; at another point (`--point level`, `scope`, `merge`) it marks that approval and sets the run
+`running`. The planner drafts the plan from its process template with `process_check.py plan`, and
+`process_check.py check-plan` holds a plan to that template.
 
 ## run.json
 
 The runner writes it at the top of the run folder through `run_folder.py` (ADRs 0019, 0022): `run`, `process` (the
 run id ends in it, or in it and `-N`), `repo` (the repository's name, not its path), `profile` (`name`, and
 `settings`, the merged profile as `profile.py` returned it, checked against `profile-schema.json`), `status`
-(planned, running, needs-approval, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
+(planned, needs-approval, approved, running, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
 started), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
 plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
 the plan's included).

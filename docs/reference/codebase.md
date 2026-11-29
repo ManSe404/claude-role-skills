@@ -34,6 +34,8 @@ parts work together is in [architecture/building-blocks.md](../architecture/buil
 | `skills/SKILL/references/` | `example.json` (a filled page), `page-format.md`, `page-schema.json` and `page-archetypes.json` (copies), the rules and tables the steps read, and `cloud/` for the cloud skills |
 | `skills/SKILL/assets/fonts/` | copies of the fonts, inlined into every page |
 | `evals/CASE/` | one eval case: `case.yaml`, `prompt.md`, `fixture.sh` (builds the fixture), `graders/` |
+| `processes/NAME.toml` | `workflows` only: one process template per file (family, level, inputs, the six phases with their steps, gates, approvals, report sections), the single source of the copies in `skills/plan/references/processes/` and `skills/run/references/processes/`; the first is `architecture-assessment` |
+| `hooks/hooks.json`, `hooks/prompt_nudge.py` | `workflows` only: the `UserPromptSubmit` hook that nudges a request reading as process work toward `/workflows:plan`, English and Serbian word lists, never blocking (ADR 0024) |
 | `evals/results/` | what `claude plugin eval` writes; ignored by git |
 
 ## `shared/`
@@ -50,6 +52,8 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `record_check.py` | checks a record, a plan or a `run.json` against `record-schema.json`, plus what the schema cannot say (order of times, what a step reads, file names, the run's branch, parallel groups, the plan's approval); copied with the record schema, the record format, the page schema, the page format and the profile schema |
 | `record-format.md` | the step record, the plan and `run.json` described for skill authors |
 | `run_folder.py` | the run folder (ADRs 0012, 0019): `new` makes `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/` with `run.json`, `add` checks a record with `record_check.py` and writes it as `records/NN-<skill>.json`, refusing a duplicate step, and keeps `run.json`'s records, cost totals and status; `status`, `close`, `list`; the one script that reads `CLAUDE_PAGES_DIR`; copied, by the marker `scripts/run_folder.py`, with the record checker and its schemas |
+| `process_check.py` | the process templates (ADRs 0015, 0022): `check` holds each template to `process-schema.json` and the catalogue of skills (every phase of the skeleton, reads of earlier steps only, parallel groups, gates where code changes); `list` gives the templates and the planner's rule of input and level; `plan` drafts a run's plan from a template, checking its conditions on the repository's files; `check-plan` holds a plan to its template. Copied with `process-schema.json`, the record files and the templates by naming `scripts/process_check.py` |
+| `process-schema.json` | a process template as a JSON Schema (Draft 2020-12), unknown fields refused |
 | `fonts/` | Bricolage Grotesque and JetBrains Mono (Latin and Latin Extended) and their licence |
 | `guard.py` | enforces a skill's Never rules while the skill is working; Claude Code runs it as a hook |
 | `chain_status.py` | where a chain of skills stands in one pages folder: each step's newest page, date, verdict, findings and open items; with `--run`, the same from a run folder's step records |
@@ -120,7 +124,9 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 | `test_guard.py` | the guard hook |
 | `test_profile.py` | the repository profile: the layers, the remote in https and ssh form, `extends` chains, the unknown remote, unknown keys, bad values, `sources`, and the schema against `jsonschema` |
 | `test_record_check.py` | the record schema and `record_check.py`: the examples pass, every refusal agrees with the `jsonschema` package, the validator agrees with `render_page.py` on every page, the cross-checks, the kind detection and the command in a skill's layout |
-| `test_run_folder.py` | `run_folder.py`: a run from `new` to `close`, the id's suffix on a clash, every refusal of `add`, `status` and `list`, `run.json` valid after each change, the copy a skill gets and that no sync marker sits inside another script's name |
+| `test_process_check.py` | `process_check.py`: the first template passes, every refusal of `check`, the rule of `list`, the plan drafted on repositories with and without data, cloud and AI code, `check-plan`, and the copies in the skills and in a project |
+| `test_prompt_nudge.py` | the `workflows` prompt hook: Serbian, Cyrillic and English requests that get the nudge, small edits and commands that get nothing, bad input that exits 0, and the command in `hooks.json` |
+| `test_run_folder.py` | `run_folder.py`: a run from `new` to `close`, `approve` and the plan that replaces one still waiting, the id's suffix on a clash, every refusal of `add`, `status` and `list`, `run.json` valid after each change, the copy a skill gets and that no sync marker sits inside another script's name |
 | `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record, run-folder and chain-status tests read |
 | `test_scripts*.py` | the skills' scripts, grouped by pack or theme |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |

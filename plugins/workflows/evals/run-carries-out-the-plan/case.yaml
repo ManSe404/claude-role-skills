@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: run-carries-out-the-plan
+tags: [workflows, run]
+plugins:
+  - ../..
+  - ../../../software-engineering
+  - ../../../ai-architect
+  - ../../../data-architect
+  - ../../../data-engineer
+  - ../../../software-architect
+  - ../../../cloud-architect
+  - ../../../solutions-architect
+  - ../../../data-analyst
+  - ../../../data-scientist
+context:
+  scaffold_script: fixture.sh

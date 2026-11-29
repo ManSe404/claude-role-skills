@@ -12,7 +12,7 @@ from typing import Any
 
 import jsonschema
 import pytest
-from conftest import ALL_SKILLS, ROOT, load
+from conftest import ALL_SKILLS, PAGE_SKILLS, RECORD_SKILLS, ROOT, load
 
 render = load(ROOT / "shared" / "render_page.py")
 SCHEMA = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
@@ -171,7 +171,7 @@ def test_every_skill_that_draws_a_page_ships_the_schema_and_the_archetypes() -> 
                 assert (skill / "references" / name).exists(), f"{skill.name} lacks references/{name}"
 
 
-@pytest.mark.parametrize("skill", ALL_SKILLS, ids=[s.name for s in ALL_SKILLS])
+@pytest.mark.parametrize("skill", PAGE_SKILLS, ids=[s.name for s in PAGE_SKILLS])
 def test_every_skill_names_its_archetype_and_its_example_is_one(skill: Path) -> None:
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     named = re.findall(r"^Page archetype: `([a-z]+)`", text, re.M)
@@ -182,3 +182,17 @@ def test_every_skill_names_its_archetype_and_its_example_is_one(skill: Path) -> 
     assert page.get("archetype") == named[0], "the example page declares the archetype SKILL.md names"
     errors, _ = render.check_page(page)
     assert errors == []
+
+
+@pytest.mark.parametrize("skill", RECORD_SKILLS, ids=[s.name for s in RECORD_SKILLS])
+def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
+    """ADR 0022: no skill renders a page of its own once it writes records; the report renderer draws every page."""
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    assert not re.findall(r"^Page archetype:", text, re.M)
+    assert not (skill / "scripts" / "render_page.py").exists()
+    assert not (skill / "references" / "example.json").exists()
+    assert (skill / "references" / "record-format.md").is_file()
+
+
+def test_the_record_skills_are_the_planner_and_the_runner() -> None:
+    assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == ["workflows/plan", "workflows/run"]

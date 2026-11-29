@@ -46,7 +46,19 @@ skills it chains (each `SKILL.md` names them): a step it cannot find shows on it
 not done.
 
 A skill copied this way still finds its guard (the hook looks under `$CLAUDE_PROJECT_DIR/.claude`), unless your
-organization locks hooks to plugins; see [architecture/crosscutting.md](../architecture/crosscutting.md).
+organization locks hooks to plugins; see [architecture/crosscutting.md](../architecture/crosscutting.md). The process
+templates travel inside the `plan` and `run` skills, but the prompt nudge of the `workflows` pack is a plugin hook
+and comes only with the plugin.
+
+## Taking work through the process system
+
+Type `/workflows:plan <task>` (for example `/workflows:plan architecture assessment of this repository`). The planner
+sets the level, picks the process template, writes the plan into a run folder under the pages folder and shows it
+with its cost; nothing runs until you say yes. On your yes it records the approval and starts `/workflows:run` with
+the run folder, which carries the plan out step by step and ends in a summary and the report. With the `workflows`
+plugin installed, a plain request that reads as such work (a bug, a review, documentation, an incident, a brief) gets
+a nudge toward the planner; small edits stay with Claude. Until three processes are in the catalogue, name the
+process in the task.
 
 ## Where the pages go
 

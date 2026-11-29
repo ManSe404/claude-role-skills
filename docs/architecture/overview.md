@@ -5,7 +5,7 @@ architecture has one document per question:
 
 - [building-blocks.md](building-blocks.md): the parts of the repository and what each does, and how a shared file
   reaches a skill;
-- [runtime.md](runtime.md): a skill run, a workflow chain, and a run of the process system (planned);
+- [runtime.md](runtime.md): a skill run, a workflow chain, and a run of the process system (partly built);
 - [data.md](data.md): what the skills read, what they write and where it lives, the page JSON and the step record;
 - [deployment.md](deployment.md): how a pack reaches a machine and where it runs;
 - [crosscutting.md](crosscutting.md): the guard hook, paths, errors, untrusted text;
@@ -13,7 +13,7 @@ architecture has one document per question:
 
 The drawings are in [diagrams/](../diagrams/): the [context view](../diagrams/context.md), the
 [container view](../diagrams/container.md), [a skill run](../diagrams/flow-skill-run.md),
-[a workflow chain](../diagrams/flow-workflow-chain.md) and [a process run](../diagrams/flow-process-run.md) (planned).
+[a workflow chain](../diagrams/flow-workflow-chain.md) and [a process run](../diagrams/flow-process-run.md) (partly built).
 The decisions behind the design are in [adr/](../adr/); the words are in the [glossary](../product/glossary.md).
 
 ## Context
@@ -24,12 +24,13 @@ and then follows the skill's `SKILL.md`. The skill's scripts run on the person's
 repository or the data the person points at, and print JSON. Claude writes the page as JSON, and the skill's copy of
 `render_page.py` draws it into a pages folder outside the repository.
 
-The process system keeps that context and adds three things around it, all planned
-([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)):
+The process system keeps that context and adds three things around it, the first partly built and the others
+planned ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)):
 
-- **Processes defined in the `workflows` pack.** A template per process (one family at one level) and a planner
-  skill that composes the run from the catalogue of skills
-  ([ADR 0011](../adr/0011-two-axes-family-and-level.md), [ADR 0015](../adr/0015-the-planner-starts-from-templates.md)).
+- **Processes defined in the `workflows` pack.** A template per process (one family at one level), a planner skill
+  that drafts the run's plan from it, and a runner skill that carries the approved plan out, each step in its own
+  subagent ([ADR 0011](../adr/0011-two-axes-family-and-level.md), [ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
+  [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run` and the first template.
 - **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
   repository; the process renders one report from the records
   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
@@ -87,9 +88,10 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 
 ## Open
 
-- The process system is designed, not built: the step record has its schema and check (`shared/record-schema.json`,
-  `shared/record_check.py`) and the run folder its script (`shared/run_folder.py`), but no skill writes a record
-  yet; the run's worktree has its helper (`shared/worktree.py`), which no skill uses yet; the planner's rules as code
-  and the report templates are still to be written ([roadmap.md](../roadmap.md)).
+- The process system is partly built: the step record has its schema and check (`shared/record-schema.json`,
+  `shared/record_check.py`), the run folder its script (`shared/run_folder.py`), and the planner and the runner
+  (`plan`, `run` in `workflows`) carry the first template; but no step writes a record yet, so the runner stops each
+  step that wrote a page with "needs a record"; the run's worktree helper (`shared/worktree.py`) waits for a template
+  that changes code; the report renderer is still to be written ([roadmap.md](../roadmap.md)).
 - `chain_status.py` reads open items only from `facts.open`, and six skills a workflow runs write no `facts`
   ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).

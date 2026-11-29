@@ -4,6 +4,7 @@
 Usage:
     python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
     python3 run_folder.py add FOLDER RECORD.json
+    python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
     python3 run_folder.py close FOLDER --status done|blocked|cancelled
     python3 run_folder.py list REPO
@@ -19,8 +20,13 @@ same process started in the same minute gets -2 after it, a third -3.
   it belongs to another run, when its step is already in the folder, when the run is closed, or when it is priced in
   another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
   record files, the cost totals, and the status (a step that ends done leaves the run running; blocked and
-  needs-approval carry over). A plan sets the run's level. Warnings: a record that reads a file the folder lacks, a
-  step the plan does not have.
+  needs-approval carry over). A plan sets the run's level. A step record is refused while the run's plan waits for
+  the person's approval (ADR 0017); a second plan is refused, except one that replaces a plan still waiting for
+  approval before any step ran. Warnings: a record that reads a file the folder lacks, a step the plan does not have.
+- approve: the person's yes at one approval point of the plan (ADR 0017), the plan point by default: marks the first
+  pending approval of that point approved, with the time and who gave it, and rewrites the plan in place. The plan
+  point also sets the plan's status to done and the run's to approved, so the runner may start; another point sets the
+  run running again. Refused when the run has no plan, is closed, or the point has no pending approval.
 - status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
   still blocked or waiting for approval, the open items and the cost totals, each record checked again. Any runner
   continues a run from this (ADR 0012).
@@ -61,6 +67,7 @@ FINAL = ("done", "blocked", "cancelled")
 CLOSED = ("done", "cancelled")
 WAITING = ("blocked", "needs-approval")
 RUN_STATUS = {"done": "running", "blocked": "blocked", "needs-approval": "needs-approval"}
+POINTS = ("plan", "level", "scope", "merge")
 CURRENCY = "USD"
 MAX_SAME_MINUTE = 99
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -148,6 +155,12 @@ def _time(value: str) -> datetime.datetime:
 
 def _stamp(now: datetime.datetime) -> str:
     return now.isoformat(timespec="seconds")
+
+
+def approved(plan: Json) -> bool:
+    """Whether the person approved the plan: its approval point `plan` has the status approved."""
+    approvals = plan.get("approvals", []) if isinstance(plan, dict) else []
+    return any(isinstance(a, dict) and a.get("point") == "plan" and a.get("status") == "approved" for a in approvals)
 
 
 def record_files(folder: Path) -> list[Path]:
@@ -271,9 +284,17 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
     if source.resolve().parent == records.resolve() and not in_place:
         problems.append(f"{kind}: {source.name} lies in {RECORDS}/ under another name than {name}; write it elsewhere")
     others = [p for p in record_files(folder) if p.resolve() != source.resolve()]
+    replaced: Path | None = None
     for path in others:
-        if path.name[:2] == data["step"]:
-            problems.append(f"{kind}.step: step {data['step']} is already in the run, {RECORDS}/{path.name}")
+        if path.name[:2] != data["step"]:
+            continue
+        if kind == "plan" and len(others) == 1 and not approved(_earlier(path)):
+            replaced = path  # a plan still waiting for approval, before any step ran: the new plan replaces it
+            warnings.append(f"plan: replaces {RECORDS}/{path.name}, which was still waiting for approval")
+            continue
+        problems.append(f"{kind}.step: step {data['step']} is already in the run, {RECORDS}/{path.name}")
+    if replaced is not None:
+        others.remove(replaced)
     if in_place and name in run.get("records", []):
         problems.append(f"{kind}: {RECORDS}/{name} is already added")
     for read in data["input"]["reads"]:
@@ -281,6 +302,8 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
             warnings.append(f"{kind}.input.reads: {read} is not in {RECORDS}/")
     earlier = {p.name: _earlier(p) for p in others}
     plan = next((d for f, d in earlier.items() if f.startswith("00-")), None)
+    if kind == "record" and plan is not None and not approved(plan):
+        problems.append("record: the plan waits for the person's approval (ADR 0017); run_folder.py approve first")
     if kind == "record" and plan is not None:
         planned = {s.get("step"): s.get("skill") for s in plan.get("steps", []) if isinstance(s, dict)}
         if data["step"] not in planned:
@@ -305,6 +328,8 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
         raise Refused([f"{RUN_FILE}: {p}" for p in run_problems], warnings)
     if not in_place:
         _write(target, text)
+    if replaced is not None and replaced.resolve() != target.resolve():
+        replaced.unlink()
     _write(folder / RUN_FILE, _dump(run))
     return {
         "ok": True,
@@ -315,6 +340,49 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
         "records": run["records"],
         "cost": cost,
         "warnings": warnings,
+    }
+
+
+def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
+    """Mark the first pending approval of a point approved, in the plan, and move the run on (ADR 0017)."""
+    run = read_run(folder, check)
+    if run["status"] in CLOSED:
+        raise Refused([f"run: closed as {run['status']}; nothing to approve"])
+    if not by.strip():
+        raise Refused(["approve: --by names who approved"])
+    path = next((p for p in record_files(folder) if p.name.startswith("00-")), None)
+    if path is None:
+        raise Refused(["approve: the run has no plan (records/00-*.json); the planner adds it first"])
+    plan = _read(path)
+    problems, _ = check(plan, "plan", path.name)
+    if problems:
+        raise Refused([f"{RECORDS}/{path.name}: {p}" for p in problems])
+    pending = next((a for a in plan["approvals"] if a["point"] == point and a["status"] == "pending"), None)
+    if pending is None:
+        given = [a["status"] for a in plan["approvals"] if a["point"] == point]
+        state = f"already {', '.join(given)}" if given else "not in the plan"
+        raise Refused([f"approve: the approval point {point} is {state}; nothing pending"])
+    pending["status"] = "approved"
+    pending["at"] = _stamp(now)
+    pending["note"] = " ".join(x for x in (pending.get("note", ""), f"Approved by {by.strip()}.", note.strip()) if x)
+    if point == "plan":
+        plan["status"] = "done"
+    problems, _ = check(plan, "plan", path.name)
+    run["status"] = "approved" if point == "plan" else "running"
+    run.pop("ended", None)  # a run closed blocked reopens
+    run_problems, _ = check(run, "run", RUN_FILE)
+    problems += [f"{RUN_FILE}: {p}" for p in run_problems]
+    if problems:
+        raise Refused(problems)
+    _write(path, _dump(plan))
+    _write(folder / RUN_FILE, _dump(run))
+    return {
+        "ok": True,
+        "run": run["run"],
+        "point": point,
+        "plan": str(path),
+        "status": run["status"],
+        "at": pending["at"],
     }
 
 
@@ -449,6 +517,11 @@ def main(argv: list[str] | None = None) -> int:
     add = commands.add_parser("add", help="check a record or the plan and add it to the run")
     add.add_argument("folder", type=Path, help="the run folder")
     add.add_argument("record", type=Path, help="the record or plan JSON")
+    approval = commands.add_parser("approve", help="record the person's yes at an approval point of the plan")
+    approval.add_argument("folder", type=Path, help="the run folder")
+    approval.add_argument("--by", required=True, help="who approved: the person, by name or role")
+    approval.add_argument("--point", choices=POINTS, default="plan", help="the approval point (default: plan)")
+    approval.add_argument("--note", default="", help="what the person said with the yes")
     status = commands.add_parser("status", help="where the run stands, from its records")
     status.add_argument("folder", type=Path, help="the run folder")
     close = commands.add_parser("close", help="set the run's final status")
@@ -464,6 +537,8 @@ def main(argv: list[str] | None = None) -> int:
             result = new_run(pages_dir(), args.repo, args.process, args.level, _profile(args.profile_json), now, check)
         elif args.command == "add":
             result = add_record(args.folder, args.record, check)
+        elif args.command == "approve":
+            result = approve(args.folder, args.by, args.point, args.note, now, check)
         elif args.command == "status":
             result = run_status(args.folder, check)
         elif args.command == "close":

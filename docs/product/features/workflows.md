@@ -1,6 +1,44 @@
 # Workflows
 
-Process chains over the skills of the other packs. Each step is one of those skills, each step reads the previous step's page, and the chain ends in one page that says what was found and whether the chain is done. Install it as `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`.
+The home of the process system, and seven process chains over the skills of the other packs. Install it as
+`workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack installs every other
+pack.
+
+## The process system
+
+A process is one family of work at one level ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)), defined by a
+template; a run of it goes from a plan the person approves to one report.
+
+| Part | What it does | Where |
+|---|---|---|
+| [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses, picks the template by the kind of input and the level (or proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
+| [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a summary and the report; it never plans | `plugins/workflows/skills/run/` |
+| Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps depend on, the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
+| Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
+
+The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
+`codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
+`cloud-review` and `ai-review` when the repository holds SQL or notebooks, infrastructure code or calls to a language
+model (the planner checks those conditions on the repository's files and records a step it drops with the reason).
+It is read-only, so it has no gates, and its one approval is the plan. Its report has the assessment base with
+services, development and security sections, and data, cloud or AI when the repository has them; the security section
+says what the steps do not cover: a security review of the code and a threat model.
+
+How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
+`records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
+approved; `run` takes it from there. A plan still waiting for approval may be replaced by a new one; once approved,
+it is fixed, and a step record is refused while the plan waits.
+
+What waits: the pilot's steps still write pages, so the runner stops each step that wrote one with "needs a record"
+and lists it in `summary.md` until they move to records (roadmap phase 2, item 1); the report needs the renderer
+(phase 1, item 3); a step cannot yet be inserted into a running plan, so the planner proposes a new run instead; and
+until three processes are in the catalogue, a process is started by name
+([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md)).
+
+## The chains
+
+Each chain is a skill that runs fixed steps, each step reading the previous step's page, and ends in one page that
+says what was found and whether the chain is done.
 
 | Workflow | Use it when | It runs, in order |
 |---|---|---|
@@ -23,19 +61,10 @@ commit `b1f3804`).
 
 ## Where this is going
 
-The pack becomes the home of the process system, decided in ADRs
-[0010](../../adr/0010-processes-compose-skills-skills-write-records.md) to
-[0017](../../adr/0017-gates-approvals-and-evals.md):
-
-- process templates, each one family of work (assessment, decision and plan, execution, documentation) on one level
-  (architecture, epic, feature, task);
-- a planner that composes each run from those templates;
-- steps that write records instead of pages;
-- one report per run, rendered from the records.
-
-None of it is built yet. The first process on the new model is an architecture assessment that reworks
-`take-over`. The seven workflows above keep running as they are until each is reworked. See the
-[roadmap](../../roadmap.md#phases) and the [glossary](../glossary.md).
+Each chain becomes a template as its process is rebuilt, and stays a skill until then
+([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); `take-over` gives way to the architecture
+assessment once its eval passes. The steps move from pages to records, and the report renderer draws one report per
+run. See the [roadmap](../../roadmap.md#phases) and the [glossary](../glossary.md).
 
 ## More
 

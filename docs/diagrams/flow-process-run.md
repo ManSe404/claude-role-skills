@@ -7,8 +7,10 @@ from the task to the report?
 
 ## Diagram
 
-Planned: today the `workflows` pack runs fixed chains of analysis skills ([flow-workflow-chain.md](flow-workflow-chain.md))
-and each skill writes its own page ([flow-skill-run.md](flow-skill-run.md)). The words are defined in the
+Partly built: the planner, the run folder, the runner and the gates exist, and the first process template is the
+architecture assessment; the steps still write pages ([flow-skill-run.md](flow-skill-run.md)), the report renderer and
+the executor skills are planned, and the `workflows` pack also runs fixed chains
+([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0024 in [adr/](../adr/).
 
 ### Levels and families
@@ -52,14 +54,16 @@ flowchart TB
 
 ### One run
 
-The planner proposes, the person approves, the steps write records, the gates decide, and a script renders the
-report from the records. Every participant marked "planned" does not exist yet.
+The planner proposes, the person approves, the runner starts each step in its own subagent, the steps write records,
+the gates decide, and a script renders the report from the records. The runner reads only the records. Every
+participant marked "planned" does not exist yet.
 
 ```mermaid
 sequenceDiagram
   actor P as Person
-  participant PL as Planner (planned)
-  participant RF as Run folder (planned)
+  participant PL as Planner
+  participant RF as Run folder
+  participant R as Runner
   participant S as Analysis skills
   participant X as Executor skills (planned)
   participant G as Gates
@@ -69,13 +73,15 @@ sequenceDiagram
   PL->>PL: classify the level by the rules, pick a template, note deviations
   PL->>RF: plan record
   PL-->>P: the plan: process, level and the rule that set it, steps, why
-  P->>PL: approve the plan
-  loop each analysis step
+  P->>RF: approve the plan (run_folder.py approve)
+  R->>RF: read the approved plan
+  loop each analysis step, in its own subagent
+    R->>S: the skill, its input, the records it reads
     S->>RF: step record (facts, findings, verdict, next)
   end
   opt something unplanned
-    PL->>RF: an inserted analysis step, recorded with its reason
-    PL-->>P: a change of scope waits for approval
+    R-->>PL: a blocked step or gate goes back to the planner
+    PL-->>P: a new plan or a change of scope waits for approval
   end
   opt task level
     X->>X: change code on the run's branch, in a worktree
