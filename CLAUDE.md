@@ -1,7 +1,7 @@
 # claude-role-skills
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
-the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0022; most of it is
+the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0024; most of it is
 planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist` and `workflows` (process chains over all the others) so far.
