@@ -19,6 +19,8 @@ streamed to a temporary file under a size ceiling: a file too large or too slow 
 Output: each item with its price, date and source, or the reason it could not be priced, and a total per cloud and
 variant. An item that matches several prices is not priced: it says which, so the bill can be made exact.
 Read-only, standard library only, JSON on stdout. Prices move: every row carries its date and source.
+
+Single source: shared/cloud_prices.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

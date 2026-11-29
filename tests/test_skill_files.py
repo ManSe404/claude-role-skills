@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -154,6 +155,27 @@ def test_shared_copies_are_in_sync() -> None:
     assert sync.main(["--check"]) == 0
 
 
+def test_every_shared_script_says_it_is_the_single_source() -> None:
+    """A copy under a skill carries the line too, so whoever opens the copy learns where to edit."""
+    for path in sorted((ROOT / "shared").glob("*.py")):
+        docstring = " ".join(path.read_text("utf-8").split('"""', 2)[1].split())
+        assert f"Single source: shared/{path.name}" in docstring, path.name
+        assert "never edit a copy under a skill (tools/sync_shared.py)" in docstring, path.name
+
+
+def test_mypy_checks_every_skill_script_that_is_not_a_shared_copy() -> None:
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["tool"]["mypy"]
+    copies = [re.compile(pattern) for pattern in config["exclude"]]
+    shared = {p.name for p in (ROOT / "shared").glob("*.py")}
+    for path in sorted(ROOT.glob("plugins/*/skills/*/scripts/*.py")):
+        name = path.relative_to(ROOT).as_posix()
+        if path.name in shared:
+            assert any(c.search(name) for c in copies), f"{name} is a shared copy that mypy would check twice"
+            continue
+        folder = "/".join(name.split("/")[:3])
+        assert folder in config["files"], f"{name} is not a shared copy, so {folder} belongs in the mypy files"
+
+
 def test_marketplace_and_plugin_manifests_agree() -> None:
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
     for entry in market["plugins"]:
@@ -249,3 +271,18 @@ def test_the_hook_command_finds_the_guard_or_steps_aside(tmp_path: Path, where: 
     )
     assert done.returncode == 0
     assert done.stdout.strip() == ("" if where == "nowhere" else "ran pre ds-explore personal")
+
+
+def test_the_skills_reference_is_current() -> None:
+    reference = load(ROOT / "tools" / "skills_reference.py")
+    assert reference.main(["--check"]) == 0, "run python3 tools/skills_reference.py"
+
+
+def test_the_skills_reference_check_fails_on_a_stale_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    reference = load(ROOT / "tools" / "skills_reference.py")
+    stale = tmp_path / "skills.md"
+    stale.write_text(reference.render(ROOT).replace("| 0.", "| 9.", 1), "utf-8")
+    monkeypatch.setattr(reference, "OUT", stale)
+    assert reference.main(["--check"]) == 1
+    assert reference.main([]) == 0
+    assert reference.main(["--check"]) == 0, "writing it makes the check pass"

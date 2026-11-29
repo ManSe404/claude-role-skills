@@ -9,16 +9,16 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.9 | 10 | nothing |
-| [ai-architect](#ai-architect) | 0.2.7 | 4 | nothing |
-| [data-architect](#data-architect) | 0.2.7 | 4 | nothing |
-| [data-engineer](#data-engineer) | 0.1.4 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.7 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.8 | 3 | nothing |
-| [solutions-architect](#solutions-architect) | 0.2.6 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
-| [data-analyst](#data-analyst) | 0.2.6 | 4 | nothing |
-| [data-scientist](#data-scientist) | 0.2.6 | 5 | nothing |
-| [workflows](#workflows) | 0.1.2 | 7 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
+| [software-engineering](#software-engineering) | 0.4.10 | 10 | nothing |
+| [ai-architect](#ai-architect) | 0.2.8 | 4 | nothing |
+| [data-architect](#data-architect) | 0.2.8 | 4 | nothing |
+| [data-engineer](#data-engineer) | 0.1.5 | 7 | nothing |
+| [software-architect](#software-architect) | 0.3.8 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.9 | 3 | nothing |
+| [solutions-architect](#solutions-architect) | 0.2.7 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
+| [data-analyst](#data-analyst) | 0.2.7 | 4 | nothing |
+| [data-scientist](#data-scientist) | 0.2.7 | 5 | nothing |
+| [workflows](#workflows) | 0.1.3 | 7 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
 
 Every skill carries copies of `shared/guard.py` and `shared/render_page.py` in its `scripts/`. The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -88,7 +88,7 @@ Four skills for software architects: arch-style, arch-c4, arch-review and arch-e
 
 ## cloud-architect
 
-Three skills for cloud architects: cloud-map, cloud-design and cloud-review. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, and review it against the provider's Well-Architected pillars. Each counts with its own scripts and ends in one self-contained web page. Azure first.
+Three skills for cloud architects: cloud-map, cloud-design and cloud-review. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, and review it against the provider's Well-Architected pillars. Each counts with its own scripts and ends in one self-contained web page.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
@@ -147,153 +147,7 @@ Seven process workflows that chain the skills of the other packs, each step read
 From the repository root, after a skill or a manifest changes:
 
 ```bash
-awk '/^```$/{f=0} f; /^```python$/{f=1}' docs/reference/skills.md | python3 -
+python3 tools/skills_reference.py
 ```
 
-It runs the script below, which rewrites this file, the script included.
-
-```python
-"""Write docs/reference/skills.md from the marketplace, the pack manifests and the SKILL.md frontmatter.
-
-Run from the repository root. Standard library only. The script is kept at the end of the file it writes.
-"""
-
-import json
-import re
-from pathlib import Path
-
-ROOT = Path.cwd()
-OUT = ROOT / "docs" / "reference" / "skills.md"
-FENCE = "`" * 3
-MARKET = ROOT / ".claude-plugin" / "marketplace.json"
-if not MARKET.is_file():
-    raise SystemExit("run this from the repository root")
-
-
-def own_source() -> str:
-    """This script's text: the python block at the end of the file it writes, or this file when run directly."""
-    if OUT.is_file():
-        lines, inside = [], False
-        for line in OUT.read_text("utf-8").splitlines():
-            if line == FENCE:
-                inside = False
-            if inside:
-                lines.append(line)
-            if line == FENCE + "python":
-                inside = True
-        if lines:
-            return "\n".join(lines) + "\n"
-    return Path(__file__).read_text("utf-8")
-
-
-def frontmatter(path: Path) -> dict[str, str]:
-    """The top-level scalar keys of a SKILL.md frontmatter, and the guard commands as `hooks`."""
-    lines = path.read_text("utf-8").splitlines()
-    end = lines.index("---", 1)
-    keys: dict[str, str] = {"hooks": ""}
-    for line in lines[1:end]:
-        match = re.match(r"^([a-z_-]+):\s*(.*)$", line)
-        if match and match.group(2):
-            keys[match.group(1)] = match.group(2).strip().strip("\"'")
-        if "guard.py" in line:
-            keys["hooks"] += line
-    return keys
-
-
-def cell(text: str) -> str:
-    return text.replace("|", "\\|").strip()
-
-
-shared = {p.name for p in (ROOT / "shared").glob("*.py")}
-market = json.loads(MARKET.read_text("utf-8"))
-packs = []
-for entry in market["plugins"]:
-    folder = ROOT / entry["source"]
-    manifest = json.loads((folder / ".claude-plugin" / "plugin.json").read_text("utf-8"))
-    skills = []
-    for skill_md in sorted(folder.glob("skills/*/SKILL.md")):
-        meta = frontmatter(skill_md)
-        archetype = re.search(r"^Page archetype: `([a-z]+)`", skill_md.read_text("utf-8"), re.M)
-        scripts = sorted(p.name for p in (skill_md.parent / "scripts").glob("*.py"))
-        skills.append(
-            {
-                "name": meta.get("name", skill_md.parent.name),
-                "path": skill_md.relative_to(ROOT).as_posix(),
-                "description": meta.get("description", ""),
-                "when": meta.get("when_to_use", ""),
-                "argument": meta.get("argument-hint", ""),
-                "own": [s for s in scripts if s not in shared],
-                "copies": [s for s in scripts if s in shared],
-                "personal": " personal" in meta["hooks"],
-                "archetype": archetype.group(1) if archetype else "none",
-            }
-        )
-    packs.append({"entry": entry, "manifest": manifest, "skills": skills})
-
-everywhere = set.intersection(*(set(s["copies"]) for p in packs for s in p["skills"]))
-total = sum(len(p["skills"]) for p in packs)
-out = [
-    "# Packs and skills",
-    "",
-    "Generated from `.claude-plugin/marketplace.json`, each pack's `.claude-plugin/plugin.json` and the frontmatter",
-    "and `scripts/` folder of each `SKILL.md`. Do not edit it by hand: change the manifest or the skill, then",
-    "regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill writes, in words, is in",
-    "[product/features/](../product/features/).",
-    "",
-    f"{len(packs)} packs, {total} skills.",
-    "",
-    "| Pack | Version | Skills | Installs with it |",
-    "|---|---|--:|---|",
-]
-for pack in packs:
-    name = pack["entry"]["name"]
-    deps = ", ".join(f"`{d}`" for d in pack["manifest"].get("dependencies", [])) or "nothing"
-    out.append(f"| [{name}](#{name}) | {pack['manifest']['version']} | {len(pack['skills'])} | {deps} |")
-out += [
-    "",
-    "Every skill carries copies of "
-    + " and ".join(f"`shared/{s}`" for s in sorted(everywhere))
-    + " in its `scripts/`. The table lists a skill's own scripts and its other copies from `shared/`. "
-    "The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before "
-    "going online; `pre + personal` also keeps personal data out (see "
-    "[architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's "
-    "page declares and `render_page.py --check` holds it to (see "
-    "[ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).",
-]
-for pack in packs:
-    name = pack["entry"]["name"]
-    out += ["", f"## {name}", "", pack["manifest"]["description"], ""]
-    out += [
-        "| Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for s in pack["skills"]:
-        call = f"`/{name}:{s['name']}" + (f" {s['argument']}`" if s["argument"] else "`")
-        own = ", ".join(f"`{x}`" for x in s["own"]) or "none"
-        copies = ", ".join(f"`{x}`" for x in s["copies"] if x not in everywhere) or "none"
-        guard = "pre + personal" if s["personal"] else "pre"
-        out.append(
-            f"| [{s['name']}](../../{s['path']})<br>{cell(call)} | {cell(s['description'])} | {cell(s['when'])} "
-            f"| `{s['archetype']}` | {own} | {copies} | {guard} |"
-        )
-out += [
-    "",
-    "## How to regenerate",
-    "",
-    "From the repository root, after a skill or a manifest changes:",
-    "",
-    FENCE + "bash",
-    "awk '/^" + FENCE + "$/{f=0} f; /^" + FENCE + "python$/{f=1}' docs/reference/skills.md | python3 -",
-    FENCE,
-    "",
-    "It runs the script below, which rewrites this file, the script included.",
-    "",
-    FENCE + "python",
-    own_source().rstrip("\n"),
-    FENCE,
-    "",
-]
-OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text("\n".join(out), encoding="utf-8")
-print(f"wrote {OUT.relative_to(ROOT)}: {len(packs)} packs, {total} skills")
-```
+`make lint` runs it with `--check`, which fails while this file differs from what the script would write.

@@ -76,10 +76,11 @@ For the process system, planned:
 | Gates | `shared/gates.py` | for the process system: runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder (no runner calls it yet) |
 | Fixtures | `fixtures/acme-*/`, `fixtures/build_fixture.py` | made-up projects with planted problems, built with their git history into an empty folder |
 | Evals | `plugins/PACK/evals/CASE/` | cases for `claude plugin eval`: `case.yaml`, `prompt.md`, `fixture.sh` and `graders/` |
-| Selection check | `tools/selection_check.py`, `tools/selection_cases.json` | which skill Claude picks when every pack is loaded at once |
+| Skills reference | `tools/skills_reference.py` | writes [reference/skills.md](../reference/skills.md) from the marketplace, the manifests and the `SKILL.md` files; `--check` fails when the file is stale |
+| Selection check | `tools/selection_check.py`, `tools/selection_cases.json` | which skill Claude picks when every pack is loaded at once; results go to the pages folder |
 | Eval table | `tools/eval_table.py` | sums up the eval results under `plugins/PACK/evals/results/` into one Markdown page |
 | Role starters | `roles/` | a CLAUDE.md starter per role, for a project that uses the skills |
-| Tests and CI | `tests/`, `.github/workflows/ci.yml` | pytest for the scripts, the renderer, the guard, the fixtures and the skill files; CI runs format, lint, types, the sync check and the tests |
+| Tests and CI | `tests/`, `.github/workflows/ci.yml` | pytest for the scripts, the renderer, the guard, the fixtures and the skill files; CI runs format, lint, types, the sync check, the skills reference check and the tests |
 
 The full map of the repository is [reference/codebase.md](../reference/codebase.md); every pack and skill, with its
 scripts and guard, is [reference/skills.md](../reference/skills.md).
@@ -178,8 +179,9 @@ See [the process model](../diagrams/process-model.md).
 ## How it is checked
 
 - **Unit tests** (`uv run pytest`) cover the scripts, the renderer, the guard, the page script, the fixtures, the
-  selection check and the skill files: the frontmatter, the exact form of the `hooks:` block, the sync, and that the
-  marketplace and the pack manifests agree on names, versions and the skills each description lists.
+  selection check and the skill files: the frontmatter, the exact form of the `hooks:` block, the sync, that
+  [reference/skills.md](../reference/skills.md) is current, and that the marketplace and the pack manifests agree on
+  names, versions and the skills each description lists.
 - **Fixtures** are made-up projects with planted problems and decoys. The scripts are tested against them, the
   example pages come from running the skills on them, and the evals run on them.
 - **Evals** (`claude plugin eval`) start real Claude sessions on a built fixture and grade what came out. They cost
@@ -197,6 +199,3 @@ How to run each is in [guides/testing.md](../guides/testing.md).
   be written ([roadmap.md](../roadmap.md)).
 - `chain_status.py` reads open items only from `facts.open`, and six skills a workflow runs write no `facts`
   ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).
-- `pyproject.toml` lists every pack's `skills` folder for mypy except `plugins/workflows/skills`. The workflow skills
-  have no scripts of their own, only shared copies, so nothing goes unchecked as long as that holds.
-- The `plugin.json` description of `cloud-architect` ends in "Azure first", while AWS is built too.

@@ -5,3 +5,5 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 plugins/*/evals/results/
+# the old default --out of tools/selection_check.py; its results now go to the pages folder
+selection-results/

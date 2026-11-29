@@ -8,10 +8,11 @@ help: ## Show this help.
 install: ## Install the dev tooling from the lockfile.
 	uv sync --frozen
 
-lint: ## Formatting, lint rules and the shared-file sync.
+lint: ## Formatting, lint rules, the shared-file sync and the generated skills reference.
 	uv run ruff format --check .
 	uv run ruff check .
 	python3 tools/sync_shared.py --check
+	python3 tools/skills_reference.py --check
 
 format: ## Apply formatting and safe lint fixes.
 	uv run ruff format .

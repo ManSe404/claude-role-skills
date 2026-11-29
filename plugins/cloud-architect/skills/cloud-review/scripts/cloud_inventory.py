@@ -21,6 +21,8 @@ each with the pillar it belongs to. A hit is a place to read, not a finding.
 `*.tfvars`, `*.tfstate` and parameter files are never opened: real values and secrets live there. Values
 that look like secrets are replaced by a marker. Read-only, standard library only, JSON on stdout. It
 never calls a cloud or the network.
+
+Single source: shared/cloud_inventory.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

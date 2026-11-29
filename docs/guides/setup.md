@@ -37,8 +37,13 @@ never does: read a skill before you use it.
 git clone https://github.com/ManSe404/claude-role-skills
 cd claude-role-skills
 mkdir -p /path/to/your-project/.claude/skills
-cp -r plugins/software-engineering/skills/* plugins/ai-architect/skills/* plugins/data-architect/skills/* plugins/data-engineer/skills/* plugins/software-architect/skills/* plugins/cloud-architect/skills/* plugins/solutions-architect/skills/* plugins/data-analyst/skills/* plugins/data-scientist/skills/* /path/to/your-project/.claude/skills/
+cp -r plugins/*/skills/* /path/to/your-project/.claude/skills/
 ```
+
+This copies every skill of every pack, the workflow skills included. A workflow runs its steps by their bare names
+with the Skill tool, so a copied workflow finds the copied skills beside it; copy a workflow only together with the
+skills it chains (each `SKILL.md` names them): a step it cannot find shows on its page as not run, and the chain is
+not done.
 
 A skill copied this way still finds its guard (the hook looks under `$CLAUDE_PROJECT_DIR/.claude`), unless your
 organization locks hooks to plugins; see [architecture/crosscutting.md](../architecture/crosscutting.md).
@@ -131,8 +136,3 @@ list both.
 
 `roles/` has one CLAUDE.md starter per role. Copy the part below the line into your project's CLAUDE.md and adapt it;
 the project's own facts (stack, commands, standards) go above it.
-
-## Open
-
-- The copy command above leaves out `plugins/workflows/skills/*`; whether the workflow skills are meant to be copied
-  into a project as well is not stated anywhere.

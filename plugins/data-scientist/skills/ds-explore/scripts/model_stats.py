@@ -12,6 +12,8 @@ Conventions:
   precision at each distinct score weighted by the recall added there, as most libraries compute it. The trapezoid
   under a precision-recall curve overstates it, so it is not used.
 - Standard library only. Read-only.
+
+Single source: shared/model_stats.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from conftest import ROOT, load
@@ -150,3 +152,13 @@ def test_the_start_event_lists_the_plugins() -> None:
         stream({"type": "system", "subtype": "init", "model": "m", "plugins": [{"name": "a", "path": "/p/a", "x": 1}]})
     )
     assert found["plugins"] == [{"name": "a", "path": "/p/a"}]
+
+
+def test_results_go_to_the_pages_folder_by_default(tmp_path: Path) -> None:
+    when = datetime(2026, 11, 29, 9, 5)
+    out = check.default_out({"CLAUDE_PAGES_DIR": str(tmp_path / "pages")}, when)
+    assert out == tmp_path / "pages" / "claude-role-skills" / "selection" / "2026-11-29-0905"
+    assert check.default_out({}, when) == Path.home() / "claude-pages" / "claude-role-skills" / "selection" / (
+        "2026-11-29-0905"
+    )
+    assert not out.is_relative_to(ROOT), "never the working tree"

@@ -8,8 +8,7 @@ JSON on stdout; read-only; standard library only. A page is <skill>-<YYYY-MM-DD>
 wins. Each page is checked with the render_page.py beside this script, so a page that would not render is reported,
 not trusted. A page older than --since is stale, which counts as missing. Exit 2 when the folder does not exist.
 
-Single source: shared/chain_status.py in claude-role-skills. The copies under each skill's scripts/ are written by
-tools/sync_shared.py; edit the shared file, never a copy.
+Single source: shared/chain_status.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations
