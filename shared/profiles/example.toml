@@ -1,0 +1,29 @@
+# An example named profile: a team that tracks its work in Azure DevOps (ADR 0018).
+#
+# Documentation only: nothing loads it from here. To use it, copy it to $CLAUDE_PROCESS_DIR/profiles/<name>.toml
+# (the folder defaults to ~/.claude/process), replace the placeholders, and map your remotes to <name> in
+# $CLAUDE_PROCESS_DIR/remotes.toml:
+#
+#     "dev.azure.com/<organisation>/*" = "<name>"
+#     "ssh.dev.azure.com/v3/<organisation>/*" = "<name>"
+#
+# A profile holds only the fields that differ from the layer below it, here the built-in default
+# (shared/profile-default.toml, the GitHub flow). Check it with `python3 profile.py --check FILE`.
+
+# Start from another named profile instead of the built-in default:
+# extends = "<another profile>"
+
+[git]
+# Pull requests target the integration branch; releases are promoted from it.
+target = "development"
+# Azure Boards links a commit or a pull request to its work item by this mention.
+work_item_ref = "AB#{id}"
+
+[language]
+# Documents in Serbian; reports follow them, as in the default.
+docs = "sr"
+
+[tracker]
+kind = "azure-devops"
+# The Azure DevOps project that holds the work items.
+project = "<project>"

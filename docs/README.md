@@ -20,7 +20,7 @@ Read in this order:
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-29 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-16 |
 | 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-29 |
-| 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, and where pages go | current | 2026-11-16 |
+| 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, where pages go, and how to write a repository profile | current | 2026-11-29 |
 | 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-29 |
 | 15 | [architecture/overview.md](architecture/overview.md) | how packs, skills, shared files, the renderer, the guard and the evals fit together, and what the process system moves | current | 2026-11-29 |
 | 15a | [diagrams/process-model.md](diagrams/process-model.md) | levels × families, and one run from the plan to the report (planned) | current | 2026-11-29 |

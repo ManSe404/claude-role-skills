@@ -41,6 +41,13 @@ SHARED = {
             for f in sorted((ROOT / "shared" / "templates").glob("*.md"))
         },
     },
+    # The repository profile's loader travels with the built-in default and the schema it checks against. The marker
+    # is the script's path, because a bare "profile.py" is also found inside "data_profile.py".
+    "scripts/profile.py": {
+        "shared/profile.py": "scripts/profile.py",
+        "shared/profile-default.toml": "references/profile-default.toml",
+        "shared/profile-schema.json": "references/profile-schema.json",
+    },
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
     "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py"},
