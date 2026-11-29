@@ -71,9 +71,10 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    Mermaid conventions, the work items and the wiki rule; `postmortem` has other sections and writes no file in
    `docs/operations/postmortems/`. `arch-c4` gets Mermaid output when it moves to records in the pilot. Touches
    `shared/templates/`, both skills, the sync, `tests/` and patch versions of the pack.
-1. **Step record schema and validator.** Planned. One JSON Schema for the record a step writes (who and when, the
-   input, facts, findings, decisions, open items, verdict, the work done, status, next step, cost) and a validator.
-   Touches `shared/`, `tests/` ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+1. **Step record schema and validator.** Done: `shared/record-schema.json` holds the step record, the plan and
+   `run.json` (a section's stats and blocks are the page's, by reference), `shared/record_check.py` checks them and
+   `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. No skill writes records
+   yet (phase 2) ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Planned. One folder per run, `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/`,
    with `run.json`, `records/NN-<skill>.json` and the report. Touches `shared/chain_status.py`, `tests/`
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).

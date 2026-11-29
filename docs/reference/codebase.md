@@ -45,6 +45,9 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `page-format.md` | the page JSON format every skill writes |
 | `page-schema.json` | the page JSON as a JSON Schema (Draft 2020-12): every field, unknown fields refused |
 | `page-archetypes.json` | the six archetypes and what a page of each must and should hold |
+| `record-schema.json` | the step record, the run's plan (`$defs/plan`) and `run.json` (`$defs/run`) as a JSON Schema (Draft 2020-12), unknown fields refused; a section's stats and blocks are referenced from `page-schema.json` |
+| `record_check.py` | checks a record, a plan or a `run.json` against `record-schema.json`, plus what the schema cannot say (order of times, what a step reads, file names, the run's branch, parallel groups, the plan's approval); copied with the record schema, the record format, the page schema and the page format |
+| `record-format.md` | the step record, the plan and `run.json` described for skill authors |
 | `fonts/` | Bricolage Grotesque and JetBrains Mono (Latin and Latin Extended) and their licence |
 | `guard.py` | enforces a skill's Never rules while the skill is working; Claude Code runs it as a hook |
 | `chain_status.py` | where a chain of skills stands in one pages folder: each step's newest page, date, verdict, findings and open items |
@@ -111,6 +114,8 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 | `test_page_script.py` | the page script in a real browser: click-to-trace, the table filter and the copy button; skipped when no Chrome or Chromium is installed |
 | `test_guard.py` | the guard hook |
 | `test_profile.py` | the repository profile: the layers, the remote in https and ssh form, `extends` chains, the unknown remote, unknown keys, bad values, `sources`, and the schema against `jsonschema` |
+| `test_record_check.py` | the record schema and `record_check.py`: the examples pass, every refusal agrees with the `jsonschema` package, the validator agrees with `render_page.py` on every page, the cross-checks, the kind detection and the command in a skill's layout |
+| `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record tests check |
 | `test_scripts*.py` | the skills' scripts, grouped by pack or theme |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |
 | `test_selection_check.py` | the selection check: its cases name real skills and the judging is right; it calls no model |

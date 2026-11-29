@@ -77,6 +77,22 @@ python3 shared/profile.py --check shared/profiles/example.toml   # one profile f
 python3 shared/profile.py . --profile default                   # the built-in default as a repository gets it
 ```
 
+## Changing the record schema
+
+`shared/record-schema.json` is the contract of the step record, the run's plan and `run.json`
+([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)); `shared/record-format.md` is its prose. A section's stats
+and blocks are not defined there but referenced from `page-schema.json`, so a new block type still goes into the three
+places of the page. A new or changed field changes the schema, `record-format.md`, the example run in
+`tests/data/runs/` and, when a cross-check reads it, `record_check.py`, in one commit; then check and copy:
+
+```bash
+python3 shared/record_check.py tests/data/runs/2026-11-29-1015-architecture-assessment/records/02-code-audit.json
+python3 tools/sync_shared.py
+```
+
+`record_check.py` carries the schema validator of `render_page.py`, extended to references across files, and
+`tests/test_record_check.py` checks that both give the same answer on every page: a fix to one goes into the other.
+
 ## Adding or changing a skill
 
 1. Follow "Rules for a skill" in [CLAUDE.md](../../CLAUDE.md): the sections and their order, the length, the
