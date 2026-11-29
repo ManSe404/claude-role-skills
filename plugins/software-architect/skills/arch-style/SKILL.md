@@ -42,8 +42,9 @@ Input: a brief (a file or text). Default: ask for the brief.
 9. Fitness rules: three to five measurable checks that keep the shape true (no cycle between modules,
    each table written by one owner, a deployment of one part needs no other), each with how it is
    measured in CI.
-10. ADR draft in Nygard's format as a code block. Offer to write it into the repo; write only after
-    the yes.
+10. ADR draft as a code block, from the `adr` template. Start it from `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton adr --lang en|sr`
+    (the language of the repository's documents) and check it with `doc_check.py FILE --template adr`.
+    Offer to write it into the repo; write only after the yes.
 11. Write the page JSON, with `facts`, render it, and say where to open it.
 
 ## Output

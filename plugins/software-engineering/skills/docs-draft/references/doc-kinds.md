@@ -53,7 +53,8 @@ code does not show is tagged [guess] or left to a person.
 ## Architecture document: a team or a reviewer deciding something
 
 1. Context: the system in one paragraph, its users and the outside systems it depends on.
-2. The design: containers and components from an `arch-c4` page or the code, with the technology of each.
+2. The design: containers and components from an `arch-c4` page or the code, with the technology of each; the
+   diagrams in `diagrams/` from the `diagram-context`, `diagram-container` and `diagram-flow` templates.
 3. Decisions: the ADRs that exist, one line each, linked; a decision with no ADR is listed as undocumented.
 4. Data flow: the two to four requests that matter, hop by hop, from the code.
 5. Qualities: the goals with a number where a document gives one; without a number, left to a person.
@@ -64,9 +65,10 @@ code does not show is tagged [guess] or left to a person.
 1. Inventory what exists: every Markdown file, what kind it is, and where it belongs in
    [repo-layout.md](repo-layout.md); dated status and results are listed for the owner's notes, not moved in.
 2. The index first: `docs/README.md` with the reading order and each document's status and last checked date.
-3. Then only what applies to the repository's size, each part in the order its own kind gives:
-   `product/vision.md` in a larger project, `architecture/overview.md` with `diagrams/`, `reference/codebase.md`,
-   `guides/setup.md` and `guides/development.md`, `roadmap.md` while work continues, `adr/` when decisions exist.
+3. Then the base set: every folder and file of the layout, each part in the order its own kind gives
+   (`architecture/overview.md` with `diagrams/`, `reference/codebase.md`, `guides/setup.md`,
+   `guides/development.md`, `roadmap.md`, `adr/`). A file that does not apply holds one line saying so and why;
+   it is never left out and never padded.
 4. In a larger project (a product, a service, a library others build on, client work), `product/vision.md` is
    the introduction and comes first in the reading order, with these sections in order:
    the problem or opportunity (what is wrong or missing today, for whom, and the case, number or source that
@@ -75,6 +77,28 @@ code does not show is tagged [guess] or left to a person.
    value). A section the code and the documents cannot answer is left open for the owner, not filled in.
 5. The README shrinks to what it is (in a larger project: the problem and the solution in one sentence each,
    with a link to `product/vision.md`), how to run it, and the link to `docs/README.md`.
+
+## Kinds with a template
+
+An ADR, an epic or feature file, a task ticket, a postmortem and a diagram have a template in `templates/`. Start
+from its skeleton in the repository's documents language:
+
+    python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton NAME --lang en|sr
+
+fill every placeholder from the facts (or leave it to a person, listed on the page), remove the guide comments,
+and check the file before it is done:
+
+    python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" FILE --template NAME
+
+Every problem it prints is fixed; a warning is fixed or explained on the page.
+
+| Kind | Template | Reader and first question |
+|---|---|---|
+| ADR | `adr` | a reviewer: what did we decide, and why now? Context, Decision, Consequences; options that lost in one line each |
+| Epic or feature | `item` | the team: what is missing, for whom, and how do we know it is done? |
+| Task ticket | `task-ticket` | the person picking it up: what is wrong, for whom, and which test proves it fixed? |
+| Postmortem | `postmortem` | the team after an incident: the `postmortem` skill writes it; here only when it is moved into the layout |
+| Diagram | `diagram-context`, `diagram-container`, `diagram-flow` | one question per diagram, drawn by the Mermaid conventions in [repo-layout.md](repo-layout.md) |
 
 ## What every kind leaves to a person
 

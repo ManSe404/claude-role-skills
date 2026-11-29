@@ -274,17 +274,17 @@
         {
           "type": "code",
           "title": "ADR 1: Billing is a separate deployable on the shared Postgres",
-          "code": "Status: proposed\n\nContext: Billing ships inside the API image, so any release of either restarts both.\nOnly Billing code touches invoices and invoice_numbers.\n\nDecision: Billing gets its own project, image and release, in this repository.\nIt keeps its tables in the same Postgres instance. It shares no code with Acme.Logistics;\nMoney and Database are copied, and contracts are checked by tests on JSON fixtures.\n\nConsequences: Billing releases alone. Small copies may drift, by design.\nA separate database stays possible and is not planned."
+          "code": "# NNNN. Billing is a separate deployable on the shared Postgres\n\n## Status\n\nProposed\n## Context\n\nBilling ships inside the API image, so any release of either restarts both.\nOnly Billing code touches invoices and invoice_numbers.\n\n## Decision\n\nBilling gets its own project, image and release, in this repository.\nIt keeps its tables in the same Postgres instance. It shares no code with Acme.Logistics;\nMoney and Database are copied, and contracts are checked by tests on JSON fixtures.\n\n## Consequences\n\nBilling releases alone. Small copies may drift, by design.\nA separate database stays possible and is not planned.\n"
         },
         {
           "type": "code",
           "title": "ADR 2: Invoices are issued from the shipment.delivered event",
-          "code": "Status: proposed\n\nContext: Issuing inside the /delivered request means Shipments needs Billing to be up.\n\nDecision: Shipments publishes shipment.delivered, persistent and confirmed, with the net\namount and currency. Billing consumes it and acknowledges after the commit.\nPOST /api/shipments/{id}/delivered no longer returns the invoice; callers read\nGET /api/invoices?shipmentId=.\n\nConsequences: Billing can stop while deliveries continue. An invoice appears shortly\nafter delivery instead of in the response. A crash between the status update and the\npublish loses the invoice, as a crash before the insert does today."
+          "code": "# NNNN. Invoices are issued from the shipment.delivered event\n\n## Status\n\nProposed\n## Context\n\nIssuing inside the /delivered request means Shipments needs Billing to be up.\n\n## Decision\n\nShipments publishes shipment.delivered, persistent and confirmed, with the net\namount and currency. Billing consumes it and acknowledges after the commit.\nPOST /api/shipments/{id}/delivered no longer returns the invoice; callers read\nGET /api/invoices?shipmentId=.\n\n## Consequences\n\nBilling can stop while deliveries continue. An invoice appears shortly\nafter delivery instead of in the response. A crash between the status update and the\npublish loses the invoice, as a crash before the insert does today.\n"
         },
         {
           "type": "code",
           "title": "ADR 3: One live invoice per shipment",
-          "code": "Status: proposed\n\nContext: A second /delivered creates a second invoice, and a queue can deliver twice.\n\nDecision: Unique index on invoices (shipment_id) WHERE NOT credited. Issuing returns\nthe existing live invoice instead of creating another.\n\nConsequences: This changes behaviour. Duplicates already in the data must be resolved\nfirst. A credited invoice can still be issued again."
+          "code": "# NNNN. One live invoice per shipment\n\n## Status\n\nProposed\n## Context\n\nA second /delivered creates a second invoice, and a queue can deliver twice.\n\n## Decision\n\nUnique index on invoices (shipment_id) WHERE NOT credited. Issuing returns\nthe existing live invoice instead of creating another.\n\n## Consequences\n\nThis changes behaviour. Duplicates already in the data must be resolved\nfirst. A credited invoice can still be issued again.\n"
         }
       ]
     },

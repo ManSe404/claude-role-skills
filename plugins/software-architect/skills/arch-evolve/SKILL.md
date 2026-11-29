@@ -35,7 +35,9 @@ current repository; ask for the target.
 6. For each step: what changes (file:line where it applies), what stays, how it is verified, how it
    is undone, and its size in S, M or L. Sizes are comparisons, not estimates of time.
 7. Where to stop: the first step after which the main pain is gone. The rest is optional.
-8. Decisions that need an ADR, as drafts in code blocks; into a repo only after the yes.
+8. Decisions that need an ADR, as drafts in code blocks from the `adr` template: start each from
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton adr --lang en|sr` and check it with
+   `doc_check.py FILE --template adr`; into a repo only after the yes.
 9. Write the page JSON, with `facts`, render it, and say where to open it, with a link that opens
    the target (`page.html#variant=<id>`).
 

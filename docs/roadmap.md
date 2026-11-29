@@ -60,7 +60,9 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 
 ### Phase 1: foundations
 
-0. **Templates of the repository standard.** Planned, first. Templates in `shared/templates/` for the item file
+0. **Templates of the repository standard.** Done: `shared/templates/` and `shared/doc_check.py`, followed by
+   `docs-draft`, `postmortem` and the five skills that draft an ADR (`ai-pattern`, `data-platform`, `cloud-design`,
+   `arch-style`, `arch-evolve`); headings in English and Serbian. What was planned: Templates in `shared/templates/` for the item file
    (Problem, Approach, Acceptance criteria, Plan, Decisions, Status, Open), the task ticket, the postmortem (the nine
    sections in [ADR 0014](adr/0014-reports-are-rendered-from-records.md)), the ADR, and the Mermaid diagram skeletons
    (the conventions in [ADR 0016](adr/0016-where-processes-run-and-where-work-items-live.md)). `docs-draft` and

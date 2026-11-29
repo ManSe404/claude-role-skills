@@ -47,7 +47,9 @@ Input: a brief (a file or text), optionally a saved price table. Default: ask fo
    stays; an item a cloud has no equivalent for is said so, not left out silently.
 9. What would change the decision: three to five conditions, each with the option it would lead to.
 10. Acceptance criteria: three to five, each with a threshold and how it is measured before launch.
-11. ADR draft in Nygard's format as a code block. Offer to write it into the repo; write only after the yes.
+11. ADR draft as a code block, from the `adr` template. Start it from `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton adr --lang en|sr`
+    (the language of the repository's documents) and check it with `doc_check.py FILE --template adr`.
+    Offer to write it into the repo; write only after the yes.
 12. Write the page JSON, with `facts` (costs with date, source, `cloud` and `variant`, regions, decisions, assumptions, open), render it,
     and say where to open it.
 
