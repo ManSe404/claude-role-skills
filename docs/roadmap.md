@@ -68,9 +68,9 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
    situational sections chosen from what the records hold, always opening with the problem and the approach. The
    model adds only the summary; the output is Markdown, HTML and one line for the person's notes. The six page
-   archetypes become report templates. Touches `shared/render_page.py`, `shared/page-schema.json`,
-   `shared/page-archetypes.json`, [design/page-design.md](design/page-design.md)
-   ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)).
+   archetypes become report templates; the layout follows the reference pages, the colours stay the hive design.
+   Touches `shared/render_page.py`, `shared/page-schema.json`, `shared/page-archetypes.json`,
+   [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)).
 4. **Gate script.** Planned. Runs the repository's `make lint`, `make typecheck` and `make test`; a repository
    without them stops the process with what is missing. This repository has no Makefile yet (CI calls `uv run`
    directly), so it gets `make lint`, `make typecheck` and `make test` first, and CI calls them. Touches `shared/`,
@@ -186,4 +186,4 @@ Still open:
 - which real repositories the pilot runs on;
 - the folder layout for runs and worktrees;
 - the rules the planner uses to choose a template;
-- where the work items of the feature process are written, and through which tracker connector.
+- through which tracker connector the feature process writes its work items (their shape is settled in ADR 0016).
