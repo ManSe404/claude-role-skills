@@ -61,6 +61,14 @@ SHARED = {
     # The run's worktree helper, the first shared script that writes (git state of its own worktree and branch only).
     # The marker is the script's path, like the profile's, so a name that merely ends in "worktree.py" cannot match.
     "scripts/worktree.py": {"shared/worktree.py": "scripts/worktree.py"},
+    # The gate script imports profile.py from beside it for the profile's gate commands, so the loader, its default and
+    # its schema travel with it. The marker is the script's path, as for the profile.
+    "scripts/gates.py": {
+        "shared/gates.py": "scripts/gates.py",
+        "shared/profile.py": "scripts/profile.py",
+        "shared/profile-default.toml": "references/profile-default.toml",
+        "shared/profile-schema.json": "references/profile-schema.json",
+    },
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
     "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py"},
