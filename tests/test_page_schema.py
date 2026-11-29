@@ -197,12 +197,15 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
 def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far() -> None:
     """Skills move to records one at a time, when a process takes them in (ADR 0010); a move updates this list."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == [
+        "ai-architect/ai-review",
+        "cloud-architect/cloud-review",
+        "data-architect/data-review",
         "software-architect/arch-c4",
         "software-engineering/codebase-map",
         "workflows/plan",
         "workflows/run",
     ]
-    assert [s.name for s in SECTION_SKILLS] == ["arch-c4", "codebase-map"]
+    assert [s.name for s in SECTION_SKILLS] == ["ai-review", "cloud-review", "data-review", "arch-c4", "codebase-map"]
 
 
 @pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])

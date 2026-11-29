@@ -192,6 +192,9 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
         ({"models/orders.sql": "select 1\n"}, ["data-review"]),
         ({"infra/main.tf": 'resource "x" "y" {}\n'}, ["cloud-review"]),
         ({"bot.py": "from openai import OpenAI\n"}, ["ai-review"]),
+        ({"Program.cs": "using Microsoft.SemanticKernel;\n"}, ["ai-review"]),  # the SDKs ai-review's inventory names
+        ({"web/chat.tsx": 'import { google } from "@ai-sdk/google";\n'}, ["ai-review"]),
+        ({"bot.py": "import litellm\n"}, ["ai-review"]),
         ({"bot.py": "# no model here\n", "notes.md": "openai\n"}, []),
     ],
 )

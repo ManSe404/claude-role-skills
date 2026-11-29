@@ -189,8 +189,9 @@ chooses the situational sections from the records:
 - `bases`: the sections of each family, in order; Problem and approach is always first, the records always last;
 - `levels`: the sections a level adds, each in the families where it fits (`families`), covered by the records of its
   skills or, with `covered_by` `data`, by any record that holds what it reads, and naming the record fields it reads
-  (`reads`). The architecture level has services, development, security, and data, cloud and AI when a record of one
-  of their skills is there. The epic level has the features planned (`facts.features`, in decision and plan and in
+  (`reads`). The architecture level has services (`facts.components`), development, security, and data
+  (`facts.data`), cloud (`facts.components`, `facts.regions`, `facts.costs`) and AI (`facts.components`,
+  `facts.costs`) when a record of one of their skills is there. The epic level has the features planned (`facts.features`, in decision and plan and in
   documentation) and the dependencies between deployables (`facts.components`, `facts.dependencies`, in assessment and
   in decision and plan). The feature level has the acceptance criteria (`facts.criteria`, each with the last result of
   the test it names, from `work.tests`) and the contract changes (`facts.contracts`). The task level has the change

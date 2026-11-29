@@ -305,6 +305,38 @@ def test_a_level_section_for_data_cloud_or_ai_appears_only_with_a_record_for_it(
     assert "| EU | residency | 06 |" in markdown
 
 
+REVIEWS = {
+    "data-review": ("data-architect", "Data", ["facts.data"]),
+    "cloud-review": ("cloud-architect", "Cloud", ["facts.components", "facts.regions"]),
+    "ai-review": ("ai-architect", "AI", ["facts.components"]),
+}
+
+
+def test_the_data_cloud_and_ai_sections_read_what_the_reviews_records_hold(tmp_path: Path) -> None:
+    """The three conditional steps of the architecture assessment write records; each level section draws the facts
+    its review's record holds, a row per item with the step, and its chapter comes from the review template."""
+    folder = example(tmp_path)
+    for step, (skill, (pack, _, _)) in zip(("06", "07", "08"), REVIEWS.items(), strict=True):
+        data = read(ROOT / "plugins" / pack / "skills" / skill / "references" / "example-record.json")
+        add(folder, {**data, "run": RUN_ID, "step": step})
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    assert names.index("Security") < names.index("Data") < names.index("Cloud") < names.index("AI")
+    areas = {a["id"]: a for a in TEMPLATES["levels"]["architecture"]}
+    for skill, (pack, title, fields) in REVIEWS.items():
+        data = read(ROOT / "plugins" / pack / "skills" / skill / "references" / "example-record.json")
+        section = markdown.split(f"## {names.index(title) + 1}. {title}\n", 1)[1].split("\n## ", 1)[0]
+        assert f"`{skill}`" in section and TEMPLATES["skills"][skill] == "review"
+        assert set(fields) <= set(areas[title.lower()]["reads"]), title  # the section reads what the record holds
+        for field in fields:
+            key, column = field.split(".", 1)[1], TEMPLATES["reads"][field]["columns"][0]["key"]
+            items = data["facts"][key]
+            assert items, (skill, field)
+            for item in items:
+                assert f"| {item[column]} |" in section, (skill, field, item[column])
+        assert all(f"### {block['title']}" in markdown for block in data["section"]["blocks"])
+
+
 @pytest.mark.parametrize(
     ("family", "second", "text"),
     [

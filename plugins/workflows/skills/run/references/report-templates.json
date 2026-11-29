@@ -431,6 +431,7 @@
      "cloud-design"
     ],
     "reads": [
+     "facts.components",
      "facts.regions",
      "facts.costs"
     ],
@@ -466,6 +467,7 @@
      "ds-experiment"
     ],
     "reads": [
+     "facts.components",
      "facts.costs"
     ],
     "not_covered": []

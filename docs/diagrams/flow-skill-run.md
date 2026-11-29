@@ -40,7 +40,7 @@ sequenceDiagram
 
 The guard runs on every tool call during the turn that invoked the skill. The data skills (guard called with
 `personal`) also pass Bash and Read output through the guard after the call. The steps in words are in
-[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today). A skill moved to step records (`codebase-map`, `arch-c4`) ends
-differently: instead of rendering a page, it writes its record into a run folder and, run alone, makes a run of one
+[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today). A skill moved to step records (`codebase-map`,
+`arch-c4`, the data, cloud and AI reviews) ends differently: instead of rendering a page, it writes its record into a run folder and, run alone, makes a run of one
 step and renders that run's report with `report.py`
 ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
