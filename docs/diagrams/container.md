@@ -43,6 +43,7 @@ flowchart LR
   job_sync -->|"copies into every skill that names a file"| svc_skill
   st_shared -.->|"profile.py reads, TOML"| st_config
   st_shared -.->|"worktree.py creates and removes, git"| st_worktrees
+  st_shared -.->|"run_folder.py and gates.py write, JSON"| st_runs
   st_fixtures -->|"fixture.sh builds the project, git"| job_evals
   job_checks -->|"tests, pytest"| st_shared
   job_checks -->|"builds and tests, pytest"| st_fixtures
@@ -54,16 +55,16 @@ flowchart LR
   classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
   classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
   class svc_marketplace,svc_manifest,svc_skill,job_evals,st_shared,job_sync,job_tools,st_fixtures,job_checks,st_roles,st_pages shipped
-  class st_config,st_worktrees partial
-  class st_runs planned
+  class st_config,st_worktrees,st_runs partial
 ```
 
 ## Notes
 
 - Every box inside the repository is a folder or a file in it; Claude Code and the folders outside are on the
   person's machine.
-- `st_config` and `st_worktrees` are partial: `shared/profile.py` and `shared/worktree.py` exist and are tested, but
-  no skill names them yet, so the dotted arrows start at `shared/`. The run folder is planned
+- The three stores of the process system are partial: `shared/profile.py`, `shared/worktree.py`, `shared/run_folder.py`
+  and `shared/gates.py` exist and are tested, but no skill names them yet, so their dotted arrows start at `shared/`;
+  a skill writing its step record into the run folder is planned
   ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
 - What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
   outside systems are in the [context view](context.md).

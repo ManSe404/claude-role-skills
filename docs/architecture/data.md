@@ -29,12 +29,12 @@ Everything Claude reads goes into the model's context through the person's Claud
 | Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare and a chain can resume |
 | Folder index | `index.html` in the folder `--index` is given, the pages folder | `render_page.py --index` | rewritten on every run |
 | Script output | Claude's scratchpad | the skill's scripts | the session's |
-| Run folder (planned) | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `report.md`, `report.html` | the runner, the steps, the report renderer | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
+| Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, and the planned `report.md` and `report.html` | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`); no skill uses them yet, the report renderer is planned | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
 | Run worktree | `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, its base in the branch's git config | `shared/worktree.py` | removed when the run closes; the branch until it is merged |
 | Repository profile | `$CLAUDE_PROCESS_DIR/profiles/`, `$CLAUDE_PROCESS_DIR/remotes.toml`, the repository's `.claude/process.toml` | the person | read by `shared/profile.py` |
 | Guard state | `claude-role-skills-guard/<session>.json` under the system temp folder: the prompt id of each skill's turn | `shared/guard.py` | dropped two days after its session was last touched |
 | Eval results | `plugins/PACK/evals/results/`, ignored by git | `claude plugin eval` | outside the repository's history; sum them with `tools/eval_table.py` |
-| Selection results | `selection.json` in `--out` | `tools/selection_check.py` | the default `--out` is `selection-results` in the current folder, which `.gitignore` does not list ([roadmap.md](../roadmap.md#phase-1-foundations), item 9) |
+| Selection results | `selection.json` in `--out`, by default `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<YYYY-MM-DD-HHMM>/` | `tools/selection_check.py` | outside the working tree |
 
 Pages and records hold no path that exists only on the machine that made them, so they read the same anywhere
 ([shared/page-format.md](../../shared/page-format.md)). A person who works for an employer and on their own sets
@@ -68,4 +68,5 @@ The step record grows from the page: a section's stats and blocks are the page's
 what the step read, its findings with their place and tag, its decisions, open items and verdict, the work it did on
 the run's branch, its status, the step it proposes next and its cost
 ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [shared/record-format.md](../../shared/record-format.md)).
-`shared/record_check.py` checks it, and an example run folder is in `tests/data/runs/`. No skill writes one yet.
+`shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
+example run folder is in `tests/data/runs/`. No skill writes one yet.

@@ -48,8 +48,10 @@ the same installed plugins. Work items live in a tracker, their description in t
   before it loads the body; together they stay under 400 characters, because with many skills installed Claude Code
   cuts long descriptions.
 - **Scripts count, Claude writes.** Scripts are Python 3.11+, standard library only, read-only, JSON on stdout. Every
-  outbound call has a timeout and is opt-in. The one exception, `shared/worktree.py`, writes git state, and only the
-  worktree and branch of a run ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+  outbound call has a timeout and is opt-in. Three exceptions write, each only its own place: `shared/worktree.py` the
+  worktree and branch of a run ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)),
+  `shared/run_folder.py` the run folder and `shared/gates.py` the failure count in it
+  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
 - **One page, one file.** A page embeds its fonts and script and fetches nothing, so it can be sent to anyone.
 - **Read-only until the yes,** enforced by a hook where a program can check it.
 - **The same answer twice.** Fixtures are built deterministically, scripts have fixed output, and the tests pin both.

@@ -1,7 +1,9 @@
 # Command line
 
 Every shared script and every repository tool, with its commands and flags as its `--help` prints them. The shared
-scripts are Python 3.11+, standard library only, and print JSON on stdout; all but `worktree.py` are read-only. In a
+scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except three, each
+writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder, and
+`gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do). In a
 skill a shared script is its copy, run as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; in the repository it is
 `python3 shared/NAME.py`. A skill's own scripts are listed per skill in [skills.md](skills.md), and its `SKILL.md`
 says how it runs them. The environment variables they read are in [configuration.md](configuration.md).
@@ -17,7 +19,7 @@ One command per verb; CI calls the same targets ([guides/development.md](../guid
 |---|---|
 | `make help` | lists the targets |
 | `make install` | `uv sync --frozen`: the dev tooling from the lockfile |
-| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check` |
+| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check`, `python3 tools/skills_reference.py --check` |
 | `make format` | `ruff format .`, `ruff check --fix .` |
 | `make typecheck` | `mypy`, strict, over the files listed in `pyproject.toml` |
 | `make test` | `pytest -q`: the offline tests |
@@ -52,18 +54,20 @@ Exit `1` when the page is invalid, with each problem and its JSON path.
 
 ### chain_status.py
 
-Where a chain of skills stands in one pages folder: each step's newest page, its date, verdict, findings and open
-items, each page checked with the `render_page.py` beside it.
+Where a chain of skills stands: each step's newest page in a pages folder, with its date, verdict, findings and open
+items, each page checked with the `render_page.py` beside it; or, with `--run`, each step's record in a run folder.
 
 ```text
 chain_status.py --folder FOLDER --steps STEPS [--since YYYY-MM-DD]
+chain_status.py --run RUN [--steps STEPS] [--since YYYY-MM-DD]
 ```
 
 | Flag | What it does |
 |---|---|
-| `--folder FOLDER` | the pages folder of one repository or project (required) |
-| `--steps STEPS` | the skills of the chain, in order, comma-separated (required) |
-| `--since SINCE` | a page dated before this day is stale and counts as missing |
+| `--folder FOLDER` | the pages folder of one repository or project; this or `--run` |
+| `--run RUN` | a run folder: read its step records instead of pages |
+| `--steps STEPS` | the skills of the chain, in order, comma-separated; with `--run` it defaults to the plan's |
+| `--since SINCE` | a page or record dated before this day is stale and counts as missing |
 
 Exit `2` when the folder does not exist.
 
@@ -105,7 +109,7 @@ node id without a kind prefix, a class never defined); warnings do not fail.
 
 ## The process system
 
-Neither is used by a skill yet ([roadmap.md](../roadmap.md)).
+None of these is used by a skill yet ([roadmap.md](../roadmap.md)).
 
 ### profile.py
 
@@ -155,6 +159,59 @@ worktree.py list REPO
 | `--delete-branch` | delete the branch even when it is not merged |
 
 Exit `1` when refused, with a status (`exists`, `refused`, `dirty`, `not-found` or `error`) and a message.
+
+### run_folder.py
+
+Makes a run folder, `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/` with `run.json` and `records/NN-<skill>.json`, adds each
+step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
+[ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
+
+```text
+run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
+run_folder.py add FOLDER RECORD.json
+run_folder.py status FOLDER
+run_folder.py close FOLDER --status done|blocked|cancelled
+run_folder.py list REPO
+```
+
+| Command or flag | What it does |
+|---|---|
+| `new` | make the folder and `records/`, write `run.json` with status `planned`, print the run id; a second run of the same process in the same minute gets `-2` |
+| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there, the run is closed or its currency differs |
+| `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
+| `close` | set the final status and end time; a run closed `done` or `cancelled` takes no more records |
+| `list` | the runs of a repository, newest first |
+| `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
+| `PROCESS` | the process template, or the skill for a run of one skill |
+| `--level` | `architecture`, `epic`, `feature` or `task` |
+| `--profile-json FILE` | the profile as `profile.py` printed it; without it the run records the profile `default` |
+
+Exit `1` when a change is refused or `status` finds a file that fails its check; `2` when the folder is not a run
+folder or a file cannot be read.
+
+### gates.py
+
+Runs the repository profile's gate commands (by default `make lint`, `make typecheck`, `make test`) and says which
+passed ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+
+```text
+gates.py run REPO [--profile NAME | --profile-json FILE] [--only NAMES] [--timeout SECONDS] [--run FOLDER]
+gates.py check REPO [--profile NAME | --profile-json FILE] [--only NAMES]
+```
+
+| Command or flag | Default | What it does |
+|---|---|---|
+| `check` | | whether every gate can run: a make target is tried with `make -n`, any other program must be found |
+| `run` | | `check`, then each command in `REPO`, without a shell and with stdin closed; prints each gate's exit code, duration, last 40 lines and `tests` in the shape of a record's `work.tests` |
+| `--profile NAME` | the profile the remote picks | the named profile to merge |
+| `--profile-json FILE` | | a merged profile saved before, or a `run.json` |
+| `--only NAMES` | every gate | comma-separated gate names, such as `lint,test` |
+| `--timeout SECONDS` | 900 | per command; on a timeout the command and what it started are killed |
+| `--run FOLDER` | | a run folder outside `REPO`; its `gates.json` counts each gate's consecutive failures, and three in a row is `blocked` |
+
+Exit `1` when a gate failed, timed out or could not start; `2` on a usage error or an unreadable `gates.json`; `3` when
+the profile gives no usable gate commands; `4` when a gate cannot run (a missing target, no Makefile, a program not
+found), with the list of what is missing, and nothing runs.
 
 ## The guard
 
@@ -220,10 +277,7 @@ Exactly one of `--prices` and `--online`. Exit `1` when the bill of materials is
 | Tool | Usage | Flags and defaults |
 |---|---|---|
 | `tools/sync_shared.py` | `python3 tools/sync_shared.py [--check]` | copies each shared file into every skill whose `SKILL.md` names it; `--check` writes nothing and exits `1` when a copy is missing or differs |
-| `tools/selection_check.py` | `uv run python tools/selection_check.py [--out DIR] [--budget USD] [-j N] [--model MODEL] [--only TEXT] [--runs N] [--all-tools]` | loads every pack and makes one model call per case in `tools/selection_cases.json`: real money. `--out` (default `selection-results` in the current folder): where `selection.json` goes, pass a folder outside the repository; `--budget` (default 25): stop at this many dollars; `-j`, `--concurrency` (default 4); `--model` (default: the `claude` CLI's); `--only`: the cases whose id contains the text; `--runs` (default 1): runs per case; `--all-tools`: offer Claude's ordinary tools as well as Skill. Prints the summary |
+| `tools/skills_reference.py` | `python3 tools/skills_reference.py [--check]` | writes [skills.md](skills.md) from the marketplace, the pack manifests and the `SKILL.md` frontmatter; `--check` writes nothing and exits `1` when the file differs from what it would write (`make lint` runs it) |
+| `tools/selection_check.py` | `uv run python tools/selection_check.py [--out DIR] [--budget USD] [-j N] [--model MODEL] [--only TEXT] [--runs N] [--all-tools]` | loads every pack and makes one model call per case in `tools/selection_cases.json`: real money. `--out` (default `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<YYYY-MM-DD-HHMM>/`, `~/claude-pages` when the variable is unset): where `selection.json` goes; `--budget` (default 25): stop at this many dollars; `-j`, `--concurrency` (default 4); `--model` (default: the `claude` CLI's); `--only`: the cases whose id contains the text; `--runs` (default 1): runs per case; `--all-tools`: offer Claude's ordinary tools as well as Skill. Prints the summary |
 | `tools/eval_table.py` | `python3 tools/eval_table.py [--root ROOT] [-o OUTPUT]` | sums the results under `plugins/PACK/evals/results/` into one Markdown page; `--root` (default `.`): the repository root; `-o`: write there instead of stdout |
 | `fixtures/build_fixture.py` | `python3 fixtures/build_fixture.py NAME TARGET` | builds the fixture `fixtures/NAME/` with its git history into `TARGET`, an empty or missing folder; stops with a message when the target is not empty or the history does not match `files/` |
-
-[skills.md](skills.md) is regenerated by the script kept at its own end, not by a tool yet
-([roadmap.md](../roadmap.md#phase-1-foundations), item 8): from the repository root,
-`` awk '/^```$/{f=0} f; /^```python$/{f=1}' docs/reference/skills.md | python3 - ``.

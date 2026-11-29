@@ -8,12 +8,14 @@ profile is a set of TOML files. What differs per machine is a variable, never a 
 
 | Variable | Default | What it does | Read by |
 |---|---|---|---|
-| `CLAUDE_PAGES_DIR` | `~/claude-pages` | the folder the skills write their pages, notes and page JSON to, one subfolder per repository or project (`<repo>/`); the guard lets writes there through during a skill's turn. The planned run folder sits inside it, `<repo>/runs/<run-id>/` ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). Set it per side, one folder for work and one for personal projects, when the two must stay apart | every `SKILL.md`, as `${CLAUDE_PAGES_DIR:-$HOME/claude-pages}` in the commands Claude runs; `pages_dir()` in `shared/guard.py`, which also expands `$NAME`, `${NAME:-default}` and `~` in it and resolves a relative value against the session's folder |
+| `CLAUDE_PAGES_DIR` | `~/claude-pages` | the folder the skills write their pages, notes and page JSON to, one subfolder per repository or project (`<repo>/`); the guard lets writes there through during a skill's turn. Run folders sit inside it, `<repo>/runs/<run-id>/` ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)), and so do the selection check's results, `claude-role-skills/selection/<YYYY-MM-DD-HHMM>/`. Set it per side, one folder for work and one for personal projects, when the two must stay apart | every `SKILL.md`, as `${CLAUDE_PAGES_DIR:-$HOME/claude-pages}` in the commands Claude runs; `pages_dir()` in `shared/guard.py`, which also expands `$NAME`, `${NAME:-default}` and `~` in it and resolves a relative value against the session's folder; `pages_dir()` in `shared/run_folder.py`; `default_out()` in `tools/selection_check.py` |
 | `CLAUDE_PROCESS_DIR` | `~/.claude/process` | the folder with your named repository profiles (`profiles/<name>.toml`) and the map from git remotes to them (`remotes.toml`) | `config_dir()` in `shared/profile.py` |
 | `CLAUDE_WORKTREES_DIR` | `~/.local/share/claude-worktrees` | the folder that holds the git worktree of each run that changes code, `<repo>/<run-id>/` on the branch `run/<run-id>`; refused inside a repository, inside any other git working tree and inside the folder that holds the repository. Set it per side, as the pages folder | `worktrees_root()` in `shared/worktree.py`, the one place that reads it |
 
-The profile and the worktree helper are not used by any skill yet; their variables matter once the process system
-runs ([roadmap.md](../roadmap.md)).
+The profile, the run folder script, the gate script and the worktree helper are not used by any skill yet; their
+variables matter once the process system runs ([roadmap.md](../roadmap.md)). The docstring of `shared/run_folder.py`
+says it is the only file in `shared/` that reads `CLAUDE_PAGES_DIR`; `shared/guard.py` reads it too, to let page
+writes through.
 
 ## Variables Claude Code and the system set
 
@@ -26,7 +28,8 @@ You do not set these; the skills depend on them.
 | `CLAUDE_PROJECT_DIR` | the project Claude Code was started in | the second place the hook looks, `$CLAUDE_PROJECT_DIR/.claude/skills/SKILL/scripts/guard.py`, for skills copied into a project |
 | `HOME` | the user's home folder | the third place the hook looks, `$HOME/.claude`; the default of `CLAUDE_PAGES_DIR` in `shared/guard.py`; the defaults of `CLAUDE_PROCESS_DIR` and `CLAUDE_WORKTREES_DIR` (`Path.home()`) |
 | `TMPDIR` | the temp folder | `temp_roots()` in `shared/guard.py`: writes there, in the system temp folder, `/tmp` and `/var/tmp` pass the guard. The guard keeps its per-session state in `claude-role-skills-guard/` under the system temp folder and drops a session's file after two days |
-| `PATH` | where programs are found | `fixtures/build_fixture.py` passes it to `git`, together with `HOME` set to the target folder, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` set to the null device and `LC_ALL=C`, so a fixture builds the same on every machine |
+| `LC_ALL` | the locale | `shared/gates.py` sets `LC_ALL=C` for `make -n`, whose notes it reads |
+| `PATH` | where programs are found | `shared/gates.py` looks up a gate's program on it; `fixtures/build_fixture.py` passes it to `git`, together with `HOME` set to the target folder, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` set to the null device and `LC_ALL=C`, so a fixture builds the same on every machine |
 
 The exact form of the hook command is held by `tests/test_skill_files.py`; why it searches three places and exits 0
 when it finds no guard is in [architecture/crosscutting.md](../architecture/crosscutting.md#how-it-is-wired).
@@ -42,11 +45,12 @@ when it finds no guard is in [architecture/crosscutting.md](../architecture/cros
 
 Every field, its values and its default are in [guides/setup.md](../guides/setup.md#writing-a-profile); the fields are
 fixed by [ADR 0018](../adr/0018-the-repository-profile.md) and checked against `shared/profile-schema.json`, which
-refuses an unknown key.
+refuses an unknown key. `gates.commands` is what `shared/gates.py` runs.
 
 ## Flags that act as settings
 
 A few behaviours are switched per call rather than per machine, so they are flags: `--online` and `--timeout` on
 `shared/cloud_prices.py` and on `dependency-audit`'s own `deps.py` (the only outbound calls the skills make; the guard
-asks first), and `--budget` and `--model` on `tools/selection_check.py`. The shared scripts and the tools are in
+asks first), `--timeout` on `shared/gates.py` (900 seconds per command), and `--out`, `--budget` and `--model` on
+`tools/selection_check.py`. The shared scripts and the tools are in
 [cli.md](cli.md); a skill's own scripts are run as its `SKILL.md` says.

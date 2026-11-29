@@ -50,8 +50,8 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (planned)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the record schema and its check,
-the repository profile and the worktree helper exist; the planner, the runner, the templates, the gate script and the
-report renderer do not ([roadmap.md](../roadmap.md)).
+the repository profile, the run folder script, the gate script and the worktree helper exist, and no skill uses them
+yet; the planner, the runner, the templates and the report renderer do not exist ([roadmap.md](../roadmap.md)).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
    Claude to propose it when a request in a git repository reads as work for a process
@@ -64,20 +64,24 @@ report renderer do not ([roadmap.md](../roadmap.md)).
    ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
    [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). The person approves the plan.
 3. **Run folder.** The runner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
-   ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). A run that changes code gets its worktree,
+   (`run_folder.py new`) and adds the plan as step 00; how the approved plan replaces the one that waited for approval
+   is open ([roadmap.md](../roadmap.md#phase-1-foundations), item 2;
+   [ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). A run that changes code gets its worktree,
    `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from `shared/worktree.py`
    ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 4. **Steps.** The runner starts each step in its own subagent with a clean context: the step's skill, its input and
-   the paths of the records it reads. The step writes one record, `records/NN-<skill>.json`, checked by
-   `record_check.py` ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)). Steps that do not read each other's
+   the paths of the records it reads. The step writes one record, `records/NN-<skill>.json`, which `run_folder.py add`
+   checks with `record_check.py` before it lands; `run_folder.py status` says where the run stands, so any runner can
+   continue it ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)). Steps that do not read each other's
    records run in parallel. The runner reads only the records, never a step's context, and never plans: an analysis
    step may be inserted without asking, a change of scope goes back to the planner and waits for approval
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
-5. **Gates.** After an executor step changes the run's branch, the gates run: the profile's commands (by default
-   `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends the work back at most
-   three times, then the process stops and asks. A repository without the commands stops the process with what is
-   missing ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
+   commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
+   the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is
+   `blocked`, so the process stops and asks. A repository without the commands stops the process with what is
+   missing (exit 4) ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
 6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
@@ -94,7 +98,7 @@ report renderer do not ([roadmap.md](../roadmap.md)).
 |---|---|
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
-| `chain_status.py` finds each step's newest page | Run status from the run folder's records |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, `chain_status.py --run`: built, used by no skill yet) |
 | Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |

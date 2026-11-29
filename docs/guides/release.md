@@ -14,10 +14,9 @@ one the person has, so a change merged without a version bump does not reach any
 2. **Name every skill in the description.** A new skill goes into the pack's `plugin.json` description and the
    marketplace entry's; the same test checks that every skill of the pack is named.
 3. **Write the copies.** `python3 tools/sync_shared.py` after a shared file changes; `make lint` checks them.
-4. **Regenerate the skills list.** From the repository root,
-   `` awk '/^```$/{f=0} f; /^```python$/{f=1}' docs/reference/skills.md | python3 - ``. It rewrites
-   [reference/skills.md](../reference/skills.md) with every pack's version and skills. Nothing checks yet that it is
-   current ([roadmap.md](../roadmap.md#phase-1-foundations), item 8).
+4. **Regenerate the skills list.** `python3 tools/skills_reference.py` rewrites
+   [reference/skills.md](../reference/skills.md) with every pack's version and skills; `make lint` fails while it is
+   stale.
 5. **Update the documents the change makes wrong:** the pack's page in [product/features/](../product/features/), the
    [feature catalogue](../product/features/README.md) when a skill or a status changes, and the
    [roadmap](../roadmap.md) when an item is built.
