@@ -55,6 +55,10 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `data_profile.py` | profiles sample data files: shape, keys, overlaps between files and personal data |
 | `doc_check.py` | checks a document against a template of the repository standard (headings in order, placeholders and guide comments left, the Mermaid conventions) and prints a template as a skeleton in English or Serbian |
 | `templates/` | the templates of the repository standard: `adr`, `item` (epic or feature), `task-ticket`, `postmortem` and `diagram-context`, `diagram-container`, `diagram-flow`; copied with `doc_check.py` |
+| `profile.py` | merges a repository's profile from the built-in default, the named profile its git remote picks in the user's configuration and its own `.claude/process.toml`, and prints it with the layer that set each field; `--check FILE` checks one profile file. A skill takes it by naming `scripts/profile.py` |
+| `profile-default.toml` | the built-in default profile, the GitHub flow, with a comment on every field; copied with `profile.py` |
+| `profile-schema.json` | the merged profile as a JSON Schema (Draft 2020-12): every field, the enums, unknown keys refused; copied with `profile.py` |
+| `profiles/example.toml` | an example named profile without names (an Azure DevOps flow); documentation only, never copied |
 | `incident_timeline.py` | one timeline from log files, the git history and deploy markers, with the counts an incident needs |
 | `measure.py` | counts one measure on sample data: filters, a time window, one row per key, then a sum, a count or a ratio |
 | `model_stats.py` | the statistics the data-scientist scripts share; imported, not run |
@@ -106,6 +110,7 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 | `test_site_header.py` | a set of pages with one header (`--site`) |
 | `test_page_script.py` | the page script in a real browser: click-to-trace, the table filter and the copy button; skipped when no Chrome or Chromium is installed |
 | `test_guard.py` | the guard hook |
+| `test_profile.py` | the repository profile: the layers, the remote in https and ssh form, `extends` chains, the unknown remote, unknown keys, bad values, `sources`, and the schema against `jsonschema` |
 | `test_scripts*.py` | the skills' scripts, grouped by pack or theme |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |
 | `test_selection_check.py` | the selection check: its cases name real skills and the judging is right; it calls no model |

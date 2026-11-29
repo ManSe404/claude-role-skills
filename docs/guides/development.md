@@ -63,6 +63,20 @@ python3 shared/doc_check.py --skeleton adr --lang sr     # the skeleton a skill 
 python3 shared/doc_check.py FILE --template adr          # the check a skill runs before it is done
 ```
 
+## Changing the repository profile
+
+The fields of the profile are fixed by [ADR 0018](../adr/0018-the-repository-profile.md), so a new field needs a new
+ADR first. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
+table in [setup.md](setup.md#writing-a-profile) change together, and `python3 tools/sync_shared.py` writes the copies.
+`tests/test_profile.py` checks the default and the example against the schema with `profile.py`'s own check and with
+`jsonschema`, so the two cannot drift apart. A skill takes the loader, the default and the schema by naming
+`scripts/profile.py` in its `SKILL.md` (the bare name `profile.py` is also found inside `data_profile.py`).
+
+```bash
+python3 shared/profile.py --check shared/profiles/example.toml   # one profile file against the schema
+python3 shared/profile.py . --profile default                   # the built-in default as a repository gets it
+```
+
 ## Adding or changing a skill
 
 1. Follow "Rules for a skill" in [CLAUDE.md](../../CLAUDE.md): the sections and their order, the length, the

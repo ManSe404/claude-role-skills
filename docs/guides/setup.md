@@ -52,6 +52,78 @@ which lists every page under it.
 | Setting | Default | What it does |
 |---|---|---|
 | `CLAUDE_PAGES_DIR` | `~/claude-pages` | the folder the skills write their pages, notes and JSON to; the guard lets writes there through |
+| `CLAUDE_PROCESS_DIR` | `~/.claude/process` | the folder with your named repository profiles (`profiles/`) and the map from git remotes to them (`remotes.toml`); see [below](#the-repository-profile) |
+
+## The repository profile
+
+The process system reads one profile per repository: its git flow, the language of its documents and reports, the
+coding standard, the work tracker and whether a process may write to it, and the gate commands
+([ADR 0018](../adr/0018-the-repository-profile.md)). No skill reads it yet; the gate script, the executor skills, the
+report renderer and the tracker writer will. `shared/profile.py` builds it from three layers, each overriding the one
+before field by field (a list such as `gates.commands` is replaced whole):
+
+1. **The built-in default**, [shared/profile-default.toml](../../shared/profile-default.toml): the GitHub flow.
+2. **A named profile** in your configuration, `$CLAUDE_PROCESS_DIR/profiles/<name>.toml`. What belongs to an employer
+   or a client lives here and never in a repository. It is chosen by `--profile NAME`, else by `extends` in the
+   repository's own file, else by the repository's git remote through `$CLAUDE_PROCESS_DIR/remotes.toml`. A named
+   profile may `extends` another; the name `default` means the built-in default alone.
+3. **The repository's own file**, `.claude/process.toml`, only where the repository departs from its profile:
+   `extends = "<name>"` and the fields that differ.
+
+With no `remotes.toml`, and with no configuration at all, the built-in default applies. Once `remotes.toml` exists, a
+repository whose remote matches none of its patterns, or that has no remote, stops with a question: exit 3 and JSON
+with the remote and the known profiles. Answer it with `--profile NAME`, with `extends` in the repository's
+`.claude/process.toml`, or by adding the remote to `remotes.toml`.
+
+```bash
+python3 shared/profile.py <repo>                  # the merged profile, the layers read and the layer that set each field
+python3 shared/profile.py <repo> --profile <name> # the same with a named profile instead of the one the remote picks
+python3 shared/profile.py --check <file>          # check one profile file
+```
+
+The output is JSON: `profile` (the merged fields), `sources` (for each `section.field`, the layer that set it:
+`default`, `profile:<name>` or `repository`), `layers` (the files read, base first), `name` and `chosen_by` (`option`,
+`repository`, `remote` or `none`).
+
+### Writing a profile
+
+A profile file holds only the fields that differ from the layer below; [shared/profiles/example.toml](../../shared/profiles/example.toml)
+is one for a team on Azure DevOps. Every file and the merged result are checked against
+[shared/profile-schema.json](../../shared/profile-schema.json), and an unknown key is refused.
+
+| Field | Values | Default |
+|---|---|---|
+| `extends` | the named profile to start from; `default` is the built-in | the built-in |
+| `git.target` | the branch a run's pull request targets | `main` |
+| `git.merge` | `squash`, `merge` or `rebase` | `squash` |
+| `git.commit` | the commit message convention | `conventional` (Conventional Commits) |
+| `git.work_item_ref` | how a commit or pull request names its work item: `{n}` is an issue number, `{id}` a work item id; empty for none | `Closes #{n}` |
+| `language.docs` | `en` or `sr` | `en` |
+| `language.reports` | `en`, `sr`, or `docs` to follow the documents; the merged profile holds the language it resolved to | `docs` |
+| `code.standard` | the coding standard that applies | `repository` (the repository's own conventions) |
+| `tracker.kind` | `github`, `azure-devops` or `none` | `github` |
+| `tracker.project` | the project in the tracker; empty on GitHub | empty |
+| `tracker.write` | `locked`: nothing is written to the tracker; `approved`: the tracker writer may write a plan the person approved | `locked` |
+| `gates.commands` | the commands a gate runs, in order; at least one | `make lint`, `make typecheck`, `make test` |
+
+What differs per machine never goes into a profile: the pages folder, the notes folder, the worktree root and tokens
+are environment variables.
+
+### Mapping remotes to profiles
+
+`$CLAUDE_PROCESS_DIR/remotes.toml` holds one line per pattern, the pattern quoted, and the profile it picks:
+
+```toml
+"github.com/example-user/*" = "personal"
+"dev.azure.com/example-org/*" = "team"
+"ssh.dev.azure.com/v3/example-org/*" = "team"
+```
+
+A remote and a pattern are compared without the scheme, the user, the port and `.git`, so
+`git@github.com:example-user/tool.git` and `https://github.com/example-user/tool` both match the first line, and a
+pattern may be written in either form. A pattern is a shell glob (`*` also crosses `/`) and case does not matter. When
+several patterns match, the longest wins. Where a host's ssh path differs from its https path, as Azure DevOps's does,
+list both.
 
 ## A CLAUDE.md for your project
 
