@@ -105,6 +105,11 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
     `architecture/building-blocks.md`, `runtime.md`, `data.md`, `deployment.md`, `risks.md`, `reference/services/`,
     `api.md`, `configuration.md`, `data-model.md`, `cli.md`, `guides/release.md` and `operations/`. Touches `docs/`
     and `docs/README.md`.
+12. **Repository profile.** Planned. A loader that merges the built-in default in `shared/`, the named profile chosen
+    by the git remote from the user's configuration, and the repository's `.claude/process.toml`, checks the result
+    against a schema and returns one profile; the gate script, the executor skills and the report renderer read it.
+    Ships the default, the schema and one example profile without names. Touches `shared/`, `tests/`
+    ([ADR 0018](adr/0018-the-repository-profile.md)).
 
 ### Phase 2: pilot, architecture assessment
 
