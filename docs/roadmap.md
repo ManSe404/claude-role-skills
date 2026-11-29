@@ -79,8 +79,11 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
    situational sections chosen from what the records hold, always opening with the problem and the approach. The
-   model adds only the summary; the output is Markdown, HTML and one line for the person's notes. The six page
-   archetypes become report templates; the layout follows the reference pages, the colours stay the hive design.
+   model adds only the summary; the output is Markdown and one line for the person's notes, and an HTML page for a
+   run at the architecture or epic level or when the person asks ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
+   Each skill's Output section becomes its section template, used alone for a run of that one skill and as a chapter
+   in a process report. The six page archetypes become report templates; the layout follows the reference pages, the
+   colours stay the hive design.
    The folder index (`--index`) lists a run by its `run.json` and links its `report.html`; today it lists only page
    JSON with `skill` and `sections`, so it shows no run.
    Touches `shared/render_page.py`, `shared/page-schema.json`, `shared/page-archetypes.json`,
@@ -88,7 +91,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 4. **Gate script.** Planned. Runs the repository's `make lint`, `make typecheck` and `make test`; a repository
    without them stops the process with what is missing. This repository has no Makefile yet (CI calls `uv run`
-   directly), so it gets `make lint`, `make typecheck` and `make test` first, and CI calls them. Touches `shared/`,
+   directly), so it gets one command per verb first: a Makefile whose `install`, `lint`, `typecheck` and `test` call
+   `uv run` (pytest, ruff, mypy) and `tools/sync_shared.py --check`, and CI calls them. Touches `shared/`,
    `tests/`, a new `Makefile`, `.github/workflows/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
 5. **Worktree helper.** Planned. One git worktree per run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch
    `run/<run-id>`, never in the projects folder, removed when the run closes while the records stay. Touches `shared/`,
@@ -137,6 +141,11 @@ security rules of `code-audit`), and the report says what they do not cover: a s
 threat model. It is tried on a fixture and on two real repositories, one personal and one from work, read only. Done
 when its eval passes three runs out of three and the process enters the catalogue.
 
+0. **The runner and the first template.** Planned. The skill `run` in `workflows` carries out an approved plan:
+   it calls the steps, hands each the records before it, runs the gates, waits for approvals and renders the report;
+   it never plans. The architecture assessment is the first process template, a data file in `workflows`; `take-over`
+   stays a skill until this template replaces it. Touches `plugins/workflows/`, `shared/`, `tests/`
+   ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md), [ADR 0015](adr/0015-the-planner-starts-from-templates.md)).
 1. **The pilot's steps write records.** Planned. `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`,
    `test-gap` and, when the repository has them, `data-review`, `cloud-review` and `ai-review` move from pages to
    records when the pilot takes them in ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)).
