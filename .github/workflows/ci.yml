@@ -1,5 +1,5 @@
-# Runs the Makefile targets docs/guides/development.md asks for before a push: lint (format, lint rules and the
-# shared-file sync), types and tests. `claude plugin validate` and the evals stay out: they need the Claude CLI and money.
+# Runs the Makefile targets docs/guides/development.md asks for before a push: lint (format, lint rules, the
+# shared-file sync and the generated skills reference), types and tests. `claude plugin validate` and the evals stay out: they need the Claude CLI and money.
 name: CI
 
 on:

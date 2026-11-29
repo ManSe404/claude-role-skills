@@ -17,8 +17,7 @@ Usage:
 The fonts (Bricolage Grotesque and JetBrains Mono, SIL OFL 1.1) are read from ../assets/fonts and
 inlined, so the page is one file; without them it falls back to system fonts.
 
-Single source: shared/render_page.py in claude-role-skills. The copies under each skill's
-scripts/ and assets/ are written by tools/sync_shared.py; edit the shared files, never a copy.
+Single source: shared/render_page.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

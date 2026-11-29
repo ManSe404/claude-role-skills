@@ -23,8 +23,7 @@ The schema check understands the subset of JSON Schema that record-schema.json, 
 profile-schema.json use. It is the validator of render_page.py with references across files and minLength; a test
 checks that both give the same answer on every page.
 
-Single source: shared/record_check.py in claude-role-skills. The copies under each skill's scripts/ are written by
-tools/sync_shared.py; edit the shared file, never a copy.
+Single source: shared/record_check.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

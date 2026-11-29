@@ -67,13 +67,12 @@ uv run python tools/selection_check.py
 
 `--all-tools` offers Claude's ordinary tools as well as Skill; `--budget USD` caps the spend (25 by default);
 `--only TEXT` runs the cases whose id contains the text; `--out DIR` sets where the results go; `--runs N` and `-j N` set
-the runs per case and how many run at once. Pass `--out` with a folder outside the repository: the default is
-`selection-results` in the current folder, which `.gitignore` does not list.
+the runs per case and how many run at once. Without `--out`, `selection.json` goes to a new folder per run,
+`$CLAUDE_PAGES_DIR/claude-role-skills/selection/<YYYY-MM-DD-HHMM>/` (`~/claude-pages` when the variable is not set),
+so results and costs never land in the working tree; `.gitignore` also lists `selection-results/`.
 
 ## Open
 
-- The script's docstring says nothing in the repository changes, but its default `--out` is a relative folder, so a
-  run from the repository root without `--out` writes `selection-results/` into the working tree.
 - There is no documented command for the `workflows` evals. Their cases load other packs through `plugins:` in
   `case.yaml`, as the `solutions-architect` cases do, so the same form
   (`claude plugin eval plugins --eval-dir workflows/evals ...`) is likely needed; it has not been checked. Each case

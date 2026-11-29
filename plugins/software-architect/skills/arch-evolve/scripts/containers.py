@@ -10,6 +10,8 @@ the settings the code reads, by name.
 
 Compose files are read by indentation, because the standard library has no YAML: anchors and merges are
 not followed. Values of settings are never read or printed. Read-only, standard library only, JSON on stdout.
+
+Single source: shared/containers.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

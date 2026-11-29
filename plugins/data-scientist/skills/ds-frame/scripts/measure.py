@@ -20,6 +20,8 @@ two measures, {"ratio": {"numerator": MEASURE, "denominator": MEASURE}}.
 Numbers are exact fractions: the same data always gives the same value, to the cent and beyond. The other scripts in
 this pack import these functions, and it prints counts only: a personal column can be filtered on only for empty or
 not empty, can never be a group, and no value of one is ever echoed. Read-only, standard library only, JSON on stdout.
+
+Single source: shared/measure.py; never edit a copy under a skill (tools/sync_shared.py).
 """
 
 from __future__ import annotations

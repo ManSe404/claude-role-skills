@@ -36,7 +36,7 @@ written before each pack was built are no longer in the repository; they are rea
 - A change updates the documents it makes wrong in the same commit: the pack's page in `docs/product/features/` and
   the catalogue there (`README.md`),
   `docs/architecture/` and `docs/diagrams/`, and `docs/reference/skills.md`, which is generated: regenerate it
-  with the command at its end after a skill or a manifest changes.
+  with `python3 tools/skills_reference.py` after a skill or a manifest changes (`make lint` fails while it is stale).
 - `plugins/<role>/evals/` holds the eval cases for `claude plugin eval`.
   In that sandbox shell commands cannot write files, so `page-made` checks the page's JSON, not its HTML. A grader
   never reads `target: trace`: the trace holds the text of SKILL.md, so a pattern found there proves nothing. Use
@@ -65,6 +65,6 @@ written before each pack was built are no longer in the repository; they are rea
 
 ## Checks
 
-`make lint` (ruff format check, ruff check, the shared-file sync), `make typecheck` (mypy), `make test` (pytest), or
+`make lint` (ruff format check, ruff check, the shared-file sync, the skills reference), `make typecheck` (mypy), `make test` (pytest), or
 `make check` for all three, then `claude plugin validate .`. CI runs the make targets. Evals cost money: run
 them only when asked, and keep their results out of the repository.

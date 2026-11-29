@@ -11,7 +11,9 @@ During the turn in which the skill was invoked:
 - **Changes ask first.** A Write or Edit outside the pages folder, a temp folder or the skill's own page file, and a
   shell command that changes files, git or the installed packages, bring up a permission prompt.
 - **Going online asks first.** This covers WebFetch, WebSearch, `curl`, `wget`, `git fetch`, `pull` and `clone`,
-  `az`, `aws`, `gcloud`, `terraform init` and `plan`, dependency audits, and any `--online` flag.
+  `gh`, `az`, `aws`, `gcloud`, `terraform init` and `plan`, dependency audits, and any `--online` flag. Every `gh`
+  subcommand asks except `gh help`, `gh version`, `gh completion` and a help flag: the rest talk to GitHub, and the
+  few local ones (`gh config`, `gh alias`) are not worth a second list, so they ask too.
 - **Personal data (the skills that ship `data_profile.py`, marked `pre + personal` in
   [reference/skills.md](../reference/skills.md)).**
   - Reading a data file whose header names a personal column is refused, through Read or through `cat`, `head`,
@@ -25,9 +27,6 @@ permissions. In `claude -p` nobody can answer a prompt, so "asks first" means no
 What it does not do:
 
 - Nothing is guarded before the skill is invoked, even in the same turn.
-- `gh` is not on its list of commands that go online, so `gh pr diff` runs without a prompt, although
-  `change-review` says the guard asks before it fetches a pull request
-  ([roadmap.md](../roadmap.md#phase-1-foundations), item 7).
 - Code run by an interpreter, such as a Python heredoc that writes a file or opens a socket, is not parsed.
 - Personal values that no pattern recognises, such as names, are kept out only by refusing the raw reads.
 - If your organization locks hooks to plugins (`strictPluginOnlyCustomization`), skills copied into a project run
@@ -64,7 +63,8 @@ Pages themselves go outside the repository, to `${CLAUDE_PAGES_DIR:-$HOME/claude
   the skill fixes the JSON and runs it again. `--site` writes nothing when any page of the set is invalid.
 - `chain_status.py` checks each step's page with the `render_page.py` beside it, so a page that would not render is
   reported, not trusted; it exits 2 when the pages folder does not exist.
-- `tools/sync_shared.py --check` exits 1 and lists every copy that is missing or out of date.
+- `tools/sync_shared.py --check` exits 1 and lists every copy that is missing or out of date;
+  `tools/skills_reference.py --check` exits 1 when `docs/reference/skills.md` differs from what it would write.
 
 ## Untrusted text
 
