@@ -13,5 +13,5 @@ One brief compared across clouds with real prices, drawn and reviewed the same w
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#cloud-architect).
-- [roadmap/cloud-architect.md](../../roadmap/cloud-architect.md): the plan of the pack, Azure and AWS.
-- [roadmap/architect-packs.md](../../roadmap/architect-packs.md): the series of architect packs.
+- [roadmap/cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md): the plan of the pack, Azure and AWS.
+- [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md): the series of architect packs.

@@ -2,182 +2,169 @@
 
 ## The problem or opportunity
 
-People who use Claude Code for work that keeps coming back (mapping a repository they do not know, reviewing code,
-deciding what an AI solution or a data platform should be, explaining why a number moved) get answers that rest on
-Claude's reading. A skill that only says what a good review, map or decision looks like still leaves the facts to
-that reading: numbers are estimated, two runs can give two answers, a claim nobody checked reads like one that was, and
-the result is chat text that is hard to pass on or compare with the next run.
+Work that keeps coming back, such as taking over a repository, assessing a system before a decision, fixing a bug
+or planning a feature, runs in Claude Code as one-off chats or as single skills. Each skill does its own step well.
+Nothing makes the whole piece of work run the same way every time: the same steps for the same kind of task, the
+same hand-over between them, the same gates, and one report at the end that has the same shape whoever ran it.
 
 How we know, from the repository:
 
-- **The skills that existed were templates.** Anthropic's `engineering` plugin (v1.2.0: `architecture`,
-  `code-review`, `documentation`, `incident-response` and six more) is 765 lines of templates and checklists, with no
-  scripts and no evals, and relies on connectors to bring the facts in
-  ([engineering-pack-v2.md](../roadmap/engineering-pack-v2.md#what-the-comparison-showed)). Community C4, arc42 and ADR
-  skills are text or LikeC4 templates ([software-architect.md](../roadmap/software-architect.md)).
-  `wjlgatech/data-architecture` has no scripts, so nothing is measured
-  ([data-architect.md](../roadmap/data-architect.md)).
-- **The tools that measure cover one slice.** The vendor cloud skills (`microsoft/azure-skills`, 88 SKILL.md;
-  `awslabs/agent-plugins`, 34) cover one cloud each and deploy; the community multi-cloud skills give text tables with
-  no real prices and no drawings ([architect-packs.md](../roadmap/architect-packs.md#3-cloud-architect)). The search
-  before the AI pack found nothing public that combines the decision and the page
-  ([ai-architect.md](../roadmap/ai-architect.md)); the one before the data pack found nothing that joins the decision,
-  a model checked against the data, lineage from the code and a page
-  ([data-architect.md](../roadmap/data-architect.md)).
-- **The failures each pack is aimed at,** as its plan names them: a number that does not survive being checked
-  ([data-analyst.md](../roadmap/data-analyst.md)); a confident model number that is wrong, such as a training set that
-  leaks or noise called a win ([data-scientist.md](../roadmap/data-scientist.md)); specialist pages that contradict
-  each other unnoticed, such as the model in one region and the data in another, each with its own cost total that
-  nothing adds up ([solutions-architect.md](../roadmap/solutions-architect.md)).
-- **A real run.** On a real repository `arch-review`, a design review, was asked to review code. The bugs that
-  mattered there, a value read from a key that is never written and a re-index that deletes before it writes, were
-  code-review findings, and the packs had no skill for one ([code-audit.md](../roadmap/code-audit.md)). With many
-  skills installed, which one Claude picks is part of the problem: five skills match "draw the architecture"
-  ([architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later)).
+- **Skills that only describe the work leave the facts to Claude's reading.** Anthropic's `engineering` plugin
+  (v1.2.0) is 765 lines of templates and checklists, with no scripts and no evals
+  ([engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed)).
+  Its skills read like processes ("reproduce, isolate, diagnose, fix"), but each is one prose file: there is no
+  hand-over to a next step, no record a later step can read and no rule that says when the work is done.
+- **The role skills are steps, not processes.** Each of the fifty skills ends in its own page. The seven chains in
+  `workflows` run analyses in order and end in a chain page, but none of them changes code, and none has a
+  documented eval command ([guides/testing.md](../guides/testing.md#open)).
+- **The guard stops unattended work.** While a skill runs, its hook asks before every change to files, git or
+  packages; in a headless run (`claude -p`) nobody can answer, so "ask" means "no"
+  ([ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md)). A process that is meant to fix and test on
+  its own cannot use the skills for the change.
+- **Work happens at different heights.** A choice between platforms, a plan for an epic, the design of a feature
+  and a one-line fix are different kinds of work. The skills do not say at which height they work, and nothing turns
+  a decision at one height into the plans below it.
+- **Pages differ by skill.** The archetypes made pages of one kind look alike
+  ([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)), but a run of several skills still
+  ends in several pages, and the report a person or a client reads is not one standard document.
 
-Open: the repository records no measurement that plain Claude gives two answers in two runs, or misses what a skill
-finds; the evals can make that comparison (see [How we know it works](#how-we-know-it-works)). Open: the repository
-records no user reports or interviews, so who besides the owner has this problem, and how often, is not written down.
+Open: the repository records no measurement of how often a piece of work runs differently from one time to the
+next, and no user reports or interviews; the need is the owner's.
 
 ## How we solve it
 
-Claude Code skills by role, in one marketplace with one plugin (a pack) per role. Each skill does one job that
-keeps coming back, counts with its own scripts instead of estimating, and ends in one self-contained web page you can
-read and share, or, when the result is text, in a Markdown note with the page beside it. The skills differ from the
-templates in method, not in topics:
+A process system built on the role skills. The role packs stay; they become the catalogue of steps.
 
-- **Scripts do the counting.** Inventory, import graph, references, stack-trace mapping, coverage ranking, dependency
-  lookups, corpus size, the hard rules of the AI pattern and data platform ladders, cost at volume, the AI inventory
-  of a repository, data profiles, table lineage from SQL, dbt and notebooks, and module graphs with their history are
-  scripts with fixed output, so two runs give the same numbers. Claude reads before it claims and tags what it did
-  not count: `[high]`, `[med]` or `[guess]`.
-- **One page as the result.** Claude writes the content as JSON and a script draws the page, so every page of every
-  skill has the same layout, every value is escaped and nothing is fetched from the network. The page is one file
-  you can send to anyone, and its JSON stays beside it so a later run can compare.
-- **The Never rules are enforced.** While a skill works, a hook makes Claude Code ask before a change or a step
-  online, and keeps personal data out of what the data skills see and write.
-- **The skills are tested.** Made-up projects with planted problems back the scripts' tests, the example pages and
-  the evals that check the planted problem is found.
-- **The pages join.** A page carries a `facts` section in one shape, so `solution-blueprint` can join the
-  specialists' pages and name their conflicts, and a workflow step can read the previous step's page instead of its
-  prose. `codebase-map`, `impact`, `bug-hunt`, `test-gap`, `dependency-audit`, `code-audit` and `ai-review` do not
-  write `facts` yet.
+- **Two axes.** A *family* is a kind of activity: Assessment (research included), Decision and plan, Execution,
+  Documentation. A *level* is a height of work: architecture, epic, feature, task, with research as a side track at
+  any level. A *process* (a workflow) is one family at one level: an architecture assessment, an epic plan, a bug
+  fix. ([ADR 0011](../adr/0011-two-axes-family-and-level.md))
+- **One skeleton at every level:** assessment, decision, plan of the children, approval. A decision at one level
+  produces the plans and documents of the level below. Code changes only at the task level, on a branch, and the work
+  ends in a pull request.
+- **A planner composes the process.** It starts from a template in the catalogue, records every deviation with its
+  reason, classifies the level by written rules before it asks the model, and proposes the plan for approval. When
+  something unplanned comes up, it proposes a new plan or inserts a skill or a whole workflow: an analysis step
+  without asking, a change only after approval. Planned. ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md))
+- **Skills write records, processes write reports.** A step does its job and writes a *step record*: JSON against
+  one schema, in a run folder outside the repository, with what it read, what it found, what it changed and what
+  should come next. A process ends in one report that a script renders from the records, with a short summary by the
+  model: Markdown, HTML and one line in the person's notes. Today each skill still writes its own page; skills move
+  to records as processes take them in. Planned.
+  ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md),
+  [ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
+  [ADR 0014](../adr/0014-reports-are-rendered-from-records.md))
+- **A standard report.** A base per family, sections per level, and situational sections that the script adds when
+  the records show the event: changes, conflicts (between findings and in git), decisions and security, a problem or
+  short postmortem. Every report opens with the problem and the approach.
+- **Executor steps work only on a branch.** New executor skills write code, tests and documents without asking at
+  every change, but only on the run's branch, in a worktree outside the person's projects. Analysis skills keep the
+  guard. Planned. ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md))
+- **Gates and approvals.** The person approves the plan and the merge. Between them, gates decide: the repository's
+  `make lint typecheck test` and the verdict of `change-review`. A failed gate sends the work back at most three
+  times, then the process stops and asks. A process enters the catalogue only after its eval.
+  ([ADR 0017](../adr/0017-gates-approvals-and-evals.md))
+- **Work items in a tracker, their description in the repository.** Epics, features and tasks live in the tracker
+  (GitHub issues, or Azure DevOps for work repositories, written only after approval). Their lasting description
+  lives in the repository, one file per item from a template (`docs/product/features/<item>.md`) and one line per
+  item in `docs/roadmap.md`, so several people can plan in one repository without editing the same file. A
+  repository profile sets the git flow, the report language and the standards that apply.
+  ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md))
 
-What the user does differently: instead of asking in a chat and reading prose, they install the pack for their role
-and call a skill (or Claude picks it from the request). They get a page whose numbers come from scripts and whose
-other claims carry a tag, read it, and send the file on. Nothing in their code changes until they say yes, and
-nothing is posted: comments, status updates and e-mails are drafts on the page that they send themselves. For a
-process that needs several skills in order, such as a take-over or an incident, they run one workflow that chains
-them, resumes where it stopped and ends in one page.
+What stays from the role packs: scripts count and Claude tags what it did not count
+([ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md)), shared files are copied into each skill, analysis
+skills are read-only, and every part is tested on made-up projects with planted problems.
+
+What the person does differently: they state the task. The planner answers with a plan (the process, the level and
+the rule that set it, the steps and why), and they approve it. The process runs, writes records, stops at a gate it
+cannot pass, and ends in one report; at the task level it also ends in a pull request that the person merges.
 
 ## Why this way
 
-The choices below and the options that lost are recorded in the plans in [roadmap/](../roadmap/); the ones whose
-reason the plans record are also decision records in [adr/](../adr/).
-
 | Chosen | What lost, and why | Where it is recorded |
 |---|---|---|
-| Scripts count, Claude reads and tags | Templates and checklists Claude fills from memory, as in the `engineering` plugin: they leave the facts to Claude's reading. The rule taken from that comparison: take the jobs and the lists, not the method. | [ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md), [engineering-pack-v2.md](../roadmap/engineering-pack-v2.md#what-the-comparison-showed) |
-| Read files and the repository on the user's machine | Connectors (source control, tracker, monitoring, chat) bringing the facts in: deferred to a phase 3 plan, reading first and posting last, and not before phases 1 and 2 are used. | [engineering-pack-v2.md](../roadmap/engineering-pack-v2.md#phase-3-connectors) |
-| One cloud pack with a pair of files per provider, starting from infrastructure code with no login | The vendor skills, one cloud each and deploying: they cannot compare one brief across clouds with real prices. | [ADR 0006](../adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md), [architect-packs.md](../roadmap/architect-packs.md#3-cloud-architect), [cloud-architect.md](../roadmap/cloud-architect.md) |
-| Deciding skills start at the simplest option of a ladder; their rule script only rules options out and never chooses, and Claude weighs what is left | Climbing to a bigger option without a requirement the skill can name. Each architect fixture holds a brief where the right answer is boring, so an eval catches a skill that overbuilds. | [ADR 0007](../adr/0007-deciding-skills-rule-options-out-and-never-choose.md), [architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later), [ai-architect.md](../roadmap/ai-architect.md) |
-| A `facts` section in every architect page's JSON, decided at the first step of the architect series | Joining pages from text written for people: `solutions-architect` could not, and every pack would have been reworked at the end. | [ADR 0003](../adr/0003-a-facts-section-on-every-page.md), [architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later) |
-| Descriptions that name their subject, checked by a selection check with every pack loaded | Trusting `claude plugin eval`, which loads one pack at a time and cannot show which skill Claude picks among all of them. | [ADR 0008](../adr/0008-descriptions-name-their-subject.md), [architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later), [guides/testing.md](../guides/testing.md#selection-check) |
-| Separate skills for reviewing code (`code-audit`) and reviewing a design (`arch-review`) | One review skill for both: a real run sent code to `arch-review`, which was not written for it. | [ADR 0005](../adr/0005-code-audit-reviews-code-arch-review-reviews-designs.md), [code-audit.md](../roadmap/code-audit.md) |
-| Never rules enforced by a hook that asks (`ask`) for changes and network calls, and refuses (`deny`) raw reads of personal data | Never rules as text only. Hooks were first turned down because a hook cannot tell when the user has said yes; a skill's hook registers when the skill is invoked and every hook call carries the prompt's id, so the guard steps aside after the user's next message. `ask` rather than `deny` for changes, so a fix the user approved can never be stuck. | [ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md), [architect-packs.md](../roadmap/architect-packs.md#hooks-2026-11-10) |
-| Shared files copied into every skill that names them, with a check in CI | Importing shared code from outside the skill: an installed plugin has nothing outside its own folder. | [ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md), [architecture/overview.md](../architecture/overview.md#how-a-shared-file-reaches-a-skill) |
-| Workflows as one workflow skill per process | The plan weighed three ways: one skill per process (cheapest, works wherever a skill works, but one context and nothing in parallel), Claude Code `Workflow` scripts, and Mission Control missions. It recommended the second and third; the first was built, the other two are still plans. A fourth runner was ruled out: the pages' `facts`, the naming rule and the folder index already give the hand-over. | [workflows.md](../roadmap/workflows.md#three-ways-to-run-them) |
+| Processes compose skills; skills write records, processes write reports | Each skill writing its own page: a run of several skills ends in several pages and no standard report | [ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md), [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) |
+| Steps that count with scripts and hand over a record | Prose-only skills, such as a generic `engineering` plugin: each describes a procedure inside one file, with no hand-over and no rule for done, and leaves the facts to Claude's reading | [ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md), [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed) |
+| Two axes, family and level, with one skeleton | Four families by kind of work (analysis, development, architecture, documentation): architecture is a height of work, not a kind, and planning happens at every height | [ADR 0011](../adr/0011-two-axes-family-and-level.md) |
+| A planner that starts from templates and records deviations | Free orchestration, where the model composes any chain: every run differs and nothing can be measured. Fixed chains only, as in today's `workflows`: too rigid for a task that does not fit, and they only analyse | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md) |
+| Step records as JSON against one schema, in a run folder outside the repository | Markdown with front matter (hard to check), records in the run's branch, in the agent's memory or in a notes vault | [ADR 0012](../adr/0012-step-records-in-a-run-folder.md) |
+| New executor skills, without the guard, that change only the run's branch | A guard that knows the approved plan (one more complex hook), or a process that writes code itself (no standard in the work) | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md), [ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md) |
+| Reports rendered by a script from records, with a model summary | The model writing the whole report from a template: the shape and the numbers can drift | [ADR 0014](../adr/0014-reports-are-rendered-from-records.md) |
+| Processes run in Claude Code and Mission Control; items in a tracker, their description in the repository | A runner of our own (ruled out earlier: the hand-over already exists); plans only in the repository or only in the tracker | [ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md), [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them) |
+| Approval of the plan and the merge, gates in between, an eval before the catalogue | Approval after every step (the process waits on the person), or only at the merge (the person first sees a finished change) | [ADR 0017](../adr/0017-gates-approvals-and-evals.md) |
 
-Open: the reason the first workflow way was built before the two the plan recommended is not recorded. Open: why
-one pack per role rather than one pack with every skill, why a page drawn from JSON rather than a report Claude
-writes directly, and why scripts use the standard library only are taken as given in the plans; the options weighed
-are not recorded.
+Kept from the role packs, each with its decision record: one cloud pack with a pair of files per provider
+([ADR 0006](../adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md)); deciding skills that rule options out
+and never choose ([ADR 0007](../adr/0007-deciding-skills-rule-options-out-and-never-choose.md)); a `facts` section
+that lets pages join ([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)), which grows into the step record;
+descriptions that name their subject ([ADR 0008](../adr/0008-descriptions-name-their-subject.md)); separate skills
+for code and design reviews ([ADR 0005](../adr/0005-code-audit-reviews-code-arch-review-reviews-designs.md)); shared
+files copied into each skill ([ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md)).
 
 ## For whom
 
-| Role | Pack | What it covers |
-|---|---|---|
-| Software engineer | [software-engineering](features/software-engineering.md) | the daily work on code, from mapping a repository to the postmortem |
-| AI solutions architect | [ai-architect](features/ai-architect.md) | what an AI solution should be, its stack and price, its drawing and its review |
-| Data architect | [data-architect](features/data-architect.md) | what a data platform should be, its model, its map and its review |
-| Data engineer | [data-engineer](features/data-engineer.md) | running a platform: sources, contracts, failed runs, checks, cost, migration, served tables |
-| Software architect | [software-architect](features/software-architect.md) | a system's shape, its C4 drawing, design reviews and safe steps to a target |
-| Cloud architect | [cloud-architect](features/cloud-architect.md) | where a system runs: the estate from code, a costed design, a review |
-| Solutions architect | [solutions-architect](features/solutions-architect.md) | one solution from the specialists' pages, with every conflict named |
-| Data analyst | [data-analyst](features/data-analyst.md) | numbers that must survive being checked |
-| Data scientist | [data-scientist](features/data-scientist.md) | models and experiments, where the usual failure is a confident wrong number |
-| A team running a process | [workflows](features/workflows.md) | chains of the skills above, from a take-over to a model build |
+- **People who run engineering, data and architecture work with Claude Code** and want it to run the same way every
+  time: assess a system, decide, plan epics and features, fix and change code, keep the documentation true. Personal
+  and work repositories alike; a repository profile adapts the git flow, the language and the standards.
+- **Agents that pick up the work:** another Claude Code session, Mission Control, or a person reading the run
+  folder. The step record is the contract they read.
 
-They work in Claude Code, with `git` and Python 3.11 or newer ([guides/setup.md](../guides/setup.md)). `roles/` holds
-a CLAUDE.md starter per role, to copy into a project and adapt.
+The role packs, now the catalogue of steps, are listed with their skills in the
+[feature catalogue](features/README.md). They work in Claude Code, with `git` and Python 3.11 or newer
+([guides/setup.md](../guides/setup.md)).
 
 Who decides:
 
-- **In a run, the person using the skill.** They own the design and the decisions; the skill does the work, reports
-  it and waits for the yes before any change ([roles/](../../roles/)).
-- **About the project, the repository owner.** The plans in [roadmap/](../roadmap/) record the owner's decisions,
-  and the open decisions in [docs/README.md](../README.md#open-decisions) and
-  [roadmap.md](../roadmap.md#open-decisions) wait for the owner.
+- **In a run, the person who started it.** They approve the plan and the merge; the process stops and asks when a
+  gate fails three times or when a change would widen the scope.
+- **About the project, the repository owner.** Decisions are in [adr/](../adr/); what comes next is in
+  [roadmap.md](../roadmap.md).
 
-Open: who in a team decides to adopt a pack, and on what evidence, is not written down.
+Open: who in a team decides to adopt the processes, and on what evidence, is not written down.
 
 ## What it is not
 
-- Not a general assistant. A general question, a quick look at a table, one-off SQL and dashboards stay with the
-  Anthropic `data` plugin; general statistics too.
-- Not a service. Nothing here runs as a service: Claude Code installs the packs and the scripts run on the user's
-  machine ([architecture/overview.md](../architecture/overview.md#context)).
-- Not a deployer. The cloud skills do not deploy and do not write production infrastructure code.
-- Not a messenger. Nothing is posted and no tracker, chat or monitoring tool is connected; connectors are a phase 3
-  plan ([roadmap.md](../roadmap.md#next-in-priority-order)).
-- Not a replacement for Anthropic's `engineering` plugin. If you also have it, its `debug`, `testing-strategy`,
-  `architecture` and `system-design` skills cover some of the same ground; the ai-architect skills are only for AI
-  and LLM solutions. Call these by name when you want them.
-- Not a model trainer. The data-scientist skills read files of data and predictions; training, tuning and serving
-  are out of scope.
-- LLM evals, error analysis, retrieval tuning and trace review are not covered yet; the plans name a later
-  `ai-engineering` pack for them (see the [roadmap](../roadmap.md)).
+- **Not a runner.** Processes run in Claude Code (a session in the terminal or the desktop app) or in Mission
+  Control. This repository holds the skills, the process templates, the schemas and the renderer.
+- **Not CI.** Gates run the repository's own commands during a run; the repository's pipeline stays where it is.
+- **Never merges.** A process opens a pull request; the person merges it.
+- **Not a tracker.** Work items live in GitHub issues or Azure DevOps; a process writes to them only after approval.
+- **Not a deployer and not a model trainer.** The cloud skills do not deploy; the data-scientist skills read data
+  and predictions and do not train or serve models.
+- **Not a general assistant.** A quick question, a look at a table or one-off SQL needs no process.
+- LLM evals, error analysis, retrieval tuning and trace review are not covered yet; a later `ai-engineering` pack is
+  named in the [roadmap](../roadmap.md).
 
 ## How we know it works
 
-Results are not kept in this file. Each check below says where and how it is measured.
+Results are not kept in this file. Each check says where and how it is measured.
 
 - **The parts hold, on every pull request.** The CI job `checks` runs `ruff format --check`, `ruff check`, `mypy`,
-  `python3 tools/sync_shared.py --check` and `uv run pytest`. The tests pin the scripts' output on fixtures built
-  deterministically, which is what "two runs give the same numbers" rests on, and they check the renderer, the guard
-  and the form of every skill file ([guides/testing.md](../guides/testing.md#unit-tests)).
-- **A skill finds the planted problem.** `claude plugin eval` runs each pack's cases in `plugins/<pack>/evals/` on a
-  built fixture and grades what was produced (outcome graders) and whether the skill fired (process graders). The
-  evals cost money and are run by hand; the commands are in [guides/testing.md](../guides/testing.md#evals), and
-  `tools/eval_table.py` sums up a run.
-- **The skill beats plain Claude.** Without `--ablation none`, each eval case also runs without the plugin, which is
-  the comparison the problem above needs.
-- **Claude picks the right skill.** `tools/selection_check.py` loads every pack and checks which skill Claude picks
-  for each prompt in `tools/selection_cases.json`, including prompts where none of ours may fire
-  ([guides/testing.md](../guides/testing.md#selection-check)).
+  `python3 tools/sync_shared.py --check` and `uv run pytest`; the tests pin the scripts' output on deterministic
+  fixtures and check the renderer, the guard and the form of every skill file
+  ([guides/testing.md](../guides/testing.md#unit-tests)).
+- **A skill finds the planted problem, and beats plain Claude.** `claude plugin eval` runs each pack's cases on a
+  built fixture, with and without the plugin ([guides/testing.md](../guides/testing.md#evals)).
+- **Claude picks the right skill.** `tools/selection_check.py` loads every pack and checks which skill fires for
+  each prompt ([guides/testing.md](../guides/testing.md#selection-check)).
+- **A process does what its template says.** A process enters the catalogue only after an eval on a fixture with a
+  problem that only the chain finds, passed in three runs. Not built yet.
+- **Records and reports keep their shape.** The renderer refuses a record that does not match the schema and a
+  report that misses a section its family or level requires. Not built yet.
+- **The planner picks the right process.** Measured like the selection check, once the catalogue holds three
+  processes. Not built yet.
 
 Open:
 
-- Eval and selection-check results are not kept in the repository; `tools/eval_table.py` prints its summary or
-  writes it to a file you name. The selection check's default output folder is still inside the working tree
-  ([guides/testing.md](../guides/testing.md#open)).
-- What counts as "beats plain Claude" (which run, how many runs per case, what difference is enough) is not defined.
-- Whether two runs of a skill on the same input give the same page is not measured: the tests pin the scripts, not
-  Claude's reading and writing.
-- The `workflows` evals have no documented command ([guides/testing.md](../guides/testing.md#open)).
-- The selection check has not been run on an account whose own plugins include `engineering`
-  ([code-audit.md](../roadmap/code-audit.md#measuring-it-against-the-accounts-own-plugins)).
-- No measure of real use (findings confirmed, time saved) is defined; phase 2 of software-engineering waits until
-  phase 1 has run on a real repository at least once
-  ([engineering-pack-v2.md](../roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator)).
+- No process has been measured yet; the first is the architecture assessment (see the [roadmap](../roadmap.md)).
+- What counts as "beats plain Claude" (which runs, how many per case, what difference is enough) is not defined.
+- No measure of real use (findings confirmed, time saved) is defined.
 
 ## Principles
 
-- One skill, one repeated job, in a fixed set of sections: the job, input, Steps, Output, Reads, Writes, Never.
-- Read-only until the yes. None of the skills changes your code unless you say yes; bug-hunt and test-gap write tests
-  and fixes only after that yes. A contract, an incident-log entry or an e-mail is a draft on the page until then.
-- Nothing is posted: `change-review`, `incident-triage` and `postmortem` put their comments and the status update on
-  the page, and the user sends them.
+- One skill, one repeated job; one process, one family at one level.
+- Skills write records; only a process writes a report.
+- Analysis is read-only. Executor skills change code only on the run's branch.
+- Nothing is posted and nothing is merged by a process: drafts and pull requests wait for the person.
 - Each skill works on its own, because an installed plugin has nothing outside its own folder.
-- Nothing real in fixtures and examples: fictional names, `example.*` addresses, no client data. The only real data
-  is the public Azure and AWS list prices saved in the cloud fixtures.
+- Nothing real in fixtures and examples: fictional names, `example.*` addresses, no client data.

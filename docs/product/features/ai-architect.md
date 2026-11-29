@@ -12,5 +12,5 @@ For AI solutions architects. The skills decide what an AI solution should be, pi
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#ai-architect).
-- [roadmap/ai-architect.md](../../roadmap/ai-architect.md): the original plan of the pack.
-- [roadmap/architect-packs.md](../../roadmap/architect-packs.md): the series of architect packs.
+- [roadmap/ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md): the original plan of the pack.
+- [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md): the series of architect packs.

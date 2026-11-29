@@ -1,95 +1,189 @@
 # Roadmap
 
-What is built, what comes next in priority order, and what is still open. Each pack had its own plan before it was
-built; the plans are kept in [roadmap/](roadmap/) for their reasoning and their open decisions, and the decisions
-that shape the code are in [adr/](adr/). A plan describes the state when it was written: the code,
-[reference/skills.md](reference/skills.md) and the [feature catalogue](product/features/README.md) are the current
-truth.
+What is built, what comes next in priority order, and what is still open. The decisions that shape the code are in
+[adr/](adr/), and the words used here (family, level, process, step, record, run, gate) are in the
+[glossary](product/glossary.md). The code, [reference/skills.md](reference/skills.md) and the
+[feature catalogue](product/features/README.md) are the current truth.
+
+Plans for the work ahead live in the repository, one file per epic or feature in `product/features/<item>.md`,
+written from the plan template ([ADR 0016](adr/0016-where-processes-run-and-where-work-items-live.md)). This page
+holds one line per item and links to its file, so several people can plan at once without editing the same lines.
+Each pack also had a plan written before it was built. Those plans have left the repository and stay readable at
+commit `b1f3804`, linked below.
 
 ## Goal
 
-One pack per role whose work keeps coming back. For architecture, one specialist pack per area that answers the
-same four questions for its area (what should it be, what is there now, what does it look like, what is wrong with
-it), and one small pack on top that joins their work. Then processes that chain the skills, so a repeated piece of
-work runs the same way every time.
+A system of processes. A process (a workflow) is one family of work on one level
+([ADR 0011](adr/0011-two-axes-family-and-level.md)):
+
+- the families are assessment (with research), decision and plan, execution, and documentation;
+- the levels are architecture, epic, feature and task, with research beside each of them.
+
+Every level runs the same skeleton: assess, decide, plan the children, and wait for the person's approval. Code
+changes only at the task level. A planner composes each run from the catalogue of process templates and skills
+([ADR 0015](adr/0015-the-planner-starts-from-templates.md)). The skills of the role packs are the steps: each writes
+one record in a fixed schema and no page ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md),
+[ADR 0012](adr/0012-step-records-in-a-run-folder.md)). The process ends in one report rendered from the records by a
+template ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)). Executor skills change code only on a run branch
+in a worktree ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). Gates, the person's
+approvals and an eval decide when a process may enter the catalogue
+([ADR 0017](adr/0017-gates-approvals-and-evals.md)). The model is drawn in
+[diagrams/process-model.md](diagrams/process-model.md).
+
+The role packs stay as they are. They are the catalogue of steps, and one role gives steps to several families.
 
 ## Packs
 
 | Pack | Status | Plan |
 |---|---|---|
-| [software-engineering](product/features/software-engineering.md) | built: the first round, and phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit); phases 2 and 3 are plans | [engineering-pack-v2.md](roadmap/engineering-pack-v2.md), [code-audit.md](roadmap/code-audit.md) |
-| [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](roadmap/ai-architect.md) |
-| [data-architect](product/features/data-architect.md) | built | [data-architect.md](roadmap/data-architect.md) |
-| [software-architect](product/features/software-architect.md) | built | [software-architect.md](roadmap/software-architect.md) |
-| [cloud-architect](product/features/cloud-architect.md) | built for Azure and AWS; Google Cloud is a plan | [cloud-architect.md](roadmap/cloud-architect.md) |
-| [solutions-architect](product/features/solutions-architect.md) | built | [solutions-architect.md](roadmap/solutions-architect.md) |
-| [data-engineer](product/features/data-engineer.md) | built | [data-engineer.md](roadmap/data-engineer.md) |
-| [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](roadmap/data-analyst.md) |
-| [data-scientist](product/features/data-scientist.md) | built | [data-scientist.md](roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (item 2 below); the other two ways are plans | [workflows.md](roadmap/workflows.md) |
+| [software-engineering](product/features/software-engineering.md) | built: the first round, and phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit); phases 2 and 3 are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
+| [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
+| [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
+| [software-architect](product/features/software-architect.md) | built | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
+| [cloud-architect](product/features/cloud-architect.md) | built for Azure and AWS; Google Cloud is a plan | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
+| [solutions-architect](product/features/solutions-architect.md) | built | [solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md) |
+| [data-engineer](product/features/data-engineer.md) | built | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
+| [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
+| [data-scientist](product/features/data-scientist.md) | built | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
+| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (phase 2, item 2); the other two ways are plans; becomes the home of the process system | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
-[architect-packs.md](roadmap/architect-packs.md) and in [adr/](adr/).
+[architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
+in [adr/](adr/).
 
-## Next, in priority order
+## Phases
 
-1. **The guard asks before `gh`.** Open. `change-review` takes a PR number "when `gh` is available (fetching it goes
+### Phase 0: decisions and documents
+
+Done with the pull request that added ADRs 0010 to 0017: the vision, the glossary, those ADRs, the process model
+diagram, this roadmap and the planned rows of the catalogue. The per-pack plans left `docs/roadmap/`.
+
+### Phase 1: foundations
+
+1. **Step record schema and validator.** Planned. One JSON Schema for the record a step writes (who and when, the
+   input, facts, findings, decisions, open items, verdict, the work done, status, next step, cost) and a validator.
+   Touches `shared/`, `tests/` ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+2. **Run id and run folder.** Planned. One folder per run outside the repository, its root taken from a setting.
+   Touches `shared/chain_status.py`, `tests/` ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
+   situational sections chosen from what the records hold, always opening with the problem and the approach. The
+   model adds only the summary; the output is Markdown, HTML and one line for the person's notes. The six page
+   archetypes become report templates. Touches `shared/render_page.py`, `shared/page-schema.json`,
+   `shared/page-archetypes.json`, [design/page-design.md](design/page-design.md)
+   ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)).
+4. **Gate script.** Planned. Runs the repository's `make lint`, `make typecheck` and `make test`; a repository
+   without them stops the process with what is missing. This repository has no Makefile yet (CI calls `uv run`
+   directly), so it gets `make lint`, `make typecheck` and `make test` first, and CI calls them. Touches `shared/`,
+   `tests/`, a new `Makefile`, `.github/workflows/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
+5. **Worktree helper.** Planned. One git worktree per run, outside the projects folder, removed when the run closes.
+   Touches `shared/`, `tests/` ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+6. **What the archetypes recommend.** Open. `render_page.py --check` warns where a page holds less than its kind
+   asks: the review pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` have no
+   `facts.open` (the same gap as phase 2, item 2), `codebase-map` has no `facts.components`, and the decision pages of
+   `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` have no `decision` block. Touches
+   those skills' Output sections and examples ([ADR 0009](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
+   With item 3 the archetypes become report templates, so these gaps move to the records of those skills.
+7. **The guard asks before `gh`.** Open. `change-review` takes a PR number "when `gh` is available (fetching it goes
    online, so the guard asks)", but `gh` is not in `NETWORK_COMMANDS` in `shared/guard.py`, so `gh pr diff 123` runs
    without a prompt during the skill's turn. Touches `shared/guard.py`, `tests/test_guard.py`, the sync, a patch
    version of every pack. Open: whether every `gh` call asks, or only the ones that reach the network.
-2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
-   `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it. Still missing on
-   `codebase-map`, `impact`, `bug-hunt`, `test-gap`, `dependency-audit` and `code-audit` (and `ai-review`).
-   `chain_status.py` takes a step's open items only from `facts.open`, so `take-over`, `ship-change` and
-   `incident-run` show none of those steps' open questions. Touches each skill's `SKILL.md` Output section and
-   `references/example.json`, and the pack versions. From [roadmap/workflows.md](roadmap/workflows.md#what-the-skills-need-before-a-workflow-can-use-them).
-3. **What the archetypes recommend.** Open. `render_page.py --check` warns where a page holds less than its kind
-   asks: the review pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` have no
-   `facts.open` (the same gap as item 2), `codebase-map` has no `facts.components`, and the decision pages of
-   `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` have no `decision` block. Touches
-   those skills' Output sections and examples ([ADR 0009](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
-4. **A test that `reference/skills.md` is current.** Open. The generator lives at the end of the file and nothing
+8. **A test that `reference/skills.md` is current.** Open. The generator lives at the end of the file and nothing
    runs it in CI; the file still said software-engineering 0.4.4 after two pull requests had moved it to 0.4.6.
    Touches `tools/` (the generator as a tool), `tests/`, [guides/development.md](guides/development.md).
-5. **The selection check writes outside the repository by default.** Open. `tools/selection_check.py` defaults
+9. **The selection check writes outside the repository by default.** Open. `tools/selection_check.py` defaults
    `--out` to `selection-results` in the current folder, which `.gitignore` does not list, so a run from the root
    leaves results and costs in the working tree for the next `git add`. Touches `tools/selection_check.py` or
    `.gitignore`.
-6. **The `workflows` evals load their pack.** Unverified. Each case loads `workflows` and only some of the packs it
-   depends on (`take-over` loads software-engineering alone), while [guides/setup.md](guides/setup.md) says Claude
-   Code drops a pack whose dependencies are missing under `--plugin-dir`. Running one case settles it (it costs
-   money); then document the command in [guides/testing.md](guides/testing.md). Touches
-   `plugins/workflows/evals/*/case.yaml`.
-7. **What the skills need for workflows, the rest.** Open: `render_page.py --latest SKILL FOLDER`; `Reads` sections
-   that name the earlier pages a step takes (`solution-blueprint`, `postmortem` and the workflow skills do, the steps
-   they call do not); one fixture per process with a problem only the chain finds (the `workflows` eval cases reuse
-   the single-skill fixtures). Done: the cost line before a run, in all seven workflow skills.
-8. **workflows, ways 2 and 3.** Plans: Claude Code `Workflow` scripts for the new solution and the take-over, and
-   Mission Control missions as the "done" layer for ship-change and the incident. See
-   [roadmap/workflows.md](roadmap/workflows.md#three-ways-to-run-them).
-9. **software-engineering, phase 2:** an `engineering-lead` orchestrator, started only when phase 1 has run on a real
-   repository. **Phase 3:** connectors, reading first and posting last. See
-   [engineering-pack-v2.md](roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
-10. **cloud-architect, Google Cloud:** a provider is one pair of files in `shared/cloud/`; its price API needs a key.
-11. **ai-engineering:** a later pack for LLM evals, error analysis, retrieval tuning and trace review, named in
-    [ai-architect.md](roadmap/ai-architect.md) and [architect-packs.md](roadmap/architect-packs.md); not planned in
-    detail.
-12. **Small fixes.** The `cloud-architect` `plugin.json` description still ends in "Azure first" although AWS is
+10. **Small fixes.** The `cloud-architect` `plugin.json` description still ends in "Azure first" although AWS is
     built. Eleven of the fourteen shared scripts lack the "Single source ... never edit a copy" line that
     `render_page.py`, `chain_status.py` and `ai_inventory.py` carry. `pyproject.toml` leaves
     `plugins/workflows/skills` out of mypy (it holds only shared copies today). The copy command in
     [guides/setup.md](guides/setup.md) leaves out the workflow skills, and whether they are meant to be copied is not
     stated.
+11. **The base set of documents.** Open. Every repository with `docs/` has the same folders and files; what does not
+    apply holds one line saying so and why. Missing here: `product/users-and-problems.md`,
+    `architecture/building-blocks.md`, `runtime.md`, `data.md`, `deployment.md`, `risks.md`, `reference/services/`,
+    `api.md`, `configuration.md`, `data-model.md`, `cli.md`, `guides/release.md` and `operations/`. Touches `docs/`
+    and `docs/README.md`.
 
-**Versions and release channels:** a proposal for pack versions people can pull, a stable channel and a regression
-gate, not agreed and not built.
+### Phase 2: pilot, architecture assessment
+
+The first process built end to end on the new model, to prove that reports come out to the standard: an assessment
+on the architecture level, reworking `take-over`. Its report has sections for services, development, security, and
+data, cloud or AI when the repository has them. Security comes from the existing skills (`dependency-audit` and the
+security rules of `code-audit`), and the report says what they do not cover: a security review of the code and a
+threat model. It is tried on a fixture and on two real repositories, one personal and one from work, read only. Done
+when its eval passes three runs out of three and the process enters the catalogue.
+
+1. **The pilot's steps write records.** Planned. `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`,
+   `test-gap` and, when the repository has them, `data-review`, `cloud-review` and `ai-review` move from pages to
+   records when the pilot takes them in ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)).
+2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
+   `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it. Still missing on
+   `codebase-map`, `impact`, `bug-hunt`, `test-gap`, `dependency-audit` and `code-audit` (and `ai-review`).
+   `chain_status.py` takes a step's open items only from `facts.open`, so `take-over`, `ship-change` and
+   `incident-run` show none of those steps' open questions. Touches each skill's `SKILL.md` Output section and
+   `references/example.json`, and the pack versions. From the
+   [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#what-the-skills-need-before-a-workflow-can-use-them).
+   For the pilot's steps, item 1 replaces this: the record carries the open items.
+3. **What the skills need for workflows, the rest.** Open: `render_page.py --latest SKILL FOLDER`; `Reads` sections
+   that name the earlier pages a step takes (`solution-blueprint`, `postmortem` and the workflow skills do, the steps
+   they call do not); one fixture per process with a problem only the chain finds (the `workflows` eval cases reuse
+   the single-skill fixtures). Done: the cost line before a run, in all seven workflow skills. With records, `Reads`
+   names the records a step takes, and the run folder of phase 1 replaces `--latest`.
+4. **The `workflows` evals load their pack.** Unverified. Each case loads `workflows` and only some of the packs it
+   depends on (`take-over` loads software-engineering alone), while [guides/setup.md](guides/setup.md) says Claude
+   Code drops a pack whose dependencies are missing under `--plugin-dir`. Running one case settles it (it costs
+   money); then document the command in [guides/testing.md](guides/testing.md). Touches
+   `plugins/workflows/evals/*/case.yaml`.
+
+### Phase 3: the pilot in Mission Control
+
+The same process as a Mission Control mission, for long and unattended runs, once Mission Control runs again.
+
+1. **workflows, ways 2 and 3.** Plans: Claude Code `Workflow` scripts for the new solution and the take-over, and
+   Mission Control missions as the "done" layer for ship-change and the incident. See the
+   [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them).
+
+### Phase 4: two more processes, then the planner's choice
+
+Two more processes enter the catalogue; which two is open. Then the planner picks the process for a task, by rules
+first and the model second. It needs at least three processes to choose from, and the selection check measures it
+([ADR 0015](adr/0015-the-planner-starts-from-templates.md)). The step that plans a level's children is part of every
+process from the start.
+
+1. **software-engineering, phase 2:** an `engineering-lead` orchestrator, started only when phase 1 has run on a real
+   repository. **Phase 3:** connectors, reading first and posting last. See the
+   [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
+   The planner takes the orchestrator's place; the connectors stay a plan.
+
+### Phase 5: the rest of the catalogue
+
+1. **Assessment and planning skills:** `security-audit`, `threat-model`, `feature-spec`, `ticket-split`,
+   `estimate`, `release`. Planned.
+2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Planned
+   ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+3. **ai-engineering:** a later pack for LLM evals, error analysis, retrieval tuning and trace review, named in the
+   [ai-architect plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) and
+   the [architect packs plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md);
+   not planned in detail.
+4. **cloud-architect, Google Cloud:** a provider is one pair of files in `shared/cloud/`; its price API needs a key.
+
+## Versions and release channels
+
+A proposal for pack versions people can pull, a stable channel and a regression gate, not agreed and not built.
 
 ## Open decisions
 
-Each plan lists its own at the end. The ones that shape what comes next:
+Settled by ADRs 0010 to 0017: where the workflow definitions live, who says "done" and whether a workflow may change
+code (the open questions of the
+[workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#open-questions)),
+and whether the orchestrator is a separate pack (the
+[engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#open-decisions)).
 
-- [engineering-pack-v2.md](roadmap/engineering-pack-v2.md#open-decisions): whether the orchestrator is a separate pack
-  or routing lines in each SKILL.md are enough. Its other open decisions were settled by what was built: the four
-  names, two incident skills, `audit_scan.py` in `shared/`.
-- [workflows.md](roadmap/workflows.md#open-questions): where the workflow definitions live, who says "done", and
-  whether a workflow may change code.
+Still open:
+
+- which real repositories the pilot runs on;
+- the folder layout for runs and worktrees;
+- the rules the planner uses to choose a template;
+- where the work items of the feature process are written, and through which tracker connector.

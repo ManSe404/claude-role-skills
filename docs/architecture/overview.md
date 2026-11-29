@@ -1,9 +1,11 @@
 # Architecture overview
 
-How the packs, the skills, the shared files, the page renderer, the guard hooks and the evals fit together. The
-drawings are in [diagrams/](../diagrams/): [context view](../diagrams/context.md),
-[container view](../diagrams/container.md), [a skill run](../diagrams/skill-run.md) and
-[a workflow chain](../diagrams/workflow-chain.md). The decisions behind the design are in [adr/](../adr/).
+How the packs, the skills, the shared files, the page renderer, the guard hooks and the evals fit together today,
+and how the process system built on them is meant to work. The drawings are in [diagrams/](../diagrams/):
+[context view](../diagrams/context.md), [container view](../diagrams/container.md),
+[a skill run](../diagrams/skill-run.md), [a workflow chain](../diagrams/workflow-chain.md) and
+[the process model](../diagrams/process-model.md) (planned). The decisions behind the design are in [adr/](../adr/);
+the words are in the [glossary](../product/glossary.md).
 
 ## Context
 
@@ -12,6 +14,22 @@ it, picks a skill when a request matches the skill's description (or when the pe
 and then follows the skill's `SKILL.md`. The skill's scripts run on the person's machine with `python3`, read the
 repository or the data the person points at, and print JSON. Claude writes the page as JSON, and the skill's copy of
 `render_page.py` draws it into a pages folder outside the repository.
+
+The process system keeps that context and adds three things around it, all planned
+([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)):
+
+- **Processes defined in the `workflows` pack.** A template per process (one family at one level) and a planner
+  skill that composes the run from the catalogue of skills
+  ([ADR 0011](../adr/0011-two-axes-family-and-level.md), [ADR 0015](../adr/0015-the-planner-starts-from-templates.md)).
+- **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
+  repository; the process renders one report from the records
+  ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
+- **Executor skills.** New skills that change code only on the run's branch, in a git worktree outside the person's
+  projects ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+
+Processes run where the skills run: a Claude Code session (terminal or desktop app) or Mission Control, which reads
+the same installed plugins. Work items live in a tracker, their description in the target repository
+([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)).
 
 ## Goals and constraints
 
@@ -25,6 +43,20 @@ repository or the data the person points at, and print JSON. Claude writes the p
 - **One page, one file.** A page embeds its fonts and script and fetches nothing, so it can be sent to anyone.
 - **Read-only until the yes,** enforced by a hook where a program can check it.
 - **The same answer twice.** Fixtures are built deterministically, scripts have fixed output, and the tests pin both.
+
+For the process system, planned:
+
+- **Same structure, flexible plan.** Every run follows the skeleton of its level (assessment, decision, plan of the
+  children, approval) and its family's report; the planner may only choose and deviate within the catalogue, with
+  each deviation recorded.
+- **A record is the contract.** Steps hand over records, never prose; another session, Mission Control or a person
+  continues from the run folder.
+- **Changes only on a branch.** Executor skills touch nothing outside the run's worktree; the person approves the
+  plan and merges the pull request.
+- **Gates are scripts.** The repository's `make lint typecheck test` and `change-review`'s verdict; without the make
+  commands the process stops and asks. At most three rounds of fixes, then it stops
+  ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+- **Measured before use.** A process enters the catalogue only after its eval.
 
 ## Building blocks
 
@@ -111,6 +143,36 @@ chain is done by the rule written in the skill. A step's open items come from it
 whose skill writes no `facts` adds its open high findings but none of its open questions. The `workflows` pack depends on every other pack, so installing it
 installs them.
 
+These seven chains are the first of the three ways the earlier plan weighed (one workflow skill per process, in one
+session). The process system replaces them with templates the planner composes from; see the next section.
+
+## The process system (planned)
+
+See [the process model](../diagrams/process-model.md).
+
+1. **Plan.** The planner reads the task, classifies its level by the written rules (crossing a service boundary or
+   a contract, where data lives, the security model, the platform or the cost class, a change revert cannot undo,
+   several teams or repositories, a choice between technologies), picks a template, records deviations and writes
+   the plan as a record. The person approves it.
+2. **Steps.** Each step is a skill. Analysis skills read and write their record; executor skills change the run's
+   branch and record the work. An analysis step may be inserted without asking; a change of scope waits for
+   approval. A workflow may call another workflow, two levels deep by default.
+3. **Gates.** After a change, the gates run; a red gate sends the work back at most three times.
+4. **Report.** A script renders the report from the run's records: the family's base, the level's sections and the
+   situational sections the records call for, opening with the problem and the approach; the model adds a short
+   summary. At the task level the run also ends in a pull request.
+
+### What moves
+
+| Today | In the process system |
+|---|---|
+| Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
+| Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records |
+| Seven fixed chains in `workflows` | Process templates and the planner in `workflows` |
+| The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
+| Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |
+
 ## How it is checked
 
 - **Unit tests** (`uv run pytest`) cover the scripts, the renderer, the guard, the page script, the fixtures, the
@@ -127,8 +189,11 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 
 ## Open
 
+- The process system is designed, not built: the schema of the step record, the run folder's layout, the worktree
+  location, the planner's rules as code and the report templates are still to be written
+  ([roadmap.md](../roadmap.md)).
 - `chain_status.py` reads open items only from `facts.open`, and six skills a workflow runs write no `facts`
-  ([roadmap.md](../roadmap.md#next-in-priority-order), item 2).
+  ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).
 - `pyproject.toml` lists every pack's `skills` folder for mypy except `plugins/workflows/skills`. The workflow skills
   have no scripts of their own, only shared copies, so nothing goes unchecked as long as that holds.
 - The `plugin.json` description of `cloud-architect` ends in "Azure first", while AWS is built too.

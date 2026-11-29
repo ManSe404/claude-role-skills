@@ -15,6 +15,6 @@ part of `code-audit`.
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-architect).
-- [roadmap/software-architect.md](../../roadmap/software-architect.md): the plan of the pack.
-- [roadmap/code-audit.md](../../roadmap/code-audit.md): why arch-review reviews designs only.
-- [roadmap/architect-packs.md](../../roadmap/architect-packs.md): the series of architect packs.
+- [roadmap/software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md): the plan of the pack.
+- [roadmap/code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md): why arch-review reviews designs only.
+- [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md): the series of architect packs.

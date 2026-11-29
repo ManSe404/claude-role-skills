@@ -23,5 +23,5 @@ and the user sends them.
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-engineering).
-- [roadmap/engineering-pack-v2.md](../../roadmap/engineering-pack-v2.md): the second round of the pack: change-review, docs-draft, incident-triage, postmortem and the open phases.
-- [roadmap/code-audit.md](../../roadmap/code-audit.md): why code-audit exists and which review takes which request.
+- [roadmap/engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md): the second round of the pack: change-review, docs-draft, incident-triage, postmortem and the open phases.
+- [roadmap/code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md): why code-audit exists and which review takes which request.

@@ -17,4 +17,4 @@ of the Anthropic `data` plugin stay where they are.
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#data-scientist).
-- [roadmap/data-scientist.md](../../roadmap/data-scientist.md): the plan of the pack.
+- [roadmap/data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md): the plan of the pack.

@@ -11,8 +11,8 @@ Accepted
 `solutions-architect` was to come last and join the specialists' pages. It cannot do that from text written for
 people: it needs regions, data classes, components, dated costs, decisions and assumptions in one shape. Without one
 shape from the start, every pack would have been reworked at the end. Source: "Settled early" in
-[roadmap/architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later);
-the format is in [roadmap/data-architect.md](../roadmap/data-architect.md#facts).
+[roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later);
+the format is in [roadmap/data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md#facts).
 
 ## Decision
 

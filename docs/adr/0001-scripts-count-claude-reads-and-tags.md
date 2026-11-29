@@ -12,8 +12,8 @@ Accepted
 The skills that existed for the same jobs were templates. Anthropic's `engineering` plugin (v1.2.0) is templates and
 checklists with no scripts and no evals, and relies on connectors to bring the facts in. A template says what a good
 review, map or decision looks like and leaves the facts to Claude's reading, so numbers are estimated and a claim nobody
-checked reads like one that was. Source: [roadmap/engineering-pack-v2.md](../roadmap/engineering-pack-v2.md#what-the-comparison-showed)
-and "The shape every specialist follows" in [roadmap/architect-packs.md](../roadmap/architect-packs.md).
+checked reads like one that was. Source: [roadmap/engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed)
+and "The shape every specialist follows" in [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md).
 
 ## Decision
 

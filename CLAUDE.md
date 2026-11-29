@@ -1,10 +1,14 @@
 # claude-role-skills
 
-Claude Code skills by role, one marketplace with one plugin per role: `software-engineering`,
+A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
+the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0017; most of it is
+planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist` and `workflows` (process chains over all the others) so far.
-`docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, the plan behind each pack is
-in `docs/roadmap/` and the decisions are in `docs/adr/`.
+`docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
+planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
+written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
+(https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap).
 
 ## Layout
 
@@ -45,7 +49,8 @@ in `docs/roadmap/` and the decisions are in `docs/adr/`.
   command looks for the guard in the plugin, the project and `~/.claude`, and exits 0 when it is missing: a script
   python cannot open exits 2, and exit 2 blocks the call. `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
-  the page is done. A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
+  the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
+  the process renders the report (ADRs 0010, 0012, 0014). A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
 - A page is JSON rendered by `render_page.py`; `references/example.json` is the filled example,
   produced by running the skill on the fixture and then checked by hand. A text-only skill renders the note
   (`--md`) first and the page beside it; `shared/page-format.md` lists those skills.

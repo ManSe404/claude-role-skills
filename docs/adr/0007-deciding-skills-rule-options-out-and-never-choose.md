@@ -10,7 +10,7 @@ Accepted
 
 A deciding skill (what an AI solution, a data platform, a system, a cloud design or a model should be) can climb to a
 bigger option than the brief needs. Source: "Settled early" and "The shape every specialist follows" in
-[roadmap/architect-packs.md](../roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later).
+[roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md#settled-early-because-they-are-expensive-to-change-later).
 
 ## Decision
 

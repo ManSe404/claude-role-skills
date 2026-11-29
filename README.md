@@ -2,12 +2,16 @@
 
 [![CI](https://github.com/ManSe404/claude-role-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ManSe404/claude-role-skills/actions/workflows/ci.yml)
 
-When you ask Claude Code for work that keeps coming back, such as mapping a repository, reviewing a design or
-explaining why a number moved, the facts rest on its reading: numbers are estimated, two runs can give two answers,
-and the result is chat text that is hard to check or pass on. These are Claude Code skills by role in which scripts
-do the counting, Claude tags every claim it did not count, and each run ends in one self-contained web page you can
-read and share (or a Markdown note with the page beside it). Why and how:
+Work that keeps coming back in Claude Code, such as assessing a system, planning a feature or fixing a bug, runs
+differently each time: one-off chats or single skills, with no shared steps, hand-over or report. This repository
+makes it a process: a planner composes the steps for the task from skills by role, each skill writes a standard
+record, and the process ends in one report of a standard shape. Why and how:
 [docs/product/vision.md](docs/product/vision.md).
+
+The skills exist today and are the catalogue of steps: scripts do the counting, Claude tags every claim it did not
+count, and each skill run ends in one self-contained web page you can read and share (or a Markdown note with the
+page beside it). The planner, the step records, the reports and the executor skills are planned; the
+[roadmap](docs/roadmap.md) says in which order, starting with an architecture assessment.
 
 | Pack | For | Skills |
 |---|---|---|
@@ -20,7 +24,7 @@ read and share (or a Markdown note with the page beside it). Why and how:
 | [solutions-architect](docs/product/features/solutions-architect.md) | solutions architects, who join the specialists' work | solution-brief, solution-blueprint |
 | [data-analyst](docs/product/features/data-analyst.md) | data analysts | metric-spec, number-moved, number-reconcile, report-review |
 | [data-scientist](docs/product/features/data-scientist.md) | data scientists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment |
-| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above | take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
+| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above; today seven fixed chains, planned: the planner and the process templates | take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
 
 Every pack and tool with its status, and where each lives in the code: the
 [feature catalogue](docs/product/features/README.md). What comes next: [docs/roadmap.md](docs/roadmap.md).
@@ -51,9 +55,11 @@ Every pack, and copying the skills into one project: [docs/guides/setup.md](docs
 
 ## Documentation
 
-Start at [docs/README.md](docs/README.md): the vision, the [feature catalogue](docs/product/features/README.md) and
-what each pack does, the roadmap, how it is built (packs, shared files, the page renderer, the guard hooks, the evals),
-the decisions behind it, the list of every skill, and the guides for development and testing. Rules for agents working here are in [CLAUDE.md](CLAUDE.md).
+Start at [docs/README.md](docs/README.md): the vision, the [glossary](docs/product/glossary.md) (family, level,
+process, step record, gate), the [feature catalogue](docs/product/features/README.md) and what each pack does, the
+roadmap, how it is built (packs, shared files, the page renderer, the guard hooks, the evals, and the
+[process model](docs/diagrams/process-model.md)), the decisions behind it, the list of every skill, and the guides
+for development and testing. Rules for agents working here are in [CLAUDE.md](CLAUDE.md).
 
 ## License
 

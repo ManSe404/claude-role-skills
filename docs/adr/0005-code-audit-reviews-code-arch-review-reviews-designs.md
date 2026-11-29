@@ -10,7 +10,7 @@ Accepted
 
 On a real repository `arch-review` was asked to review code. The bugs that mattered there, a value read from a key that
 is never written and a re-index that deletes before it writes, were findings of a code review, and the packs had no
-skill for one. Source: [roadmap/code-audit.md](../roadmap/code-audit.md).
+skill for one. Source: [roadmap/code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md).
 
 ## Decision
 

@@ -12,5 +12,5 @@ Without this pack, specialist pages contradict each other unnoticed: a model in 
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#solutions-architect).
-- [roadmap/solutions-architect.md](../../roadmap/solutions-architect.md): the plan of the pack.
-- [roadmap/architect-packs.md](../../roadmap/architect-packs.md): the series of architect packs.
+- [roadmap/solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md): the plan of the pack.
+- [roadmap/architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md): the series of architect packs.

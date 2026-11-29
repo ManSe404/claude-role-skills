@@ -16,4 +16,4 @@ personal value never reaches the output.
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#data-analyst).
-- [roadmap/data-analyst.md](../../roadmap/data-analyst.md): the plan of the pack.
+- [roadmap/data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md): the plan of the pack.
