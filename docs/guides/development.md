@@ -140,7 +140,8 @@ it reads (`reads`); a `facts.<key>` it reads needs its table in `reads`, and any
 new family base or level section is a change to the templates file, reviewed like code
 ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)); `tests/test_report.py` checks that every base opens with
 the problem and closes with the records, that every archetype starts a base and has a chapter, that `skills` names the
-archetype each `SKILL.md` names, so a new skill needs its line there, that every area reads a field the script draws,
+archetype each `SKILL.md` names (the page archetype, or the section template of a skill on
+records), so a new skill needs its line there, that every area reads a field the script draws,
 and that every word is an en/sr pair with the same placeholders, every label is used and a Serbian report shows none of
 the English words. A new sentence in `report.py` is a label in both languages, never a string in the code. The report is drawn by `render_page.py`, so a new kind of block goes into the three places of the page
 first. Try it on a copy of the example run, never on the copy in `tests/data/runs/`, and look at the page:
@@ -185,7 +186,8 @@ change to the lists adds a sample.
 3. Add the skill's name to its pack's `plugin.json` description (a test checks every skill is named there). When the
    pack's version moves, change it in `plugin.json` and `.claude-plugin/marketplace.json` together (a test checks
    they agree); [release.md](release.md) says when it moves and how it reaches people.
-4. Produce `references/example.json` by running the skill on a fixture, check it by hand, and render it.
+4. Produce `references/example.json` by running the skill on a fixture, check it by hand, and render it. A skill
+   on records has `references/example-record.json` instead, rendered as a run of one step.
 5. Add an eval case under `plugins/PACK/evals/` (a test checks every skill has one).
 6. Update the documents the change makes wrong, in the same commit:
    - the pack's page in [product/features/](../product/features/) (what the skill writes, in words), and the
@@ -199,6 +201,27 @@ A new pack also needs its entry in `.claude-plugin/marketplace.json`, its `skill
 `pyproject.toml` once a skill holds a script of its own (mypy refuses a folder of shared copies only, and a test fails
 when a script of its own is left out), a feature page, a row in the feature catalogue and in the roadmap and, when the role is new, a
 starter in `roles/`.
+
+## Moving a skill to records
+
+A skill moves from its page to a step record when a process takes it in
+([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)); the steps, with the exact wording of the
+two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
+`codebase-map` and `arch-c4` are the models. Check the example record the way the skill run alone makes it, on a
+scratch pages folder, with the skill's own copies:
+
+```bash
+SKILL=plugins/software-architect/skills/arch-c4
+export CLAUDE_PAGES_DIR=<scratch-folder>
+python3 $SKILL/scripts/run_folder.py new acme-logistics arch-c4 --level architecture   # prints the folder
+# copy references/example-record.json to <folder>/records/01-arch-c4.json and set its run to the printed run id
+python3 $SKILL/scripts/run_folder.py add <folder> <folder>/records/01-arch-c4.json
+python3 $SKILL/scripts/run_folder.py close <folder> --status done
+python3 $SKILL/scripts/report.py <folder>                                              # report.md and report.html
+```
+
+Look at `report.html` (headless Chrome `--screenshot` does): the section's blocks are drawn as the page drew them,
+and a `code` block that holds a Markdown file keeps it whole in `report.md`.
 
 ## Adding a cloud provider
 

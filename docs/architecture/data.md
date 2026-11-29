@@ -72,5 +72,6 @@ the run's branch (and whether that change was taken back), its status, the step 
 Every record, plan and `run.json` names the version of the schema it was written to, `record/1`, so a runner can tell
 which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
-example run folder is in `tests/data/runs/`. The planner writes the plan record; no step writes a record yet, so the
-runner stops a step that wrote a page with "needs a record" (roadmap phase 2, item 1).
+example run folder is in `tests/data/runs/`. The planner writes the plan record, and `codebase-map` and `arch-c4`
+write their step records; the runner stops any other step, which wrote a page, with "needs a record" (roadmap phase 2,
+item 1).

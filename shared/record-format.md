@@ -3,7 +3,8 @@
 A step of a process writes one record when it ends: JSON that the next steps, the runner and the report read
 (ADRs 0010, 0012). A record is not a page and is never drawn on its own; the report of the run is rendered from the
 records (ADRs 0014, 0022). Skills move from pages to records one at a time, when a process takes them in; until then
-they write pages as in `page-format.md`.
+they write pages as in `page-format.md`. How a skill moves is the last section, [Moving a skill to
+records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first.
 
 Before the step is done, check the record and fix every problem:
 
@@ -258,3 +259,69 @@ the step's own time or by the commit of the change itself, a plan step that read
 parallel group, a gate after a step the plan lacks, a swap without `replaces`, a plan `done` before its approval, a
 run id that does not end in its process (or in its process and `-N`). Warnings: a file not named as in a run folder,
 and block cross-references skipped when `render_page.py` is not beside the script.
+
+## Moving a skill to records
+
+A skill moves when a process takes it in (ADR 0010), and `codebase-map` and `arch-c4` (claude-role-skills, roadmap
+phase 2, item 1) show the result. Every analysis step and every script call stays as it is; only what the skill
+hands over changes. In one pull request per pack:
+
+1. **Output becomes the section template.** The section opens with "One step record and no page of its own (ADRs
+   0012, 0022)", links this file and `references/example-record.json`, and has the line
+   `` Section template: `<archetype>` ``: the archetype the page declared, the skill's entry under `skills` in
+   `report-templates.json`. Then what `section` holds (`title`, an `intro`, the `stats`, the titled `blocks` in their
+   order) and what goes in the record's own fields: `findings` (each with its place and `fact` or `guess`), `open`,
+   `verdict`, `facts` (with the joining keys the archetype asks for, such as `components` on a map), `next`, and
+   the header as in step 3. The `Page archetype:` line, `render_page.py --check` and the render line go. What the
+   page showed as a `findings` block, `facts.open` or `facts.decisions` moves to `findings`, `open` and
+   `decisions`; the section never repeats them.
+2. **Two ways to run.** `Input` ends with "In a process the runner also gives a run folder, a step number and the
+   records to read." The last steps read, with the skill's name and its level (`architecture` for a skill that reads
+   a whole system or service, otherwise the level of its work):
+
+   ```
+   N. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <skill> --level architecture` prints the
+      run id and the folder; the step is `01`.
+   N+1. Write the record (Output) as `RUN_FOLDER/records/NN-<skill>.json`, with that run id and the records you
+      read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
+      every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
+   N+2. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to
+      do first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
+      `report.html` is.
+   ```
+
+   At the feature or task level the report is Markdown only: say where `report.md` is. `Reads` adds "in a run, the
+   records the runner names"; `Writes` becomes "the record in the run folder and, run alone, its `summary.md` and
+   report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
+3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
+   version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
+   `started` and `ended` carry a UTC offset (`date -Iseconds`); `status` is `done`, or `blocked` with the reason in
+   `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
+   does not, minutes from `started` to `ended`.
+4. **A document for the repository.** When the skill's work includes a document the repository keeps (the Mermaid
+   diagrams of `arch-c4`), the record carries it whole: one `code` block per file, `where` its place in the
+   repository (`docs/diagrams/context.md`), `code` the file as `doc_check.py --template` passed it. Run alone, the
+   skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes
+   after the report, so `open` says the document waits for it.
+5. **The example.** `references/example.json` gives way to `references/example-record.json`: run the skill's
+   scripts on the fixture the example page came from, carry the checked content over, check every number against the
+   scripts and every place against the fixture by hand, and pass `record_check.py`. It is a run alone: step `01`,
+   `input.reads` empty, the pack's new version. The tests render it as a one-step run with the skill's own copies of
+   `run_folder.py` and `report.py`.
+6. **The evals.** Shell commands cannot write files in the eval sandbox, so `run_folder.py` and `report.py` cannot
+   run there. The prompt asks for the run folder's files under `./pages/<repo>/runs/<run id>/` with the Write tool
+   (`run.json` and `records/01-<skill>.json`), the record checked with `record_check.py`, and no report.
+   `page-made` becomes `record-made` (`file_exists` on `pages/**/records/01-<skill>.json`), `record-checked` is
+   added (`tool_used` on `Bash`, `record_check\.py`), and an `llm` grader that speaks of a page speaks of the record.
+7. **The sync markers.** The SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py`,
+   written as in step 2, and `doc_check.py` when it writes a document from a template; then
+   `python3 tools/sync_shared.py` copies the checker, the run folder script and the report renderer with their schemas,
+   formats and templates. The renderer and the page format stay in the skill, because `report.py` draws with them.
+8. **The rest of the change.** The skill joins the list of record skills in `tests/test_page_schema.py`, whose
+   tests then hold it to no archetype and no example page, the section template, both ways to run and the example
+   record. Bump the pack's patch version in its `plugin.json` and in `marketplace.json` together, change the pack's
+   description where it says every skill ends in a page, regenerate `docs/reference/skills.md`
+   (`python3 tools/skills_reference.py`), and update the pack's page in `docs/product/features/` and roadmap phase 2,
+   item 1.

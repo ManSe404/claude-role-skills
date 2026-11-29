@@ -50,7 +50,9 @@ def packs_of(root: Path) -> list[dict[str, Any]]:
         skills = []
         for skill_md in sorted(folder.glob("skills/*/SKILL.md")):
             meta = frontmatter(skill_md)
-            archetype = re.search(r"^Page archetype: `([a-z]+)`", skill_md.read_text("utf-8"), re.M)
+            text = skill_md.read_text("utf-8")
+            archetype = re.search(r"^Page archetype: `([a-z]+)`", text, re.M)
+            section = re.search(r"^Section template: `([a-z]+)`", text, re.M)
             scripts = sorted(p.name for p in (skill_md.parent / "scripts").glob("*.py"))
             skills.append(
                 {
@@ -63,6 +65,7 @@ def packs_of(root: Path) -> list[dict[str, Any]]:
                     "copies": [s for s in scripts if s in shared],
                     "personal": " personal" in meta["hooks"],
                     "archetype": archetype.group(1) if archetype else "none",
+                    "section": section.group(1) if section else None,
                 }
             )
         packs.append({"entry": entry, "manifest": manifest, "skills": skills})
@@ -104,7 +107,8 @@ def render(root: Path) -> str:
         + (
             ", and every skill that draws a page also "
             + " and ".join(f"`shared/{s}`" for s in sorted(with_page))
-            + " (a skill whose page column says `none` writes step records instead)"
+            + " (a skill whose page column says `record` writes step records instead, with its section template in"
+            " brackets, and the report of the run draws its part; `none` writes the plan or the run's summary)"
             if with_page
             else ""
         )
@@ -128,9 +132,10 @@ def render(root: Path) -> str:
             common = everywhere | (with_page if s["archetype"] != "none" else set())
             copies = ", ".join(f"`{x}`" for x in s["copies"] if x not in common) or "none"
             guard = "pre + personal" if s["personal"] else "pre"
+            page = f"`record` (`{s['section']}`)" if s["section"] else f"`{s['archetype']}`"
             out.append(
                 f"| [{s['name']}](../../{s['path']})<br>{cell(call)} | {cell(s['description'])} | {cell(s['when'])} "
-                f"| `{s['archetype']}` | {own} | {copies} | {guard} |"
+                f"| {page} | {own} | {copies} | {guard} |"
             )
     out += [
         "",
