@@ -9,7 +9,7 @@ from the task to the report?
 
 Planned: today the `workflows` pack runs fixed chains of analysis skills ([flow-workflow-chain.md](flow-workflow-chain.md))
 and each skill writes its own page ([flow-skill-run.md](flow-skill-run.md)). The words are defined in the
-[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0024 in [adr/](../adr/).
+[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0025 in [adr/](../adr/).
 
 ### Levels and families
 

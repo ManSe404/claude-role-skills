@@ -12,7 +12,7 @@ how they work together at run time is in [runtime.md](runtime.md). The full map 
 | Skill | `plugins/PACK/skills/SKILL/SKILL.md` | frontmatter (`name`, `description`, `when_to_use`, `argument-hint`, `hooks`), then the job, input, Steps, Output, Reads, Writes, Never |
 | Skill scripts | `plugins/PACK/skills/SKILL/scripts/` | the skill's own counting scripts and its copies of the shared ones |
 | Skill references | `plugins/PACK/skills/SKILL/references/` | `example.json` (a filled page from a run on a fixture), `page-format.md`, and the rules or tables the skill reads in its steps |
-| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, `report.py` with `report-templates.json`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
+| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, `tracker.py` with `work-items-schema.json`, `report.py` with `report-templates.json`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
 | Sync | `tools/sync_shared.py` | copies each shared file into every skill whose `SKILL.md` names it; `--check` fails when a copy is missing or differs |
 | Renderer | `shared/render_page.py` | validates a page JSON and draws it as HTML (`-o`), as a Markdown note (`--md`), as a set of pages with one header (`--site`), or as an index of a folder's pages and runs (`--index`); `--check` validates only, against the schema and the page's archetype |
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
@@ -23,7 +23,8 @@ how they work together at run time is in [runtime.md](runtime.md). The full map 
 | Gates | `shared/gates.py` | runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder's `gates.json`; no runner calls it yet |
 | Document check | `shared/doc_check.py`, `shared/templates/` | checks an ADR, an item file, a task ticket, a postmortem or a diagram against its template, and prints a template as a skeleton |
 | Repository profile | `shared/profile.py`, `shared/profile-default.toml`, `shared/profile-schema.json` | merges a repository's profile from three layers and prints the layer that set each field; no skill reads it yet |
-| Run worktree | `shared/worktree.py` | makes, inspects and removes the git worktree and branch of a run; the one shared script that writes; no skill names it yet |
+| Run worktree | `shared/worktree.py` | makes, inspects and removes the git worktree and branch of a run; the one shared script that changes git state; no skill names it yet |
+| Tracker writer | `shared/tracker.py`, `shared/work-items-schema.json` | prints the calls an approved work-item plan needs (`plan`), writes them through `gh api` or `az boards` only when the profile's `tracker.write` is `approved` and a person is named (`apply`), keeps each id in a state file beside the plan and in the item file so a rerun continues, and says what is left (`status`); no skill names it yet |
 | Fixtures | `fixtures/acme-*/`, `fixtures/build_fixture.py` | made-up projects with planted problems, built with their git history into an empty folder |
 | Evals | `plugins/PACK/evals/CASE/` | cases for `claude plugin eval`: `case.yaml`, `prompt.md`, `fixture.sh` and `graders/` |
 | Skills reference | `tools/skills_reference.py` | writes [reference/skills.md](../reference/skills.md) from the marketplace, the manifests and the `SKILL.md` files; `--check` fails when the file is stale |
@@ -57,6 +58,5 @@ provider.
 | Runner skill, `run` | `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md) |
 | Process templates | data files in `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md) |
 | Executor skills | the role packs | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md) |
-| Tracker writer, `tracker.py plan` and `apply` | `shared/` | [ADR 0021](../adr/0021-the-tracker-writer.md) |
 
 Their order is in [roadmap.md](../roadmap.md).

@@ -2,7 +2,7 @@
 
 claude-role-skills is becoming a process system built on Claude Code skills by role: a planner composes a process (one
 family at one level) from the skills, each skill writes a step record, and the process ends in one report. Most of
-that is planned (ADRs 0010 to 0024); today each skill counts with its own scripts and ends in one self-contained page.
+that is planned (ADRs 0010 to 0025); today each skill counts with its own scripts and ends in one self-contained page.
 Read in this order:
 
 | # | Document | What it answers | Status | Last checked |
@@ -80,13 +80,14 @@ edited once accepted; a new one supersedes it.
 | 40 | [0015 The planner starts from templates](adr/0015-the-planner-starts-from-templates.md) | accepted | 2026-11-29 |
 | 41 | [0016 Where processes run and where work items live](adr/0016-where-processes-run-and-where-work-items-live.md) | accepted | 2026-11-29 |
 | 42 | [0017 Gates, approvals and evals](adr/0017-gates-approvals-and-evals.md) | accepted | 2026-11-29 |
-| 43 | [0018 The repository profile](adr/0018-the-repository-profile.md) | accepted | 2026-11-29 |
+| 43 | [0018 The repository profile](adr/0018-the-repository-profile.md) | accepted; `tracker.types` added by 0025 | 2026-11-29 |
 | 44 | [0019 The run folder and the worktree](adr/0019-run-folder-and-worktree-layout.md) | accepted | 2026-11-29 |
 | 45 | [0020 Levels by boundary and the planner's choice](adr/0020-levels-by-boundary-and-the-planners-choice.md) | accepted | 2026-11-29 |
 | 46 | [0021 The tracker writer](adr/0021-the-tracker-writer.md) | accepted | 2026-11-29 |
 | 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | accepted | 2026-11-29 |
 | 48 | [0023 Each step runs in its own subagent](adr/0023-each-step-runs-in-its-own-subagent.md) | accepted | 2026-11-29 |
 | 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
+| 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

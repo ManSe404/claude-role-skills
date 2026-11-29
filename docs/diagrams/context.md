@@ -40,7 +40,7 @@ flowchart LR
   classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
   classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
   class svc_packs shipped
-  class ext_tracker planned
+  class ext_tracker partial
 ```
 
 ## Notes
@@ -51,6 +51,8 @@ flowchart LR
   `plugins/software-engineering/skills/dependency-audit/scripts/deps.py` (OSV, PyPI, npm, NuGet) and in
   `shared/cloud_prices.py` (the endpoints in `shared/cloud/PROVIDER.json`). Every one has a timeout, and the guard asks
   before any of them during the skill's turn.
-- The tracker writer is planned ([ADR 0021](../adr/0021-the-tracker-writer.md)); nothing writes to a tracker today.
+- The tracker writer, `shared/tracker.py`, exists and is tested against fake `gh` and `az`, but no skill calls it yet,
+  so the tracker is partial ([ADR 0021](../adr/0021-the-tracker-writer.md)). It writes only a plan a person approved,
+  and only when the profile's `tracker.write` is `approved`.
 - The parts inside the repository are in the [container view](container.md); what is sent to the model is in
   [reference/ai.md](../reference/ai.md).

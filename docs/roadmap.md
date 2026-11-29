@@ -115,9 +115,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 12. **Repository profile.** Done: `shared/profile.py` merges `shared/profile-default.toml`, the named profile in
     `$CLAUDE_PROCESS_DIR` that the git remote picks, and the repository's `.claude/process.toml`, checks the result
     against `shared/profile-schema.json` and prints it with the layer that set each field; `shared/profiles/example.toml`
-    is the example ([ADR 0018](adr/0018-the-repository-profile.md)). No skill reads it yet. Open:
-    [ADR 0021](adr/0021-the-tracker-writer.md) takes the Azure DevOps work item type names from the profile, but the
-    fields ADR 0018 fixes have none for them.
+    is the example ([ADR 0018](adr/0018-the-repository-profile.md)). No skill reads it yet. The tracker's name for
+    each level is `[tracker.types]` ([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
 
 ### Phase 2: pilot, architecture assessment
 
@@ -186,9 +185,10 @@ process from the start.
    level; when no rule or two rules match, two proposals with reason and cost and the person chooses. Rules tested on
    examples. Touches the `workflows` pack, `tools/selection_check.py`, `tests/`
    ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
-3. **The tracker writer.** Planned. `tracker.py plan|apply` writes the approved plan of work items through `gh api`
-   (issues, labels, sub-issues) or `az`, writes the ids back into the item file, and is tested with fake `gh` and `az`
-   and no network. Touches `shared/`, `tests/` ([ADR 0021](adr/0021-the-tracker-writer.md)).
+3. **The tracker writer.** Done: `shared/tracker.py` (`plan`, `apply`, `status`) writes an approved work-item plan
+   (`shared/work-items-schema.json`) through `gh api` or `az boards` only when the profile allows it, records each id
+   beside the plan and in the item file so a rerun continues, and is tested with fake `gh` and `az`; no process calls
+   it yet ([ADR 0021](adr/0021-the-tracker-writer.md), [ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
 
 ### Phase 5: the rest of the catalogue
 
@@ -216,8 +216,9 @@ and whether the orchestrator is a separate pack (the
 
 Also settled: the folder layout for runs and worktrees ([ADR 0019](adr/0019-run-folder-and-worktree-layout.md)), the
 rules the planner uses to set a level and choose a template
-([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), and how work items are written to a tracker
-([ADR 0021](adr/0021-the-tracker-writer.md)). The pilot runs on a fixture, a personal repository and one from work,
+([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), how work items are written to a tracker
+([ADR 0021](adr/0021-the-tracker-writer.md)) and where the tracker's names for the levels come from
+([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)). The pilot runs on a fixture, a personal repository and one from work,
 read only (phase 2).
 
 Still open:

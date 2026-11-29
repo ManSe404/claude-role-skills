@@ -27,3 +27,10 @@ docs = "sr"
 kind = "azure-devops"
 # The Azure DevOps project that holds the work items.
 project = "<project>"
+
+[tracker.types]
+# The work item types of the project's process. These are the Agile names; Scrum calls the level below a feature
+# Product Backlog Item, CMMI Requirement.
+epic = "Epic"
+feature = "Feature"
+task = "User Story"
