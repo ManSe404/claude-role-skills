@@ -63,7 +63,7 @@
       "name": "workflows",
       "source": "./plugins/workflows",
       "description": "Seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   ]
 }

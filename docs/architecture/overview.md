@@ -68,11 +68,12 @@ For the process system, planned:
 | Skill | `plugins/PACK/skills/SKILL/SKILL.md` | frontmatter (`name`, `description`, `when_to_use`, `argument-hint`, `hooks`), then the job, input, Steps, Output, Reads, Writes, Never |
 | Skill scripts | `plugins/PACK/skills/SKILL/scripts/` | the skill's own counting scripts and its copies of the shared ones |
 | Skill references | `plugins/PACK/skills/SKILL/references/` | `example.json` (a filled page from a run on a fixture), `page-format.md`, and the rules or tables the skill reads in its steps |
-| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
+| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `run_folder.py`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
 | Sync | `tools/sync_shared.py` | copies each shared file into every skill whose `SKILL.md` names it; `--check` fails when a copy is missing or differs |
 | Renderer | `shared/render_page.py` | validates a page JSON and draws it as HTML (`-o`), as a Markdown note (`--md`), as a set of pages with one header (`--site`), or as an index of a folder (`--index`); `--check` validates only, against the schema and the page's archetype |
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
-| Chain status | `shared/chain_status.py` | for a workflow: each step's newest page in a pages folder, with its date, verdict, findings and open items |
+| Chain status | `shared/chain_status.py` | for a workflow: each step's newest page in a pages folder, with its date, verdict, findings and open items; with `--run`, each step's record in a run folder |
+| Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, says where the run stands, closes it and lists a repository's runs (ADRs 0012, 0019) |
 | Gates | `shared/gates.py` | for the process system: runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder (no runner calls it yet) |
 | Fixtures | `fixtures/acme-*/`, `fixtures/build_fixture.py` | made-up projects with planted problems, built with their git history into an empty folder |
 | Evals | `plugins/PACK/evals/CASE/` | cases for `claude plugin eval`: `case.yaml`, `prompt.md`, `fixture.sh` and `graders/` |
@@ -171,7 +172,7 @@ See [the process model](../diagrams/process-model.md).
 |---|---|
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
-| `chain_status.py` finds each step's newest page | Run status from the run folder's records |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, `chain_status.py --run`: built, used by no skill yet) |
 | Seven fixed chains in `workflows` | Process templates and the planner in `workflows` |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |
@@ -194,8 +195,8 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 ## Open
 
 - The process system is designed, not built: the step record has its schema and check (`shared/record-schema.json`,
-  `shared/record_check.py`), but no skill writes one yet; the run's worktree has its helper (`shared/worktree.py`),
-  which no skill uses yet; the run folder's layout, the planner's rules as code and the report templates are still to
-  be written ([roadmap.md](../roadmap.md)).
+  `shared/record_check.py`) and the run folder its script (`shared/run_folder.py`), but no skill writes a record
+  yet; the run's worktree has its helper (`shared/worktree.py`), which no skill uses yet; the planner's rules as code
+  and the report templates are still to be written ([roadmap.md](../roadmap.md)).
 - `chain_status.py` reads open items only from `facts.open`, and six skills a workflow runs write no `facts`
   ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).

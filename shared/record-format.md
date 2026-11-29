@@ -27,7 +27,39 @@ $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
   gates.json               consecutive failures per gate command, kept by gates.py --run (three in a row: blocked)
 ```
 
-The run id is `<YYYY-MM-DD-HHMM>-<process>`. A skill run on its own is a run of one step: its process is the skill.
+The run id is `<YYYY-MM-DD-HHMM>-<process>` in local time; a second run of the same process started in the same minute
+gets `-2` after it, a third `-3`. A skill run on its own is a run of one step: its process is the skill.
+
+## Adding the record to the run
+
+`run_folder.py` beside `record_check.py` keeps the folder; nothing else writes `run.json`. Write the record anywhere
+(the scratch folder, or straight into `records/` under its final name), then add it:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" add RUN_FOLDER RECORD.json
+```
+
+It checks the record with `record_check.py` and refuses it, with the problems as JSON and exit 1, when the check
+fails, when its `run` is another run's id, when its `step` is already in the folder, when the run is closed (done or
+cancelled), or when its cost is in another currency than the records before it. Otherwise it writes the record as
+`records/NN-<skill>.json`, from its `step` and `skill`, and updates `run.json`: `records`, `cost` (the totals) and
+`status` (a step that ends `done` leaves the run `running`; `blocked` and `needs-approval` carry over). It warns,
+without refusing, when the record reads a file the folder lacks or when the plan gives its step to another skill. A
+step run again takes the next free number, never the old one.
+
+The other commands, for the runner (ADR 0022) and for any runner that continues a run (ADR 0012):
+
+```bash
+python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]   # the folder and run.json, status planned
+python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
+python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
+python3 run_folder.py list REPO                                            # the runs of a repository, newest first
+```
+
+`new` makes the folder under `$CLAUDE_PAGES_DIR` (`~/claude-pages` when it is unset) and prints the run id, the folder
+and `run.json`; `--profile-json` takes what `profile.py` printed. `status` checks every record again and reports the
+last one, the next step it proposes, the plan's steps not yet recorded, the records still blocked or waiting for
+approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added.
 
 ## The record
 
@@ -129,10 +161,13 @@ The plan's `status` is `needs-approval` until the person approves the plan, then
 
 ## run.json
 
-The runner writes it at the top of the run folder (ADRs 0019, 0022): `run`, `process` (the run id ends in it),
-`repo` (the repository's name, not its path), `profile` (`name`, and `settings`, the merged profile as `profile.py`
-returned it, checked against `profile-schema.json`), `status` (planned, running, needs-approval, blocked, done, cancelled), `started`, and optional
-`ended`, `commit` (where the run started) and `branch` (`run/<run-id>` when the run has a worktree).
+The runner writes it at the top of the run folder through `run_folder.py` (ADRs 0019, 0022): `run`, `process` (the
+run id ends in it, or in it and `-N`), `repo` (the repository's name, not its path), `profile` (`name`, and
+`settings`, the merged profile as `profile.py` returned it, checked against `profile-schema.json`), `status`
+(planned, running, needs-approval, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
+started), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
+plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
+the plan's included).
 
 ## What the check looks at
 
@@ -141,5 +176,5 @@ run, one with a `template` a plan, anything else a record. Problems: every break
 ends before it starts, a record that reads one written after it, a file named for another step or skill, work on a
 branch that is not the run's, a plan step that reads a later step or one of its own parallel group, a gate after a
 step the plan lacks, a swap without `replaces`, a plan `done` before its approval, a run id that does not end in its
-process. Warnings: a file not named as in a run folder, and block cross-references skipped when `render_page.py`
+process (or in its process and `-N`). Warnings: a file not named as in a run folder, and block cross-references skipped when `render_page.py`
 is not beside the script.

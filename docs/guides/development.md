@@ -33,8 +33,8 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 
 ## Changing a shared file
 
-`shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`, the
-shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
+`shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
+`record_check.py`, `run_folder.py`, the shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
 
 ```bash
 python3 tools/sync_shared.py
@@ -88,7 +88,8 @@ python3 shared/profile.py . --profile default                   # the built-in d
 ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)); `shared/record-format.md` is its prose. A section's stats
 and blocks are not defined there but referenced from `page-schema.json`, so a new block type still goes into the three
 places of the page. A new or changed field changes the schema, `record-format.md`, the example run in
-`tests/data/runs/` and, when a cross-check reads it, `record_check.py`, in one commit; then check and copy:
+`tests/data/runs/`, `record_check.py` when a cross-check reads it and `run_folder.py` when it writes it, in one commit;
+then check and copy:
 
 ```bash
 python3 shared/record_check.py tests/data/runs/2026-11-29-1015-architecture-assessment/records/02-code-audit.json
@@ -97,6 +98,15 @@ python3 tools/sync_shared.py
 
 `record_check.py` carries the schema validator of `render_page.py`, extended to references across files, and
 `tests/test_record_check.py` checks that both give the same answer on every page: a fix to one goes into the other.
+
+`shared/run_folder.py` keeps the run folder and is the one script that reads `CLAUDE_PAGES_DIR`
+([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). Try it on a scratch folder, never on your real pages:
+
+```bash
+CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment
+python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
+python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
+```
 
 ## Adding or changing a skill
 

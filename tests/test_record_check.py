@@ -271,12 +271,20 @@ def test_run_json_cross_checks() -> None:
     data["process"] = "take-over"
     data["branch"] = "feature/x"
     assert problems(data, "run")[0] == [
-        "run.run: the run id ends in its process, -take-over (ADR 0019)",
+        "run.run: the run id ends in its process, -take-over, or in -take-over-N for the Nth run started in the same"
+        " minute (ADR 0019)",
         "run.branch: must be run/2026-11-29-1015-architecture-assessment, the run's branch (ADRs 0013, 0019)",
     ]
     assert problems(example("run"), "run", "state.json")[1] == [
         "run: the file is not named run.json, as it is in a run folder"
     ]
+
+
+@pytest.mark.parametrize(("suffix", "ok"), [("-2", True), ("-13", True), ("-0", False), ("-x", False)])
+def test_a_second_run_in_the_same_minute_keeps_its_process_before_the_number(suffix: str, ok: bool) -> None:
+    data = example("run")
+    data["run"] += suffix
+    assert (not problems(data, "run")[0]) is ok
 
 
 # ---------------------------------------------------------------------------- the command

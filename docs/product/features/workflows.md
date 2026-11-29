@@ -14,7 +14,8 @@ Process chains over the skills of the other packs. Each step is one of those ski
 
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
-a page from today, so a chain resumes where it stopped, and the chain ends in one page and note: each step's
+a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
+for the processes to come), and the chain ends in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
 Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
 [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) (kept at
