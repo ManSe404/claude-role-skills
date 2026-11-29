@@ -1,7 +1,8 @@
 # Codebase map
 
 What is where in the repository. Every pack and skill, with its scripts, is listed in [skills.md](skills.md); how the
-parts work together is in [architecture/overview.md](../architecture/overview.md).
+parts work together is in [architecture/building-blocks.md](../architecture/building-blocks.md) and
+[architecture/runtime.md](../architecture/runtime.md); every command line is in [cli.md](cli.md).
 
 ## Top level
 

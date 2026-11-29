@@ -28,7 +28,7 @@ template ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)). Executor s
 in a worktree ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). Gates, the person's
 approvals and an eval decide when a process may enter the catalogue
 ([ADR 0017](adr/0017-gates-approvals-and-evals.md)). The model is drawn in
-[diagrams/process-model.md](diagrams/process-model.md).
+[diagrams/flow-process-run.md](diagrams/flow-process-run.md).
 
 The role packs stay as they are. They are the catalogue of steps, and one role gives steps to several families.
 
@@ -103,12 +103,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    beside it, and removes it when the run closes while the records stay; no skill names it yet
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
    [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
-6. **What the archetypes recommend.** Open. `render_page.py --check` warns where a page holds less than its kind
-   asks: the review pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` have no
-   `facts.open` (the same gap as phase 2, item 2), `codebase-map` has no `facts.components`, and the decision pages of
-   `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` have no `decision` block. Touches
-   those skills' Output sections and examples ([ADR 0009](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
-   With item 3 the archetypes become report templates, so these gaps move to the records of those skills.
+6. **What the archetypes recommend.** Moved to phase 2, item 1: the archetypes become report templates, so the gaps
+   `render_page.py --check` warns about are closed in those skills' records.
 7. **The guard asks before `gh`.** Done: every `gh` call asks in a skill's turn, except help, version and completion.
 8. **A test that `reference/skills.md` is current.** Done: `tools/skills_reference.py --check`, in `make lint` and
    the tests.
@@ -116,11 +112,10 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<run>/`.
 10. **Small fixes.** Done: the cloud description, the single-source line and mypy coverage (both tested), and the
     workflow skills in the copy command of [guides/setup.md](guides/setup.md).
-11. **The base set of documents.** Open. Every repository with `docs/` has the same folders and files; what does not
-    apply holds one line saying so and why. Missing here: `product/users-and-problems.md`,
-    `architecture/building-blocks.md`, `runtime.md`, `data.md`, `deployment.md`, `risks.md`, `reference/services/`,
-    `api.md`, `configuration.md`, `data-model.md`, `cli.md`, `guides/release.md` and `operations/`. Touches `docs/`
-    and `docs/README.md`.
+11. **The base set of documents.** Done: every folder and file of the layout is in `docs/`, with real content where the
+    repository has something to say (configuration, command line, runtime, data, deployment, risks, release, users)
+    and a not-applicable line where it does not (`reference/api.md`, `reference/services/`, `operations/`); the
+    diagrams follow the Mermaid conventions and pass `doc_check.py`.
 12. **Repository profile.** Done: `shared/profile.py` merges `shared/profile-default.toml`, the named profile in
     `$CLAUDE_PROCESS_DIR` that the git remote picks, and the repository's `.claude/process.toml`, checks the result
     against `shared/profile-schema.json` and prints it with the layer that set each field; `shared/profiles/example.toml`
@@ -148,6 +143,10 @@ when its eval passes three runs out of three and the process enters the catalogu
 1. **The pilot's steps write records.** Planned. `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`,
    `test-gap` and, when the repository has them, `data-review`, `cloud-review` and `ai-review` move from pages to
    records when the pilot takes them in ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)).
+   Each skill that moves closes the gaps its archetype warns about (from phase 1, item 6): `facts.open` on the review
+   pages of `ai-review`, `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap`, `facts.components` on
+   `codebase-map`, and a `decision` block on `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and
+   `arch-evolve`.
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
    `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it. Still missing on
    `codebase-map`, `impact`, `bug-hunt`, `test-gap`, `dependency-audit` and `code-audit` (and `ai-review`).

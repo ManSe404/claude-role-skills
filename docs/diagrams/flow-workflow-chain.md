@@ -1,7 +1,10 @@
 # A workflow chain
 
-How a workflow skill runs its steps. Each step is an ordinary skill run (see [skill-run.md](skill-run.md)); the
-hand-over between steps is the page JSON in the pages folder, never the prose.
+## Question
+
+How does a workflow skill run its steps and hand over from one to the next?
+
+## Diagram
 
 ```mermaid
 sequenceDiagram
@@ -30,3 +33,8 @@ sequenceDiagram
   R->>P: NAME-DATE.md and NAME-DATE.html
   W-->>U: what was found, what is still open, done or not
 ```
+
+## Notes
+
+Each step is an ordinary skill run (see [flow-skill-run.md](flow-skill-run.md)); the hand-over between steps is the
+page JSON in the pages folder, never the prose. In words: [architecture/runtime.md](../architecture/runtime.md#a-workflow-chain-today).

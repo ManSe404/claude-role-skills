@@ -59,7 +59,7 @@ Every pack, and copying the skills into one project: [docs/guides/setup.md](docs
 Start at [docs/README.md](docs/README.md): the vision, the [glossary](docs/product/glossary.md) (family, level,
 process, step record, gate), the [feature catalogue](docs/product/features/README.md) and what each pack does, the
 roadmap, how it is built (packs, shared files, the page renderer, the guard hooks, the evals, and the
-[process model](docs/diagrams/process-model.md)), the decisions behind it, the list of every skill, and the guides
+[process model](docs/diagrams/flow-process-run.md)), the decisions behind it, the list of every skill, and the guides
 for development and testing. Rules for agents working here are in [CLAUDE.md](CLAUDE.md).
 
 ## License

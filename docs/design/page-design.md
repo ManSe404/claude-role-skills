@@ -1,8 +1,8 @@
 # Page design
 
 Every skill ends in a page drawn by `shared/render_page.py`, so this is the design of every skill's output. How the
-page is produced is in [architecture/overview.md](../architecture/overview.md); the JSON format a skill writes is
-[shared/page-format.md](../../shared/page-format.md).
+page is produced is in [architecture/runtime.md](../architecture/runtime.md#a-skill-run-today); the JSON format a
+skill writes is [shared/page-format.md](../../shared/page-format.md).
 
 ## The look
 

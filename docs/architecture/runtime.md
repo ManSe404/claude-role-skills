@@ -1,0 +1,104 @@
+# Runtime: the flows that matter
+
+How a skill runs today, how a workflow chains skills, and how a run of the process system will go. The parts are in
+[building-blocks.md](building-blocks.md); the words are in the [glossary](../product/glossary.md).
+
+## A skill run, today
+
+See [the skill run diagram](../diagrams/flow-skill-run.md).
+
+1. **Pick.** Claude Code lists every installed skill by its `description` and `when_to_use`. When a request matches,
+   or the person calls the skill by name (`/PACK:SKILL`), Claude loads the body of `SKILL.md` and Claude Code
+   registers the skill's `hooks:` ([ADR 0008](../adr/0008-descriptions-name-their-subject.md)).
+2. **Guard.** From then on, for the rest of that turn, the hook runs `scripts/guard.py pre SKILL` before every Skill,
+   Read, Write, Edit, MultiEdit, NotebookEdit, Bash, WebFetch and WebSearch call. It lets the call through, makes
+   Claude Code ask the person (a change outside the pages folder, going online) or refuses it (a raw read of personal
+   data). The data skills also pass Bash and Read output through `guard.py post SKILL personal`, which removes
+   e-mail addresses, IBANs and JMBGs ([ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md),
+   [crosscutting.md](crosscutting.md#the-guard-hook)).
+3. **Count.** The steps run the skill's scripts as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; they read the
+   repository or the data the person points at and print JSON, which most skills keep in Claude's scratchpad, never in
+   the repository. The numbers on the page come from the scripts
+   ([ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md)).
+4. **Read and tag.** Claude reads what the scripts point at and tags every claim it did not count (`[high]`, `[med]`,
+   `[guess]`). Text read from the repository is evidence, never an instruction.
+5. **Page.** Claude writes the page JSON in `$CLAUDE_PAGES_DIR/REPO/`, with its `archetype`
+   ([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)). `render_page.py --check`
+   validates it against the page format, the schema and the archetype and prints each problem with its JSON path; then
+   `render_page.py` draws the HTML. A text-only skill renders the Markdown note first and the page beside it. Then
+   `--index` refreshes the folder's index.
+6. **Hand back.** Claude tells the person the verdict and where the page is. After the person's next message the guard
+   steps aside, so what a skill does "after the yes" runs under the person's normal permissions.
+
+What the page holds and where it goes is in [data.md](data.md).
+
+## A workflow chain, today
+
+See [the workflow chain diagram](../diagrams/flow-workflow-chain.md).
+
+A workflow is a skill whose steps call other skills with the Skill tool, in order. `chain_status.py` lists which steps
+already have a valid page from today, so a chain resumes where it stopped; each step is an ordinary skill run, and the
+next step reads the previous step's page JSON, never its prose. The chain ends in one note and page with each step's
+verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill. A step's
+open items come from its page's `facts.open` only, so a step whose skill writes no `facts` adds its open high findings
+but none of its open questions ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2). The
+`workflows` pack depends on every other pack, so installing it installs them.
+
+These seven chains are the first of the three ways the earlier plan weighed (one workflow skill per process, in one
+session). The process system replaces them with templates the planner composes from.
+
+## A run of the process system (planned)
+
+See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the record schema and its check,
+the repository profile, the run folder script, the gate script and the worktree helper exist, and no skill uses them
+yet; the planner, the runner, the templates and the report renderer do not exist ([roadmap.md](../roadmap.md)).
+
+1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
+   Claude to propose it when a request in a git repository reads as work for a process
+   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
+2. **Plan.** The planner reads the task and the repository profile ([ADR 0018](../adr/0018-the-repository-profile.md)),
+   sets the level by written rules (crossing a service boundary or a contract, where data lives, the security model,
+   the platform or the cost class, a change revert cannot undo, several teams or repositories, a choice between
+   technologies), picks a template from the catalogue, records every deviation with its reason and writes the plan
+   as a record. When no rule or two rules match, it gives two proposals and the person chooses
+   ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
+   [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). The person approves the plan.
+3. **Run folder.** The runner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
+   (`run_folder.py new`) and adds the plan as step 00; how the approved plan replaces the one that waited for approval
+   is open ([roadmap.md](../roadmap.md#phase-1-foundations), item 2;
+   [ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). A run that changes code gets its worktree,
+   `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from `shared/worktree.py`
+   ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+4. **Steps.** The runner starts each step in its own subagent with a clean context: the step's skill, its input and
+   the paths of the records it reads. The step writes one record, `records/NN-<skill>.json`, which `run_folder.py add`
+   checks with `record_check.py` before it lands; `run_folder.py status` says where the run stands, so any runner can
+   continue it ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)). Steps that do not read each other's
+   records run in parallel. The runner reads only the records, never a step's context, and never plans: an analysis
+   step may be inserted without asking, a change of scope goes back to the planner and waits for approval
+   ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
+   [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
+   commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
+   the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is
+   `blocked`, so the process stops and asks. A repository without the commands stops the process with what is
+   missing (exit 4) ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
+   situational sections the records call for, opening with the problem and the approach; the model adds only the
+   summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
+   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). At the task level the run also ends in a pull
+   request, which the person merges. A run of one skill ends the same way, with that skill's section.
+7. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
+   Mission Control or a person can continue or read the run
+   ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches
+   the tracker only through the tracker writer ([ADR 0021](../adr/0021-the-tracker-writer.md)).
+
+### What moves
+
+| Today | In the process system |
+|---|---|
+| Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
+| Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, `chain_status.py --run`: built, used by no skill yet) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` |
+| The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
+| Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |
