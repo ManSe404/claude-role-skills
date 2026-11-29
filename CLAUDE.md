@@ -1,7 +1,7 @@
 # claude-role-skills
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
-the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0024; most of it is
+the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0025; most of it is
 planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist` and `workflows` (process chains over all the others) so far.
@@ -24,7 +24,10 @@ written before each pack was built are no longer in the repository; they are rea
   `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, status,
   close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
   (a run's git worktree, marked by `scripts/worktree.py`; the one shared script that changes git state, and only its
-  own worktree and branch), and of `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
+  own worktree and branch), of `tracker.py` with `work-items-schema.json` (the tracker writer, marked by
+  `scripts/tracker.py`: it writes an approved work-item plan through `gh` or `az` only when the profile allows it, and
+  takes `record_check.py`, `doc_check.py` with the templates and `profile.py` with it, because it imports them), and of
+  `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
   of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
   Never edit the copies under a skill. A cloud provider is `shared/cloud/<provider>.md` and `.json`:

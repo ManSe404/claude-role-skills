@@ -20,11 +20,12 @@ EXAMPLE = ROOT / "shared" / "profiles" / "example.toml"
 SCHEMA = json.loads((ROOT / "shared" / "profile-schema.json").read_text(encoding="utf-8"))
 profile = load(SCRIPT)
 
+DEFAULT_TYPES = {"epic": "epic", "feature": "feature", "task": "task"}
 DEFAULT_PROFILE = {
     "git": {"target": "main", "merge": "squash", "commit": "conventional", "work_item_ref": "Closes #{n}"},
     "language": {"docs": "en", "reports": "en"},
     "code": {"standard": "repository"},
-    "tracker": {"kind": "github", "project": "", "write": "locked"},
+    "tracker": {"kind": "github", "project": "", "write": "locked", "types": DEFAULT_TYPES},
     "gates": {"commands": ["make lint", "make typecheck", "make test"]},
 }
 REMOTES = """
@@ -161,7 +162,12 @@ def test_extends_chains_merge_base_first(tmp_path: Path, home: Path) -> None:
         "profile:middle",
         "profile:top",
     ]
-    assert result["profile"]["tracker"] == {"kind": "azure-devops", "project": "<project>", "write": "locked"}
+    assert result["profile"]["tracker"] == {
+        "kind": "azure-devops",
+        "project": "<project>",
+        "write": "locked",
+        "types": DEFAULT_TYPES,
+    }
     assert result["profile"]["code"]["standard"] == "house style"
     assert result["profile"]["git"]["target"] == "trunk"
 
@@ -201,8 +207,41 @@ def test_sources_name_the_layer_that_set_each_field(tmp_path: Path, home: Path) 
         "tracker.kind": "default",
         "tracker.project": "default",
         "tracker.write": "default",
+        "tracker.types.epic": "default",
+        "tracker.types.feature": "default",
+        "tracker.types.task": "default",
         "gates.commands": "default",
     }
+
+
+def test_the_item_types_merge_key_by_key_and_name_their_layer(tmp_path: Path, home: Path) -> None:
+    team = '[tracker]\nkind = "azure-devops"\nproject = "<project>"\n\n'
+    team += '[tracker.types]\nepic = "Epic"\nfeature = "Feature"\n'
+    config = make_config(tmp_path / "config", {"team": team})
+    own = '[tracker.types]\ntask = "Product Backlog Item"\n'
+    repo = make_repo(tmp_path / "repo", home, "git@git.example.com:team/service.git", own)
+    code, result = run(repo, config=config, home=home)
+    assert code == 0, result
+    assert result["profile"]["tracker"]["types"] == {
+        "epic": "Epic",
+        "feature": "Feature",
+        "task": "Product Backlog Item",
+    }
+    assert {k: v for k, v in result["sources"].items() if k.startswith("tracker.types.")} == {
+        "tracker.types.epic": "profile:team",
+        "tracker.types.feature": "profile:team",
+        "tracker.types.task": "repository",
+    }
+    assert "tracker.types" not in result["sources"]
+
+
+def test_the_example_maps_the_agile_types() -> None:
+    default = tomllib.loads(DEFAULT.read_text(encoding="utf-8"))
+    example = tomllib.loads(EXAMPLE.read_text(encoding="utf-8"))
+    merged, sources = profile.merge([("default", DEFAULT, default), ("profile:example", EXAMPLE, example)])
+    assert merged["tracker"]["types"] == {"epic": "Epic", "feature": "Feature", "task": "User Story"}
+    assert sources["tracker.types.task"] == "profile:example"
+    assert default["tracker"]["types"] == DEFAULT_TYPES
 
 
 def test_an_unknown_remote_stops_with_the_known_profiles(tmp_path: Path, home: Path) -> None:
@@ -277,6 +316,10 @@ def test_an_unknown_key_is_refused(tmp_path: Path, home: Path, text: str, expect
         ('[gates]\ncommands = "make test"\n', "gates.commands: must be a list"),
         ('git = "main"\n', "git: must be a table"),
         ('extends = "../other"\n', "extends: '../other' must match"),
+        ('[tracker.types]\ntask = ""\n', "tracker.types.task: must not be empty"),
+        ('[tracker.types]\nstory = "User Story"\n', "tracker.types.story: unknown key"),
+        ('[tracker.types]\narchitecture = "Epic"\n', "tracker.types.architecture: unknown key"),
+        ('[tracker]\ntypes = "User Story"\n', "tracker.types: must be a table"),
     ],
 )
 def test_a_bad_value_is_refused(tmp_path: Path, home: Path, text: str, expected: str) -> None:
@@ -319,6 +362,8 @@ def test_the_default_and_the_example_pass_the_schema() -> None:
         {"git": {"target": ""}},
         {"git": {"branch": "main"}},
         {"deploy": {}},
+        {"tracker": {"types": {"epic": "epic", "feature": "feature"}}},
+        {"tracker": {"types": {**DEFAULT_TYPES, "task": ""}}},
     ],
 )
 def test_the_scripts_check_agrees_with_jsonschema(change: dict[str, dict[str, Any]]) -> None:

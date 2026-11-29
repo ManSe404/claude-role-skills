@@ -10,7 +10,10 @@
       "git": {"target": "main", "merge": "squash", "commit": "conventional", "work_item_ref": "Closes #{n}"},
       "language": {"docs": "en", "reports": "en"},
       "code": {"standard": "repository"},
-      "tracker": {"kind": "github", "project": "", "write": "locked"},
+      "tracker": {
+        "kind": "github", "project": "", "write": "locked",
+        "types": {"epic": "epic", "feature": "feature", "task": "task"}
+      },
       "gates": {"commands": ["make lint", "make typecheck", "make test"]}
     }
   },
