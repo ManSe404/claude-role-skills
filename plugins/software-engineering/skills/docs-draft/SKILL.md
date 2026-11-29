@@ -1,6 +1,6 @@
 ---
 name: docs-draft
-description: Drafts a README, runbook, API reference, onboarding guide, architecture document or a whole docs/ set in one layout, every name from the code and the rest tagged, and lists where existing documents drifted.
+description: Drafts a README, runbook, API reference, onboarding guide, architecture document, ADR, planned item, ticket, diagram or whole docs/ set by the standard, names from the code, the rest tagged, and lists where documents drifted.
 when_to_use: Use when a technical document must be written or brought back in line with the code. Not for mapping an unknown repository (codebase-map) or reviewing a design (arch-review).
 argument-hint: "[repository or folder] [kind of document] [who reads it]"
 hooks:
@@ -19,7 +19,7 @@ the code. It writes the draft into the repository only after the yes. A map of a
 goes to `codebase-map`; a design that is not built yet to `arch-review`; a drawing to `arch-c4`.
 
 Input: a repository or a folder in it, the kind of document (README, runbook, API reference, onboarding,
-architecture, or the docs set: the whole layout) and the audience. Default: the current repository; ask for the kind and the audience when they
+architecture, ADR, epic or feature file, task ticket, diagram, or the docs set: the whole layout) and the audience. Default: the current repository; ask for the kind and the audience when they
 are missing, because a runbook for the on-call engineer and a README for a new contributor start from
 different sentences.
 
@@ -28,6 +28,9 @@ different sentences.
 1. Read [references/doc-kinds.md](references/doc-kinds.md): what each kind of document must answer, in what
    order, and what it must leave to a person. Read [references/repo-layout.md](references/repo-layout.md): the
    layout every document has a place in, what each folder answers, and what never goes into a repository.
+   A kind with a template (ADR, epic or feature, task ticket, postmortem, diagram) starts from
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton NAME --lang en|sr`, in the language of the
+   repository's documents.
 2. Facts: `python3 "${CLAUDE_SKILL_DIR}/scripts/docs_facts.py" REPO [--path FOLDER] [--docs FILE ...]`, output
    to your scratchpad. It lists what the code exposes (entry points, commands and flags with their help text,
    routes, configuration names, Makefile and CI targets, scheduled jobs with their schedule and steps from job
@@ -45,7 +48,9 @@ different sentences.
    placeholder the page lists, not an invention.
 6. Drift: every item the facts call `undocumented` that the document should cover, and every `stale` line in
    the existing documents, each with where the code says otherwise. The draft fixes the drift it covers.
-7. Write the page JSON, render it, and say where to open it. Offer to write the draft into the repository at
+7. Check every file drafted from a template with `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" FILE
+   --template NAME` (the file in your scratchpad) and fix every problem it prints.
+8. Write the page JSON, render it, and say where to open it. Offer to write the draft into the repository at
    its place in the layout (or the path the user names); write it only after the yes, and say what it
    replaced. For a docs set, the draft is one `code` block per file, and existing documents are moved into
    the layout with `git mv`, their links fixed.

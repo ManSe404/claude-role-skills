@@ -69,14 +69,14 @@ Three to five, each with a threshold and how it is measured before launch. For e
 
 ## The ADR (Michael Nygard's format)
 
-```text
-# ADR-NNN: <decision in a few words>
-Status: proposed
-Context: the brief's facts and constraints that matter, with the numbers.
-Decision: the chosen pattern and its shape (routes, tools, people), in two to four sentences.
-Consequences: what gets easier, what gets harder, what we must build and measure; the options
-eliminated and the binding constraint; what would make us revisit it.
-```
+The structure is the `adr` template in `templates/adr.md` (title, date line, Status, Context, Decision,
+Consequences), drafted from its skeleton and checked with `doc_check.py`, so every ADR has the same sections in
+every repository. What this skill puts in each:
+
+- Context: the brief's facts and constraints that matter, with the numbers.
+- Decision: the chosen pattern and its shape (routes, tools, people), in two to four sentences.
+- Consequences: what gets easier, what gets harder, what we must build and measure; the options eliminated and the
+  binding constraint; what would make us revisit it.
 
 ## Sources
 

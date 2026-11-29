@@ -45,8 +45,9 @@ a repository. Default: ask for the brief.
 9. What would change the decision: three to five conditions (volume ×10, writes to the ERP, a new
    language, the corpus outgrowing the budget), each with the option it would lead to.
 10. Acceptance criteria: three to five, each with a threshold and how it is measured before launch.
-11. ADR draft in Nygard's format as a code block. Offer to write it into the repo; write only after
-    the yes.
+11. ADR draft as a code block, from the `adr` template. Start it from `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton adr --lang en|sr`
+    (the language of the repository's documents) and check it with `doc_check.py FILE --template adr`.
+    Offer to write it into the repo; write only after the yes.
 12. Write the page JSON, with `facts`, render it, and say where to open it.
 
 ## Output

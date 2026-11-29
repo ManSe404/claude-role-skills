@@ -10,14 +10,14 @@ Read in this order:
 | 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-29 |
 | 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-29 |
 | 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-29 |
-| 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-16 |
-| 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-16 |
-| 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-16 |
+| 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-29 |
+| 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-29 |
+| 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-29 |
 | 6 | [product/features/data-engineer.md](product/features/data-engineer.md) | the same for the data-engineer pack | current | 2026-11-16 |
 | 7 | [product/features/data-analyst.md](product/features/data-analyst.md) | the same for the data-analyst pack | current | 2026-11-16 |
 | 8 | [product/features/data-scientist.md](product/features/data-scientist.md) | the same for the data-scientist pack | current | 2026-11-16 |
-| 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-16 |
-| 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-16 |
+| 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-29 |
+| 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-29 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-16 |
 | 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-29 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, and where pages go | current | 2026-11-16 |
@@ -30,9 +30,9 @@ Read in this order:
 | 19 | [diagrams/workflow-chain.md](diagrams/workflow-chain.md) | how a workflow runs its steps | current | 2026-11-16 |
 | 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-16 |
 | 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it | current | 2026-11-16 |
-| 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-23 |
-| 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files | current, regenerated | 2026-11-23 |
-| 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-16 |
+| 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-29 |
+| 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files | current, regenerated | 2026-11-29 |
+| 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-29 |
 | 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-16 |
 
 The page JSON format every skill writes is [shared/page-format.md](../shared/page-format.md), and the rules for agents

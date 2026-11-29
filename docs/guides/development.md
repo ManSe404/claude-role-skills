@@ -30,7 +30,7 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 ## Changing a shared file
 
 `shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`, the
-shared scripts and `shared/cloud/`. Edit the file there, then write the copies:
+shared scripts, `shared/cloud/` and `shared/templates/`. Edit the file there, then write the copies:
 
 ```bash
 python3 tools/sync_shared.py
@@ -44,6 +44,21 @@ A change to `render_page.py` or `guard.py` reaches every skill. Check a change t
 
 ```bash
 python3 shared/render_page.py plugins/ai-architect/skills/ai-architecture/references/example.json -o "$(mktemp -d)/page.html"
+```
+
+## Changing a template of the repository standard
+
+`shared/templates/` holds one Markdown file per kind of document the standard fixes: `adr`, `item` (an epic or
+feature file), `task-ticket`, `postmortem` and `diagram-context`, `diagram-container`, `diagram-flow`. A skill that
+names `doc_check.py` gets the checker and every template. The headings of a template are the sections of the
+document, in order; a heading may end in attributes in braces: `{sr: Kontekst}` for the Serbian heading,
+`{optional}` for a section a document may leave out, `{title}` for the free-text title. `{{...}}` is a placeholder
+and `<!-- guide: ... -->` guidance; the check fails while either is left. Change a template, run
+`python3 tools/sync_shared.py`, and check that `tests/test_doc_check.py` still fills and passes every skeleton:
+
+```bash
+python3 shared/doc_check.py --skeleton adr --lang sr     # the skeleton a skill starts from
+python3 shared/doc_check.py FILE --template adr          # the check a skill runs before it is done
 ```
 
 ## Adding or changing a skill

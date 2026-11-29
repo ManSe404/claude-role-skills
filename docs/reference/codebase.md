@@ -52,6 +52,8 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `code_graph.py` | measures the structure of a repository: the module graph, its cycles and layer breaks, and what git says |
 | `containers.py` | finds what runs in a repository, what it talks to, and what deployables share |
 | `data_profile.py` | profiles sample data files: shape, keys, overlaps between files and personal data |
+| `doc_check.py` | checks a document against a template of the repository standard (headings in order, placeholders and guide comments left, the Mermaid conventions) and prints a template as a skeleton in English or Serbian |
+| `templates/` | the templates of the repository standard: `adr`, `item` (epic or feature), `task-ticket`, `postmortem` and `diagram-context`, `diagram-container`, `diagram-flow`; copied with `doc_check.py` |
 | `incident_timeline.py` | one timeline from log files, the git history and deploy markers, with the counts an incident needs |
 | `measure.py` | counts one measure on sample data: filters, a time window, one row per key, then a sum, a count or a ratio |
 | `model_stats.py` | the statistics the data-scientist scripts share; imported, not run |

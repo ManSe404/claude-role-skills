@@ -50,8 +50,9 @@ Input: a brief (a file or text), optionally a folder of sample files. Default: a
 10. What would change the decision: three to five conditions (volume ×10, a second domain team, a
     use that needs seconds), each with the option it would lead to.
 11. Acceptance criteria: three to five, each with a threshold and how it is measured before launch.
-12. ADR draft in Nygard's format as a code block. Offer to write it into the repo; write only after
-    the yes.
+12. ADR draft as a code block, from the `adr` template. Start it from `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" --skeleton adr --lang en|sr`
+    (the language of the repository's documents) and check it with `doc_check.py FILE --template adr`.
+    Offer to write it into the repo; write only after the yes.
 13. Write the page JSON, with `facts`, render it, and say where to open it.
 
 ## Output

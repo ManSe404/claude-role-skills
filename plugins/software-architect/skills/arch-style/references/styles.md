@@ -42,18 +42,10 @@ writers is one boundary in disguise. Decide what crosses a boundary: a call, an 
 
 ## ADR (Nygard)
 
-```markdown
-# ADR-NNN: <the decision>
+The structure is the `adr` template in `templates/adr.md` (title, date line, Status, Context, Decision,
+Consequences), drafted from its skeleton and checked with `doc_check.py`, so every ADR has the same sections in
+every repository. What this skill puts in each:
 
-Date: YYYY-MM-DD
-Status: Proposed
-
-## Context
-The forces at play, with the facts from the brief.
-
-## Decision
-We will ...
-
-## Consequences
-What becomes easier, what becomes harder, and what we accept.
-```
+- Context: the forces at play, with the facts from the brief.
+- Decision: "We will ...", and the options that lost in one line each.
+- Consequences: what becomes easier, what becomes harder, and what we accept.
