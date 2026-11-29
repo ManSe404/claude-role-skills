@@ -10,10 +10,10 @@ record, and the process ends in one report of a standard shape. Why and how:
 
 The skills exist today and are the catalogue of steps: scripts do the counting, Claude tags every claim it did not
 count, and each skill run ends in one self-contained web page you can read and share (or a Markdown note with the
-page beside it). The step record has its schema and check, and the planner (`/workflows:plan <task>`) and the runner
-carry a first process template, the architecture assessment, from an approved plan through its steps; the reports,
-the executor skills and the move of the skills to records are planned; the [roadmap](docs/roadmap.md) says in which
-order.
+page beside it). The step record has its schema and check, and the report its renderer; the planner
+(`/workflows:plan <task>`) and the runner carry a first process template, the architecture assessment, from an
+approved plan through its steps; the executor skills and the move of the skills to records are planned; the
+[roadmap](docs/roadmap.md) says in which order.
 
 | Pack | For | Skills |
 |---|---|---|

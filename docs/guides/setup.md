@@ -64,7 +64,7 @@ process in the task.
 
 Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<repo>/` when the variable is not set.
 Each page sits next to its JSON, so a later run can compare. Every run refreshes `index.html` in the pages folder,
-which lists every page under it.
+which lists every page under it, and every run of a process, `<repo>/runs/<run-id>/`, with a link to its report.
 
 `CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
 ([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set
@@ -76,9 +76,9 @@ the code that reads it: [reference/configuration.md](../reference/configuration.
 The process system reads one profile per repository: its git flow, the language of its documents and reports, the
 coding standard, the work tracker and whether a process may write to it, and the gate commands
 ([ADR 0018](../adr/0018-the-repository-profile.md)). No skill reads it yet; the gate script (`shared/gates.py`) takes
-`gates.commands` from it, and the executor skills, the report renderer and the tracker writer will.
-`shared/profile.py` builds it from three layers, each overriding the one before field by field (a list such as
-`gates.commands` is replaced whole):
+`gates.commands` from it, the tracker writer (`shared/tracker.py`) takes `tracker`, and the executor skills and the
+report renderer will. `shared/profile.py` builds it from three layers, each overriding the one before field by field (a
+table such as `tracker.types` key by key, a list such as `gates.commands` whole):
 
 1. **The built-in default**, [shared/profile-default.toml](../../shared/profile-default.toml): the GitHub flow.
 2. **A named profile** in your configuration, `$CLAUDE_PROCESS_DIR/profiles/<name>.toml`. What belongs to an employer
@@ -99,7 +99,8 @@ python3 shared/profile.py <repo> --profile <name> # the same with a named profil
 python3 shared/profile.py --check <file>          # check one profile file
 ```
 
-The output is JSON: `profile` (the merged fields), `sources` (for each `section.field`, the layer that set it:
+The output is JSON: `profile` (the merged fields), `sources` (for each `section.field`, and each key of a table such
+as `tracker.types.task`, the layer that set it:
 `default`, `profile:<name>` or `repository`), `layers` (the files read, base first), `name` and `chosen_by` (`option`,
 `repository`, `remote` or `none`).
 
@@ -122,6 +123,7 @@ is one for a team on Azure DevOps. Every file and the merged result are checked 
 | `tracker.kind` | `github`, `azure-devops` or `none` | `github` |
 | `tracker.project` | the project in the tracker; empty on GitHub | empty |
 | `tracker.write` | `locked`: nothing is written to the tracker; `approved`: the tracker writer may write a plan the person approved | `locked` |
+| `tracker.types.epic`, `.feature`, `.task` | the tracker's name for each level ([ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md)): on GitHub the label that marks it, in Azure DevOps the work item type of the project's process, such as `User Story` (Agile) or `Product Backlog Item` (Scrum); a layer that sets one keeps the others | `epic`, `feature`, `task` (the GitHub labels) |
 | `gates.commands` | the commands a gate runs, in order; at least one | `make lint`, `make typecheck`, `make test` |
 
 What differs per machine never goes into a profile: the pages folder, the notes folder, the worktree root and tokens

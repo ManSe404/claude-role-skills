@@ -1,0 +1,459 @@
+"""report.py: the report of a run, rendered from its records by a template (ADRs 0014, 0019, 0022)."""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import pytest
+from conftest import PAGE_SKILLS, ROOT, load
+
+SCRIPT = ROOT / "shared" / "report.py"
+report = load(SCRIPT)
+render = load(ROOT / "shared" / "render_page.py")
+sync = load(ROOT / "tools" / "sync_shared.py")
+EXAMPLE = ROOT / "tests" / "data" / "runs" / "2026-11-29-1015-architecture-assessment"
+RUN_ID = EXAMPLE.name
+AUDIT = json.loads((EXAMPLE / "records" / "02-code-audit.json").read_text(encoding="utf-8"))
+TEMPLATES = json.loads((ROOT / "shared" / "report-templates.json").read_text(encoding="utf-8"))
+PAGE_SCHEMA = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
+SITUATIONAL = ("Changes", "Conflicts", "Problem")
+
+
+def cli(folder: Path, *args: str, script: Path = SCRIPT) -> tuple[int, Any]:
+    """Run the script as the runner does; (exit code, parsed stdout, or stderr when there is none)."""
+    proc = subprocess.run(
+        [sys.executable, str(script), str(folder), *args], capture_output=True, text=True, check=False, timeout=120
+    )
+    return proc.returncode, json.loads(proc.stdout) if proc.stdout else proc.stderr
+
+
+def example(tmp_path: Path) -> Path:
+    """A copy of the example run folder in a pages folder, as $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/."""
+    folder = tmp_path / "pages" / "acme-index" / "runs" / RUN_ID
+    shutil.copytree(EXAMPLE, folder)
+    return folder
+
+
+def read(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write(path: Path, data: Any) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return path
+
+
+def change(path: Path, edit: Callable[[Any], None]) -> None:
+    data = read(path)
+    edit(data)
+    write(path, data)
+
+
+def record(step: str, skill: str, run_id: str = RUN_ID, **changes: Any) -> dict[str, Any]:
+    """The example code-audit record, moved to another step and skill."""
+    data = copy.deepcopy(AUDIT)
+    data.update(run=run_id, step=step, skill=skill)
+    data["input"]["reads"] = [r for r in ("00-plan.json", "01-codebase-map.json") if r[:2] < step]
+    data.update(changes)
+    return data
+
+
+def add(folder: Path, data: dict[str, Any]) -> None:
+    write(folder / "records" / f"{data['step']}-{data['skill']}.json", data)
+
+
+def headings(markdown: str) -> list[str]:
+    return re.findall(r"^## \d+\. (.+)$", markdown, re.M)
+
+
+def rendered(folder: Path, *args: str) -> tuple[dict[str, Any], str]:
+    code, out = cli(folder, *args)
+    assert code == 0, out
+    return out, (folder / "report.md").read_text(encoding="utf-8")
+
+
+WORK = {
+    "branch": f"run/{RUN_ID}",
+    "commit": "9c1e2f0",
+    "files": ["src/acme_index/store.py", "tests/test_store.py", "README.md"],
+    "tests": [{"command": "make test", "result": "pass", "summary": "42 passed"}],
+    "pull_request": "https://git.example.com/acme/acme-index/pull/7",
+}
+CONFLICTING = {
+    "title": "No test covers re-index when the embedder fails",
+    "where": {"file": "src/acme_index/store.py", "line": 59},
+    "severity": "medium",
+    "evidence": "No test in tests/ calls `reindex` with a failing embedder.",
+    "tag": "fact",
+}
+
+
+# ---------------------------------------------------------------------------- the example run
+
+
+def test_the_example_run_renders_in_template_order(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    out, markdown = rendered(folder)
+    assert set(out) == {"md", "html", "note"}
+    assert out["md"] == str((folder / "report.md").resolve())
+    assert out["html"] == str((folder / "report.html").resolve())
+    assert headings(markdown) == [
+        "Problem and approach",
+        "Decisions and security",
+        "Findings",
+        "Services",
+        "Development",
+        "Security",
+        "Code audit",
+        "Records",
+    ]
+    assert markdown.startswith("# Architecture assessment of acme-index\n")
+    for header in ("run 2026-11-29-1015-architecture-assessment", "process architecture-assessment",
+                   "level architecture", "repository acme-index", "date 2026-11-29", "commit acd5c88",
+                   "status running", "cost USD 3.30"):  # fmt: skip
+        assert header in markdown, header
+    assert "| drop | `data-review` |  | acme-index has no SQL" in markdown  # a deviation keeps its reason
+    assert "| 03 | `dependency-audit` | assess | audit | 01-codebase-map.json | not run yet |" in markdown
+    assert "Not covered yet: the plan's steps 01 `codebase-map`, 04 `arch-c4` have not run." in markdown
+    assert "- A threat model." in markdown  # the security section says what no skill covers
+    assert "[record](records/02-code-audit.json)" in markdown
+    assert "(#step-" not in markdown  # links inside the page lead nowhere in a note, so the note has none
+    assert out["note"].startswith("2026-11-29 acme-index: architecture assessment (architecture level, running), ")
+    assert out["note"].endswith(f"[report]({(folder / 'report.html').resolve().as_uri()})")
+    page = (folder / "report.html").read_text(encoding="utf-8")
+    assert '<section id="step-02-code-audit">' in page and '<a href="#step-02-code-audit">02</a>' in page
+    assert '<a href="records/02-code-audit.json">record</a>' in page
+    assert '<details class="det k-bad">' in page and '<div class="states">' in page
+    assert "Written by report.py from 2 records of run 2026-11-29-1015-architecture-assessment" in page
+
+
+def test_findings_come_from_the_records_and_the_section_holds_the_skill_s_own(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    _, markdown = rendered(folder)
+    chapter = markdown.split("## 7. Code audit", 1)[1].split("## 8. Records", 1)[0]
+    parts = ["### Verdict", "### Findings", "### Promises", "### Who calls whom around the worker", "### Open"]
+    assert [chapter.index(p) for p in parts] == sorted(chapter.index(p) for p in parts)  # review: findings first
+    assert (
+        "**HIGH · Re-index deletes the document before it embeds the new version** — `src/acme_index/store.py:59`"
+        in chapter
+    )
+    assert "so the double write is not shown. [guess]" in chapter  # a guess keeps its tag
+    lifted = markdown.split("## 2. Decisions and security", 1)[1].split("## 3.", 1)[0]
+    assert lifted.count("**HIGH ·") == 3 and "**MEDIUM" not in lifted
+    assert "| 02 | `code-audit` | 3 | 1 | 1 | 0 | 4 | 1 |" in markdown
+
+
+@pytest.mark.parametrize(
+    ("level", "mode", "html"),
+    [
+        ("architecture", "auto", True),
+        ("epic", "auto", True),
+        ("feature", "auto", False),
+        ("task", "auto", False),
+        ("feature", "yes", True),
+        ("architecture", "no", False),
+    ],
+)
+def test_html_follows_the_level_unless_asked(tmp_path: Path, level: str, mode: str, html: bool) -> None:
+    folder = example(tmp_path)
+    change(folder / "run.json", lambda d: d.update(level=level))
+    change(folder / "records" / "00-plan.json", lambda d: d["level"].update(name=level))
+    out, _ = rendered(folder, "--html", mode)
+    assert (out["html"] is not None) is html
+    assert (folder / "report.html").exists() is html
+    assert out["note"].endswith(f"({(folder / ('report.html' if html else 'report.md')).resolve().as_uri()})")
+
+
+def test_a_run_of_one_skill_is_its_problem_its_section_and_its_records(tmp_path: Path) -> None:
+    run_id = "2026-11-29-1400-code-audit"
+    folder = tmp_path / "acme-index" / "runs" / run_id
+    run = read(EXAMPLE / "run.json")
+    for key in ("level", "commit"):
+        del run[key]
+    run.update(run=run_id, process="code-audit", records=["01-code-audit.json"], cost=AUDIT["cost"])
+    write(folder / "run.json", run)
+    add(folder, record("01", "code-audit", run_id))
+    out, markdown = rendered(folder)
+    assert headings(markdown) == ["Problem and approach", "Code audit", "Records"]
+    assert markdown.startswith("# Code audit of acme-index\n")
+    assert "- **Run:** on its own, without a plan (ADR 0022)" in markdown
+    assert "level not set" in markdown and "commit not recorded" in markdown
+    assert out["html"] is None  # no level, so no page unless asked
+    out, _ = rendered(folder, "--html", "yes")
+    assert Path(out["html"]).is_file()
+
+
+# ---------------------------------------------------------------------------- sections chosen by what the records hold
+
+
+def test_no_situational_section_without_data(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    change(folder / "records" / "02-code-audit.json", lambda d: d.update(findings=[AUDIT["findings"][3]]))
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    assert not set(names) & {*SITUATIONAL, "Decisions and security", "Data", "Cloud", "AI"}, names
+
+
+def blocked(folder: Path) -> None:
+    verdict = {"text": "The lockfile does not parse, so no dependency could be checked.", "tone": "bad"}
+    add(folder, record("03", "dependency-audit", status="blocked", findings=[], verdict=verdict))
+
+
+def gates(folder: Path, failures: int, last: str) -> None:
+    entry = {"name": "test", "failures": failures, "runs": 4, "last": last}
+    write(folder / "gates.json", {"limit": 3, "gates": {"make test": entry}, "updated": "2026-11-29T11:30:00+00:00"})
+
+
+@pytest.mark.parametrize(
+    ("setup", "expected"),
+    [
+        (lambda f: add(f, record("06", "implement", findings=[], work=WORK)), {"Changes"}),
+        (lambda f: add(f, record("05", "test-gap", findings=[CONFLICTING])), {"Conflicts"}),
+        (blocked, {"Problem"}),
+        (lambda f: gates(f, 3, "fail"), {"Problem"}),
+        (
+            lambda f: (add(f, record("06", "implement", findings=[], work=WORK)), gates(f, 1, "fail")),
+            {"Changes", "Conflicts"},
+        ),
+    ],
+    ids=["work", "severity-and-cause", "blocked-step", "gate-three-times", "gate-result"],
+)
+def test_a_situational_section_appears_with_its_data(
+    tmp_path: Path, setup: Callable[[Path], Any], expected: set[str]
+) -> None:
+    folder = example(tmp_path)
+    setup(folder)
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    assert set(names) & set(SITUATIONAL) == expected, names
+    assert names[0] == "Problem and approach" and names[-1] == "Records"
+
+
+def test_what_the_situational_sections_say(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    add(folder, record("05", "test-gap", findings=[CONFLICTING]))
+    blocked(folder)
+    add(folder, record("06", "implement", findings=[], work=WORK))
+    gates(folder, 3, "fail")
+    _, markdown = rendered(folder)
+    assert (
+        "| `src/acme_index/store.py:59` | severity and cause | step 02 `code-audit`: high, Re-index deletes the"
+        " document before it embeds the new version; step 05 `test-gap`: medium, No test covers re-index when the"
+        " embedder fails"
+        " | [02-code-audit.json](records/02-code-audit.json), [05-test-gap.json](records/05-test-gap.json) |"
+    ) in markdown
+    assert (
+        "| gate `make test` | gate result | gates.json: fail, 3 failures in a row; step 06 `implement`: pass |"
+        in markdown
+    )
+    assert "| 06 | `implement` | `run/2026-11-29-1015-architecture-assessment` | `9c1e2f0` | 3 | 1 pass |" in markdown
+    assert "| `(top level)` | 1 |" in markdown and "| `src` | 1 |" in markdown and "| `tests` | 1 |" in markdown
+    problem = markdown.split(". Problem\n", 1)[1].split("\n## ", 1)[0]
+    assert "Step 03 `dependency-audit` was blocked. The gate `make test` failed 3 times in a row" in problem
+    assert "> **risk:** The lockfile does not parse, so no dependency could be checked." in problem
+    assert "| add | `implement` |  | Added during the run; no reason recorded. |" in markdown
+
+
+def test_a_level_section_for_data_cloud_or_ai_appears_only_with_a_record_for_it(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    facts = {"regions": [{"name": "EU", "why": "residency"}], "costs": []}
+    add(folder, record("06", "cloud-review", findings=[], facts=facts))
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    assert "Cloud" in names and "Data" not in names and "AI" not in names
+    assert names.index("Security") < names.index("Cloud") < names.index("Code audit")
+    assert "| EU | residency | 06 |" in markdown
+
+
+@pytest.mark.parametrize(
+    ("family", "second", "text"),
+    [
+        ("execution", "Changes", "No step changed a file."),
+        ("documentation", "Documents", "No step changed a file."),
+        ("decision-and-plan", "Decisions and security", "Every decision with its ADR draft"),
+        ("research", "Decisions and security", "has no report base for the family `research`"),
+    ],
+)
+def test_each_family_has_its_base(tmp_path: Path, family: str, second: str, text: str) -> None:
+    folder = example(tmp_path)
+    change(folder / "records" / "00-plan.json", lambda d: d.update(family=family))
+    _, markdown = rendered(folder)
+    names = headings(markdown)
+    assert names[0] == "Problem and approach" and names[1] == second and names[-1] == "Records"
+    assert text in markdown
+
+
+# ---------------------------------------------------------------------------- checks, exit codes, the same output
+
+
+@pytest.mark.parametrize(
+    ("edit", "problem"),
+    [
+        (lambda d: d["findings"][0].update(sevrity="high"), "records/02-code-audit.json: record.findings[0].sevrity"),
+        (lambda d: d.update(run="2026-11-29-0900-take-over"), "is another run"),
+        (
+            lambda d: d["section"]["blocks"][1]["edges"].append({"from": "worker", "to": "nowhere"}),
+            "records/02-code-audit.json: record.section.blocks[1].edges[3].to: unknown node id 'nowhere'",
+        ),
+    ],
+    ids=["schema", "another-run", "cross-reference"],
+)
+def test_an_invalid_record_gives_exit_1_and_no_report(
+    tmp_path: Path, edit: Callable[[Any], None], problem: str
+) -> None:
+    folder = example(tmp_path)
+    change(folder / "records" / "02-code-audit.json", edit)
+    code, out = cli(folder)
+    assert code == 1 and out["ok"] is False
+    assert any(problem in p for p in out["problems"]), out["problems"]
+    assert not (folder / "report.md").exists() and not (folder / "report.html").exists()
+
+
+def test_a_folder_that_is_not_a_run_gives_exit_2(tmp_path: Path) -> None:
+    code, out = cli(tmp_path)
+    assert code == 2 and "not a run folder" in out
+
+
+def test_the_same_records_give_the_same_report_byte_for_byte(tmp_path: Path) -> None:
+    first = example(tmp_path / "a")
+    second = example(tmp_path / "somewhere else")
+    rendered(first)
+    reports = {name: (first / name).read_bytes() for name in ("report.md", "report.html")}
+    rendered(first)
+    rendered(second)
+    for name, content in reports.items():
+        assert (first / name).read_bytes() == content, name
+        assert (second / name).read_bytes() == content, name  # nothing in it depends on where the folder lies
+        assert str(tmp_path) not in content.decode()
+
+
+def test_the_summary_is_drawn_on_top_and_its_absence_said(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    _, markdown = rendered(folder)
+    assert "> **Verdict (note):** The summary and the recommendation are not written yet." in markdown
+    summary = tmp_path / "summary.md"
+    summary.write_text("Fix re-index and parsing first.\n\nThen run `test-gap`.\n", encoding="utf-8")
+    out, markdown = rendered(folder, "--summary", str(summary))
+    assert "> **Verdict (risk):** Fix re-index and parsing first.\n> \n> Then run `test-gap`." in markdown
+    assert '<div class="verdict plate v-bad">' in Path(out["html"]).read_text(encoding="utf-8")
+
+
+def test_the_report_page_matches_the_page_schema(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    add(folder, record("05", "test-gap", findings=[CONFLICTING]))
+    add(folder, record("06", "implement", findings=[], work=WORK))
+    blocked(folder)
+    gates(folder, 3, "fail")
+    run = report.Run(folder, render)
+    page = report.Report(run, TEMPLATES, render, "Summary.").page()
+    jsonschema.validate(page, PAGE_SCHEMA)
+    assert render.validate(page) == [] and render.schema_problems(page, PAGE_SCHEMA) == []
+
+
+# ---------------------------------------------------------------------------- the templates
+
+
+def test_every_base_opens_with_the_problem_and_closes_with_the_records() -> None:
+    for name, base in [*TEMPLATES["bases"].items(), ("single", TEMPLATES["single"])]:
+        parts = [entry["part"] for entry in base["sections"]]
+        assert parts[0] == "problem" and parts[-1] == "records", name
+        assert set(parts) <= set(TEMPLATES["parts"]), name
+        assert len(parts) == len(set(parts)), name
+        assert all(entry["when"] in ("always", "data") for entry in base["sections"]), name
+    assert set(TEMPLATES["bases"]) == {"assessment", "decision-and-plan", "execution", "documentation"}
+
+
+def test_every_archetype_starts_a_base_and_has_a_chapter() -> None:
+    archetypes = json.loads((ROOT / "shared" / "page-archetypes.json").read_text(encoding="utf-8"))["archetypes"]
+    starts = {name for base in TEMPLATES["bases"].values() for name in base["from"]}
+    assert starts == set(archetypes)
+    assert set(TEMPLATES["chapters"]) == set(archetypes) and TEMPLATES["default_chapter"] in archetypes
+    known = {"verdict", "blocks", "findings", "decisions", "work", "open", "next"}
+    for name, chapter in TEMPLATES["chapters"].items():
+        assert sorted(chapter["parts"]) == sorted(known), name
+        assert set(chapter["always"]) <= {"findings", "decisions"}, name
+
+
+def test_the_section_template_of_every_skill_is_the_archetype_its_skill_md_names() -> None:
+    named = {}
+    for skill in PAGE_SKILLS:  # the planner and the runner write records and no section of their own
+        found = re.findall(r"^Page archetype: `([a-z]+)`", (skill / "SKILL.md").read_text(encoding="utf-8"), re.M)
+        named[skill.name] = found[0]
+    assert TEMPLATES["skills"] == dict(sorted(named.items()))
+    for level, areas in TEMPLATES["levels"].items():
+        for area in areas:
+            assert set(area["skills"]) <= set(named), f"{level}.{area['id']}"
+            assert area["when"] in ("always", "data") and set(area["facts"]) <= {
+                "components",
+                "data",
+                "regions",
+                "costs",
+            }
+    assert [a["id"] for a in TEMPLATES["levels"]["architecture"]] == [
+        "services", "development", "security", "data", "cloud", "ai"
+    ]  # fmt: skip
+
+
+def test_the_legend_uses_the_page_s_tones() -> None:
+    assert all(item.get("tone", "info") in render.TONES for item in TEMPLATES["legend"])
+
+
+# ---------------------------------------------------------------------------- the index and the copy a skill gets
+
+
+def test_the_index_lists_a_run_and_links_its_report(tmp_path: Path) -> None:
+    folder = example(tmp_path)
+    pages = tmp_path / "pages"
+    rendered(folder)
+    write(pages / "acme-index" / "codebase-map-2026-11-20.json", {
+        "skill": "codebase-map", "title": "acme-index, mapped", "meta": {"date": "2026-11-20"},
+        "sections": [{"title": "Map", "blocks": [{"type": "text", "text": "Hi."}]}],
+    })  # fmt: skip
+    plain = pages / "acme-index" / "runs" / "2026-11-28-0900-code-audit"
+    run = read(EXAMPLE / "run.json")
+    run.update(run=plain.name, process="code-audit", started="2026-11-28T09:00:00+01:00", status="planned")
+    del run["level"]
+    write(plain / "run.json", run)
+    assert render.main(["--index", str(pages)]) == 0
+    index = (pages / "index.html").read_text(encoding="utf-8")
+    link = f'<a href="acme-index/runs/{RUN_ID}/report.html">{RUN_ID}</a>'
+    assert link in index
+    row = index.split(link, 1)[1].split("</tr>", 1)[0]
+    assert all(f">{cell}<" in row for cell in ("architecture-assessment", "architecture", "running")), row
+    assert "2026-11-28-0900-code-audit (no report yet)" in index and ">not set<" in index
+    assert '<a href="acme-index/codebase-map-2026-11-20.html">acme-index, mapped</a>' in index
+    assert "02-code-audit" not in index and "00-plan" not in index  # a run's records are not pages
+    assert '<div class="l">Runs</div><div class="v">2</div>' in index
+    (folder / "report.html").unlink()
+    render.main(["--index", str(pages)])
+    assert f'<a href="acme-index/runs/{RUN_ID}/report.md">' in (pages / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_sync_ships_the_report_with_what_it_imports_and_it_works_from_a_skill(tmp_path: Path) -> None:
+    files = sync.SHARED["scripts/report.py"]
+    assert files == {
+        "shared/report.py": "scripts/report.py",
+        "shared/report-templates.json": "references/report-templates.json",
+        **sync.SHARED["render_page.py"],
+        **sync.SHARED["record_check.py"],
+    }
+    skill = tmp_path / "skill"
+    for source, target in files.items():
+        (skill / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / source, skill / target)
+    folder = example(tmp_path)
+    code, out = cli(folder, script=skill / "scripts" / "report.py")
+    assert code == 0, out
+    other = example(tmp_path / "b")
+    rendered(other)
+    assert Path(out["html"]).read_bytes() == (other / "report.html").read_bytes()  # the same page as from shared/

@@ -9,16 +9,16 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.10 | 10 | nothing |
-| [ai-architect](#ai-architect) | 0.2.8 | 4 | nothing |
-| [data-architect](#data-architect) | 0.2.8 | 4 | nothing |
-| [data-engineer](#data-engineer) | 0.1.5 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.8 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.9 | 3 | nothing |
-| [solutions-architect](#solutions-architect) | 0.2.7 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
-| [data-analyst](#data-analyst) | 0.2.7 | 4 | nothing |
-| [data-scientist](#data-scientist) | 0.2.7 | 5 | nothing |
-| [workflows](#workflows) | 0.1.5 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
+| [software-engineering](#software-engineering) | 0.4.11 | 10 | nothing |
+| [ai-architect](#ai-architect) | 0.2.9 | 4 | nothing |
+| [data-architect](#data-architect) | 0.2.9 | 4 | nothing |
+| [data-engineer](#data-engineer) | 0.1.6 | 7 | nothing |
+| [software-architect](#software-architect) | 0.3.9 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.10 | 3 | nothing |
+| [solutions-architect](#solutions-architect) | 0.2.8 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
+| [data-analyst](#data-analyst) | 0.2.8 | 4 | nothing |
+| [data-scientist](#data-scientist) | 0.2.8 | 5 | nothing |
+| [workflows](#workflows) | 0.1.6 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/render_page.py` (a skill whose page column says `none` writes step records instead). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -140,7 +140,7 @@ The process system and seven process chains over the skills of the other packs. 
 | [new-solution](../../plugins/workflows/skills/new-solution/SKILL.md)<br>`/workflows:new-solution [brief]` | Takes a client brief to a reviewed solution in one chain, solution-brief, the specialists it names, solution-blueprint and the reviews, and ends in one page that says whether the solution holds together. | Use when a brief arrives that spans AI, data, software or cloud and must end in one reviewed solution. One area alone goes to that area's skills. | `chain` | none | `chain_status.py` | pre |
 | [plan](../../plugins/workflows/skills/plan/SKILL.md)<br>`/workflows:plan [task, or a process name and a repository]` | Plans one piece of work as a process run, setting its level by the boundary it crosses and its template by written rules, then writes the plan record and waits for the person's yes. | Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, review, document, incident or assessment. It never runs a step; the run skill does. | `none` | none | `process_check.py`, `profile.py`, `record_check.py`, `run_folder.py` | pre |
 | [platform-month](../../plugins/workflows/skills/platform-month/SKILL.md)<br>`/workflows:platform-month [platform repo and month]` | Runs the monthly review of a data platform in one chain, data-quality, data-cost and data-product for the tables that gained consumers, and ends in one page that says what to stop, what to fix and who decides. | Use when a month closes on a data platform and the team wants quality, cost and the served tables checked in one go. One of those alone goes to its own skill. | `chain` | none | `chain_status.py` | pre |
-| [run](../../plugins/workflows/skills/run/SKILL.md)<br>`/workflows:run [run folder]` | Carries out an approved plan of a process run, each step in its own subagent with the records it reads, adds every record to the run folder, runs the gates and ends in one report. | Use when a run's plan is approved and must be carried out, usually as /workflows:run with the run folder. It never plans; a blocked step or a gate failed three times goes back to the planner. | `none` | none | `gates.py`, `process_check.py`, `profile.py`, `record_check.py`, `run_folder.py`, `worktree.py` | pre |
+| [run](../../plugins/workflows/skills/run/SKILL.md)<br>`/workflows:run [run folder]` | Carries out an approved plan of a process run, each step in its own subagent with the records it reads, adds every record to the run folder, runs the gates and ends in one report. | Use when a run's plan is approved and must be carried out, usually as /workflows:run with the run folder. It never plans; a blocked step or a gate failed three times goes back to the planner. | `none` | none | `gates.py`, `process_check.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `worktree.py` | pre |
 | [ship-change](../../plugins/workflows/skills/ship-change/SKILL.md)<br>`/workflows:ship-change [branch or diff]` | Takes a change from branch to mergeable in one chain, impact, change-review, bug-hunt when a test fails, and docs-draft for the changelog, and ends in one page that says whether it can merge. | Use when a branch is ready and must be checked, fixed and documented before it merges. A review alone goes to change-review. | `chain` | none | `chain_status.py` | pre |
 | [take-over](../../plugins/workflows/skills/take-over/SKILL.md)<br>`/workflows:take-over [repo]` | Owns a repository you did not write in one chain, codebase-map, code-audit, dependency-audit, test-gap and docs-draft, each step reading the previous page, and ends in one page that says what was found and whether the chain is done. | Use when a repository arrives that the team must own, before changing it. One of those jobs alone goes to its own skill. | `chain` | none | `chain_status.py` | pre |
 

@@ -44,10 +44,12 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 
 | File | What it does |
 |---|---|
-| `render_page.py` | renders a skill's page JSON into one self-contained HTML file; also `--md`, `--site`, `--index`, `--check` |
+| `render_page.py` | renders a skill's page JSON into one self-contained HTML file; also `--md`, `--site`, `--index` (every page and every run folder under a folder), `--check`; the report of a run is drawn through it |
 | `page-format.md` | the page JSON format every skill writes |
 | `page-schema.json` | the page JSON as a JSON Schema (Draft 2020-12): every field, unknown fields refused |
 | `page-archetypes.json` | the six archetypes and what a page of each must and should hold |
+| `report.py` | renders the report of a run from its run folder (ADRs 0014, 0022): checks every record with `record_check.py`, builds one report model by the templates and draws it with `render_page.py` as `report.md` and, at the architecture and epic level or with `--html yes`, `report.html`; prints the paths and a line for the person's notes. A skill takes it, with the renderer, the record checker and their files, by naming `scripts/report.py` |
+| `report-templates.json` | the report templates: the base of each family, the sections of each level, the section template (chapter) of each archetype and the skill to archetype map, the legend; copied with `report.py` |
 | `record-schema.json` | the step record, the run's plan (`$defs/plan`) and `run.json` (`$defs/run`) as a JSON Schema (Draft 2020-12), unknown fields refused; a section's stats and blocks are referenced from `page-schema.json`, a run's profile settings from `profile-schema.json` |
 | `record_check.py` | checks a record, a plan or a `run.json` against `record-schema.json`, plus what the schema cannot say (order of times, what a step reads, file names, the run's branch, parallel groups, the plan's approval); copied with the record schema, the record format, the page schema, the page format and the profile schema |
 | `record-format.md` | the step record, the plan and `run.json` described for skill authors |
@@ -68,7 +70,9 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `profile-default.toml` | the built-in default profile, the GitHub flow, with a comment on every field; copied with `profile.py` |
 | `profile-schema.json` | the merged profile as a JSON Schema (Draft 2020-12): every field, the enums, unknown keys refused; copied with `profile.py` |
 | `gates.py` | runs a repository's gate commands from its profile (`make lint`, `make typecheck`, `make test` by default) without a shell, with a timeout each, after checking that each can run (exit 4 with what is missing); prints each gate with its exit code, duration and output tail, and `tests` in the shape of a record's `work.tests`; `--run FOLDER` counts consecutive failures in the run folder's `gates.json`. A skill takes it, with `profile.py` and its default and schema, by naming `scripts/gates.py` |
-| `profiles/example.toml` | an example named profile without names (an Azure DevOps flow); documentation only, never copied |
+| `profiles/example.toml` | an example named profile without names (an Azure DevOps flow, with the Agile item types); documentation only, never copied |
+| `tracker.py` | the tracker writer (ADRs 0021, 0025): `plan` prints, parents first, the exact `gh api` or `az boards` calls an approved work-item plan needs and calls nothing; `apply` writes them only when the profile's `tracker.write` is `approved` and `--approved-by` names the person, records each item in `<plan>.state.json` after every call so a rerun makes no duplicates, and writes the links into the item file's `Tracker:` line and Plan table; `status` says what is left. Each call is a list with a timeout, never a shell. A skill takes it by naming `scripts/tracker.py`, and gets `record_check.py`, `doc_check.py` with the templates, and `profile.py` with its default and schema, which it imports |
+| `work-items-schema.json` | the work-item plan `tracker.py` reads, as a JSON Schema (Draft 2020-12): the item file, the item it describes, and the items with key, level, title, body, parent, labels, level rule and an optional existing id; copied with `tracker.py` |
 | `worktree.py` | makes, inspects, lists and removes a run's git worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from the profile's target branch; the only shared script that changes git state, and only that worktree and its branch (`gates.py` writes only `gates.json` in a run folder). A skill takes it by naming `scripts/worktree.py` |
 | `incident_timeline.py` | one timeline from log files, the git history and deploy markers, with the counts an incident needs |
 | `measure.py` | counts one measure on sample data: filters, a time window, one row per key, then a sum, a count or a ratio |
@@ -117,17 +121,19 @@ The cloud fixtures hold the only real data in the repository: public Azure and A
 | Files | What they cover |
 |---|---|
 | `test_skill_files.py` | every SKILL.md, manifest and eval case: sections and frontmatter, links that resolve, the `hooks:` block and that the hook command finds the guard or steps aside, provider-free cloud skills, the shared sync, the single-source line of every shared script, that mypy checks every skill script that is not a shared copy, that `docs/reference/skills.md` is current, the marketplace against the manifests, an eval for every skill, graders that never read the whole trace, no real addresses in examples and fixtures |
-| `test_render_page.py` | the renderer: validation and the blocks |
+| `test_render_page.py` | the renderer: validation and the blocks, the `legend` and `details` blocks, a section's stats and the footer |
 | `test_flow_index_md.py` | the `flowchart` block, the Markdown note (`--md`) and the folder index (`--index`) |
 | `test_site_header.py` | a set of pages with one header (`--site`) |
 | `test_page_script.py` | the page script in a real browser: click-to-trace, the table filter and the copy button; skipped when no Chrome or Chromium is installed |
 | `test_guard.py` | the guard hook |
-| `test_profile.py` | the repository profile: the layers, the remote in https and ssh form, `extends` chains, the unknown remote, unknown keys, bad values, `sources`, and the schema against `jsonschema` |
+| `test_profile.py` | the repository profile: the layers, the remote in https and ssh form, `extends` chains, the unknown remote, unknown keys, bad values, `sources`, the item types merged key by key, and the schema against `jsonschema` |
+| `test_tracker.py` | the tracker writer against fake `gh` and `az` put first on `PATH` (small Python scripts that log each call and answer recorded JSON; nothing reaches the network): `plan` calls nothing, `apply` on GitHub (labels, issues, sub-issues) and on Azure DevOps (the profile's types, tags, parent links), a rerun and a broken run continue without duplicates, a locked profile and a bad task body are refused, the links reach the item file, `status`, and that the sync ships what the script imports |
 | `test_record_check.py` | the record schema and `record_check.py`: the examples pass, every refusal agrees with the `jsonschema` package, the validator agrees with `render_page.py` on every page, the cross-checks, the kind detection and the command in a skill's layout |
+| `test_report.py` | `report.py`: the example run in template order, HTML by level, a run of one skill, each situational section only with its data, each family's base, exit 1 on an invalid record (a cross-reference too), the same records giving the same bytes, the summary, the templates against the skills, the index listing a run, and the copy a skill gets |
 | `test_process_check.py` | `process_check.py`: the first template passes, every refusal of `check`, the rule of `list`, the plan drafted on repositories with and without data, cloud and AI code, `check-plan`, and the copies in the skills and in a project |
 | `test_prompt_nudge.py` | the `workflows` prompt hook: Serbian, Cyrillic and English requests that get the nudge, small edits and commands that get nothing, bad input that exits 0, and the command in `hooks.json` |
 | `test_run_folder.py` | `run_folder.py`: a run from `new` to `close`, `approve` and the plan that replaces one still waiting, the id's suffix on a clash, every refusal of `add`, `status` and `list`, `run.json` valid after each change, the copy a skill gets and that no sync marker sits inside another script's name |
-| `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record, run-folder and chain-status tests read |
+| `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record, run-folder, chain-status and report tests read |
 | `test_scripts*.py` | the skills' scripts, grouped by pack or theme |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |
 | `test_selection_check.py` | the selection check: its cases name real skills and the judging is right; it calls no model |

@@ -58,17 +58,17 @@ the current repository, from `run_folder.py list <repo>`.
 9. When every step has run: `run_folder.py status <folder>`, then write `<folder>/summary.md`: the summary and the
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
-10. Render the report: `python3 scripts/report.py <folder> --summary <folder>/summary.md` in this skill's folder
-    writes `report.md` (and `report.html` at the architecture and epic level) and prints `{"md", "html", "note"}`.
-    The report renderer is roadmap phase 1, item 3, and not in this pack yet: until it is, the script is missing, so
-    say so and point to `summary.md` and the records.
+10. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
+    writes `report.md` (and `report.html` at the architecture and epic level) and prints `{"md", "html", "note"}`; a
+    record that fails its check stops it with the problems. A step that needs a record is missing from the report, so
+    `summary.md` names it.
 11. Close: `run_folder.py close <folder> --status done` only when every step of the plan has its record; otherwise
     leave the run open and name the steps that still need one.
 
 ## Output
 
-The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md` and, once
-the renderer is in the pack, `report.md` and `report.html`. The reply says which steps ran, the summary, where the
+The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md`,
+`report.md` and, at the architecture and epic level, `report.html`. The reply says which steps ran, the summary, where the
 report and the summary are, the note line, the steps that need a record and what is still open. No page of its own
 (ADR 0022). Write in the language of the plan's ask; Serbian in Latin script.
 

@@ -13,7 +13,7 @@ profile is a set of TOML files. What differs per machine is a variable, never a 
 | `CLAUDE_WORKTREES_DIR` | `~/.local/share/claude-worktrees` | the folder that holds the git worktree of each run that changes code, `<repo>/<run-id>/` on the branch `run/<run-id>`; refused inside a repository, inside any other git working tree and inside the folder that holds the repository. Set it per side, as the pages folder | `worktrees_root()` in `shared/worktree.py`, the one place that reads it |
 
 The planner and the runner use the profile, the run folder script and the gate script; the worktree helper waits
-for a template that changes code ([roadmap.md](../roadmap.md)). The docstring of `shared/run_folder.py`
+for a template that changes code, and the tracker writer is used by no skill yet ([roadmap.md](../roadmap.md)). The docstring of `shared/run_folder.py`
 says it is the only file in `shared/` that reads `CLAUDE_PAGES_DIR`; `shared/guard.py` reads it too, to let page
 writes through.
 
@@ -29,7 +29,8 @@ You do not set these; the skills depend on them.
 | `HOME` | the user's home folder | the third place the hook looks, `$HOME/.claude`; the default of `CLAUDE_PAGES_DIR` in `shared/guard.py`; the defaults of `CLAUDE_PROCESS_DIR` and `CLAUDE_WORKTREES_DIR` (`Path.home()`) |
 | `TMPDIR` | the temp folder | `temp_roots()` in `shared/guard.py`: writes there, in the system temp folder, `/tmp` and `/var/tmp` pass the guard. The guard keeps its per-session state in `claude-role-skills-guard/` under the system temp folder and drops a session's file after two days |
 | `LC_ALL` | the locale | `shared/gates.py` sets `LC_ALL=C` for `make -n`, whose notes it reads |
-| `PATH` | where programs are found | `shared/gates.py` looks up a gate's program on it; `fixtures/build_fixture.py` passes it to `git`, together with `HOME` set to the target folder, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` set to the null device and `LC_ALL=C`, so a fixture builds the same on every machine |
+| `GH_REPO` | the `OWNER/REPO` `gh` works on, instead of the remote of the folder it runs in | `gh`, when `shared/tracker.py` runs `gh api repos/{owner}/{repo}/...` in `--repo`; the script itself does not read it |
+| `PATH` | where programs are found | `shared/gates.py` looks up a gate's program on it; `shared/tracker.py` runs `gh` and `az` from it (the tests put fake ones first); `fixtures/build_fixture.py` passes it to `git`, together with `HOME` set to the target folder, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` set to the null device and `LC_ALL=C`, so a fixture builds the same on every machine |
 
 The exact form of the hook command is held by `tests/test_skill_files.py`; why it searches three places and exits 0
 when it finds no guard is in [architecture/crosscutting.md](../architecture/crosscutting.md#how-it-is-wired).
@@ -47,12 +48,26 @@ when it finds no guard is in [architecture/crosscutting.md](../architecture/cros
 
 Every field, its values and its default are in [guides/setup.md](../guides/setup.md#writing-a-profile); the fields are
 fixed by [ADR 0018](../adr/0018-the-repository-profile.md) and checked against `shared/profile-schema.json`, which
-refuses an unknown key. `gates.commands` is what `shared/gates.py` runs.
+refuses an unknown key; `tracker.types` was added by [ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md).
+`gates.commands` is what `shared/gates.py` runs; `tracker` (its `kind`, `project`, `write` and `types`) is what
+`shared/tracker.py` writes to:
+
+| Field | What the tracker writer does with it |
+|---|---|
+| `tracker.kind` | `github` writes through `gh api`, `azure-devops` through `az boards`; `none` stops it (exit 3) |
+| `tracker.project` | Azure DevOps: the project every `az boards work-item create` names; it stops when the field is empty |
+| `tracker.write` | `locked` refuses `apply` before any call (exit 4); `approved` lets it write a plan that `--approved-by` names a person for |
+| `tracker.types` | the label (GitHub) or the work item type (Azure DevOps) of each level: `epic`, `feature`, `task`. Azure DevOps needs them; a saved profile without them stops it, so a type is never guessed |
+
+The Azure DevOps organisation is not a profile field: `--org URL` passes it to `az`, and without it `az` uses its own
+default (`az devops configure --defaults organization=...`) or detects it from the remote of `--repo`. The tracker
+writer keeps what it wrote in a state file beside the plan, `<plan>.state.json` ([data-model.md](data-model.md)).
 
 ## Flags that act as settings
 
 A few behaviours are switched per call rather than per machine, so they are flags: `--online` and `--timeout` on
 `shared/cloud_prices.py` and on `dependency-audit`'s own `deps.py` (the only outbound calls the skills make; the guard
-asks first), `--timeout` on `shared/gates.py` (900 seconds per command), and `--out`, `--budget` and `--model` on
+asks first), `--timeout` on `shared/gates.py` (900 seconds per command), `--timeout` and `--org` on
+`shared/tracker.py` (60 seconds per tracker call), and `--out`, `--budget` and `--model` on
 `tools/selection_check.py`. The shared scripts and the tools are in
 [cli.md](cli.md); a skill's own scripts are run as its `SKILL.md` says.

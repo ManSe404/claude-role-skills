@@ -1,7 +1,7 @@
 # claude-role-skills
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
-the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0024; most of it is
+the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0025; most of it is
 planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist` and `workflows` (process chains over all the others) so far.
@@ -24,16 +24,22 @@ written before each pack was built are no longer in the repository; they are rea
   `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, status,
   close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
   (a run's git worktree, marked by `scripts/worktree.py`; the one shared script that changes git state, and only its
-  own worktree and branch), of `process_check.py` with `process-schema.json` (the process templates: check, list,
-  draft a run's plan, check a plan; marked by `scripts/process_check.py`, and copied with the record files and the
-  templates, whose single source is `plugins/workflows/processes/`), and of `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
+  own worktree and branch), of `tracker.py` with `work-items-schema.json` (the tracker writer, marked by
+  `scripts/tracker.py`: it writes an approved work-item plan through `gh` or `az` only when the profile allows it, and
+  takes `record_check.py`, `doc_check.py` with the templates and `profile.py` with it, because it imports them), of
+  `report.py` with `report-templates.json` (the report of a run, drawn through `render_page.py` from the records
+  `record_check.py` passed; marked by `scripts/report.py` and copied with both and their files), of `process_check.py`
+  with `process-schema.json` (the process templates: check, list, draft a run's plan, check a plan; marked by
+  `scripts/process_check.py`, and copied with the record files and the templates, whose single source is
+  `plugins/workflows/processes/`), and of
+  `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
   of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
   Never edit the copies under a skill. A cloud provider is `shared/cloud/<provider>.md` and `.json`:
   nothing provider-specific goes in a SKILL.md or in the core of a script.
 - The page design is a hive (honey on dark amber, hexagons) and dark only; it lives in the CSS of `render_page.py` and in
   `_hex_plate`. Check a change by rendering an `example.json` and looking at it (headless Chrome `--screenshot` does).
-  `render_page.py` also writes a folder index (`--index`) and a Markdown note of a page (`--md`).
+  `render_page.py` also writes a folder index of pages and runs (`--index`) and a Markdown note of a page (`--md`).
 - `fixtures/<name>/` is a made-up project: `files/` (state after the last commit, `.fixture`
   suffix dropped on build), `history.py` (the commits) and `extras/` (logs and data, not committed).
 - A change updates the documents it makes wrong in the same commit: the pack's page in `docs/product/features/` and

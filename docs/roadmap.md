@@ -81,18 +81,14 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
    The planner and the runner use it; phase 2 item 0 added `approve` (the person's yes in the plan) and a plan that
    replaces one still waiting for approval.
-3. **Report renderer.** Planned. Renders one report from a run's records: a base per family, sections per level, and
-   situational sections chosen from what the records hold, always opening with the problem and the approach. The
-   model adds only the summary; the output is Markdown and one line for the person's notes, and an HTML page for a
-   run at the architecture or epic level or when the person asks ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
-   Each skill's Output section becomes its section template, used alone for a run of that one skill and as a chapter
-   in a process report. The six page archetypes become report templates; the layout follows the reference pages, the
-   colours stay the hive design.
-   The folder index (`--index`) lists a run by its `run.json` and links its `report.html`; today it lists only page
-   JSON with `skill` and `sections`, so it shows no run.
-   Touches `shared/render_page.py`, `shared/page-schema.json`, `shared/page-archetypes.json`,
-   [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md),
-   [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
+3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
+   `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
+   sections from what the records hold), as `report.md` and, at the architecture and epic level or on request,
+   `report.html` through `render_page.py`; `render_page.py --index` lists runs. The runner calls it (phase 2).
+   Open: no record field says that a change was rolled back, so a rollback does not open the Problem section; the
+   level sections of epic, feature and task are not defined; the report is in English, since it does not read the
+   profile's `language.reports` yet
+   ([ADR 0014](adr/0014-reports-are-rendered-from-records.md), [ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
 4. **Gate script.** Done: `shared/gates.py` runs the profile's gate commands (by default `make lint`, `make typecheck`,
    `make test`) without a shell and with a timeout each, stops with exit 4 and what is missing when a target is absent
    or runs nothing, prints each gate in the shape of a record's `work.tests`, and counts consecutive failures in the run
@@ -120,9 +116,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
 12. **Repository profile.** Done: `shared/profile.py` merges `shared/profile-default.toml`, the named profile in
     `$CLAUDE_PROCESS_DIR` that the git remote picks, and the repository's `.claude/process.toml`, checks the result
     against `shared/profile-schema.json` and prints it with the layer that set each field; `shared/profiles/example.toml`
-    is the example ([ADR 0018](adr/0018-the-repository-profile.md)). No skill reads it yet. Open:
-    [ADR 0021](adr/0021-the-tracker-writer.md) takes the Azure DevOps work item type names from the profile, but the
-    fields ADR 0018 fixes have none for them.
+    is the example ([ADR 0018](adr/0018-the-repository-profile.md)). No skill reads it yet. The tracker's name for
+    each level is `[tracker.types]` ([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
 
 ### Phase 2: pilot, architecture assessment
 
@@ -139,8 +134,8 @@ when its eval passes three runs out of three and the process enters the catalogu
    each step in its own subagent, with gates, approvals and the way back to the planner. Templates are TOML in
    `plugins/workflows/processes/` (schema `shared/process-schema.json`), the first `architecture-assessment`; the
    `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 22 Serbian and short
-   cases for the planner. Waiting: the report (`report.py`, phase 1 item 3) and the steps' records (item 1); until
-   then the runner stops a step that wrote a page with "needs a record". Inserting a step into a running plan is not
+   cases for the planner; at the end the runner calls `report.py` with its summary. Waiting: the steps' records
+   (item 1); until then the runner stops a step that wrote a page with "needs a record". Inserting a step into a running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
    [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
@@ -195,9 +190,10 @@ process from the start.
    and the level; when no rule or two rules match, two proposals with reason and cost and the person chooses. Rules tested on
    examples. Touches the `workflows` pack, `tools/selection_check.py`, `tests/`
    ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
-3. **The tracker writer.** Planned. `tracker.py plan|apply` writes the approved plan of work items through `gh api`
-   (issues, labels, sub-issues) or `az`, writes the ids back into the item file, and is tested with fake `gh` and `az`
-   and no network. Touches `shared/`, `tests/` ([ADR 0021](adr/0021-the-tracker-writer.md)).
+3. **The tracker writer.** Done: `shared/tracker.py` (`plan`, `apply`, `status`) writes an approved work-item plan
+   (`shared/work-items-schema.json`) through `gh api` or `az boards` only when the profile allows it, records each id
+   beside the plan and in the item file so a rerun continues, and is tested with fake `gh` and `az`; no process calls
+   it yet ([ADR 0021](adr/0021-the-tracker-writer.md), [ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
 
 ### Phase 5: the rest of the catalogue
 
@@ -225,8 +221,9 @@ and whether the orchestrator is a separate pack (the
 
 Also settled: the folder layout for runs and worktrees ([ADR 0019](adr/0019-run-folder-and-worktree-layout.md)), the
 rules the planner uses to set a level and choose a template
-([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), and how work items are written to a tracker
-([ADR 0021](adr/0021-the-tracker-writer.md)). The pilot runs on a fixture, a personal repository and one from work,
+([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), how work items are written to a tracker
+([ADR 0021](adr/0021-the-tracker-writer.md)) and where the tracker's names for the levels come from
+([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)). The pilot runs on a fixture, a personal repository and one from work,
 read only (phase 2).
 
 Still open:

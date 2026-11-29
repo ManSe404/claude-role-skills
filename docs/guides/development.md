@@ -34,7 +34,7 @@ and every pull request. `claude plugin validate` and the evals stay out of it: t
 ## Changing a shared file
 
 `shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
-`record_check.py`, `run_folder.py`, `process_check.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
+`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, `process_check.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
 templates' single source is `plugins/workflows/processes/`. Edit the file there, then write the copies:
 
 ```bash
@@ -72,7 +72,8 @@ python3 shared/doc_check.py FILE --template adr          # the check a skill run
 ## Changing the repository profile
 
 The fields of the profile are fixed by [ADR 0018](../adr/0018-the-repository-profile.md), so a new field needs a new
-ADR first. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
+ADR first, as `tracker.types` had [ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md). A table inside a
+section merges key by key, any other value is replaced whole. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
 table in [setup.md](setup.md#writing-a-profile) change together, and `python3 tools/sync_shared.py` writes the copies.
 `tests/test_profile.py` checks the default and the example against the schema with `profile.py`'s own check and with
 `jsonschema`, so the two cannot drift apart. A skill takes the loader, the default and the schema by naming
@@ -81,6 +82,21 @@ table in [setup.md](setup.md#writing-a-profile) change together, and `python3 to
 ```bash
 python3 shared/profile.py --check shared/profiles/example.toml   # one profile file against the schema
 python3 shared/profile.py . --profile default                   # the built-in default as a repository gets it
+```
+
+## Changing the tracker writer
+
+`shared/tracker.py` writes to a real tracker, so it is developed against fakes only: `tests/test_tracker.py` puts a
+fake `gh` and a fake `az` first on `PATH`, small Python scripts that log each call and answer recorded JSON, and checks
+the calls they received. Never run `apply` against a real repository's issues or an Azure DevOps project while the
+script changes; `plan` shows the exact calls without making any. The plan it reads is
+`shared/work-items-schema.json`: a new field changes the schema, the script's docstring, [reference/data-model.md](../reference/data-model.md)
+and the tests in one commit. The script imports `record_check.py`, `doc_check.py` and `profile.py` from beside it, so
+its `SHARED` entry in `tools/sync_shared.py` carries them; a test holds that every module it imports is in the entry.
+
+```bash
+python3 shared/tracker.py plan work-items.json --repo <repo> --profile-json <profile.json>  # the calls, none made
+uv run pytest -q tests/test_tracker.py
 ```
 
 ## Changing the record schema
@@ -108,6 +124,25 @@ CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index ar
 python3 shared/run_folder.py approve <scratch-folder>/acme-index/runs/<run-id> --by person   # once a plan is added
 python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
 python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
+```
+
+## Changing the report
+
+`shared/report.py` renders the report of a run from its folder; `shared/report-templates.json` holds the templates:
+the base of each family (`bases`, the sections in order), the sections of each level (`levels`), the section template
+of each archetype (`chapters`), the archetype of each skill (`skills`) and the legend. A new family base or level
+section is a change to the templates file, reviewed like code ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md));
+`tests/test_report.py` checks that every base opens with the problem and closes with the records, that every archetype
+starts a base and has a chapter, and that `skills` names the archetype each `SKILL.md` names, so a new skill needs its
+line there. The report is drawn by `render_page.py`, so a new kind of block goes into the three places of the page
+first. Try it on a copy of the example run, never on the copy in `tests/data/runs/`, and look at the page:
+
+```bash
+RUN=<scratch-folder>/acme-index/runs/2026-11-29-1015-architecture-assessment
+mkdir -p "$(dirname "$RUN")" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$RUN"
+python3 shared/report.py "$RUN"                                 # report.md and, at this level, report.html
+python3 shared/report.py "$RUN" --html no --summary <summary-file>
+python3 shared/render_page.py --index <scratch-folder>          # the index lists the run
 ```
 
 ## Changing a process template

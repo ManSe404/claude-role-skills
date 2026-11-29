@@ -12,7 +12,7 @@ template; a run of it goes from a plan the person approves to one report.
 | Part | What it does | Where |
 |---|---|---|
 | [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses, picks the template by the kind of input and the level (or proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
-| [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a summary and the report; it never plans | `plugins/workflows/skills/run/` |
+| [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a `summary.md` and the report (`report.py`); it never plans | `plugins/workflows/skills/run/` |
 | Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps depend on, the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
@@ -30,8 +30,8 @@ approved; `run` takes it from there. A plan still waiting for approval may be re
 it is fixed, and a step record is refused while the plan waits.
 
 What waits: the pilot's steps still write pages, so the runner stops each step that wrote one with "needs a record"
-and lists it in `summary.md` until they move to records (roadmap phase 2, item 1); the report needs the renderer
-(phase 1, item 3); a step cannot yet be inserted into a running plan, so the planner proposes a new run instead; and
+and lists it in `summary.md` until they move to records (roadmap phase 2, item 1), so the report `report.py` renders
+at the end holds the plan and no step yet; a step cannot yet be inserted into a running plan, so the planner proposes a new run instead; and
 until three processes are in the catalogue, a process is started by name
 ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md)).
 

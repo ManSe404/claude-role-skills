@@ -27,15 +27,30 @@ RECORD_FILES = {
     "shared/page-format.md": "references/page-format.md",
     "shared/profile-schema.json": "references/profile-schema.json",
 }
+# The templates of the repository standard travel with their checker, the profile loader with its default and schema.
+TEMPLATE_FILES = {
+    "shared/doc_check.py": "scripts/doc_check.py",
+    **{
+        f"shared/templates/{f.name}": f"references/templates/{f.name}"
+        for f in sorted((ROOT / "shared" / "templates").glob("*.md"))
+    },
+}
+PROFILE_FILES = {
+    "shared/profile.py": "scripts/profile.py",
+    "shared/profile-default.toml": "references/profile-default.toml",
+    "shared/profile-schema.json": "references/profile-schema.json",
+}
+# The renderer draws a page with the page format, its schema, the archetypes and the fonts.
+RENDER_FILES = {
+    "shared/render_page.py": "scripts/render_page.py",
+    "shared/page-format.md": "references/page-format.md",
+    "shared/page-schema.json": "references/page-schema.json",
+    "shared/page-archetypes.json": "references/page-archetypes.json",
+    **{f"shared/fonts/{f.name}": f"assets/fonts/{f.name}" for f in sorted((ROOT / "shared" / "fonts").iterdir())},
+}
 # marker named in SKILL.md -> {shared source: target inside the skill}
 SHARED = {
-    "render_page.py": {
-        "shared/render_page.py": "scripts/render_page.py",
-        "shared/page-format.md": "references/page-format.md",
-        "shared/page-schema.json": "references/page-schema.json",
-        "shared/page-archetypes.json": "references/page-archetypes.json",
-        **{f"shared/fonts/{f.name}": f"assets/fonts/{f.name}" for f in sorted((ROOT / "shared" / "fonts").iterdir())},
-    },
+    "render_page.py": RENDER_FILES,
     "ai_inventory.py": {"shared/ai_inventory.py": "scripts/ai_inventory.py"},
     "data_profile.py": {"shared/data_profile.py": "scripts/data_profile.py"},
     "sql_inventory.py": {"shared/sql_inventory.py": "scripts/sql_inventory.py"},
@@ -47,31 +62,33 @@ SHARED = {
     # The run folder's script checks every record it adds with record_check.py, so the checker and its schemas travel
     # with it. The marker is the script's path, which no other script's reference contains.
     "scripts/run_folder.py": {"shared/run_folder.py": "scripts/run_folder.py", **RECORD_FILES},
-    # The templates of the repository standard travel with their checker.
-    "doc_check.py": {
-        "shared/doc_check.py": "scripts/doc_check.py",
-        **{
-            f"shared/templates/{f.name}": f"references/templates/{f.name}"
-            for f in sorted((ROOT / "shared" / "templates").glob("*.md"))
-        },
-    },
-    # The repository profile's loader travels with the built-in default and the schema it checks against. The marker
-    # is the script's path, because a bare "profile.py" is also found inside "data_profile.py".
-    "scripts/profile.py": {
-        "shared/profile.py": "scripts/profile.py",
-        "shared/profile-default.toml": "references/profile-default.toml",
-        "shared/profile-schema.json": "references/profile-schema.json",
-    },
+    "doc_check.py": TEMPLATE_FILES,
+    # The marker is the script's path, because a bare "profile.py" is also found inside "data_profile.py".
+    "scripts/profile.py": PROFILE_FILES,
     # The run's worktree helper, the first shared script that writes (git state of its own worktree and branch only).
     # The marker is the script's path, like the profile's, so a name that merely ends in "worktree.py" cannot match.
     "scripts/worktree.py": {"shared/worktree.py": "scripts/worktree.py"},
     # The gate script imports profile.py from beside it for the profile's gate commands, so the loader, its default and
     # its schema travel with it. The marker is the script's path, as for the profile.
-    "scripts/gates.py": {
-        "shared/gates.py": "scripts/gates.py",
-        "shared/profile.py": "scripts/profile.py",
-        "shared/profile-default.toml": "references/profile-default.toml",
-        "shared/profile-schema.json": "references/profile-schema.json",
+    "scripts/gates.py": {"shared/gates.py": "scripts/gates.py", **PROFILE_FILES},
+    # The tracker writer imports from beside it record_check.py (the validator of its plan schema), doc_check.py (the
+    # task-ticket check, with the templates) and profile.py (the tracker settings), so they travel with it. The marker
+    # is the script's path, like the profile's.
+    "scripts/tracker.py": {
+        "shared/tracker.py": "scripts/tracker.py",
+        "shared/work-items-schema.json": "references/work-items-schema.json",
+        "shared/record_check.py": "scripts/record_check.py",
+        **TEMPLATE_FILES,
+        **PROFILE_FILES,
+    },
+    # The report renderer checks every record with record_check.py and draws the report with render_page.py, both
+    # imported from beside it, so the checker, the renderer and their schemas, formats and fonts travel with it. The
+    # marker is the script's path, so a name that merely ends in "report.py" cannot match.
+    "scripts/report.py": {
+        "shared/report.py": "scripts/report.py",
+        "shared/report-templates.json": "references/report-templates.json",
+        **RENDER_FILES,
+        **RECORD_FILES,
     },
     # The process template checker imports record_check.py for its schema check and the plan's check, so the record
     # files travel with it, and so do the templates: their single source is the workflows pack's processes/ folder.

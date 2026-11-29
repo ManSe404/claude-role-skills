@@ -104,7 +104,8 @@
    "required": [
     "kind",
     "project",
-    "write"
+    "write",
+    "types"
    ],
    "properties": {
     "kind": {
@@ -127,6 +128,33 @@
       "locked",
       "approved"
      ]
+    },
+    "types": {
+     "description": "The tracker's name for each level that has a work item (ADR 0025): on GitHub the label that marks the level, in Azure DevOps the work item type of the project's process, such as User Story (Agile) or Product Backlog Item (Scrum). Merged key by key: a layer that sets one key keeps the others.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "epic",
+      "feature",
+      "task"
+     ],
+     "properties": {
+      "epic": {
+       "description": "The label or type of an epic.",
+       "type": "string",
+       "minLength": 1
+      },
+      "feature": {
+       "description": "The label or type of a feature.",
+       "type": "string",
+       "minLength": 1
+      },
+      "task": {
+       "description": "The label or type of a task.",
+       "type": "string",
+       "minLength": 1
+      }
+     }
     }
    }
   },

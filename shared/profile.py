@@ -7,7 +7,8 @@ Usage: python3 profile.py [REPO] [--profile NAME]   # the merged profile of REPO
 Single source: shared/profile.py, shared/profile-default.toml and shared/profile-schema.json; never edit a copy
 under a skill (tools/sync_shared.py).
 
-The layers (ADR 0018), each overriding the one before field by field; a list such as gates.commands is replaced whole:
+The layers (ADR 0018), each overriding the one before field by field, a table inside a section (tracker.types,
+ADR 0025) key by key; a list such as gates.commands is replaced whole:
 1. the built-in default, profile-default.toml beside this script (in references/ in a skill): the GitHub flow;
 2. a named profile, $CLAUDE_PROCESS_DIR/profiles/<name>.toml (the folder defaults to ~/.claude/process), chosen by
    --profile, else by `extends` in the repository's file, else by matching the repository's git remote against
@@ -241,18 +242,32 @@ def match_remote(remote: str, remotes: dict[str, str]) -> str | None:
     return max(hits)[2] if hits else None
 
 
+def _merge_table(
+    target: dict[str, Any], fields: dict[str, Any], path: str, label: str, sources: dict[str, str]
+) -> None:
+    """fields laid over target: a table key by key, any other value (a list too) replaced whole."""
+    for key, value in fields.items():
+        where = f"{path}.{key}"
+        if isinstance(value, dict):
+            _merge_table(target.setdefault(key, {}), value, where, label, sources)
+        else:
+            target[key] = value
+            sources[where] = label
+
+
 def merge(layers: list[Layer]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
-    """The layers merged field by field, and the label of the layer that set each `section.field`."""
+    """The layers merged field by field, and the label of the layer that set each `section.field`.
+
+    A table inside a section, such as tracker.types, merges key by key, and each of its keys has its own source
+    (`tracker.types.task`).
+    """
     merged: dict[str, dict[str, Any]] = {}
     sources: dict[str, str] = {}
     for label, _, data in layers:
         for section, fields in data.items():
             if section == "extends":
                 continue
-            target = merged.setdefault(section, {})
-            for key, value in fields.items():
-                target[key] = value
-                sources[f"{section}.{key}"] = label
+            _merge_table(merged.setdefault(section, {}), fields, section, label, sources)
     return merged, sources
 
 

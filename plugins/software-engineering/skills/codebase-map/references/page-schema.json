@@ -52,32 +52,7 @@
    ]
   },
   "stats": {
-   "type": "array",
-   "items": {
-    "type": "object",
-    "properties": {
-     "label": {
-      "type": "string"
-     },
-     "value": {
-      "type": [
-       "string",
-       "number"
-      ]
-     },
-     "note": {
-      "type": "string"
-     },
-     "tone": {
-      "$ref": "#/$defs/tone"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "label",
-     "value"
-    ]
-   }
+   "$ref": "#/$defs/stats"
   },
   "facts": {
    "$ref": "#/$defs/facts"
@@ -88,6 +63,10 @@
     "$ref": "#/$defs/section"
    },
    "minItems": 1
+  },
+  "footer": {
+   "type": "string",
+   "description": "The line at the foot of the page, in place of the default that names the skill; the report of a run uses it."
   }
  },
  "$defs": {
@@ -198,6 +177,35 @@
     "null"
    ]
   },
+  "stats": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "value": {
+      "type": [
+       "string",
+       "number"
+      ]
+     },
+     "note": {
+      "type": "string"
+     },
+     "tone": {
+      "$ref": "#/$defs/tone"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "label",
+     "value"
+    ]
+   },
+   "description": "The key numbers: 3 to 6 that matter, for the page under its verdict or for one section."
+  },
   "section": {
    "type": "object",
    "properties": {
@@ -209,6 +217,10 @@
     },
     "intro": {
      "type": "string"
+    },
+    "stats": {
+     "$ref": "#/$defs/stats",
+     "description": "The key numbers of this section, drawn under its intro; a chapter of a report carries its step's."
     },
     "blocks": {
      "type": "array",
@@ -269,6 +281,12 @@
     },
     {
      "$ref": "#/$defs/block_chart"
+    },
+    {
+     "$ref": "#/$defs/block_legend"
+    },
+    {
+     "$ref": "#/$defs/block_details"
     }
    ]
   },
@@ -1237,6 +1255,88 @@
     {
      "$ref": "#/$defs/chart_heatmap"
     }
+   ]
+  },
+  "block_legend": {
+   "type": "object",
+   "description": "A legend of states: each label as a chip in its tone's colour, with what it means.",
+   "properties": {
+    "type": {
+     "const": "legend"
+    },
+    "title": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "tone": {
+        "$ref": "#/$defs/tone"
+       },
+       "text": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "label"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "items"
+   ]
+  },
+  "block_details": {
+   "type": "object",
+   "description": "Items that open on a click: a summary line, then text and label: value pairs.",
+   "properties": {
+    "type": {
+     "const": "details"
+    },
+    "title": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "summary": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/pair"
+        }
+       },
+       "tone": {
+        "$ref": "#/$defs/tone"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "summary"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "items"
    ]
   },
   "chart_series": {

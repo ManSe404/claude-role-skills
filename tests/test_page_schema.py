@@ -189,7 +189,7 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
     """ADR 0022: no skill renders a page of its own once it writes records; the report renderer draws every page."""
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     assert not re.findall(r"^Page archetype:", text, re.M)
-    assert not (skill / "scripts" / "render_page.py").exists()
+    assert "PAGE.json --check" not in text, "it writes no page, so it checks none"
     assert not (skill / "references" / "example.json").exists()
     assert (skill / "references" / "record-format.md").is_file()
 

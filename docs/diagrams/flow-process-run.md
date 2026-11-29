@@ -7,11 +7,11 @@ from the task to the report?
 
 ## Diagram
 
-Partly built: the planner, the run folder, the runner and the gates exist, and the first process template is the
-architecture assessment; the steps still write pages ([flow-skill-run.md](flow-skill-run.md)), the report renderer and
-the executor skills are planned, and the `workflows` pack also runs fixed chains
+Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, and the first process
+template is the architecture assessment; the steps still write pages ([flow-skill-run.md](flow-skill-run.md)), the
+executor skills are planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
-[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0024 in [adr/](../adr/).
+[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0025 in [adr/](../adr/).
 
 ### Levels and families
 
@@ -67,7 +67,7 @@ sequenceDiagram
   participant S as Analysis skills
   participant X as Executor skills (planned)
   participant G as Gates
-  participant RP as Report renderer (planned)
+  participant RP as Report renderer
 
   P->>PL: the task
   PL->>PL: classify the level by the rules, pick a template, note deviations

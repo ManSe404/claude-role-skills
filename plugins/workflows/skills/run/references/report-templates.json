@@ -1,0 +1,539 @@
+{
+ "version": 1,
+ "description": "The report templates of report.py (ADRs 0014, 0022): which sections a report has, in which order, and what each step's chapter shows. A base per family, the sections each level adds, and the section template of every skill. report.py fills each section from the run's records; only the summary is the model's. The prose is record-format.md and docs/design/page-design.md.",
+ "parts": {
+  "problem": {
+   "title": "Problem and approach",
+   "what": "Always first. The plan's ask, the process and why it was chosen, the family and the level with the rule that set it, the steps with what became of each, every deviation with its reason (the plan's, and steps added, swapped or left out during the run), the gates, the approvals and the plan's open items."
+  },
+  "decisions-and-security": {
+   "title": "Decisions and security",
+   "what": "The decisions of every record, with the ADR draft where there is one, and the high findings of every step lifted to the top."
+  },
+  "findings": {
+   "title": "Findings",
+   "what": "The findings of every step counted by severity and by fact or guess, a row per step; the findings themselves are in the chapters."
+  },
+  "changes": {
+   "title": "Changes",
+   "what": "What the executor steps changed (a record's work): branch, commit, files by folder, the tests and the pull request."
+  },
+  "level": {
+   "what": "The level sections of the run's level, in the order of `levels`: which steps covered each area, their verdicts and findings, the facts they share, and what no step covered."
+  },
+  "chapters": {
+   "what": "One chapter per step record, in step order (the plan's): the record's section drawn by the skill's section template (`chapters`, chosen by `skills`)."
+  },
+  "conflicts": {
+   "title": "Conflicts",
+   "what": "Where the records disagree: findings from two steps at the same place with a different severity or cause, and a gate whose result in gates.json differs from the last record that ran it."
+  },
+  "postmortem": {
+   "title": "Problem",
+   "what": "A short postmortem when a step was blocked or a gate failed three times in a row (gates.json): what happened, the timeline from the records, the cause as the records state it, and what now."
+  },
+  "records": {
+   "title": "Records",
+   "what": "Always last. Every file the report was made from, linked, with what each record holds on a click, and the legend of states."
+  }
+ },
+ "bases": {
+  "assessment": {
+   "summary": "What exists and what is wrong with it, worst first, research included (ADR 0011).",
+   "from": {
+    "review": "findings worst first, each with a fix: the Findings counts, and the findings in each chapter",
+    "map": "what exists and how it connects: the Services section of the architecture level, with the components the maps share",
+    "report": "a result in numbers and tables: the key-number cards and the Findings table"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "findings",
+     "when": "always"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "decision-and-plan": {
+   "summary": "What was chosen, what it rests on, and the plan of the children (ADR 0011).",
+   "from": {
+    "decision": "options ruled out and the choice with what it rests on: Decisions and security, present even when no decision was recorded"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "always"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "changes",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "execution": {
+   "summary": "What was changed on the run's branch, how it was checked, and whether it is done (ADRs 0011, 0013).",
+   "from": {
+    "chain": "each step, its verdict and whether the run is done: the steps of Problem and approach, and Changes, present even when nothing changed",
+    "incident": "a timeline, the cause and what to do now: the Problem section when a step was blocked or a gate failed three times"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "always"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "documentation": {
+   "summary": "Which documents were written or brought back in line, where they are, and what is left (ADRs 0011, 0022).",
+   "from": {
+    "report": "a result in text and tables: Documents, the files the steps wrote, present even when none",
+    "incident": "the postmortem of a real incident is a document of this family (ADR 0014)"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "always",
+     "title": "Documents",
+     "intro": "The documents the steps wrote or changed on the run's branch."
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  }
+ },
+ "single": {
+  "summary": "A run of one skill on its own, without a plan (ADR 0022): the header, the problem and approach, the skill's section and the records.",
+  "sections": [
+   {
+    "part": "problem",
+    "when": "always"
+   },
+   {
+    "part": "chapters",
+    "when": "always"
+   },
+   {
+    "part": "records",
+    "when": "always"
+   }
+  ]
+ },
+ "levels": {
+  "architecture": [
+   {
+    "id": "services",
+    "title": "Services",
+    "when": "always",
+    "intro": "The deployables, how they connect and the contracts between them.",
+    "skills": [
+     "codebase-map",
+     "arch-c4",
+     "arch-review",
+     "arch-style",
+     "arch-evolve",
+     "impact",
+     "solution-brief",
+     "solution-blueprint"
+    ],
+    "facts": [
+     "components"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "development",
+    "title": "Development",
+    "when": "always",
+    "intro": "The code as it stands: bugs, failure handling, promises the code keeps or breaks, and the tests.",
+    "skills": [
+     "code-audit",
+     "test-gap",
+     "change-review",
+     "bug-hunt",
+     "docs-draft"
+    ],
+    "facts": [],
+    "not_covered": []
+   },
+   {
+    "id": "security",
+    "title": "Security",
+    "when": "always",
+    "intro": "The dependencies and the security rules of the code review.",
+    "skills": [
+     "dependency-audit",
+     "code-audit",
+     "change-review"
+    ],
+    "facts": [],
+    "not_covered": [
+     "A security review of the code: code-audit and change-review hold the code against their security rules, which is not a review of its own.",
+     "A threat model."
+    ]
+   },
+   {
+    "id": "data",
+    "title": "Data",
+    "when": "data",
+    "intro": "The data the system keeps and moves, and where personal data goes.",
+    "skills": [
+     "data-review",
+     "data-map",
+     "data-model",
+     "data-platform",
+     "data-quality",
+     "data-cost",
+     "data-product",
+     "data-migration",
+     "source-profile",
+     "source-contract",
+     "pipeline-incident",
+     "metric-spec",
+     "report-review",
+     "number-moved",
+     "number-reconcile"
+    ],
+    "facts": [
+     "data"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "cloud",
+    "title": "Cloud",
+    "when": "data",
+    "intro": "What the system runs on, where, and what it costs.",
+    "skills": [
+     "cloud-review",
+     "cloud-map",
+     "cloud-design"
+    ],
+    "facts": [
+     "regions",
+     "costs"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "ai",
+    "title": "AI",
+    "when": "data",
+    "intro": "What calls a model, what the model can reach, and how its answers are checked.",
+    "skills": [
+     "ai-review",
+     "ai-architecture",
+     "ai-pattern",
+     "ai-stack",
+     "ds-frame",
+     "ds-explore",
+     "ds-dataset",
+     "ds-evaluate",
+     "ds-experiment"
+    ],
+    "facts": [
+     "costs"
+    ],
+    "not_covered": []
+   }
+  ],
+  "epic": [],
+  "feature": [],
+  "task": []
+ },
+ "chapters": {
+  "review": {
+   "parts": [
+    "verdict",
+    "findings",
+    "blocks",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": [
+    "findings"
+   ]
+  },
+  "decision": {
+   "parts": [
+    "verdict",
+    "decisions",
+    "blocks",
+    "findings",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": [
+    "decisions"
+   ]
+  },
+  "map": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "incident": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "chain": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "work",
+    "findings",
+    "decisions",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "report": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  }
+ },
+ "default_chapter": "report",
+ "skills": {
+  "ai-architecture": "map",
+  "ai-pattern": "decision",
+  "ai-review": "review",
+  "ai-stack": "decision",
+  "arch-c4": "map",
+  "arch-evolve": "decision",
+  "arch-review": "review",
+  "arch-style": "decision",
+  "bug-hunt": "review",
+  "change-review": "review",
+  "cloud-design": "decision",
+  "cloud-map": "map",
+  "cloud-review": "review",
+  "code-audit": "review",
+  "codebase-map": "map",
+  "data-cost": "review",
+  "data-incident": "chain",
+  "data-map": "map",
+  "data-migration": "decision",
+  "data-model": "map",
+  "data-platform": "decision",
+  "data-product": "map",
+  "data-quality": "review",
+  "data-review": "review",
+  "dependency-audit": "review",
+  "docs-draft": "report",
+  "ds-dataset": "review",
+  "ds-evaluate": "decision",
+  "ds-experiment": "decision",
+  "ds-explore": "review",
+  "ds-frame": "decision",
+  "impact": "review",
+  "incident-run": "chain",
+  "incident-triage": "incident",
+  "metric-spec": "decision",
+  "model-build": "chain",
+  "new-solution": "chain",
+  "number-moved": "report",
+  "number-reconcile": "report",
+  "pipeline-incident": "incident",
+  "platform-month": "chain",
+  "postmortem": "incident",
+  "report-review": "review",
+  "ship-change": "chain",
+  "solution-blueprint": "map",
+  "solution-brief": "report",
+  "source-contract": "review",
+  "source-profile": "review",
+  "take-over": "chain",
+  "test-gap": "review"
+ },
+ "legend": [
+  {
+   "label": "high",
+   "tone": "bad",
+   "text": "a finding to fix first"
+  },
+  {
+   "label": "medium",
+   "tone": "warn",
+   "text": "a finding to plan for"
+  },
+  {
+   "label": "low",
+   "tone": "ok",
+   "text": "a finding worth knowing"
+  },
+  {
+   "label": "info",
+   "tone": "info",
+   "text": "a note, nothing to fix"
+  },
+  {
+   "label": "guess",
+   "text": "a finding its step did not check; a finding without the tag is a fact, read or counted and shown"
+  },
+  {
+   "label": "done",
+   "tone": "ok",
+   "text": "the step finished"
+  },
+  {
+   "label": "needs-approval",
+   "tone": "warn",
+   "text": "the step waits for the person"
+  },
+  {
+   "label": "blocked",
+   "tone": "bad",
+   "text": "the step stopped; its verdict and open items say why"
+  },
+  {
+   "label": "risk · watch · ok · note",
+   "text": "the tone of a verdict, from bad to good, and a plain note"
+  }
+ ]
+}
