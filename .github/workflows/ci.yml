@@ -1,5 +1,5 @@
-# Runs the checks docs/guides/development.md asks for before a push: format, lint, types, tests and the
-# shared-file sync. `claude plugin validate` and the evals stay out: they need the Claude CLI and money.
+# Runs the Makefile targets docs/guides/development.md asks for before a push: lint (format, lint rules and the
+# shared-file sync), types and tests. `claude plugin validate` and the evals stay out: they need the Claude CLI and money.
 name: CI
 
 on:
@@ -20,14 +20,10 @@ jobs:
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --frozen
-      - name: Format
-        run: uv run ruff format --check .
+        run: make install
       - name: Lint
-        run: uv run ruff check .
+        run: make lint
       - name: Types
-        run: uv run mypy
-      - name: Shared files in sync
-        run: python3 tools/sync_shared.py --check
+        run: make typecheck
       - name: Tests
-        run: uv run pytest -q
+        run: make test
