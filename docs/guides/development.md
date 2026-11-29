@@ -8,7 +8,7 @@ the commands and the order of work. Tests and evals are in [testing.md](testing.
 You need `uv`, Python 3.11 or newer, and the Claude Code CLI for `claude plugin validate` and the evals.
 
 ```bash
-uv sync
+make install
 ```
 
 `pyproject.toml` carries only the dev tooling (pytest, ruff, mypy); the skills themselves need nothing installed.
@@ -16,15 +16,17 @@ uv sync
 ## Checks before a push
 
 ```bash
-uv run pytest
-uv run ruff format --check .
-uv run ruff check .
-uv run mypy
-python3 tools/sync_shared.py --check
+make lint        # ruff format --check, ruff check, tools/sync_shared.py --check
+make typecheck   # mypy, strict
+make test        # pytest
 claude plugin validate .
 ```
 
-CI (`.github/workflows/ci.yml`) runs format, lint, types, the shared-file sync and the tests on every push to `main`
+`make check` runs the first three, as CI does; `make format` applies formatting and safe lint fixes; `make install`
+runs `uv sync --frozen`. Each target is one line in the `Makefile`, so CI, the gate script of the process system and
+people run the same commands.
+
+CI (`.github/workflows/ci.yml`) runs `make install`, `make lint`, `make typecheck` and `make test` on every push to `main`
 and every pull request. `claude plugin validate` and the evals stay out of it: they need the Claude CLI and money.
 
 ## Changing a shared file

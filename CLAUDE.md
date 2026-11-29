@@ -59,6 +59,6 @@ written before each pack was built are no longer in the repository; they are rea
 
 ## Checks
 
-`uv run pytest`, `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`,
-`python3 tools/sync_shared.py --check`, `claude plugin validate .`. CI runs all but the last. Evals cost money: run
+`make lint` (ruff format check, ruff check, the shared-file sync), `make typecheck` (mypy), `make test` (pytest), or
+`make check` for all three, then `claude plugin validate .`. CI runs the make targets. Evals cost money: run
 them only when asked, and keep their results out of the repository.

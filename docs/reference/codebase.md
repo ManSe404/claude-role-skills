@@ -18,6 +18,7 @@ parts work together is in [architecture/overview.md](../architecture/overview.md
 | `tests/` | pytest |
 | `docs/` | these documents; [README.md](../README.md) is the index, [product/features/README.md](../product/features/README.md) the feature catalogue, [adr/](../adr/) the decisions |
 | `.github/workflows/ci.yml` | CI on every push to `main` and every pull request |
+| `Makefile` | one command per verb: `install`, `lint` (format check, lint rules, the shared-file sync), `typecheck`, `test`, `check` (all three), `format`; CI calls them |
 | `pyproject.toml`, `uv.lock` | the dev tooling only (pytest, ruff, mypy) and its settings; the skills need nothing installed |
 | `.gitignore` | Python caches, `.venv/` and `plugins/*/evals/results/` |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | MIT; the notices for the page design and the fonts |

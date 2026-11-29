@@ -90,10 +90,9 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    [design/page-design.md](design/page-design.md) ([ADR 0014](adr/0014-reports-are-rendered-from-records.md),
    [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 4. **Gate script.** Planned. Runs the repository's `make lint`, `make typecheck` and `make test`; a repository
-   without them stops the process with what is missing. This repository has no Makefile yet (CI calls `uv run`
-   directly), so it gets one command per verb first: a Makefile whose `install`, `lint`, `typecheck` and `test` call
-   `uv run` (pytest, ruff, mypy) and `tools/sync_shared.py --check`, and CI calls them. Touches `shared/`,
-   `tests/`, a new `Makefile`, `.github/workflows/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
+   without them stops the process with what is missing. This repository has them: the `Makefile` gives one command
+   per verb, and CI calls it ([#14](https://github.com/ManSe404/claude-role-skills/issues/14)). Touches `shared/`,
+   `tests/` ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
 5. **Worktree helper.** Planned. One git worktree per run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch
    `run/<run-id>`, never in the projects folder, removed when the run closes while the records stay. Touches `shared/`,
    `tests/` ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
