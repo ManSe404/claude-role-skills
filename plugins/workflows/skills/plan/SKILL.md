@@ -62,7 +62,8 @@ folder.
    which run together), the dropped steps with their reasons, gates and approvals, and the cost line: the estimate,
    with each step in its own subagent loading its skill afresh (ADR 0023). Ask for the yes.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
-    then start `run` with the run folder, or give the command `/workflows:run <folder>`. On changes, draft again with
+    then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
+    <folder>` for a long run with parallel steps, or a Mission Control mission). On changes, draft again with
     `-o` into the scratch folder and `add` that file: a new plan replaces one still waiting for approval. On a no,
     `run_folder.py close <folder> --status cancelled`.
 11. When `run` sends a run back (a step blocked, a gate failed three times, something the plan does not cover), read

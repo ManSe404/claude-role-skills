@@ -12,8 +12,10 @@ uv run pytest
 They cover the scripts, the renderer, the guard, the fixtures, the process templates and the `workflows` prompt hook,
 the selection check's judging and the skill files.
 They build the fixtures into temporary folders and call no model. `tests/test_page_script.py` drives the page
-script in headless Chrome or Chromium and is skipped when neither is installed. CI runs them on every push to `main`
-and every pull request.
+script in headless Chrome or Chromium and is skipped when neither is installed. `tests/test_run_plan_workflow.py`
+runs the workflow script `run-plan.js` with node, through `tests/workflow_harness.mjs`, which answers every agent from
+a scenario (no model is called), and is skipped when node is not installed; CI sets node up. CI runs them on every push
+to `main` and every pull request.
 
 The scripts are tested against the fixtures (see [reference/codebase.md](../reference/codebase.md#fixtures)): each is a
 made-up project with planted problems, and its `test_fixture_*.py` checks that the build holds them.

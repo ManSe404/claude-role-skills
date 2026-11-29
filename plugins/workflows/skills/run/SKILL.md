@@ -15,7 +15,9 @@ hooks:
 
 The job: carry out a plan the person approved, step by step, and end in one report. Each step works in its own
 subagent with a clean context and the records it reads; the runner reads only records, so its own context stays small
-to the last step (ADRs 0022, 0023). It never plans: whatever the plan does not cover goes back to the planner.
+to the last step (ADRs 0022, 0023). It never plans: whatever the plan does not cover goes back to the planner. The
+same plan also runs as the workflow script `/workflows:run-plan <folder>` (long runs with parallel steps) or under a
+Mission Control mission (unattended runs): `docs/guides/running-a-process.md` in claude-role-skills.
 
 Input: a run folder whose plan is approved (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`). Default: the newest run of
 the current repository, from `run_folder.py list <repo>`.
@@ -27,7 +29,10 @@ the current repository, from `run_folder.py list <repo>`.
    the plan waits for the person, through the planner. `blocked`: back to the planner (step 8).
 2. Check the plan against its template:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" check-plan <folder>/records/00-plan.json`. A problem
-   stops the run. Say the cost line: the plan's estimate for the steps still to run.
+   stops the run. Say the cost line: the plan's estimate for the steps still to run. When the person wants Mission
+   Control to decide "done", write the mission first:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/mission_from_plan.py" write <folder>` writes `<folder>/mission.toml` and
+   prints its start command and when to start it; starting and finishing the mission is the person's.
 3. Take the remaining steps in plan order. Steps next to each other with the same `parallel` value are one group and
    start together; a step that reads another's record waits for it.
 4. Start one subagent per step with the Agent tool (general-purpose), every step of a group in one message. Give it
@@ -84,8 +89,8 @@ report and the summary are, the note line, the steps that need a record and what
 
 ## Writes
 
-- `summary.md` in the run folder; `run.json` and the records only through `run_folder.py`, `gates.json` only
-  through `gates.py`; nothing in the repository, and an executor's changes only on the run's branch in its worktree
+- `summary.md` in the run folder, and `mission.toml` when asked; `run.json` and the records only through
+  `run_folder.py`, `gates.json` only through `gates.py`; nothing in the repository, and an executor's changes only on the run's branch in its worktree
 
 ## Never
 

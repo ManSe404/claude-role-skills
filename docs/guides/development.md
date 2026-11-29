@@ -5,7 +5,8 @@ the commands and the order of work. Tests and evals are in [testing.md](testing.
 
 ## Set up
 
-You need `uv`, Python 3.11 or newer, and the Claude Code CLI for `claude plugin validate` and the evals.
+You need `uv`, Python 3.11 or newer, and the Claude Code CLI for `claude plugin validate` and the evals. Node runs
+the test of the workflow script (`tests/test_run_plan_workflow.py`, skipped without it).
 
 ```bash
 make install
@@ -28,13 +29,13 @@ people run the same commands. The process system runs this repository's gates th
 profile: `python3 shared/gates.py run .` runs `make lint`, `make typecheck` and `make test` (`check` only asks whether
 each can run, `--only lint,test` picks some).
 
-CI (`.github/workflows/ci.yml`) runs `make install`, `make lint`, `make typecheck` and `make test` on every push to `main`
-and every pull request. `claude plugin validate` and the evals stay out of it: they need the Claude CLI and money.
+CI (`.github/workflows/ci.yml`) sets up node, then runs `make install`, `make lint`, `make typecheck` and `make test` on
+every push to `main` and every pull request. `claude plugin validate` and the evals stay out of it: they need the Claude CLI and money.
 
 ## Changing a shared file
 
 `shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
-`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, `process_check.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
+`record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, `process_check.py`, `mission_from_plan.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
 templates' single source is `plugins/workflows/processes/`. Edit the file there, then write the copies:
 
 ```bash

@@ -31,7 +31,8 @@ written before each pack was built are no longer in the repository; they are rea
   `record_check.py` passed; marked by `scripts/report.py` and copied with both and their files), of `process_check.py`
   with `process-schema.json` (the process templates: check, list, draft a run's plan, check a plan; marked by
   `scripts/process_check.py`, and copied with the record files and the templates, whose single source is
-  `plugins/workflows/processes/`), and of
+  `plugins/workflows/processes/`), of `mission_from_plan.py` (a run's approved plan as a Mission Control mission,
+  and the checks its criteria run; marked by `scripts/mission_from_plan.py` and copied with the record files), and of
   `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
   of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
@@ -46,6 +47,8 @@ written before each pack was built are no longer in the repository; they are rea
   the catalogue there (`README.md`),
   `docs/architecture/` and `docs/diagrams/`, and `docs/reference/skills.md`, which is generated: regenerate it
   with `python3 tools/skills_reference.py` after a skill or a manifest changes (`make lint` fails while it is stale).
+- `plugins/workflows/workflows/run-plan.js` is a Claude Code workflow script (`/workflows:run-plan`), plain JavaScript
+  with no file access: agents do the reading. `tests/workflow_harness.mjs` runs it offline with node.
 - `plugins/<role>/evals/` holds the eval cases for `claude plugin eval`.
   In that sandbox shell commands cannot write files, so `page-made` checks the page's JSON, not its HTML, and
   `record-made` the record a skill on records wrote with the Write tool (its run folder's scripts cannot run). A grader

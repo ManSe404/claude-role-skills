@@ -20,9 +20,14 @@ skill needs is inside it, and the shared files are copied in and committed
 - **Claude Code**, in the terminal or the desktop app, on the person's machine. It picks a skill, registers its hook
   and runs its scripts with the `python3` it finds: Python 3.11 or newer and its standard library, nothing installed.
   `git` is needed by the scripts that read history and by `worktree.py`.
-- **Mission Control**, which reads the same installed plugins, for long and unattended runs once the process system
-  runs there ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md), phase 3 of the
-  [roadmap](../roadmap.md)).
+- **Mission Control**, which reads the same installed plugins, for long and unattended runs: a run's approved plan
+  becomes a mission (`mission_from_plan.py write`) whose checks Mission Control runs on each commit, in its own export
+  of the commit, with the `python3` on its PATH ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md),
+  phase 3 of the [roadmap](../roadmap.md), [guides/running-a-process.md](../guides/running-a-process.md)). Mission
+  Control runs on the person's machine; nothing in this repository starts it.
+- **Claude Code's workflow runtime** runs `plugins/workflows/workflows/run-plan.js` as `/workflows:run-plan`, in the
+  background of a session; the plugin ships the script in its `workflows/` folder, where Claude Code finds a plugin's
+  workflows.
 
 What the skills write lands outside every repository, in folders the person's environment names
 ([data.md](data.md), [reference/configuration.md](../reference/configuration.md)). The only network calls are opt-in

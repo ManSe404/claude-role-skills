@@ -4,8 +4,9 @@ Every shared script and every repository tool, with its commands and flags as it
 scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except five, each
 writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder,
 `gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do), `tracker.py` an
-approved plan of work items to the tracker, with their links into the item file and a state file beside the plan, and
-`process_check.py` the one new file `plan -o` names. In a
+approved plan of work items to the tracker, with their links into the item file and a state file beside the plan,
+`process_check.py` the one new file `plan -o` names, and `mission_from_plan.py` the one new mission file `write`
+makes. In a
 skill a shared script is its copy, run as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; in the repository it is
 `python3 shared/NAME.py`. A skill's own scripts are listed per skill in [skills.md](skills.md), and its `SKILL.md`
 says how it runs them. The environment variables they read are in [configuration.md](configuration.md).
@@ -115,7 +116,61 @@ node id without a kind prefix, a class never defined); warnings do not fail.
 ## The process system
 
 The planner (`plan`) and the runner (`run`) in the `workflows` pack use these ([roadmap.md](../roadmap.md), phase 2,
-item 0); `worktree.py` waits for a template that changes code.
+item 0); `worktree.py` waits for a template that changes code. The same scripts serve the two other ways of carrying
+out an approved plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow script
+`/workflows:run-plan` (below) starts agents that call them, and `mission_from_plan.py` writes a Mission Control
+mission whose criteria call them.
+
+### /workflows:run-plan
+
+The Claude Code workflow script `plugins/workflows/workflows/run-plan.js` (way 2): it carries out an approved plan
+as the `run` skill does, one agent per step, a parallel group at once, `run_folder.py status` after each group, the
+plan's gates through `gates.py` or a step's verdict, a stop at every approval point, and `report.py` at the end
+([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+It is not a Python script: Claude Code runs it as `/workflows:run-plan`, in the background, and `/workflows` shows
+its progress.
+
+```text
+/workflows:run-plan [RUN_FOLDER]
+```
+
+| Input (`args`) | Default | What it is |
+|---|---|---|
+| the run folder, as a string, or `folder` | the newest run of the current repository (`run_folder.py list`) | the run whose plan the person approved |
+| `repo` | the git top-level of the current folder | the repository the run works on |
+| `scripts` | the `scripts/` folder of the installed `run` skill | where `run_folder.py` and the other scripts are |
+
+It returns `status`: `done` (the report written and the run closed), `open` (the report written, a step needing a
+record or the merge still waiting), `needs-approval` (an unapproved plan, or an approval point reached: the person
+approves with `run_folder.py approve`, then the script runs again and skips the recorded steps), `blocked` (a step
+blocked, no record and no page, a gate failed three times or a gate that cannot run: the run is closed blocked and goes
+back to `/workflows:plan`) or `stopped` (the plan has problems, or an agent gave no answer; the run is left as it
+was). A failed gate on a read-only plan goes back at once, since nothing in it may change code; on a plan that changes
+code an agent fixes what the gate names in the run's worktree, up to three rounds.
+
+### mission_from_plan.py
+
+Writes a Mission Control mission for a run from its approved plan, and checks one of its criteria (way 3;
+[ADR 0017](../adr/0017-gates-approvals-and-evals.md), [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)).
+
+```text
+mission_from_plan.py write FOLDER [-o MISSION.toml] [--protect PATH ...]
+mission_from_plan.py check FOLDER (--step NN | --verdict NN)
+```
+
+| Command or flag | What it does |
+|---|---|
+| `write` | the mission file in Mission Control's format: `name` (the run id), `goal` (the plan's ask), `branch` (`run/<run-id>` when the plan changes code: a step in the do phase or the merge approval; left out for a read-only plan), `protect`, and `[[criteria]]`: one per step (`check --step`), one per distinct gate command (the profile's commands in `run.json` for a gate on them, `make lint`, `make typecheck` and `make test` by default, run as they are in Mission Control's export of the commit), one per verdict gate (`check --verdict`), and one for the report (`report.md`, and `report.html` at the architecture and epic level). Refused when the plan is not approved; checked against the rules of Mission Control's parser before it is written |
+| `-o MISSION.toml` | where to write it; default `FOLDER/mission.toml`; refused when the file exists, because a started mission is frozen |
+| `--protect PATH` | a repository-relative path whose change Mission Control flags; repeatable. The records live outside the repository, so they are held by the criteria, never listed here |
+| `check --step NN` | the plan's step `NN` has its record, which passes `record_check.py`, belongs to the run, is listed in `run.json` and ended `done` |
+| `check --verdict NN` | step `NN`'s record exists and passes, and its verdict's tone is not `bad` |
+
+`write` prints `{"ok", "mission", "run", "branch", "criteria", "start", "when"}`: the file, the criterion ids, the
+`mission-control start` command and when to start it. The commands in the file name this script, the run folder and
+the scripts by their absolute paths, since Mission Control runs them from its export of a commit; `python3` 3.11 or
+later must be on its PATH. Exit `1` with the problems (a plan not approved, a file that fails its check, the output
+exists, a criterion that does not hold); `2` when the folder is not a run folder or a file cannot be read.
 
 ### process_check.py
 

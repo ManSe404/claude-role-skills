@@ -20,6 +20,7 @@ flowchart LR
       job_evals["evals/CASE/<br/>case.yaml, prompt.md, fixture.sh, graders/"]
       st_processes["processes/NAME.toml<br/>TOML, workflows only"]
       svc_hooks["hooks/hooks.json<br/>UserPromptSubmit, workflows only"]
+      job_run_plan["workflows/run-plan.js<br/>Claude Code workflow script, workflows only"]
     end
     st_shared["shared/<br/>renderer, guard, scripts, schemas, templates, cloud/"]
     job_sync["tools/sync_shared.py<br/>Python"]
@@ -33,6 +34,7 @@ flowchart LR
     st_runs[("Run folder<br/>CLAUDE_PAGES_DIR/REPO/runs/")]
     st_worktrees[("Run worktrees<br/>CLAUDE_WORKTREES_DIR")]
     st_config[("Process configuration<br/>CLAUDE_PROCESS_DIR")]
+    ext_mission_control["Mission Control<br/>local checker of missions"]
   end
   usr_person -->|"asks, terminal or app"| ext_claude_code
   ext_claude_code -->|"adds the marketplace, git"| svc_marketplace
@@ -43,6 +45,10 @@ flowchart LR
   svc_skill -->|"skills on records write their step record, JSON"| st_runs
   svc_skill -->|"plan and run write the plan and the summary, JSON and Markdown"| st_runs
   ext_claude_code -->|"runs on every prompt, python3"| svc_hooks
+  ext_claude_code -->|"runs in the background, one agent per step"| job_run_plan
+  job_run_plan -->|"its agents run the run skill's scripts, python3"| st_runs
+  st_shared -.->|"mission_from_plan.py writes mission.toml, TOML"| st_runs
+  ext_mission_control -.->|"runs the mission's checks on each commit, bash"| st_runs
   st_processes -->|"read by, files"| job_sync
   st_shared -->|"read by, files"| job_sync
   job_sync -->|"copies into every skill that names a file"| svc_skill
@@ -60,7 +66,7 @@ flowchart LR
   classDef planned fill:#221a0f,stroke:#6cb4ff,stroke-width:2px,stroke-dasharray:4 3,color:#f7f0e3
   classDef broken fill:#221a0f,stroke:#ff7b6e,stroke-width:2px,color:#f7f0e3
   class svc_marketplace,svc_manifest,svc_skill,job_evals,st_shared,job_sync,job_tools,st_fixtures,job_checks,st_roles,st_pages,svc_hooks shipped
-  class st_config,st_worktrees,st_runs,st_processes partial
+  class st_config,st_worktrees,st_runs,st_processes,job_run_plan,ext_mission_control partial
 ```
 
 ## Notes
@@ -74,5 +80,9 @@ flowchart LR
   ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). The process templates (one so far) are copied into
   the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
+- Two more ways carry out the same plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow
+  script `run-plan.js`, which Claude Code runs in the background, and a Mission Control mission that
+  `mission_from_plan.py` writes into the run folder and Mission Control checks on each commit. Both are partial: tested
+  offline, not yet run on a real run, so the mission's arrows are dotted.
 - What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
   outside systems are in the [context view](context.md).
