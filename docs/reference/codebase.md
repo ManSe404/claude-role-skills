@@ -45,8 +45,8 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `page-format.md` | the page JSON format every skill writes |
 | `page-schema.json` | the page JSON as a JSON Schema (Draft 2020-12): every field, unknown fields refused |
 | `page-archetypes.json` | the six archetypes and what a page of each must and should hold |
-| `record-schema.json` | the step record, the run's plan (`$defs/plan`) and `run.json` (`$defs/run`) as a JSON Schema (Draft 2020-12), unknown fields refused; a section's stats and blocks are referenced from `page-schema.json` |
-| `record_check.py` | checks a record, a plan or a `run.json` against `record-schema.json`, plus what the schema cannot say (order of times, what a step reads, file names, the run's branch, parallel groups, the plan's approval); copied with the record schema, the record format, the page schema and the page format |
+| `record-schema.json` | the step record, the run's plan (`$defs/plan`) and `run.json` (`$defs/run`) as a JSON Schema (Draft 2020-12), unknown fields refused; a section's stats and blocks are referenced from `page-schema.json`, a run's profile settings from `profile-schema.json` |
+| `record_check.py` | checks a record, a plan or a `run.json` against `record-schema.json`, plus what the schema cannot say (order of times, what a step reads, file names, the run's branch, parallel groups, the plan's approval); copied with the record schema, the record format, the page schema, the page format and the profile schema |
 | `record-format.md` | the step record, the plan and `run.json` described for skill authors |
 | `fonts/` | Bricolage Grotesque and JetBrains Mono (Latin and Latin Extended) and their licence |
 | `guard.py` | enforces a skill's Never rules while the skill is working; Claude Code runs it as a hook |

@@ -129,8 +129,8 @@ The plan's `status` is `needs-approval` until the person approves the plan, then
 ## run.json
 
 The runner writes it at the top of the run folder (ADRs 0019, 0022): `run`, `process` (the run id ends in it),
-`repo` (the repository's name, not its path), `profile` (`name`, and `settings`, the merged profile as its loader
-returned it), `status` (planned, running, needs-approval, blocked, done, cancelled), `started`, and optional
+`repo` (the repository's name, not its path), `profile` (`name`, and `settings`, the merged profile as `profile.py`
+returned it, checked against `profile-schema.json`), `status` (planned, running, needs-approval, blocked, done, cancelled), `started`, and optional
 `ended`, `commit` (where the run started) and `branch` (`run/<run-id>` when the run has a worktree).
 
 ## What the check looks at

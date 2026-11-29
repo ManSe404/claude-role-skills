@@ -23,6 +23,7 @@ sync = load(ROOT / "tools" / "sync_shared.py")
 
 RECORD_SCHEMA = json.loads((ROOT / "shared" / "record-schema.json").read_text(encoding="utf-8"))
 PAGE_SCHEMA = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
+PROFILE_SCHEMA = json.loads((ROOT / "shared" / "profile-schema.json").read_text(encoding="utf-8"))
 RUN = ROOT / "tests" / "data" / "runs" / "2026-11-29-1015-architecture-assessment"
 EXAMPLES = {
     "run": RUN / "run.json",
@@ -30,7 +31,9 @@ EXAMPLES = {
     "record": RUN / "records" / "02-code-audit.json",
 }
 PAGES = sorted(ROOT.glob("plugins/*/skills/*/references/example.json"))
-REGISTRY = Registry().with_resources([(s["$id"], Resource.from_contents(s)) for s in (RECORD_SCHEMA, PAGE_SCHEMA)])
+REGISTRY = Registry().with_resources(
+    [(s["$id"], Resource.from_contents(s)) for s in (RECORD_SCHEMA, PAGE_SCHEMA, PROFILE_SCHEMA)]
+)
 SCHEMAS = check.Schemas(ROOT / "shared")
 RENDERER = check.renderer_beside()
 
@@ -64,7 +67,7 @@ def test_the_schema_is_a_json_schema_whose_references_resolve() -> None:
     refs = re.findall(r'"\$ref": "([^"]+)"', (ROOT / "shared" / "record-schema.json").read_text(encoding="utf-8"))
     for ref in refs:
         name = ref.partition("#")[0]
-        assert name in ("", "page-schema.json"), ref
+        assert name in ("", "page-schema.json", "profile-schema.json"), ref
         check.Schemas(ROOT / "shared").resolve({"$ref": ref}, RECORD_SCHEMA)  # raises KeyError when it does not
 
 
@@ -241,6 +244,28 @@ def test_a_plan_waiting_for_approval_is_fine() -> None:
     assert problems(plan, "plan") == ([], [])
 
 
+def test_the_profile_of_a_run_is_the_merged_profile_of_profile_py() -> None:
+    merged = json.loads(
+        subprocess.run(
+            [sys.executable, str(ROOT / "shared" / "profile.py"), str(ROOT), "--profile", "default"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        ).stdout
+    )["profile"]
+    data = example("run")
+    assert data["profile"]["settings"] == merged
+    data["profile"]["settings"]["git"]["merge"] = "fast-forward"
+    data["profile"]["settings"]["git"]["target"] = ""
+    errors = problems(data, "run")[0]
+    assert errors == [
+        "run.profile.settings.git.target: at least 1 character(s)",
+        "run.profile.settings.git.merge: must be one of squash, merge, rebase",
+    ]
+    assert jsonschema_errors(data, "run")
+
+
 def test_run_json_cross_checks() -> None:
     data = example("run")
     data["process"] = "take-over"
@@ -312,6 +337,7 @@ def test_in_a_skill_it_reads_its_references_and_says_when_render_page_is_absent(
     assert sorted(p.relative_to(skill).as_posix() for p in skill.rglob("*.*")) == [
         "references/page-format.md",
         "references/page-schema.json",
+        "references/profile-schema.json",
         "references/record-format.md",
         "references/record-schema.json",
         "scripts/record_check.py",

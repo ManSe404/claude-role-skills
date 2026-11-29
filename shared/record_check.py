@@ -19,9 +19,9 @@ What the check reports:
 
 Exit 2 when the file or the schema cannot be read. Read-only, standard library only.
 
-The schema check understands the subset of JSON Schema that record-schema.json and page-schema.json use. It is the
-validator of render_page.py with references across the two files; a test checks that both give the same answer on
-every page.
+The schema check understands the subset of JSON Schema that record-schema.json, page-schema.json and
+profile-schema.json use. It is the validator of render_page.py with references across files and minLength; a test
+checks that both give the same answer on every page.
 
 Single source: shared/record_check.py in claude-role-skills. The copies under each skill's scripts/ are written by
 tools/sync_shared.py; edit the shared file, never a copy.
@@ -98,8 +98,8 @@ class Schemas:
         """Every place value breaks schema, each with its JSON path.
 
         Supported: $ref (within a document and across documents of the folder), boolean schemas, type, const, enum,
-        required, properties, additionalProperties, items, minItems, maxItems, minimum, maximum, pattern and anyOf
-        (picked by the `type` or `kind` the branches pin, else by the required fields present).
+        required, properties, additionalProperties, items, minItems, maxItems, minimum, maximum, minLength, pattern
+        and anyOf (picked by the `type` or `kind` the branches pin, else by the required fields present).
         """
         schema, root = self.resolve(schema, root)
         if schema is True:
@@ -133,6 +133,8 @@ class Schemas:
                 errs.append(f"{path}: must be at least {schema['minimum']}")
             if "maximum" in schema and value > schema["maximum"]:
                 errs.append(f"{path}: must be at most {schema['maximum']}")
+        if isinstance(value, str) and len(value) < schema.get("minLength", 0):
+            errs.append(f"{path}: at least {schema['minLength']} character(s)")
         if isinstance(value, str) and "pattern" in schema and not re.search(schema["pattern"], value):
             errs.append(f"{path}: must match {schema['pattern']}")
         return errs
