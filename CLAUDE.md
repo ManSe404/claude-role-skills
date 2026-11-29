@@ -19,11 +19,13 @@ written before each pack was built are no longer in the repository; they are rea
   `audit_scan.py`, `incident_timeline.py`, `chain_status.py`, `doc_check.py`,
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
-  `shared/profiles/example.toml`), of `record_check.py` with `record-schema.json` and `record-format.md` (the step
-  record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, status, close, list; marked by
-  `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py` (a run's git worktree,
-  marked by `scripts/worktree.py`; the one shared script that writes, and only its own worktree and branch), and of `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates of the repository
-  standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
+  `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the
+  profile's gate commands, so the profile files travel with it), of `record_check.py` with `record-schema.json` and
+  `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, status,
+  close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
+  (a run's git worktree, marked by `scripts/worktree.py`; the one shared script that changes git state, and only its
+  own worktree and branch), and of `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
+  of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
   Never edit the copies under a skill. A cloud provider is `shared/cloud/<provider>.md` and `.json`:
   nothing provider-specific goes in a SKILL.md or in the core of a script.

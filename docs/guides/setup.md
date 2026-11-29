@@ -59,9 +59,10 @@ which lists every page under it.
 
 The process system reads one profile per repository: its git flow, the language of its documents and reports, the
 coding standard, the work tracker and whether a process may write to it, and the gate commands
-([ADR 0018](../adr/0018-the-repository-profile.md)). No skill reads it yet; the gate script, the executor skills, the
-report renderer and the tracker writer will. `shared/profile.py` builds it from three layers, each overriding the one
-before field by field (a list such as `gates.commands` is replaced whole):
+([ADR 0018](../adr/0018-the-repository-profile.md)). No skill reads it yet; the gate script (`shared/gates.py`) takes
+`gates.commands` from it, and the executor skills, the report renderer and the tracker writer will.
+`shared/profile.py` builds it from three layers, each overriding the one before field by field (a list such as
+`gates.commands` is replaced whole):
 
 1. **The built-in default**, [shared/profile-default.toml](../../shared/profile-default.toml): the GitHub flow.
 2. **A named profile** in your configuration, `$CLAUDE_PROCESS_DIR/profiles/<name>.toml`. What belongs to an employer

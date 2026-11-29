@@ -74,6 +74,7 @@ For the process system, planned:
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
 | Chain status | `shared/chain_status.py` | for a workflow: each step's newest page in a pages folder, with its date, verdict, findings and open items; with `--run`, each step's record in a run folder |
 | Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, says where the run stands, closes it and lists a repository's runs (ADRs 0012, 0019) |
+| Gates | `shared/gates.py` | for the process system: runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder (no runner calls it yet) |
 | Fixtures | `fixtures/acme-*/`, `fixtures/build_fixture.py` | made-up projects with planted problems, built with their git history into an empty folder |
 | Evals | `plugins/PACK/evals/CASE/` | cases for `claude plugin eval`: `case.yaml`, `prompt.md`, `fixture.sh` and `graders/` |
 | Selection check | `tools/selection_check.py`, `tools/selection_cases.json` | which skill Claude picks when every pack is loaded at once |

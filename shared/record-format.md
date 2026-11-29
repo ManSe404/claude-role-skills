@@ -24,6 +24,7 @@ $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
   records/00-plan.json     the plan
   records/NN-<skill>.json  one record per step, numbered in the order the steps ran
   report.md, report.html   the report rendered from the records
+  gates.json               consecutive failures per gate command, kept by gates.py --run (three in a row: blocked)
 ```
 
 The run id is `<YYYY-MM-DD-HHMM>-<process>` in local time; a second run of the same process started in the same minute
