@@ -90,6 +90,32 @@ def test_folder_needs_its_steps(tmp_path: Path) -> None:
     assert done.returncode == 2 and "--steps is required with --folder" in done.stderr
 
 
+def test_folder_takes_a_skill_on_records_from_its_run_of_one_step(tmp_path: Path) -> None:
+    """codebase-map writes a step record in a run of its own instead of a page, so a chain over the pages folder finds
+    that record, the newest one, and counts the step as there."""
+    record = json.loads(
+        (ROOT / "plugins/software-engineering/skills/codebase-map/references/example-record.json").read_text("utf-8")
+    )
+    for run_id, ended in (("2026-11-28-0900-codebase-map", "2026-11-28T09:24:00+01:00"),
+                          ("2026-11-29-0900-codebase-map", "2026-11-29T09:24:00+01:00")):  # fmt: skip
+        folder = tmp_path / "runs" / run_id
+        (folder / "records").mkdir(parents=True)
+        (folder / "run.json").write_text(json.dumps({"run": run_id}), "utf-8")
+        data = {**record, "run": run_id, "ended": ended}
+        (folder / "records" / "01-codebase-map.json").write_text(json.dumps(data), "utf-8")
+    (tmp_path / "code-audit-2026-11-29.json").write_text(page("code-audit", "Audit", "ok"), "utf-8")
+    out = run_json(
+        SCRIPT, "--folder", str(tmp_path), "--steps", "codebase-map,code-audit,test-gap", "--since", "2026-11-29"
+    )
+    mapped = out["steps"][0]
+    assert mapped["page"] is None and mapped["valid"] is True and mapped["checked"] is True
+    assert Path(mapped["record"]).parent.parent.name == "2026-11-29-0900-codebase-map"
+    assert mapped["findings"]["high"] == 1 and mapped["open"] == record["open"]
+    assert out["missing"] == ["test-gap"]
+    stale = run_json(SCRIPT, "--folder", str(tmp_path), "--steps", "codebase-map", "--since", "2026-11-30")
+    assert stale["missing"] == ["codebase-map"]
+
+
 # ---------------------------------------------------------------------------- a run folder's records
 
 

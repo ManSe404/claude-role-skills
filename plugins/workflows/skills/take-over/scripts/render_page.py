@@ -4237,6 +4237,13 @@ def _md_quote(text: str) -> str:
     return "\n".join(f"> {line}" for line in text.split("\n"))
 
 
+def _md_fence(code: str) -> str:
+    """A code fence longer than any run of backticks in the code, so code that holds a fence of its own (a Markdown
+    file with a Mermaid diagram, as arch-c4 writes) stays one block in the note."""
+    longest = max((len(run) for run in re.findall(r"`+", code)), default=0)
+    return "`" * max(3, longest + 1)
+
+
 def _md_block(block: Json) -> str:
     """One block as Markdown. A drawing becomes its table; the page keeps the drawing."""
     kind = block["type"]
@@ -4256,7 +4263,8 @@ def _md_block(block: Json) -> str:
         out.append("\n".join(f"- **{_plain(k)}:** {_plain(v)}" for k, v in block["items"]))
     elif kind == "code":
         where = f"`{block['where']}`\n\n" if block.get("where") else ""
-        out.append(where + "```\n" + block["code"].rstrip("\n") + "\n```")
+        fence = _md_fence(block["code"])
+        out.append(where + fence + "\n" + block["code"].rstrip("\n") + "\n" + fence)
     elif kind == "steps":
         lines = []
         for i, item in enumerate(block["items"], 1):

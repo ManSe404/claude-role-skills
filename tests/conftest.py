@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,10 @@ ALL_SKILLS = sorted(p.parent for p in ROOT.glob("plugins/*/skills/*/SKILL.md"))
 # record_check.py, and it has no archetype and no example page. Every other skill still writes a page.
 RECORD_SKILLS = [s for s in ALL_SKILLS if "record_check.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
 PAGE_SKILLS = [s for s in ALL_SKILLS if s not in RECORD_SKILLS]
+# A step skill on records names its section template (the archetype its part of a report has) in a line of its Output,
+# as a page skill names its archetype; the planner and the runner have none, since they write no section.
+SECTION_LINE = re.compile(r"^Section template: `([a-z]+)`", re.M)
+SECTION_SKILLS = [s for s in RECORD_SKILLS if SECTION_LINE.search((s / "SKILL.md").read_text(encoding="utf-8"))]
 sys.path.insert(0, str(ROOT / "fixtures"))
 
 import build_fixture  # noqa: E402

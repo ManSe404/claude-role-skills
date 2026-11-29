@@ -69,5 +69,6 @@ what the step read, its findings with their place and tag, its decisions, open i
 the run's branch, its status, the step it proposes next and its cost
 ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [shared/record-format.md](../../shared/record-format.md)).
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
-example run folder is in `tests/data/runs/`. The planner writes the plan record; no step writes a record yet, so the
-runner stops a step that wrote a page with "needs a record" (roadmap phase 2, item 1).
+example run folder is in `tests/data/runs/`. The planner writes the plan record, and `codebase-map` and `arch-c4`
+write their step records; the runner stops any other step, which wrote a page, with "needs a record" (roadmap phase 2,
+item 1).

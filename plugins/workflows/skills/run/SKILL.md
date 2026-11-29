@@ -31,18 +31,21 @@ the current repository, from `run_folder.py list <repo>`.
 3. Take the remaining steps in plan order. Steps next to each other with the same `parallel` value are one group and
    start together; a step that reads another's record waits for it.
 4. Start one subagent per step with the Agent tool (general-purpose), every step of a group in one message. Give it
-   only: the skill to run with the Skill tool; the repository path; the plan's ask and this step's phase; the paths of
-   the records it reads (`<folder>/records/<file>`, from the step's `reads`); and the record it writes,
-   `<folder>/records/<NN>-<skill>.json` in the shape of `references/record-format.md`, checked with `record_check.py`.
-   Tell it to read nothing else of the run, decide nothing outside its skill, change nothing in the repository, and
+   only: the skill to run with the Skill tool; the repository path; the plan's ask and this step's phase; the run
+   folder and the step number `NN`; the paths of the records it reads (`<folder>/records/<file>`, from the step's
+   `reads`); and the record it writes, `<folder>/records/<NN>-<skill>.json` in the shape of
+   `references/record-format.md`, checked with `record_check.py` and added with `run_folder.py add`. Tell it to read
+   nothing else of the run, decide nothing outside its skill, change nothing in the repository, render no report, and
    answer with the record's path, or with the page's path when its skill wrote a page instead.
 5. When a subagent ends:
-   - a record: add it, `run_folder.py add <folder> <record>` (it checks the record). Refused: send the problems back
-     to that subagent once (SendMessage), then add again; refused twice, the step is blocked (step 8);
-   - a page and no record: the pilot's skills still write pages until roadmap phase 2, item 1 moves them to records.
-     Stop that step with "needs a record": write no record for it (the runner never writes a step's record), keep
-     its page's path for the summary, and go on. A later step that reads its record runs with the records there
-     are, and its ask names the one missing;
+   - a record: `run_folder.py status <folder>` shows whether it is in the run. A skill on records adds its own
+     (record-format.md, "Moving a skill to records"); one the subagent wrote but did not add, add now,
+     `run_folder.py add <folder> <record>` (it checks the record). Refused: send the problems back to that subagent
+     once (SendMessage), then add again; refused twice, the step is blocked (step 8);
+   - a page and no record: a skill not yet moved to records (roadmap phase 2, item 1). Stop that step with "needs a
+     record": write no record for it (the runner never writes a step's record), keep its page's path for the
+     summary, and go on. A later step that reads its record runs with the records there are, and its ask names the
+     one missing;
    - a record with status `blocked`: step 8. Status `needs-approval`: ask the person and wait.
 6. Gates: after a step that a gate of the plan follows, run
    `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run <repository or worktree> --run <folder>`. A fail goes back to

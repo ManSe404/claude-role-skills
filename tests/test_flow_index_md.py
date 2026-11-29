@@ -144,6 +144,21 @@ def test_the_markdown_note_carries_every_block() -> None:
     assert md.rstrip().endswith("claims tagged high (checked), med (likely), guess (not checked)*")
 
 
+def test_a_code_block_that_holds_a_fence_stays_one_block_in_the_note() -> None:
+    """arch-c4 puts each Mermaid diagram file into its record as a code block; the file has a fence of its own."""
+    diagram = "# Shop: context\n\n## Diagram\n\n```mermaid\nflowchart LR\n  usr_a --> svc_b\n```\n\n## Notes\n\nNone.\n"
+    page = {
+        "skill": "arch-c4",
+        "title": "T",
+        "sections": [
+            {"title": "S", "blocks": [{"type": "code", "where": "docs/diagrams/context.md", "code": diagram}]}
+        ],
+    }
+    md = render.render_markdown(page)
+    assert "`docs/diagrams/context.md`\n\n````\n# Shop: context\n" in md
+    assert "```mermaid\nflowchart LR\n  usr_a --> svc_b\n```\n\n## Notes\n\nNone.\n````" in md
+
+
 def test_md_writes_a_note_beside_the_json(tmp_path: Path) -> None:
     source = tmp_path / "p.json"
     source.write_text(json.dumps(page({"type": "text", "text": "Hi."})), encoding="utf-8")

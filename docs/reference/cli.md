@@ -58,6 +58,8 @@ Exit `1` when the page is invalid, with each problem and its JSON path.
 
 Where a chain of skills stands: each step's newest page in a pages folder, with its date, verdict, findings and open
 items, each page checked with the `render_page.py` beside it; or, with `--run`, each step's record in a run folder.
+With `--folder`, a step whose skill writes records instead of a page (`codebase-map`, `arch-c4`) is read from its
+newest record in the folder's `runs/*/records/`, listed as the step's `record`.
 
 ```text
 chain_status.py --folder FOLDER --steps STEPS [--since YYYY-MM-DD]

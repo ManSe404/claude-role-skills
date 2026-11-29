@@ -8,6 +8,9 @@ Usage:
 JSON on stdout; read-only; standard library only. A page is <skill>-<YYYY-MM-DD>.json in the folder and the newest
 wins. Each page is checked with the render_page.py beside this script, so a page that would not render is reported,
 not trusted. A page older than --since is stale, which counts as missing. Exit 2 when the folder does not exist.
+A step whose skill writes step records instead of a page (record-format.md, "Moving a skill to records") has no page:
+for it the newest record of that skill in the folder's runs, runs/<run-id>/records/NN-<skill>.json, stands in, read
+as with --run below and listed as the step's `record`.
 
 With --run, the steps are read from a run folder's step records instead (ADRs 0012, 0019): records/NN-<skill>.json,
 the highest step of a skill winning, so a step run again counts once. The steps default to the plan's
@@ -114,18 +117,46 @@ def describe(path: Path, since: str | None, render: Any) -> dict[str, Any]:
     return out
 
 
+def newest_record(folder: Path, skill: str) -> tuple[Path, str] | None:
+    """The newest record of a skill in the runs of a pages folder, by the day it ended, and its run's id."""
+    found: list[tuple[str, str, Path, str]] = []
+    for path in folder.glob(f"runs/*/records/??-{skill}.json"):
+        match = RECORD.match(path.name)
+        if not match or match.group("skill") != skill or match.group("step") == "00":
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            run = json.loads((path.parent.parent / "run.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data, run = {}, {}
+        ended = str(data.get("ended", "")) if isinstance(data, dict) else ""
+        run_id = str(run.get("run", "")) if isinstance(run, dict) else ""
+        found.append((ended, path.parent.parent.name, path, run_id))
+    if not found:
+        return None
+    _, _, path, run_id = max(found)
+    return path, run_id
+
+
 def status(folder: Path, steps: list[str], since: str | None) -> dict[str, Any]:
     render = renderer()
+    checker: Checker | None = None
     result: list[dict[str, Any]] = []
     for skill in steps:
         page = newest(folder, skill)
         entry: dict[str, Any] = {"skill": skill}
-        if page is None:
-            entry.update(page=None, valid=False, stale=False)
-        else:
+        record = newest_record(folder, skill) if page is None else None
+        if page is not None:
             entry.update(describe(page, since, render))
+        elif record is not None:
+            checker = checker or record_checker()
+            entry.update(page=None, **describe_record(record[0], record[1], since, checker))
+        else:
+            entry.update(page=None, valid=False, stale=False)
         result.append(entry)
-    missing = [e["skill"] for e in result if e.get("page") is None or not e["valid"] or e["stale"]]
+    missing = [
+        e["skill"] for e in result if (e.get("page") is None and not e.get("record")) or not e["valid"] or e["stale"]
+    ]
     bad = [e["skill"] for e in result if e.get("verdict") and e["verdict"]["tone"] == "bad"]
     return {"folder": str(folder), "since": since, "steps": result, "missing": missing, "bad": bad, "done": not missing}
 
