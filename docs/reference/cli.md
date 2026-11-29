@@ -86,7 +86,8 @@ record_check.py FILE [--kind record|plan|run]
 |---|---|---|
 | `--kind` | detected: `run.json` or a file with `profile` is a run, one with `template` a plan, anything else a record | what the file is |
 
-Exit `1` on a problem, `2` when the file or the schema cannot be read.
+Exit `1` on a problem, a file without its `schema` version or with one the checker does not read among them
+([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)); `2` when the file or the schema cannot be read.
 
 ### doc_check.py
 
@@ -210,7 +211,7 @@ run_folder.py list REPO
 
 | Command or flag | What it does |
 |---|---|
-| `new` | make the folder and `records/`, write `run.json` with status `planned`, print the run id; a second run of the same process in the same minute gets `-2` |
+| `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
 | `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval, the run is closed or its currency differs |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
@@ -298,15 +299,16 @@ Renders the report of a run from its records into the run folder
 [shared/record-format.md](../../shared/record-format.md#the-report)).
 
 ```text
-report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE]
+report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
 ```
 
 | Flag | Default | What it does |
 |---|---|---|
 | `--html` | `auto` | `auto`: write `report.html` when the run's level is `architecture` or `epic`; `yes`: always; `no`: never. `report.md` is always written |
 | `--summary FILE` | | the summary and recommendation the model wrote, drawn at the top; without it the report says it is not written yet |
+| `--lang` | the profile's `language.reports` in `run.json` (`docs` follows `language.docs`), else `en` | the language of every word the report writes itself, English or Serbian (Latin script); the records' content stays as written |
 
-Prints `{"md": path, "html": path or null, "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
+Prints `{"md": path, "html": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
 `run.json`, the plan or a record fails its check (`record_check.py`, block cross-references included), with
 `{"ok": false, "problems": [...]}`; `2` when the folder is not a run folder or a file cannot be read.
 

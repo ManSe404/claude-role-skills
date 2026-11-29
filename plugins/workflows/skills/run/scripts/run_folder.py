@@ -13,9 +13,10 @@ A run is one folder, $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/ (~/claude-pages whe
 run.json and records/NN-<skill>.json. The run id is <YYYY-MM-DD-HHMM>-<process> in local time; a second run of the
 same process started in the same minute gets -2 after it, a third -3.
 
-- new: makes the folder and its records/, writes run.json with status planned, and prints the run id, the folder and
-  run.json. --level is the level the run works at; --profile-json is what profile.py printed, or {"name", "settings"};
-  without it the run records the profile name default and no settings.
+- new: makes the folder and its records/, writes run.json with status planned and the schema version record_check.py
+  writes to (ADR 0026), and prints the run id, the folder and run.json. --level is the level the run works at;
+  --profile-json is what profile.py printed, or {"name", "settings"}; without it the run records the profile name
+  default and no settings.
 - add: checks the record or the plan with record_check.py beside this script and refuses it when the check fails, when
   it belongs to another run, when its step is already in the folder, when the run is closed, or when it is priced in
   another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
@@ -104,6 +105,7 @@ class Check:
         self.module = _beside("record_check.py")
         self.schemas = self.module.Schemas(self.module.schema_folder())
         self.renderer = self.module.renderer_beside()
+        self.version = str(self.module.schema_version(self.schemas))
 
     def __call__(self, data: Json, kind: str, name: str) -> tuple[list[str], list[str]]:
         problems, warnings = self.module.check(data, kind, name, self.schemas, self.renderer)
@@ -229,7 +231,7 @@ def new_run(
     if problems:
         raise Refused(problems)
     base = f"{now:%Y-%m-%d-%H%M}-{process}"
-    run: dict[str, Any] = {"run": base, "process": process, "repo": repo}
+    run: dict[str, Any] = {"schema": check.version, "run": base, "process": process, "repo": repo}
     if level:
         run["level"] = level
     run.update(profile=profile, status="planned", started=_stamp(now), records=[], cost=totals([])[0])

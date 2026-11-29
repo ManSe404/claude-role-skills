@@ -1,4 +1,5 @@
 {
+  "schema": "record/1",
   "run": "2026-11-29-1015-architecture-assessment",
   "step": "02",
   "skill": "code-audit",

@@ -2,7 +2,7 @@
 """Render the report of a run from its records: report.md always, report.html at the architecture and epic level.
 
 Usage:
-    python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE]
+    python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
 
 RUN_FOLDER is a run folder (ADR 0019): run.json, records/00-plan.json and records/NN-<skill>.json, and gates.json when
 the gates ran. Every file is checked with record_check.py beside this script, with render_page.py beside it too, so
@@ -12,18 +12,24 @@ when the run's level is architecture or epic, as one self-contained HTML page (r
 (ADRs 0014, 0022).
 
 The sections come from report-templates.json beside this script: the base of the plan's family (assessment, decision
-and plan, execution, documentation), the sections of the run's level, and the section template of each step's skill.
-Problem and approach is always first and the records always last; Changes, Conflicts, Decisions and security and
-Problem appear only when the records hold data for them. A run without a plan is a run of one skill: the header, the
-problem and approach, its section and the records.
+and plan, execution, documentation), the sections of the run's level that fit the family, each naming the record
+fields it reads, and the section template of each step's skill. Problem and approach is always first and the records
+always last; Changes, Conflicts, Decisions and security and Problem appear only when the records hold data for them
+(Problem: a step blocked, a gate at its limit, or a change taken back, work.rolled_back, ADR 0026). A run without a
+plan is a run of one skill: the header, the problem and approach, its section and the records.
+
+The language is the profile's language.reports in run.json (docs follows language.docs), or --lang; English when
+neither says. Every word the report writes itself comes from the templates in that language (labels, nouns, and the
+words render_page.py writes around a page); the content of the records stays as it was written.
 
 The model writes only the summary and the recommendation: --summary FILE is that text, drawn at the top. Without it
 the report says the summary is not written yet. Every number comes from a record, and the same records give the same
 report, byte for byte: nothing in it depends on the clock or on where the run folder lies.
 
-JSON on stdout: {"md": path, "html": path or null, "note": one line with the link, for the person's notes}. Exit 1
-with {"ok": false, "problems": [...]} when a file of the run fails its check; exit 2 when the folder is not a run
-folder or a file cannot be read. Writes only report.md and report.html in the run folder. Standard library only.
+JSON on stdout: {"md": path, "html": path or null, "lang": the language, "note": one line with the link, for the
+person's notes}. Exit 1 with {"ok": false, "problems": [...]} when a file of the run fails its check; exit 2 when the
+folder is not a run folder or a file cannot be read. Writes only report.md and report.html in the run folder.
+Standard library only.
 
 Single source: shared/report.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -42,7 +48,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-# JSON input is untyped by nature; record_check.py vouches for every shape before this script reads it.
+# JSON input is untyped by nature; record_check.py vouches for every shape before this script reads it, except the
+# free `facts` keys a level area reads, which are read defensively.
 Json = Any
 
 TEMPLATES_FILE = "report-templates.json"
@@ -53,21 +60,16 @@ GATES_FILE = "gates.json"
 MARKDOWN, HTML = "report.md", "report.html"
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
 HTML_LEVELS = ("architecture", "epic")
+LANGUAGES = ("en", "sr")
+DEFAULT_LANGUAGE = "en"
+FOLLOW_DOCS = "docs"
 SEVERITIES = ("high", "medium", "low", "info")
 TONE_RANK = {"ok": 0, "info": 1, "warn": 2, "bad": 3}
 STATUS_TONE = {"done": "ok", "needs-approval": "warn", "blocked": "bad"}
 CLOSED = ("done", "blocked", "cancelled")
 CURRENCY = "USD"
 FAILURE_LIMIT = 3
-CHOSEN = {
-    "name": "started by name",
-    "rule": "chosen by a written rule",
-    "person": "chosen by the person between two proposals",
-}
-NO_SUMMARY = (
-    "The summary and the recommendation are not written yet. The model writes them from this report, then renders "
-    "it again with `report.py --summary FILE`."
-)
+WORK_VIEWS = ("work", "work.tests", "work.pull_request")
 
 
 class Refused(Exception):
@@ -105,7 +107,7 @@ def reference(name: str) -> Json:
 
 
 def templates() -> Json:
-    """report-templates.json: the bases, the level sections and the section templates."""
+    """report-templates.json: the bases, the level sections, the section templates and the words."""
     return reference(TEMPLATES_FILE)
 
 
@@ -114,6 +116,63 @@ def _read(path: Path) -> Json:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise CannotRead(f"{path}: {exc}") from exc
+
+
+# ---------------------------------------------------------------------------- the language and its words
+
+
+def language(run: Json, asked: str | None = None) -> str:
+    """--lang, else the profile's language.reports in run.json (docs: language.docs), else English."""
+    if asked:
+        return asked
+    settings = run.get("profile", {}).get("settings", {}) if isinstance(run, dict) else {}
+    chosen = settings.get("language", {}) if isinstance(settings, dict) else {}
+    reports = chosen.get("reports") if isinstance(chosen, dict) else None
+    if reports == FOLLOW_DOCS:
+        reports = chosen.get("docs")
+    return str(reports) if reports in LANGUAGES else DEFAULT_LANGUAGE
+
+
+def plural_form(count: int, forms: list[str]) -> str:
+    """The form of a counted word: two forms are one and other (English); three are one, few and many (Serbian:
+    1, 21 zapis; 2-4, 22-24 zapisa; 0, 5-20, 25 zapisa)."""
+    if len(forms) == 2:
+        return forms[0] if count == 1 else forms[1]
+    if count % 10 == 1 and count % 100 != 11:
+        return forms[0]
+    if count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        return forms[1]
+    return forms[2]
+
+
+class Words:
+    """The words the report writes itself, in one language, from report-templates.json."""
+
+    def __init__(self, tpl: Json, lang: str) -> None:
+        self.lang = lang
+        self.labels: dict[str, Json] = tpl["labels"]
+        self.nouns: dict[str, Json] = tpl["nouns"]
+        self.renderer_words: dict[str, Json] = tpl["renderer"]
+
+    def __call__(self, key: str, **values: Any) -> str:
+        """A label, with its placeholders filled."""
+        return self.text(self.labels[key]).format(**values)
+
+    def text(self, value: Json) -> str:
+        """An en/sr pair in this language; a plain string as it is."""
+        return str(value[self.lang]) if isinstance(value, dict) else str(value)
+
+    def count(self, number: int, noun: str) -> str:
+        """A number with its counted word: 1 record, 2 records; 1 zapis, 2 zapisa, 5 zapisa."""
+        return f"{number:,} {plural_form(number, list(self.nouns[noun][self.lang]))}"
+
+    def tone(self, tone: str) -> str:
+        """The label of a verdict's tone, as render_page.py draws it in this language."""
+        return self.text(self.renderer_words[f"tone.{tone}"])
+
+    def renderer(self) -> dict[str, str]:
+        """render_page.py's own words in this language."""
+        return {key: self.text(value) for key, value in self.renderer_words.items()}
 
 
 # ---------------------------------------------------------------------------- the run, checked
@@ -180,6 +239,14 @@ class Run:
         limit = self.gates.get("limit") if isinstance(self.gates, dict) else None
         return limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else FAILURE_LIMIT
 
+    def rolled_back(self) -> list[tuple[str, Json]]:
+        """The records whose change was taken back (work.rolled_back, ADR 0026)."""
+        return [(n, r) for n, r in self.records if "rolled_back" in r.get("work", {})]
+
+    def test_results(self) -> dict[str, str]:
+        """The last result of every test command the records ran, in step order."""
+        return {t["command"]: t["result"] for _, r in self.records for t in r.get("work", {}).get("tests", [])}
+
 
 # ---------------------------------------------------------------------------- small pieces of text
 
@@ -201,14 +268,10 @@ def _money(costs: list[Json]) -> str:
     return "; ".join(f"{c} {v:,.2f}" for c, v in sorted(totals.items())) or f"{CURRENCY} 0.00"
 
 
-def _cost_text(costs: list[Json]) -> str:
+def _cost_text(w: Words, costs: list[Json]) -> str:
     tokens = sum(int(c["tokens"]) for c in costs)
     minutes = sum(float(c["minutes"]) for c in costs)
-    return f"{_money(costs)}, {tokens:,} tokens, {_number(round(minutes, 2))} min"
-
-
-def _plural(count: int, word: str, plural: str | None = None) -> str:
-    return f"{count} {word if count == 1 else plural or word + 's'}"
+    return w("cost_text", money=_money(costs), tokens=w.count(tokens, "token"), minutes=_number(round(minutes, 2)))
 
 
 def _chapter_id(record: Json) -> str:
@@ -223,17 +286,17 @@ def _source(name: str) -> str:
     return f"[{name}]({RECORDS}/{name})"
 
 
-def _tone_text(renderer: ModuleType, verdict: Json) -> str:
-    return f"**{renderer.TONE_LABEL[verdict.get('tone', 'info')]}** {verdict['text']}"
+def _code(value: str) -> str:
+    return f"`{value}`"
 
 
-def _finding(finding: Json, record: Json | None = None) -> Json:
+def _finding(w: Words, finding: Json, record: Json | None = None) -> Json:
     """A record's finding as an item of the page's findings block; a guess carries its tag."""
     where = _where(finding["where"])
     if record is not None:
-        where += f" · step {record['step']}, {record['skill']}"
+        where += w("finding.at_step", step=record["step"], skill=record["skill"])
     item: Json = {"severity": finding["severity"], "title": finding["title"], "where": where}
-    evidence = finding["evidence"] + (" [guess]" if finding["tag"] == "guess" else "")
+    evidence = finding["evidence"] + (f" [{w('guess_tag')}]" if finding["tag"] == "guess" else "")
     item["evidence"] = evidence
     for key in ("fix", "status", "reason"):
         if key in finding:
@@ -248,20 +311,38 @@ def _counts(findings: list[Json]) -> dict[str, int]:
     return counts
 
 
-def _facts_text(facts: Json) -> list[list[Json]]:
+def _facts_text(w: Words, facts: Json) -> list[list[Json]]:
     """A record's facts as label: value pairs: a number or a line as it is, a list by its length."""
     pairs: list[list[Json]] = []
     for key, value in facts.items():
         if isinstance(value, bool):
-            value = "yes" if value else "no"
+            value = w("yes") if value else w("no")
         elif isinstance(value, list):
-            value = _plural(len(value), "item")
+            value = w.count(len(value), "item")
         elif isinstance(value, dict):
-            value = ", ".join(str(k) for k in value) or "empty"
+            value = ", ".join(str(k) for k in value) or w("empty")
         elif value is None:
-            value = "none"
+            value = w("none")
         pairs.append([key.replace("_", " "), value])
     return pairs
+
+
+def _items(record: Json, key: str) -> list[Json]:
+    """The items of a record's fact that a level area reads as a table: the objects of a list, nothing else."""
+    value = record["facts"].get(key)
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+def _holds(record: Json, field: str) -> bool:
+    """Whether a record holds data for one field a level area reads."""
+    work = record.get("work", {})
+    if field == "work":
+        return "work" in record
+    if field == "work.tests":
+        return bool(work.get("tests"))
+    if field == "work.pull_request":
+        return "pull_request" in work
+    return field.startswith("facts.") and bool(_items(record, field.split(".", 1)[1]))
 
 
 # ---------------------------------------------------------------------------- the sections
@@ -270,35 +351,42 @@ def _facts_text(facts: Json) -> list[list[Json]]:
 class Report:
     """One report model of a run: the page JSON that render_page.py draws as Markdown and as HTML."""
 
-    def __init__(self, run: Run, tpl: Json, renderer: ModuleType, summary: str | None) -> None:
+    def __init__(self, run: Run, tpl: Json, renderer: ModuleType, summary: str | None, lang: str = "en") -> None:
         self.run = run
         self.tpl = tpl
         self.renderer = renderer
         self.summary = summary
+        self.w = Words(tpl, lang)
         self.findings = [(r, f) for _, r in run.records for f in r["findings"]]
         family = run.plan["family"] if run.plan else None
         self.base_missing = family is not None and family not in tpl["bases"]
+        self.base_name: str | None = None
         if run.plan is None:
             self.base = tpl["single"]
         else:
-            self.base = tpl["bases"].get(family, tpl["bases"]["assessment"])
+            self.base_name = family if family in tpl["bases"] else "assessment"
+            self.base = tpl["bases"][self.base_name]
+
+    def col(self, *names: str) -> list[Json]:
+        """Column names, in the report's language."""
+        return [self.w(f"col.{name}") for name in names]
 
     # -- the page
 
     def page(self) -> Json:
-        run = self.run.data
+        w, run = self.w, self.run.data
         sections: list[Json] = []
         for entry in self.base["sections"]:
             sections += self.part(entry)
         meta: dict[str, Json] = {
-            "run": run["run"],
-            "process": run["process"],
-            "level": self.run.level or "not set",
-            "repository": run["repo"],
-            "date": run["started"][:10],
-            "commit": run.get("commit", "not recorded"),
-            "status": run["status"],
-            "cost": _money(self.run.costs),
+            w("meta.run"): run["run"],
+            w("meta.process"): run["process"],
+            w("meta.level"): self.run.level or w("not_set"),
+            w("meta.repository"): run["repo"],
+            w("meta.date"): run["started"][:10],
+            w("meta.commit"): run.get("commit", w("not_recorded")),
+            w("meta.status"): run["status"],
+            w("meta.cost"): _money(self.run.costs),
         }
         tones = [r["verdict"].get("tone", "info") for _, r in self.run.records]
         tone = max(tones, key=lambda t: TONE_RANK[t]) if tones and self.summary else "info"
@@ -308,11 +396,10 @@ class Report:
             "title": self.title(),
             "subtitle": self.intro(count),
             "meta": meta,
-            "verdict": {"text": self.summary or NO_SUMMARY, "tone": tone},
+            "verdict": {"text": self.summary or w("no_summary"), "tone": tone},
             "stats": self.stats(),
             "sections": sections,
-            "footer": f"Written by report.py from {_plural(count, 'record')} of run {run['run']} · every number from"
-            " the records · the summary is the model's · findings tagged guess were not checked by their step",
+            "footer": w("footer", records=w.count(count, "record"), run=run["run"], guess=w("guess_tag")),
         }
 
     def title(self) -> str:
@@ -321,24 +408,22 @@ class Report:
             name = self.run.records[0][1]["section"]["title"]
         else:
             name = run["process"].replace("-", " ").capitalize()
-        return f"{name} of {run['repo']}"
+        return self.w("title", name=name, repo=run["repo"])
 
     def intro(self, count: int) -> str:
-        run = self.run.data
+        w, run = self.w, self.run.data
         if self.run.plan is None:
-            skills = ", ".join(f"`{r['skill']}`" for _, r in self.run.records) or "nothing yet"
-            what = f"the skill {skills} run on its own"
+            skills = ", ".join(_code(r["skill"]) for _, r in self.run.records) or w("intro.nothing_yet")
+            what = w("intro.single", skills=skills)
         else:
-            level = self.run.plan["level"]["name"]
-            what = f"a process of the {self.run.plan['family']} family at the {level} level"
-        steps = _plural(len(self.run.records), "step")
-        made = f"{_plural(count, 'record')}: the plan and {steps}" if self.run.plan else _plural(count, "record")
-        return (
-            f"The report of run `{run['run']}`: {what}, rendered by `report.py` from {made}, kept in the run folder"
-            " beside this report. Every number comes from a record; only the summary is the model's."
-        )
+            what = w("intro.process", family=self.run.plan["family"], level=self.run.plan["level"]["name"])
+        records = w.count(count, "record")
+        steps = w.count(len(self.run.records), "step")
+        made = w("intro.made_plan", records=records, steps=steps) if self.run.plan else records
+        return w("intro", run=run["run"], what=what, made=made)
 
     def stats(self) -> list[Json]:
+        w = self.w
         findings = [f for _, f in self.findings]
         counts = _counts(findings)
         guesses = sum(1 for f in findings if f["tag"] == "guess")
@@ -350,35 +435,33 @@ class Report:
         if self.run.plan:
             statuses = {r["status"] for _, r in self.run.records}
             tone = "bad" if "blocked" in statuses else "warn" if "needs-approval" in statuses else "info"
-            stats.append(
-                {
-                    "label": "Steps",
-                    "value": f"{len(self.run.records)} of {len(self.run.plan['steps'])}",
-                    "note": "recorded, of the plan's",
-                    "tone": tone,
-                }
-            )
+            value = w("stat.steps_value", done=len(self.run.records), planned=len(self.run.plan["steps"]))
+            stats.append({"label": w("stat.steps"), "value": value, "note": w("stat.steps_note"), "tone": tone})
         stats += [
-            {"label": "High findings", "value": counts["high"], "tone": "bad" if counts["high"] else "ok"},
+            {"label": w("stat.high"), "value": counts["high"], "tone": "bad" if counts["high"] else "ok"},
             {
-                "label": "Findings",
+                "label": w("stat.findings"),
                 "value": len(findings),
-                "note": f"{_plural(len(findings) - guesses, 'fact')}, {_plural(guesses, 'guess', 'guesses')}",
+                "note": f"{w.count(len(findings) - guesses, 'fact')}, {w.count(guesses, 'guess')}",
             },
-            {"label": "Open items", "value": open_items, "tone": "warn" if open_items else "ok"},
+            {"label": w("stat.open"), "value": open_items, "tone": "warn" if open_items else "ok"},
         ]
-        cost: Json = {"label": "Cost", "value": _money(costs)}
+        cost: Json = {"label": w("stat.cost"), "value": _money(costs)}
         if self.run.plan and "estimate" in self.run.plan:
-            cost["note"] = f"estimate {_money([self.run.plan['estimate']])}"
+            cost["note"] = w("stat.estimate", money=_money([self.run.plan["estimate"]]))
         minutes = sum(float(c["minutes"]) for c in costs)
         tokens = sum(int(c["tokens"]) for c in costs)
-        stats += [cost, {"label": "Time", "value": f"{_number(round(minutes, 2))} min", "note": f"{tokens:,} tokens"}]
-        return stats
+        time = {
+            "label": w("stat.time"),
+            "value": w("minutes", minutes=_number(round(minutes, 2))),
+            "note": w.count(tokens, "token"),
+        }
+        return [*stats, cost, time]
 
     def part(self, entry: Json) -> list[Json]:
         """The sections one entry of the base gives: none, one, or several (the level sections, the chapters)."""
         name, always = entry["part"], entry["when"] == "always"
-        title = entry.get("title") or self.tpl["parts"][name].get("title", "")
+        title = self.w.text(entry.get("title") or self.tpl["parts"][name].get("title", ""))
         if name == "problem":
             return [self.problem()]
         if name == "level":
@@ -399,78 +482,71 @@ class Report:
             return []
         section["title"] = title
         if entry.get("intro"):
-            section["intro"] = entry["intro"]
+            section["intro"] = self.w.text(entry["intro"])
         return [section]
 
     # -- problem and approach
 
     def problem(self) -> Json:
-        plan = self.run.plan
+        w, plan = self.w, self.run.plan
+        title = w.text(self.tpl["parts"]["problem"]["title"])
         blocks: list[Json] = []
         if plan is None:
             first = self.run.records[0][1] if self.run.records else None
-            ask = first["input"]["ask"] if first else "No step has written its record yet."
-            blocks.append({"type": "text", "text": f"**Asked:** {ask}"})
+            blocks.append(
+                {"type": "text", "text": w("asked", ask=first["input"]["ask"] if first else w("no_record_yet"))}
+            )
             approach: list[list[Json]] = []
             for _, record in self.run.records:
-                approach.append(["Skill", f"`{record['skill']}` {record['version']}, step {record['step']}"])
+                value = w("kv.skill_value", skill=record["skill"], version=record["version"], step=record["step"])
+                approach.append([w("kv.skill"), value])
             approach += [
-                ["Run", "on its own, without a plan (ADR 0022)"],
-                ["Level", self.run.level or "not set"],
-                ["Profile", self.run.data["profile"]["name"]],
-                ["Spent", _cost_text(self.run.costs)],
+                [w("kv.run"), w("kv.run_alone")],
+                [w("kv.level"), self.run.level or w("not_set")],
+                [w("kv.profile"), self.run.data["profile"]["name"]],
+                [w("kv.spent"), _cost_text(w, self.run.costs)],
             ]
-            blocks.append({"type": "kv", "title": "Approach", "items": approach})
-            return {"id": "problem-and-approach", "title": "Problem and approach", "blocks": blocks}
+            blocks.append({"type": "kv", "title": w("approach"), "items": approach})
+            return {"id": "problem-and-approach", "title": title, "blocks": blocks}
         template, level = plan["template"], plan["level"]
-        blocks.append({"type": "text", "text": f"**Asked:** {plan['input']['ask']}"})
+        blocks.append({"type": "text", "text": w("asked", ask=plan["input"]["ask"])})
+        chosen = w(f"chosen.{template['chosen_by']}")
         approach = [
-            ["Process", f"`{template['name']}`, {CHOSEN[template['chosen_by']]}: {template['why']}"],
-            ["Family", plan["family"]],
-            ["Level", f"{level['name']}: {level['rule']}"],
-            ["Profile", self.run.data["profile"]["name"]],
+            [w("kv.process"), f"`{template['name']}`, {chosen}: {template['why']}"],
+            [w("kv.family"), plan["family"]],
+            [w("kv.level"), f"{level['name']}: {level['rule']}"],
+            [w("kv.profile"), self.run.data["profile"]["name"]],
         ]
         if "estimate" in plan:
-            approach.append(["Estimate", _cost_text([plan["estimate"]])])
-        approach.append(["Spent", _cost_text(self.run.costs)])
-        blocks.append({"type": "kv", "title": "Approach", "items": approach})
+            approach.append([w("kv.estimate"), _cost_text(w, [plan["estimate"]])])
+        approach.append([w("kv.spent"), _cost_text(w, self.run.costs)])
+        blocks.append({"type": "kv", "title": w("approach"), "items": approach})
         if self.base_missing:
-            blocks.append(
-                {
-                    "type": "callout",
-                    "tone": "warn",
-                    "text": f"{TEMPLATES_FILE} has no report base for the family `{plan['family']}`, so the sections "
-                    "of the assessment base are used.",
-                }
-            )
+            text = w("base_missing", file=TEMPLATES_FILE, family=plan["family"])
+            blocks.append({"type": "callout", "tone": "warn", "text": text})
         blocks.append(self.steps_table())
         blocks.append(self.deviations())
         if plan["gates"]:
             rows = [[g["name"], g["after"], f"`{g['check']}`"] for g in plan["gates"]]
-            blocks.append({"type": "table", "title": "Gates", "columns": ["Gate", "After step", "Check"], "rows": rows})
+            columns = self.col("gate", "after", "check")
+            blocks.append({"type": "table", "title": w("gates"), "columns": columns, "rows": rows})
         entries = self.run.gate_entries()
         if entries:
             rows = [
                 [f"`{c}`", e.get("name", ""), e.get("runs", ""), e["failures"], e.get("last", "")] for c, e in entries
             ]
-            blocks.append(
-                {
-                    "type": "table",
-                    "title": f"Gate results ({GATES_FILE}, blocked at {self.run.gate_limit()} failures in a row)",
-                    "columns": ["Command", "Gate", "Runs", "Failures in a row", "Last"],
-                    "rows": rows,
-                }
-            )
+            gate_title = w("gate_results", file=GATES_FILE, failures=w.count(self.run.gate_limit(), "failure"))
+            columns = self.col("command", "gate", "runs", "failures", "last")
+            blocks.append({"type": "table", "title": gate_title, "columns": columns, "rows": rows})
         rows = [[a["point"], a["status"], a.get("at", ""), a.get("note", "")] for a in plan["approvals"]]
-        blocks.append(
-            {"type": "table", "title": "Approvals", "columns": ["Point", "Status", "At", "Note"], "rows": rows}
-        )
+        columns = self.col("point", "status", "at", "note")
+        blocks.append({"type": "table", "title": w("approvals"), "columns": columns, "rows": rows})
         if plan["open"]:
-            blocks.append({"type": "list", "title": "Open in the plan", "items": list(plan["open"])})
-        return {"id": "problem-and-approach", "title": "Problem and approach", "blocks": blocks}
+            blocks.append({"type": "list", "title": w("plan_open"), "items": list(plan["open"])})
+        return {"id": "problem-and-approach", "title": title, "blocks": blocks}
 
     def steps_table(self) -> Json:
-        plan = self.run.plan
+        w, plan = self.w, self.run.plan
         recorded = {r["step"]: r for _, r in self.run.records}
         closed = self.run.data["status"] in CLOSED
         rows: list[tuple[str, list[Json]]] = []
@@ -479,39 +555,28 @@ class Report:
             planned.add(step["step"])
             record = recorded.get(step["step"])
             if record is None:
-                cell, status = step["step"], "not run" if closed else "not run yet"
+                cell, status = step["step"], w("not_run") if closed else w("not_run_yet")
             elif record["skill"] != step["skill"]:
-                cell, status = _step_link(record), f"{record['status']}: ran `{record['skill']}` instead"
+                cell, status = _step_link(record), w("ran_instead", status=record["status"], skill=record["skill"])
             else:
                 cell, status = _step_link(record), record["status"]
-            reads = ", ".join(step["reads"]) or "nothing"
-            rows.append(
-                (
-                    step["step"],
-                    [cell, f"`{step['skill']}`", step.get("phase", ""), step.get("parallel", ""), reads, status],
-                )
-            )
+            reads = ", ".join(step["reads"]) or w("nothing")
+            row = [cell, f"`{step['skill']}`", step.get("phase", ""), step.get("parallel", ""), reads, status]
+            rows.append((step["step"], row))
         for _, record in self.run.records:
             if record["step"] not in planned:
-                reads = ", ".join(record["input"]["reads"]) or "nothing"
-                row = [
-                    _step_link(record),
-                    f"`{record['skill']}`",
-                    "",
-                    "",
-                    reads,
-                    f"{record['status']}, not in the plan",
-                ]
-                rows.append((record["step"], row))
+                reads = ", ".join(record["input"]["reads"]) or w("nothing")
+                status = w("not_in_plan", status=record["status"])
+                rows.append((record["step"], [_step_link(record), f"`{record['skill']}`", "", "", reads, status]))
         return {
             "type": "table",
-            "title": "Steps",
-            "columns": ["Step", "Skill", "Phase", "Parallel", "Reads", "Status"],
+            "title": w("steps"),
+            "columns": self.col("step", "skill", "phase", "parallel", "reads", "status"),
             "rows": [row for _, row in sorted(rows, key=lambda r: r[0])],
         }
 
     def deviations(self) -> Json:
-        plan = self.run.plan
+        w, plan = self.w, self.run.plan
         rows: list[list[Json]] = [
             [d["action"], f"`{d['skill']}`", f"`{d['replaces']}`" if "replaces" in d else "", d["why"]]
             for d in plan["deviations"]
@@ -523,37 +588,24 @@ class Report:
             step = by_step.get(record["step"])
             if step is None:
                 earlier = seen.get(record["skill"])
-                why = (
-                    f"A second run of `{record['skill']}` (step {earlier}); no reason recorded."
-                    if earlier
-                    else "Added during the run; no reason recorded."
-                )
+                why = w("dev.second_run", skill=record["skill"], step=earlier) if earlier else w("dev.added")
                 rows.append(["add", f"`{record['skill']}`", "", why])
             elif step["skill"] != record["skill"]:
-                rows.append(
-                    [
-                        "swap",
-                        f"`{record['skill']}`",
-                        f"`{step['skill']}`",
-                        "Swapped during the run; no reason recorded.",
-                    ]
-                )
+                rows.append(["swap", f"`{record['skill']}`", f"`{step['skill']}`", w("dev.swapped")])
             seen.setdefault(record["skill"], record["step"])
         status = self.run.data["status"]
         if status in CLOSED:
-            why = {
-                "done": "Planned, not run; no reason recorded.",
-                "blocked": "Not run: the run is blocked (see Problem).",
-                "cancelled": "Not run: the run was cancelled.",
-            }[status]
+            why = w(f"dev.drop.{status}")
             rows += [["drop", f"`{s['skill']}`", "", why] for s in plan["steps"] if s["step"] not in recorded]
         if not rows:
-            return {"type": "text", "title": "Deviations", "text": "No deviation from the template."}
-        return {"type": "table", "title": "Deviations", "columns": ["Action", "Skill", "Replaces", "Why"], "rows": rows}
+            return {"type": "text", "title": w("deviations"), "text": w("dev.none")}
+        columns = self.col("action", "skill", "replaces", "why")
+        return {"type": "table", "title": w("deviations"), "columns": columns, "rows": rows}
 
     # -- the base and situational sections
 
     def decisions_and_security(self, always: bool) -> Json | None:
+        w = self.w
         decisions = [(r, d) for _, r in self.run.records for d in r["decisions"]]
         high = [(r, f) for r, f in self.findings if f["severity"] == "high"]
         if not decisions and not high and not always:
@@ -563,22 +615,21 @@ class Report:
             rows = [
                 [d["title"], d["chosen"], d.get("because", ""), d.get("adr", ""), _step_link(r)] for r, d in decisions
             ]
-            columns = ["Decision", "Chosen", "Because", "ADR draft", "Step"]
-            blocks.append({"type": "table", "title": "Decisions", "columns": columns, "rows": rows})
+            columns = self.col("decision", "chosen", "because", "adr", "step")
+            blocks.append({"type": "table", "title": w("decisions"), "columns": columns, "rows": rows})
         if high:
-            items = [_finding(f, r) for r, f in high]
-            blocks.append({"type": "findings", "title": "High findings, lifted to the top", "items": items})
+            items = [_finding(w, f, r) for r, f in high]
+            blocks.append({"type": "findings", "title": w("high_lifted"), "items": items})
         if not blocks:
-            text = "No step recorded a decision, and no step found anything of high severity."
-            blocks.append({"type": "text", "text": text})
-        intro = "Every decision with its ADR draft, and every high finding; each is also in its step's chapter."
-        return {"id": "decisions-and-security", "intro": intro, "blocks": blocks}
+            blocks.append({"type": "text", "text": w("no_decision_no_high")})
+        return {"id": "decisions-and-security", "intro": w("decisions.intro"), "blocks": blocks}
 
     def findings_section(self, always: bool) -> Json | None:
+        w = self.w
         if not self.findings and not always:
             return None
         if not self.run.records:
-            return {"id": "findings", "blocks": [{"type": "text", "text": "No step has written its record yet."}]}
+            return {"id": "findings", "blocks": [{"type": "text", "text": w("no_record_yet")}]}
         rows: list[list[Json]] = []
         totals = [0] * 6
         for _, record in self.run.records:
@@ -587,20 +638,20 @@ class Report:
             numbers = [*(counts[s] for s in SEVERITIES), len(record["findings"]) - guesses, guesses]
             totals = [a + b for a, b in zip(totals, numbers, strict=True)]
             rows.append([_step_link(record), f"`{record['skill']}`", *numbers])
-        rows.append(["Total", "", *totals])
-        columns = ["Step", "Skill", "High", "Medium", "Low", "Info", "Facts", "Guesses"]
+        rows.append([w("total"), "", *totals])
+        columns = self.col("step", "skill", "high", "medium", "low", "info", "facts", "guesses")
         blocks: list[Json] = [{"type": "table", "columns": columns, "rows": rows}]
         if not self.findings:
-            blocks.insert(0, {"type": "text", "text": "No step found anything."})
-        intro = "The findings of every step, counted; each step's chapter lists its own, worst first."
-        return {"id": "findings", "intro": intro, "blocks": blocks}
+            blocks.insert(0, {"type": "text", "text": w("nothing_found")})
+        return {"id": "findings", "intro": w("findings.intro"), "blocks": blocks}
 
     def changes(self, always: bool) -> Json | None:
+        w = self.w
         work = [(r, r["work"]) for _, r in self.run.records if "work" in r]
         if not work and not always:
             return None
         if not work:
-            return {"id": "changes", "blocks": [{"type": "text", "text": "No step changed a file."}]}
+            return {"id": "changes", "blocks": [{"type": "text", "text": w("no_change")}]}
         rows: list[list[Json]] = []
         tests: list[list[Json]] = []
         files: set[str] = set()
@@ -614,7 +665,7 @@ class Report:
                     f"`{done['branch']}`",
                     f"`{done['commit']}`" if "commit" in done else "",
                     len(done["files"]),
-                    summary or "none",
+                    summary or w("none"),
                     done.get("pull_request", ""),
                 ]
             )
@@ -625,25 +676,36 @@ class Report:
         folders: dict[str, int] = {}
         for name in files:
             parts = Path(name).parts
-            folder = parts[0] if len(parts) > 1 else "(top level)"
+            folder = parts[0] if len(parts) > 1 else w("top_level")
             folders[folder] = folders.get(folder, 0) + 1
-        columns = ["Step", "Skill", "Branch", "Commit", "Files", "Tests", "Pull request"]
+        columns = self.col("step", "skill", "branch", "commit", "files", "tests", "pull_request")
         blocks: list[Json] = [
             {"type": "table", "columns": columns, "rows": rows},
             {
                 "type": "table",
-                "title": f"Files by folder ({_plural(len(files), 'file')} changed)",
-                "columns": ["Folder", "Files"],
+                "title": w("files_by_folder", files=w.count(len(files), "file")),
+                "columns": self.col("folder", "files"),
                 "rows": [[f"`{f}`", n] for f, n in sorted(folders.items())],
             },
         ]
         if tests:
-            columns = ["Step", "Command", "Result", "Summary"]
-            blocks.append({"type": "table", "title": "Tests", "columns": columns, "rows": tests})
-        return {"id": "changes", "intro": "What the steps changed on the run's branch.", "blocks": blocks}
+            columns = self.col("step", "command", "result", "summary")
+            blocks.append({"type": "table", "title": w("tests"), "columns": columns, "rows": tests})
+        rolled = self.run.rolled_back()
+        if rolled:
+            rows = []
+            for _, record in rolled:
+                done, back = record["work"], record["work"]["rolled_back"]
+                change = f"`{done['commit']}`" if "commit" in done else ""
+                rows.append([_step_link(record), f"`{record['skill']}`", change, f"`{back['commit']}`", back["at"]])
+                rows[-1].append(back["why"])
+            columns = self.col("step", "skill", "change", "taken_back_by", "at", "why")
+            blocks.append({"type": "table", "title": w("rolled_back"), "columns": columns, "rows": rows})
+        return {"id": "changes", "intro": w("changes.intro"), "blocks": blocks}
 
     def conflict_rows(self) -> list[list[Json]]:
         """Where the records disagree: the same place with another severity or cause, and a gate's last result."""
+        w = self.w
         files = {r["step"]: name for name, r in self.run.records}
         places: dict[tuple[str, str, int], list[tuple[Json, Json]]] = {}
         for record, finding in self.findings:
@@ -656,14 +718,17 @@ class Report:
                 continue
             what = []
             if len({f["severity"] for _, f in found}) > 1:
-                what.append("severity")
+                what.append(w("on.severity"))
             if len({f["title"].strip().lower() for _, f in found}) > 1:
-                what.append("cause")
+                what.append(w("on.cause"))
             if not what:
                 continue
-            says = "; ".join(f"step {r['step']} `{r['skill']}`: {f['severity']}, {f['title']}" for r, f in found)
+            says = "; ".join(
+                w("says.finding", step=r["step"], skill=r["skill"], severity=f["severity"], title=f["title"])
+                for r, f in found
+            )
             sources = ", ".join(sorted({_source(files[r["step"]]) for r, _ in found}))
-            rows.append([f"`{place}`", " and ".join(what), says, sources])
+            rows.append([f"`{place}`", w("on.and").join(what), says, sources])
         latest: dict[str, tuple[str, Json, Json]] = {}
         for name, record in self.run.records:
             for test in record.get("work", {}).get("tests", []):
@@ -671,13 +736,17 @@ class Report:
         for command, entry in self.run.gate_entries():
             if command in latest and entry.get("last") and entry["last"] != latest[command][2]["result"]:
                 name, record, test = latest[command]
-                says = (
-                    f"{GATES_FILE}: {entry['last']}, {_plural(entry['failures'], 'failure')} in a row; "
-                    f"step {record['step']} `{record['skill']}`: {test['result']}"
+                says = w(
+                    "says.gate",
+                    file=GATES_FILE,
+                    last=entry["last"],
+                    failures=w.count(entry["failures"], "failure"),
+                    step=record["step"],
+                    skill=record["skill"],
+                    result=test["result"],
                 )
-                rows.append(
-                    [f"gate `{command}`", "gate result", says, f"[{GATES_FILE}]({GATES_FILE}), {_source(name)}"]
-                )
+                sources = f"[{GATES_FILE}]({GATES_FILE}), {_source(name)}"
+                rows.append([w("gate_place", command=command), w("on.gate"), says, sources])
         return rows
 
     def conflicts(self, always: bool) -> Json | None:
@@ -685,70 +754,100 @@ class Report:
         if not rows and not always:
             return None
         if not rows:
-            return {"id": "conflicts", "blocks": [{"type": "text", "text": "The records do not disagree."}]}
-        intro = "Where the records disagree; each row names its records, so both sides can be checked."
-        columns = ["Place", "Disagree on", "What each says", "Records"]
-        return {"id": "conflicts", "intro": intro, "blocks": [{"type": "table", "columns": columns, "rows": rows}]}
+            return {"id": "conflicts", "blocks": [{"type": "text", "text": self.w("no_conflict")}]}
+        columns = self.col("place", "disagree", "says", "records")
+        table = {"type": "table", "columns": columns, "rows": rows}
+        return {"id": "conflicts", "intro": self.w("conflicts.intro"), "blocks": [table]}
 
     def postmortem(self, always: bool) -> Json | None:
+        w = self.w
         blocked = [(n, r) for n, r in self.run.records if r["status"] == "blocked"]
+        rolled = self.run.rolled_back()
         limit = self.run.gate_limit()
         failed = [(c, e) for c, e in self.run.gate_entries() if e["failures"] >= limit]
-        if not blocked and not failed and not always:
+        if not blocked and not failed and not rolled and not always:
             return None
-        if not blocked and not failed:
-            return {"id": "problem", "blocks": [{"type": "text", "text": "No step was blocked and no gate failed."}]}
-        what = [f"Step {r['step']} `{r['skill']}` was blocked." for _, r in blocked]
-        what += [f"The gate `{c}` failed {e['failures']} times in a row (blocked at {limit})." for c, e in failed]
-        happened: list[list[Json]] = [["What happened", " ".join(what)]]
+        if not blocked and not failed and not rolled:
+            return {"id": "problem", "blocks": [{"type": "text", "text": w("pm.none")}]}
+        what = [w("pm.blocked", step=r["step"], skill=r["skill"]) for _, r in blocked]
+        what += [w("pm.gate", command=c, times=w.count(e["failures"], "time"), limit=limit) for c, e in failed]
+        for _, record in rolled:
+            done = record["work"]
+            back = done["rolled_back"]
+            change = f" (`{done['commit']}`)" if "commit" in done else ""
+            what.append(
+                w(
+                    "pm.rolled",
+                    step=record["step"],
+                    skill=record["skill"],
+                    change=change,
+                    at=back["at"],
+                    commit=back["commit"],
+                )
+            )
+        happened: list[list[Json]] = [[w("pm.what"), " ".join(what)]]
         if blocked:
-            happened.append(["When", blocked[0][1]["ended"]])
-        happened.append(["Run status", self.run.data["status"]])
+            happened.append([w("pm.when"), blocked[0][1]["ended"]])
+        elif rolled:
+            happened.append([w("pm.when"), rolled[0][1]["work"]["rolled_back"]["at"]])
+        happened.append([w("pm.run_status"), self.run.data["status"]])
         timeline: list[Json] = []
         if self.run.plan:
             approved = [a for a in self.run.plan["approvals"] if a["point"] == "plan" and a["status"] == "approved"]
-            text = f"Approved at {approved[0]['at']}." if approved and "at" in approved[0] else "The plan."
+            text = w("pm.approved_at", at=approved[0]["at"]) if approved and "at" in approved[0] else w("pm.the_plan")
             timeline.append(
                 {"title": f"00 plan: {self.run.plan['status']}", "where": self.run.plan["ended"], "text": text}
             )
         for _, record in self.run.records:
+            back = record.get("work", {}).get("rolled_back")
+            if back:
+                title = w("pm.rolled_title", step=record["step"], skill=record["skill"], commit=back["commit"])
+                timeline.append({"title": title, "where": back["at"], "text": back["why"]})
             title = f"{record['step']} {record['skill']}: {record['status']}"
             timeline.append({"title": title, "where": record["ended"], "text": record["verdict"]["text"]})
         for command, entry in failed:
             timeline.append(
                 {
-                    "title": f"gate `{command}`: {entry['failures']} failures in a row",
+                    "title": w("pm.gate_title", command=command, failures=w.count(entry["failures"], "failure")),
                     "where": str(self.run.gates.get("updated", GATES_FILE)),
-                    "text": f"Last result: {entry.get('last', 'not recorded')}.",
+                    "text": w("pm.last_result", last=entry.get("last", w("not_recorded"))),
                 }
             )
         blocks: list[Json] = [
             {"type": "kv", "items": happened},
-            {"type": "steps", "title": "Timeline, from the records", "items": timeline},
+            {"type": "steps", "title": w("pm.timeline"), "items": timeline},
         ]
         for _, record in blocked:
             cause = record["verdict"]["text"]
             if record["open"]:
-                cause += "\n\nStill open: " + " ".join(record["open"])
+                cause += "\n\n" + w("pm.still_open", items=" ".join(record["open"]))
+            title = w("pm.cause", step=record["step"])
+            blocks.append({"type": "callout", "title": title, "tone": "bad", "text": cause})
+        for _, record in rolled:
+            title = w("pm.rolled_cause", step=record["step"])
             blocks.append(
-                {"type": "callout", "title": f"Cause, as step {record['step']} states it", "tone": "bad", "text": cause}
+                {"type": "callout", "title": title, "tone": "warn", "text": record["work"]["rolled_back"]["why"]}
             )
+        stopped = {r["step"]: r for _, r in [*blocked, *rolled]}
         now = [
-            f"Step {r['step']} proposes `{r['next']['skill']}`: {r['next']['why']}" for _, r in blocked if "next" in r
+            w("pm.proposes", step=r["step"], skill=r["next"]["skill"], why=r["next"]["why"])
+            for _, r in sorted(stopped.items())
+            if "next" in r
         ]
-        now.append(
-            "The process goes back to the planner, which decides the next step with the person (ADRs 0015, 0017)."
-        )
-        blocks.append({"type": "list", "title": "What now", "items": now})
-        intro = "A short postmortem of what stopped the run, from its records (ADR 0014)."
-        return {"id": "problem", "intro": intro, "blocks": blocks}
+        now.append(w("pm.back_to_planner"))
+        blocks.append({"type": "list", "title": w("pm.what_now"), "items": now})
+        return {"id": "problem", "intro": w("pm.intro"), "blocks": blocks}
 
     # -- the level sections and the chapters
 
     def level_sections(self) -> list[Json]:
+        """The sections of the run's level that fit its family, each from the records that cover it."""
+        w = self.w
         sections: list[Json] = []
         for area in self.tpl["levels"].get(self.run.level or "", []):
-            found = [(n, r) for n, r in self.run.records if r["skill"] in area["skills"]]
+            if self.base_name not in area["families"]:
+                continue
+            found = self.covering(area)
             if not found and area["when"] != "always":
                 continue
             blocks: list[Json] = []
@@ -756,75 +855,155 @@ class Report:
                 rows = []
                 for _, record in found:
                     counts = _counts(record["findings"])
-                    verdict = _tone_text(self.renderer, record["verdict"])
+                    verdict = f"**{w.tone(record['verdict'].get('tone', 'info'))}** {record['verdict']['text']}"
                     row = [_step_link(record), f"`{record['skill']}`", record["status"], verdict]
                     rows.append([*row, counts["high"], counts["medium"], counts["low"]])
-                columns = ["Step", "Skill", "Status", "Verdict", "High", "Medium", "Low"]
-                blocks.append({"type": "table", "title": "Steps that covered it", "columns": columns, "rows": rows})
-                for key in area["facts"]:
-                    table = self.fact_table(key, found)
-                    if table:
-                        blocks.append(table)
+                columns = self.col("step", "skill", "status", "verdict", "high", "medium", "low")
+                blocks.append({"type": "table", "title": w("covered_by"), "columns": columns, "rows": rows})
+                for field in area["reads"]:
+                    blocks += self.read(field, found)
             blocks += self.not_covered(area, found)
             if area["not_covered"]:
-                title = "What no skill of the catalogue covers yet"
-                blocks.append({"type": "list", "title": title, "items": list(area["not_covered"])})
-            section = {"id": f"level-{area['id']}", "title": area["title"], "blocks": blocks}
+                items = [w.text(item) for item in area["not_covered"]]
+                blocks.append({"type": "list", "title": w("not_in_catalogue"), "items": items})
+            section = {"id": f"level-{area['id']}", "title": w.text(area["title"]), "blocks": blocks}
             if area.get("intro"):
-                section["intro"] = area["intro"]
+                section["intro"] = w.text(area["intro"])
             sections.append(section)
         return sections
 
+    def covering(self, area: Json) -> list[tuple[str, Json]]:
+        """The records that cover an area: those of its skills, and with covered_by data any record that holds a
+        field it reads."""
+        by_data = area["covered_by"] == "data"
+        return [
+            (n, r)
+            for n, r in self.run.records
+            if r["skill"] in area["skills"] or (by_data and any(_holds(r, f) for f in area["reads"]))
+        ]
+
     def not_covered(self, area: Json, found: list[tuple[str, Json]]) -> list[Json]:
         """What to say of the steps an area still waits for, or of an area no record covers."""
+        w = self.w
         recorded = {r["step"] for _, r in self.run.records}
         steps = self.run.plan["steps"] if self.run.plan else []
         waiting = [s for s in steps if s["skill"] in area["skills"] and s["step"] not in recorded]
         if waiting and self.run.data["status"] not in CLOSED:
             names = ", ".join(f"{s['step']} `{s['skill']}`" for s in waiting)
-            which = f"step {names} has" if len(waiting) == 1 else f"steps {names} have"
-            lead = "Still to run" if found else "Not covered yet"
-            return [{"type": "callout", "tone": "info", "text": f"{lead}: the plan's {which} not run."}]
+            lead = w("still_to_run") if found else w("not_covered_yet")
+            text = w("waiting.one" if len(waiting) == 1 else "waiting.many", lead=lead, names=names)
+            return [{"type": "callout", "tone": "info", "text": text}]
         if found:
             return []
-        names = ", ".join(f"`{s}`" for s in area["skills"][:4])
-        text = f"No step of this run covered it; the skills that do include {names}."
+        if area["skills"]:
+            text = w("no_step_covered", names=", ".join(_code(s) for s in area["skills"][:4]))
+        else:
+            text = w("no_record_holds", fields=", ".join(_code(f) for f in area["reads"]))
         return [{"type": "callout", "tone": "warn", "text": text}]
 
-    def fact_table(self, key: str, found: list[tuple[str, Json]]) -> Json | None:
-        """A table of one shared fact (ADR 0003) from the records of an area, each row with its step."""
-        shapes: dict[str, tuple[str, list[str], Any]] = {
-            "components": (
-                "Components",
-                ["Component", "Kind", "Technology", "Step"],
-                lambda c: [c["label"], c.get("kind", ""), c.get("tech", "")],
-            ),
-            "data": (
-                "Data",
-                ["Data", "Class", "Where", "Rule", "Step"],
-                lambda d: [d["name"], d["class"], ", ".join(d.get("where", [])), d.get("rule", "")],
-            ),
-            "regions": ("Regions", ["Region", "Why", "Step"], lambda r: [r["name"], r.get("why", "")]),
-            "costs": (
-                "Costs",
-                ["Item", "Monthly", "Currency", "As of", "Source", "Step"],
-                lambda c: [c["item"], c["monthly"], c["currency"], c["as_of"], c["source"]],
-            ),
-        }
-        if key not in shapes:
-            return None
-        title, columns, row = shapes[key]
-        rows = [[*row(item), _step_link(r)] for _, r in found for item in r["facts"].get(key, [])]
-        return {"type": "table", "title": title, "columns": columns, "rows": rows} if rows else None
+    def read(self, field: str, found: list[tuple[str, Json]]) -> list[Json]:
+        """The blocks one field a level area reads gives, from the records that cover the area."""
+        if field.startswith("facts.") and field in self.tpl["reads"]:
+            return self.fact_table(field, found)
+        if field == "work":
+            return self.change_view(found)
+        if field == "work.tests":
+            return self.tests_view(found)
+        if field == "work.pull_request":
+            return self.pull_request_view(found)
+        raise Refused([f"report: {TEMPLATES_FILE} has a level area that reads {field}, which report.py does not draw"])
+
+    def cell(self, item: Json, column: Json) -> Json:
+        """One cell of a fact table: the item's key as text or a number, or the result of the test it names."""
+        if "result_of" in column:
+            return self.run.test_results().get(str(item.get(column["result_of"])), self.w("no_test_run"))
+        value = item.get(column["key"])
+        if isinstance(value, bool):
+            return self.w("yes") if value else self.w("no")
+        if isinstance(value, (str, int, float)):
+            return value
+        if isinstance(value, list):
+            return ", ".join(str(v) for v in value if isinstance(v, (str, int, float)) and not isinstance(v, bool))
+        return ""
+
+    def fact_table(self, field: str, found: list[tuple[str, Json]]) -> list[Json]:
+        """A table of one fact (a joining fact of ADR 0003, or a key a level area reads), each row with its step."""
+        spec = self.tpl["reads"][field]
+        key = field.split(".", 1)[1]
+        columns = [self.w.text(c["title"]) for c in spec["columns"]] + self.col("step")
+        rows = [
+            [*(self.cell(item, c) for c in spec["columns"]), _step_link(r)] for _, r in found for item in _items(r, key)
+        ]
+        return (
+            [{"type": "table", "title": self.w.text(spec["title"]), "columns": columns, "rows": rows}] if rows else []
+        )
+
+    def change_view(self, found: list[tuple[str, Json]]) -> list[Json]:
+        """The change of each record that holds work: branch, commit, whether it was taken back, and its files."""
+        w = self.w
+        rows: list[list[Json]] = []
+        files: dict[str, list[str]] = {}
+        for _, record in found:
+            done = record.get("work")
+            if done is None:
+                continue
+            back = done.get("rolled_back")
+            taken = w("rolled_value", at=back["at"], commit=back["commit"], why=back["why"]) if back else ""
+            commit = f"`{done['commit']}`" if "commit" in done else ""
+            rows.append([_step_link(record), f"`{record['skill']}`", f"`{done['branch']}`", commit, taken])
+            for name in done["files"]:
+                files.setdefault(name, []).append(record["step"])
+        if not rows:
+            return []
+        columns = self.col("step", "skill", "branch", "commit", "taken_back")
+        blocks: list[Json] = [{"type": "table", "title": w("branch_and_commit"), "columns": columns, "rows": rows}]
+        if files:
+            listed = [[f"`{name}`", ", ".join(steps)] for name, steps in sorted(files.items())]
+            blocks.append(
+                {"type": "table", "title": w("files_changed"), "columns": self.col("file", "step"), "rows": listed}
+            )
+        return blocks
+
+    def tests_view(self, found: list[tuple[str, Json]]) -> list[Json]:
+        """Every test the covering records ran, with its result."""
+        rows = [
+            [_step_link(r), f"`{t['command']}`", t["result"], t.get("summary", "")]
+            for _, r in found
+            for t in r.get("work", {}).get("tests", [])
+        ]
+        columns = self.col("step", "command", "result", "summary")
+        return [{"type": "table", "title": self.w("tests"), "columns": columns, "rows": rows}] if rows else []
+
+    def pull_request_view(self, found: list[tuple[str, Json]]) -> list[Json]:
+        """Each pull request, its branch, the branch it merges into (the profile's target) and the merge approval."""
+        w = self.w
+        settings = self.run.data["profile"].get("settings", {})
+        target = settings.get("git", {}).get("target")
+        into = f"`{target}`" if target else w("not_recorded")
+        approvals = self.run.plan["approvals"] if self.run.plan else []
+        merge = ", ".join(a["status"] for a in approvals if a["point"] == "merge") or w("merge.none")
+        rows = [
+            [_step_link(r), r["work"]["pull_request"], f"`{r['work']['branch']}`", into, merge]
+            for _, r in found
+            if "pull_request" in r.get("work", {})
+        ]
+        columns = self.col("step", "pull_request", "branch", "into", "merge")
+        return [{"type": "table", "title": w("pull_requests"), "columns": columns, "rows": rows}] if rows else []
 
     def chapter(self, name: str, record: Json) -> Json:
         """One step's section, drawn by its skill's section template."""
         archetype = self.tpl["skills"].get(record["skill"], self.tpl["default_chapter"])
         spec = self.tpl["chapters"][archetype]
         section = record["section"]
-        lead = (
-            f"Step {record['step']}: `{record['skill']}` {record['version']}, {record['status']}, "
-            f"{_number(record['cost']['minutes'])} min, {_money([record['cost']])} ([record]({RECORDS}/{name}))."
+        lead = self.w(
+            "chapter.lead",
+            step=record["step"],
+            skill=record["skill"],
+            version=record["version"],
+            status=record["status"],
+            minutes=_number(record["cost"]["minutes"]),
+            money=_money([record["cost"]]),
+            file=f"{RECORDS}/{name}",
         )
         blocks: list[Json] = []
         for part in spec["parts"]:
@@ -840,53 +1019,57 @@ class Report:
         return page_section
 
     def chapter_part(self, part: str, record: Json, always: bool) -> list[Json]:
+        w = self.w
         if part == "verdict":
             verdict = record["verdict"]
             return [
-                {"type": "callout", "title": "Verdict", "tone": verdict.get("tone", "info"), "text": verdict["text"]}
+                {"type": "callout", "title": w("verdict"), "tone": verdict.get("tone", "info"), "text": verdict["text"]}
             ]
         if part == "blocks":
             return copy.deepcopy(list(record["section"]["blocks"]))
         if part == "findings" and (record["findings"] or always):
-            return [{"type": "findings", "title": "Findings", "items": [_finding(f) for f in record["findings"]]}]
+            return [{"type": "findings", "title": w("findings"), "items": [_finding(w, f) for f in record["findings"]]}]
         if part == "decisions" and record["decisions"]:
             rows = [[d["title"], d["chosen"], d.get("because", ""), d.get("adr", "")] for d in record["decisions"]]
-            columns = ["Decision", "Chosen", "Because", "ADR draft"]
-            return [{"type": "table", "title": "Decisions", "columns": columns, "rows": rows}]
+            columns = self.col("decision", "chosen", "because", "adr")
+            return [{"type": "table", "title": w("decisions"), "columns": columns, "rows": rows}]
         if part == "decisions" and always:
-            return [{"type": "text", "title": "Decisions", "text": "No decision recorded."}]
+            return [{"type": "text", "title": w("decisions"), "text": w("no_decision")}]
         if part == "work" and "work" in record:
-            work = record["work"]
-            items: list[list[Json]] = [["Branch", f"`{work['branch']}`"]]
-            if "commit" in work:
-                items.append(["Commit", f"`{work['commit']}`"])
-            if "pull_request" in work:
-                items.append(["Pull request", work["pull_request"]])
-            blocks: list[Json] = [{"type": "kv", "title": "Work", "items": items}]
-            if work["files"]:
-                blocks.append({"type": "list", "title": "Files changed", "items": [f"`{f}`" for f in work["files"]]})
-            if work["tests"]:
-                rows = [[f"`{t['command']}`", t["result"], t.get("summary", "")] for t in work["tests"]]
-                blocks.append(
-                    {"type": "table", "title": "Tests", "columns": ["Command", "Result", "Summary"], "rows": rows}
-                )
-            return blocks
+            return self.chapter_work(record["work"])
         if part == "open" and record["open"]:
-            return [{"type": "list", "title": "Open", "items": list(record["open"])}]
+            return [{"type": "list", "title": w("open"), "items": list(record["open"])}]
         if part == "next" and "next" in record:
-            return [
-                {"type": "text", "text": f"**Next proposed:** `{record['next']['skill']}`: {record['next']['why']}"}
-            ]
+            return [{"type": "text", "text": w("next", skill=record["next"]["skill"], why=record["next"]["why"])}]
         return []
+
+    def chapter_work(self, work: Json) -> list[Json]:
+        w = self.w
+        items: list[list[Json]] = [[w("kv.branch"), f"`{work['branch']}`"]]
+        if "commit" in work:
+            items.append([w("kv.commit"), f"`{work['commit']}`"])
+        if "pull_request" in work:
+            items.append([w("kv.pull_request"), work["pull_request"]])
+        if "rolled_back" in work:
+            back = work["rolled_back"]
+            items.append([w("kv.taken_back"), w("rolled_value", at=back["at"], commit=back["commit"], why=back["why"])])
+        blocks: list[Json] = [{"type": "kv", "title": w("work"), "items": items}]
+        if work["files"]:
+            blocks.append({"type": "list", "title": w("files_changed"), "items": [f"`{f}`" for f in work["files"]]})
+        if work["tests"]:
+            rows = [[f"`{t['command']}`", t["result"], t.get("summary", "")] for t in work["tests"]]
+            columns = self.col("command", "result", "summary")
+            blocks.append({"type": "table", "title": w("tests"), "columns": columns, "rows": rows})
+        return blocks
 
     # -- the records, last
 
     def records(self) -> Json:
-        run = self.run.data
+        w, run = self.w, self.run.data
         rows: list[list[Json]] = [
             [
                 f"[{RUN_FILE}]({RUN_FILE})",
-                "run",
+                w("kind.run"),
                 "",
                 run["process"],
                 run["status"],
@@ -901,48 +1084,59 @@ class Report:
         for name, record in files:
             kind = "plan" if record is self.run.plan else "step"
             cost = _money([record["cost"]])
-            rows.append([_source(name), kind, record["step"], record["skill"], record["status"], record["ended"], cost])
+            row = [_source(name), w(f"kind.{kind}"), record["step"], record["skill"], record["status"]]
+            rows.append([*row, record["ended"], cost])
             details.append(self.record_details(name, record, kind))
         if self.run.gates is not None:
             updated = self.run.gates.get("updated", "") if isinstance(self.run.gates, dict) else ""
-            rows.append([f"[{GATES_FILE}]({GATES_FILE})", "gate counts", "", "", "", str(updated), ""])
-        columns = ["File", "Kind", "Step", "Skill or process", "Status", "Ended", "Cost"]
-        blocks: list[Json] = [
-            {"type": "table", "columns": columns, "rows": rows},
-            {"type": "details", "title": "What each record holds", "items": details},
-            {"type": "legend", "title": "States", "items": copy.deepcopy(self.tpl["legend"])},
+            rows.append([f"[{GATES_FILE}]({GATES_FILE})", w("kind.gates"), "", "", "", str(updated), ""])
+        legend = [
+            {
+                **({"tone": item["tone"]} if "tone" in item else {}),
+                "label": w.text(item["label"]),
+                "text": w.text(item["text"]),
+            }
+            for item in self.tpl["legend"]
         ]
-        intro = (
-            "The files this report was made from, in the run folder beside it. Every number above comes from them; "
-            "only the summary is the model's."
-        )
-        return {"id": "records", "title": "Records", "intro": intro, "blocks": blocks}
+        blocks: list[Json] = [
+            {
+                "type": "table",
+                "columns": self.col("file", "kind", "step", "skill_or_process", "status", "ended", "cost"),
+                "rows": rows,
+            },
+            {"type": "details", "title": w("records.details"), "items": details},
+            {"type": "legend", "title": w("records.states"), "items": legend},
+        ]
+        title = w.text(self.tpl["parts"]["records"]["title"])
+        return {"id": "records", "title": title, "intro": w("records.intro"), "blocks": blocks}
 
     def record_details(self, name: str, record: Json, kind: str) -> Json:
+        w = self.w
         items: list[list[Json]] = [
-            ["Read", ", ".join(record["input"]["reads"]) or "nothing"],
-            ["Started", record["started"]],
-            ["Ended", record["ended"]],
-            ["Version", record["version"]],
-            ["Cost", _cost_text([record["cost"]])],
+            [w("kv.read"), ", ".join(record["input"]["reads"]) or w("nothing")],
+            [w("kv.started"), record["started"]],
+            [w("kv.ended"), record["ended"]],
+            [w("kv.version"), record["version"]],
+            [w("kv.cost"), _cost_text(w, [record["cost"]])],
         ]
         if kind == "plan":
+            chosen = w(f"chosen.{record['template']['chosen_by']}")
             items += [
-                ["Template", f"{record['template']['name']} ({CHOSEN[record['template']['chosen_by']]})"],
-                ["Family", record["family"]],
-                ["Level", record["level"]["name"]],
-                ["Steps", len(record["steps"])],
+                [w("kv.template"), f"{record['template']['name']} ({chosen})"],
+                [w("kv.family"), record["family"]],
+                [w("kv.level"), record["level"]["name"]],
+                [w("kv.steps"), len(record["steps"])],
             ]
             tone = STATUS_TONE[record["status"]]
         else:
-            items += _facts_text(record["facts"])
+            items += _facts_text(w, record["facts"])
             counts = _counts(record["findings"])
-            items.append(["Findings", ", ".join(f"{counts[s]} {s}" for s in SEVERITIES)])
+            items.append([w("kv.findings"), ", ".join(f"{counts[s]} {s}" for s in SEVERITIES)])
             if "next" in record:
-                items.append(["Next proposed", record["next"]["skill"]])
+                items.append([w("kv.next"), record["next"]["skill"]])
             tone = record["verdict"].get("tone", "info")
         summary = f"{record['step']} · {record['skill']} · {record['status']} · {name}"
-        return {"summary": summary, "text": f"**Asked:** {record['input']['ask']}", "items": items, "tone": tone}
+        return {"summary": summary, "text": w("asked", ask=record["input"]["ask"]), "items": items, "tone": tone}
 
 
 # ---------------------------------------------------------------------------- writing
@@ -980,32 +1174,45 @@ def wants_html(mode: str, level: str | None) -> bool:
     return mode == "yes" or (mode == "auto" and level in HTML_LEVELS)
 
 
-def render_run(folder: Path, html: str = "auto", summary: str | None = None) -> dict[str, Any]:
+def render_run(folder: Path, html: str = "auto", summary: str | None = None, lang: str | None = None) -> dict[str, Any]:
     """Check the run, build its report and write report.md (and report.html); what main prints."""
     renderer = _beside("render_page.py")
     tpl = templates()
     run = Run(folder, renderer)
-    report = Report(run, tpl, renderer, summary.strip() if summary and summary.strip() else None)
+    chosen = language(run.data, lang)
+    report = Report(run, tpl, renderer, summary.strip() if summary and summary.strip() else None, chosen)
     page = report.page()
     problems = list(renderer.validate(page)) or list(renderer.schema_problems(page, reference(PAGE_SCHEMA)))
     if problems:  # a bug in this script or its templates, never in the records, which passed their check
         raise Refused([f"report: {p}" for p in problems])
+    words = report.w.renderer()
     markdown = folder / MARKDOWN
-    _write(markdown, renderer.render_markdown(without_anchors(page)))
+    _write(markdown, renderer.render_markdown(without_anchors(page), words=words))
     page_path = folder / HTML if wants_html(html, run.level) else None
     if page_path is not None:
-        _write(page_path, renderer.render(page))
-    data = run.data
+        _write(page_path, renderer.render(page, lang=chosen, words=words))
+    w, data = report.w, run.data
     findings = [f for _, f in report.findings]
     high = sum(1 for f in findings if f["severity"] == "high")
     open_items = sum(len(r["open"]) for _, r in run.records) + (len(run.plan["open"]) if run.plan else 0)
     target = (page_path or markdown).resolve()
-    level = f"{run.level} level, " if run.level else ""
-    note = (
-        f"{data['started'][:10]} {data['repo']}: {data['process'].replace('-', ' ')} ({level}{data['status']}), "
-        f"{_plural(high, 'high finding')}, {_plural(open_items, 'open item')}: [report]({target.as_uri()})"
+    note = w(
+        "note",
+        date=data["started"][:10],
+        repo=data["repo"],
+        process=data["process"].replace("-", " "),
+        level=w("note.level", level=run.level) if run.level else "",
+        status=data["status"],
+        high=w.count(high, "high_finding"),
+        open=w.count(open_items, "open_item"),
+        uri=target.as_uri(),
     )
-    return {"md": str(markdown.resolve()), "html": str(page_path.resolve()) if page_path else None, "note": note}
+    return {
+        "md": str(markdown.resolve()),
+        "html": str(page_path.resolve()) if page_path else None,
+        "lang": chosen,
+        "note": note,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1018,10 +1225,13 @@ def main(argv: list[str] | None = None) -> int:
         help="the HTML page: auto (the default) at the architecture and epic level, yes always, no never",
     )
     parser.add_argument("--summary", type=Path, metavar="FILE", help="the summary and recommendation the model wrote")
+    parser.add_argument(
+        "--lang", choices=LANGUAGES, help="the report's language (default: the profile's language.reports, else en)"
+    )
     args = parser.parse_args(argv)
     try:
         summary = args.summary.read_text(encoding="utf-8") if args.summary else None
-        result = render_run(args.folder, args.html, summary)
+        result = render_run(args.folder, args.html, summary, args.lang)
     except Refused as exc:
         print(json.dumps({"ok": False, "problems": exc.problems}, ensure_ascii=False, indent=2))
         return 1

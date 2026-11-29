@@ -105,8 +105,11 @@ uv run pytest -q tests/test_tracker.py
 ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)); `shared/record-format.md` is its prose. A section's stats
 and blocks are not defined there but referenced from `page-schema.json`, so a new block type still goes into the three
 places of the page. A new or changed field changes the schema, `record-format.md`, the example run in
-`tests/data/runs/`, `record_check.py` when a cross-check reads it and `run_folder.py` when it writes it, in one commit;
-then check and copy:
+`tests/data/runs/`, `record_check.py` when a cross-check reads it and `run_folder.py` when it writes it, in one commit.
+Say whether the change raises the schema version ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)): it
+does when a file of the older version would no longer pass (a field removed, renamed or made required, a value
+narrowed). A new version goes at the end of `$defs/schema_version`, the checker keeps reading the older one, and the
+example run moves to the new one. Then check and copy:
 
 ```bash
 python3 shared/record_check.py tests/data/runs/2026-11-29-1015-architecture-assessment/records/02-code-audit.json
@@ -130,11 +133,16 @@ python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architectur
 
 `shared/report.py` renders the report of a run from its folder; `shared/report-templates.json` holds the templates:
 the base of each family (`bases`, the sections in order), the sections of each level (`levels`), the section template
-of each archetype (`chapters`), the archetype of each skill (`skills`) and the legend. A new family base or level
-section is a change to the templates file, reviewed like code ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md));
-`tests/test_report.py` checks that every base opens with the problem and closes with the records, that every archetype
-starts a base and has a chapter, and that `skills` names the archetype each `SKILL.md` names, so a new skill needs its
-line there. The report is drawn by `render_page.py`, so a new kind of block goes into the three places of the page
+of each archetype (`chapters`), the archetype of each skill (`skills`), the legend, and every word the report writes
+itself as an en/sr pair (`labels`, `nouns`, `renderer`). A level section names the families it fits (`families`), what
+covers it (`covered_by`: the records of its `skills`, or any record that holds a field it reads) and the record fields
+it reads (`reads`); a `facts.<key>` it reads needs its table in `reads`, and any other field a view in `report.py`. A
+new family base or level section is a change to the templates file, reviewed like code
+([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)); `tests/test_report.py` checks that every base opens with
+the problem and closes with the records, that every archetype starts a base and has a chapter, that `skills` names the
+archetype each `SKILL.md` names, so a new skill needs its line there, that every area reads a field the script draws,
+and that every word is an en/sr pair with the same placeholders, every label is used and a Serbian report shows none of
+the English words. A new sentence in `report.py` is a label in both languages, never a string in the code. The report is drawn by `render_page.py`, so a new kind of block goes into the three places of the page
 first. Try it on a copy of the example run, never on the copy in `tests/data/runs/`, and look at the page:
 
 ```bash
@@ -142,6 +150,7 @@ RUN=<scratch-folder>/acme-index/runs/2026-11-29-1015-architecture-assessment
 mkdir -p "$(dirname "$RUN")" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$RUN"
 python3 shared/report.py "$RUN"                                 # report.md and, at this level, report.html
 python3 shared/report.py "$RUN" --html no --summary <summary-file>
+python3 shared/report.py "$RUN" --lang sr                       # the same report in Serbian
 python3 shared/render_page.py --index <scratch-folder>          # the index lists the run
 ```
 

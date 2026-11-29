@@ -28,6 +28,29 @@ def test_a_minimal_page_renders() -> None:
     assert "<h1>Changing order_total</h1>" in html
 
 
+def test_the_renderer_s_own_words_and_language_can_be_replaced_and_default_to_english() -> None:
+    """report.py draws a report in the profile's language; every other page keeps the English words."""
+    blocks = [
+        {"type": "callout", "tone": "bad", "text": "Careful."},
+        {"type": "findings", "items": [{"severity": "high", "title": "T", "fix": "Do it.", "reason": "No."}]},
+        {"type": "table", "columns": ["A"], "rows": []},
+    ]
+    data = page(verdict={"text": "Fine.", "tone": "ok"}, stats=[{"label": "n", "value": 1, "note": "x"}])
+    data["sections"][0]["blocks"] = blocks
+    html, md = render.render(data), render.render_markdown(data)
+    assert '<html lang="en">' in html and '<span class="label">Verdict</span>' in html and ">risk</span>" in html
+    assert ">Fix</span>" in html and ">Declined because</span>" in html and "Nothing to list." in html
+    assert "**Verdict (ok):** Fine." in md and "**risk:** Careful." in md and "*Fix:* Do it." in md
+    assert "|  | Value | Note |" in md
+    words = {"verdict": "Zaključak", "tone.ok": "u redu", "tone.bad": "rizik", "fix": "Ispravka", "stat_value": "V"}
+    html, md = render.render(data, lang="sr", words=words), render.render_markdown(data, words=words)
+    assert '<html lang="sr">' in html and '<span class="label">Zaključak</span>' in html and ">rizik</span>" in html
+    assert ">Ispravka</span>" in html and ">Declined because</span>" in html  # a word not replaced stays English
+    assert "**Zaključak (u redu):** Fine." in md and "**rizik:** Careful." in md and "|  | V | Note |" in md
+    with pytest.raises(ValueError, match="unknown words: verdikt"):
+        render.render(data, words={"verdikt": "x"})
+
+
 @pytest.mark.parametrize(
     ("change", "error"),
     [

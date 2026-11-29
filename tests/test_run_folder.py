@@ -86,6 +86,9 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
     assert run_id[16:] == "architecture-assessment" and len(run_id) == 16 + len("architecture-assessment")
     run = assert_run_json_valid(folder)
     assert run["status"] == "planned" and run["level"] == "epic" and run["records"] == []
+    assert next(iter(run)) == "schema" and run["schema"] == record_check.schema_version(
+        record_check.Schemas(ROOT / "shared")
+    )  # the version record_check.py writes to, first (ADR 0026)
     assert run["profile"] == {"name": "default", "settings": SETTINGS}  # the profile, never the repository's path
     assert run["cost"] == {"tokens": 0, "money": 0.0, "currency": "USD", "minutes": 0.0}
 

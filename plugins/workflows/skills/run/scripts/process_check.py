@@ -28,8 +28,9 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
 - plan: the plan record (record-schema.json, $defs/plan) drafted from template NAME for the repository REPO: the
   conditions checked on its files, a conditional step whose condition does not hold dropped as a deviation with the
   reason, the steps numbered in order with the record files they read, the parallel groups, gates and approvals, and
-  the estimate. Status needs-approval. It is checked with record_check.py before it is printed; -o writes it to a
-  file that does not exist yet, the only thing this script ever writes, so an added plan is never overwritten.
+  the estimate, under the schema version record_check.py writes to (ADR 0026). Status needs-approval. It is checked
+  with record_check.py before it is printed; -o writes it to a file that does not exist yet, the only thing this
+  script ever writes, so an added plan is never overwritten.
 - check-plan: a plan with record_check.py, then against its template: family and level, every step a skill of the
   catalogue in a phase of the template, every template step present or dropped or swapped by a deviation, every
   added step an add or swap deviation, the template's gates and approval points present.
@@ -307,7 +308,9 @@ def pack_version(option: str | None, processes: Path) -> str | None:
     return None
 
 
-def draft_plan(template: Json, held: dict[str, dict[str, Any]], args: argparse.Namespace, version: str) -> Json:
+def draft_plan(
+    template: Json, held: dict[str, dict[str, Any]], args: argparse.Namespace, version: str, schema: str
+) -> Json:
     """The plan record for this template and repository, status needs-approval."""
     now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     kept, deviations = [], []
@@ -347,6 +350,7 @@ def draft_plan(template: Json, held: dict[str, dict[str, Any]], args: argparse.N
             entry["note"] = note
         approvals.append(entry)
     plan: dict[str, Any] = {
+        "schema": schema,
         "run": args.run,
         "step": "00",
         "skill": "plan",
@@ -493,7 +497,7 @@ def cmd_plan(ctx: Context, args: argparse.Namespace) -> dict[str, Any]:
     if version is None:
         return {"ok": False, "problems": ["version: no plugin.json of the workflows pack found; pass --version"]}
     held = check_conditions(repo, template.get("conditions", {}))
-    plan = draft_plan(template, held, args, version)
+    plan = draft_plan(template, held, args, version, ctx.record_check.schema_version(ctx.schemas))
     problems, warnings = ctx.record_check.check(plan, "plan", "00-plan.json", ctx.schemas, None)
     problems = list(problems) + plan_against_template(plan, template, ctx.skills)
     if args.out and args.out.exists():
