@@ -12,13 +12,14 @@ how they work together at run time is in [runtime.md](runtime.md). The full map 
 | Skill | `plugins/PACK/skills/SKILL/SKILL.md` | frontmatter (`name`, `description`, `when_to_use`, `argument-hint`, `hooks`), then the job, input, Steps, Output, Reads, Writes, Never |
 | Skill scripts | `plugins/PACK/skills/SKILL/scripts/` | the skill's own counting scripts and its copies of the shared ones |
 | Skill references | `plugins/PACK/skills/SKILL/references/` | `example.json` (a filled page from a run on a fixture), `page-format.md`, and the rules or tables the skill reads in its steps |
-| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
+| Shared files | `shared/` | the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`, `guard.py`, `chain_status.py`, `record_check.py` with `record-schema.json` and `record-format.md`, `doc_check.py` with `templates/`, `profile.py` with its default and schema, `run_folder.py`, `gates.py`, `worktree.py`, `report.py` with `report-templates.json`, the scripts several skills use, and `cloud/` (one `.md` and `.json` per cloud provider) |
 | Sync | `tools/sync_shared.py` | copies each shared file into every skill whose `SKILL.md` names it; `--check` fails when a copy is missing or differs |
-| Renderer | `shared/render_page.py` | validates a page JSON and draws it as HTML (`-o`), as a Markdown note (`--md`), as a set of pages with one header (`--site`), or as an index of a folder (`--index`); `--check` validates only, against the schema and the page's archetype |
+| Renderer | `shared/render_page.py` | validates a page JSON and draws it as HTML (`-o`), as a Markdown note (`--md`), as a set of pages with one header (`--site`), or as an index of a folder's pages and runs (`--index`); `--check` validates only, against the schema and the page's archetype |
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
 | Chain status | `shared/chain_status.py` | for a workflow: each step's newest page in a pages folder, with its date, verdict, findings and open items; with `--run`, each step's record in a run folder |
 | Record check | `shared/record_check.py` | checks a step record, a plan or a `run.json` against `shared/record-schema.json`; no skill writes records yet |
 | Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, says where the run stands, closes it and lists a repository's runs; no skill names it yet |
+| Report renderer | `shared/report.py`, `shared/report-templates.json` | renders the report of a run from its records: checks each with `record_check.py`, fills the family's base, the level's sections, each skill's section template and the situational sections, and draws it with `render_page.py` as `report.md` and, at the architecture and epic level, `report.html`; no runner calls it yet |
 | Gates | `shared/gates.py` | runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder's `gates.json`; no runner calls it yet |
 | Document check | `shared/doc_check.py`, `shared/templates/` | checks an ADR, an item file, a task ticket, a postmortem or a diagram against its template, and prints a template as a skeleton |
 | Repository profile | `shared/profile.py`, `shared/profile-default.toml`, `shared/profile-schema.json` | merges a repository's profile from three layers and prints the layer that set each field; no skill reads it yet |
@@ -55,7 +56,6 @@ provider.
 | Planner skill, `/workflows:plan` | `plugins/workflows/` | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0024](../adr/0024-how-work-enters-the-process-system.md) |
 | Runner skill, `run` | `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md) |
 | Process templates | data files in `plugins/workflows/` | [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md) |
-| Report renderer | `shared/render_page.py` and its schemas, reworked | [ADR 0014](../adr/0014-reports-are-rendered-from-records.md) |
 | Executor skills | the role packs | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md) |
 | Tracker writer, `tracker.py plan` and `apply` | `shared/` | [ADR 0021](../adr/0021-the-tracker-writer.md) |
 

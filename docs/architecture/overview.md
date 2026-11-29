@@ -89,7 +89,8 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 
 - The process system is designed, not built: the step record has its schema and check (`shared/record-schema.json`,
   `shared/record_check.py`) and the run folder its script (`shared/run_folder.py`), but no skill writes a record
-  yet; the run's worktree has its helper (`shared/worktree.py`), which no skill uses yet; the planner's rules as code
-  and the report templates are still to be written ([roadmap.md](../roadmap.md)).
+  yet; the run's worktree has its helper (`shared/worktree.py`), which no skill uses yet; the report has its
+  renderer and templates (`shared/report.py`, `shared/report-templates.json`), which no runner calls yet; the
+  planner's rules as code are still to be written ([roadmap.md](../roadmap.md)).
 - `chain_status.py` reads open items only from `facts.open`, and six skills a workflow runs write no `facts`
   ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).

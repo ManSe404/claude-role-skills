@@ -36,7 +36,7 @@ Read in this order:
 | 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-29 |
 | 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-29 |
 | 20a | [architecture/risks.md](architecture/risks.md) | what could make it fail or hard to change, what holds each risk, and the debt | current | 2026-11-29 |
-| 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it | current | 2026-11-29 |
+| 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-29 |
 | 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-29 |
 | 22a | [reference/configuration.md](reference/configuration.md) | every environment variable and configuration file, its default and the code that reads it | current | 2026-11-29 |
 | 22b | [reference/cli.md](reference/cli.md) | every shared script, tool and make target, with its commands, flags and exit codes | current | 2026-11-29 |
@@ -52,8 +52,9 @@ Read in this order:
 | 25b | [operations/postmortems/](operations/postmortems/README.md) | none yet, and where one would go | current | 2026-11-29 |
 
 The page JSON format every skill writes is [shared/page-format.md](../shared/page-format.md), the step record a step
-of a process will write is [shared/record-format.md](../shared/record-format.md), and the rules for agents working in
-the repository are in [CLAUDE.md](../CLAUDE.md).
+of a process will write, and the report rendered from the records, are in
+[shared/record-format.md](../shared/record-format.md), and the rules for agents working in the repository are in
+[CLAUDE.md](../CLAUDE.md).
 
 ## Decisions
 

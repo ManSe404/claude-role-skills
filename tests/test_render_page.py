@@ -862,3 +862,85 @@ def test_chart_errors_name_their_path(chart: dict[str, Any], error: str) -> None
 def test_a_page_without_a_chart_has_no_chart_markup() -> None:
     html = render.render(page())
     assert 'class="chart' not in html.split("</style>")[1]
+
+
+# ---------------------------------------------------------------------------- the parts the report of a run uses
+
+
+def report_parts() -> dict[str, Any]:
+    legend = {
+        "type": "legend",
+        "title": "States",
+        "items": [{"label": "high", "tone": "bad", "text": "fix `first`"}, {"label": "guess"}],
+    }
+    details = {
+        "type": "details",
+        "items": [
+            {"summary": "02 · code-audit", "text": "Asked: **review**.", "items": [["Files read", 17]], "tone": "bad"}
+        ],
+    }
+    section = {
+        "title": "Code audit",
+        "intro": "Step 02.",
+        "stats": [{"label": "Files", "value": 17}],
+        "blocks": [legend],
+    }
+    return page(
+        footer="Written by report.py from `2` records", sections=[section, {"title": "Records", "blocks": [details]}]
+    )
+
+
+def test_legend_details_section_stats_and_footer_render() -> None:
+    shown = report_parts()
+    schema = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
+    assert render.validate(shown) == []
+    assert render.schema_problems(shown, schema) == []
+    html = render.render(shown)
+    body = html.split("</style>", 1)[1]
+    assert (
+        '<span class="state"><span class="chip k-bad">high</span><span class="state-text">fix <code>first</code>'
+        in body
+    )
+    assert '<span class="state"><span class="chip">guess</span></span>' in body
+    assert (
+        '<details class="det k-bad"><summary>02 · code-audit</summary><div class="det-body"><p>Asked: <strong>' in body
+    )
+    assert "<dt>Files read</dt><dd>17</dd>" in body
+    assert '<p class="intro">Step 02.</p><div class="facts"' in body  # a section's numbers sit under its intro
+    assert "<footer>Written by report.py from <code>2</code> records</footer>" in body
+    assert ".states{" in html and "details.det{" in html
+    md = render.render_markdown(shown)
+    assert "- **high**: fix `first`\n- **guess**" in md
+    assert "**02 · code-audit**\n\nAsked: **review**.\n\n- **Files read:** 17" in md
+    assert "## 1. Code audit\n\nStep 02.\n\n|  | Value | Note |\n|---|---|---|\n| Files | 17 |  |" in md
+    assert md.endswith("*Written by report.py from `2` records*\n")
+
+
+def test_a_page_without_those_parts_carries_none_of_their_style() -> None:
+    html = render.render(page())
+    assert ".states{" not in html and "details.det{" not in html and "<footer>Written by the impact skill" in html
+
+
+@pytest.mark.parametrize(
+    ("block", "error"),
+    [
+        ({"type": "legend", "items": [{"tone": "bad"}]}, "blocks[0].items[0].label: missing"),
+        ({"type": "legend", "items": [{"label": "x", "tone": "red"}]}, "blocks[0].items[0].tone: must be one of"),
+        ({"type": "details", "items": [{"text": "x"}]}, "blocks[0].items[0].summary: missing"),
+        (
+            {"type": "details", "items": [{"summary": "s", "items": [["a"]]}]},
+            "blocks[0].items[0].items: must be a list",
+        ),
+    ],
+)
+def test_legend_and_details_errors_name_their_path(block: dict[str, Any], error: str) -> None:
+    errors = render.validate(page(sections=[{"title": "S", "blocks": [block]}]))
+    assert any(error in e for e in errors), errors
+
+
+def test_a_section_s_stats_and_the_footer_are_checked() -> None:
+    errors = render.validate(page(footer=3, sections=[{"title": "S", "stats": [{"label": "n"}], "blocks": []}]))
+    assert (
+        "page.footer: must be a string" in errors
+        and "page.sections[0].stats[0].value: must be a string or a number" in errors
+    )

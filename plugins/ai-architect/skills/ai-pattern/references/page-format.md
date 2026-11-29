@@ -26,7 +26,9 @@ Then refresh the index of that folder, so every page can be found from one place
 python3 "${CLAUDE_SKILL_DIR}/scripts/render_page.py" --index "${CLAUDE_PAGES_DIR:-$HOME/claude-pages}"
 ```
 
-It writes `index.html` there: every page under the folder, by folder, newest first, with its verdict.
+It writes `index.html` there: every page under the folder, by folder, newest first, with its verdict. A run folder
+(`<repo>/runs/<run-id>/` with its `run.json`, see `record-format.md`) is listed as one run, with its date, process, level
+and status, linked to its `report.html`, or to `report.md` when it has no page; its records are not pages.
 
 ## A note instead of a page
 
@@ -92,6 +94,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/render_page.py" --site SITE.json
 go on top: the reader gets the answer before the detail. Keep stats to the 3–6 numbers that matter. `facts` is
 optional, see below.
 
+A section may carry its own `stats`, drawn as a row of key numbers under its intro, and the page an optional
+`footer`, the line at its foot in place of the one that names the skill. The report of a run uses both: each chapter
+carries its step's numbers, and the footer names the records it was made from (`report.py`).
+
 ## Archetype
 
 Pages of one kind have the same structure whichever agent wrote them, because a tool checks it. Each skill names its
@@ -154,6 +160,13 @@ Each block may have a `title`.
 | `model` | `areas`, `tables`, `relations`, see below |
 | `nested` | `boxes`, `levels`, `links`, `flows`, `reach`, see below |
 | `chart` | `kind`: bar, line, waterfall, heatmap; `categories` and `series`, or `items`, or `rows`, `columns` and `values`, see below |
+| `legend` | `items`: [{`label`, `tone`: ok, warn, bad, info (optional; none is a plain chip), `text`}], a legend of states |
+| `details` | `items`: [{`summary`, `text`, `items`: [[label, value]], `tone`}], each item opens on a click |
+
+A `legend` draws each label as a chip in its tone's colour (bad red, warn amber, ok green, info honey) with what it
+means; the report of a run ends with one. A `details` item shows its `summary` line and opens on a click to its text
+and its label: value pairs, with a stripe in its tone's colour; it is the browser's own `<details>`, so it works
+without the script, and the Markdown note prints every item open.
 
 A cell is a string, a number or null. Findings are shown high first. A declined finding needs
 its `reason`: it stays on the page, it is never dropped.

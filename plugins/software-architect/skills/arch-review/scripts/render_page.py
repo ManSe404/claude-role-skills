@@ -11,7 +11,7 @@ Usage:
     python3 render_page.py PAGE.json -o PAGE.html   # write the page
     python3 render_page.py PAGE.json --check        # validate only
     python3 render_page.py --site SITE.json         # write every page of a set, with a header linking them
-    python3 render_page.py --index FOLDER           # write FOLDER/index.html, listing every page under it
+    python3 render_page.py --index FOLDER           # write FOLDER/index.html, listing every page and run under it
     python3 render_page.py PAGE.json --md -o PAGE.md  # the same page as a Markdown note; drawings become tables
 
 The fonts (Bricolage Grotesque and JetBrains Mono, SIL OFL 1.1) are read from ../assets/fonts and
@@ -71,6 +71,8 @@ BLOCK_TYPES = (
     "model",
     "nested",
     "chart",
+    "legend",
+    "details",
 )
 CONFIDENCE = ("high", "med", "guess")
 RATINGS = ("pass", "weak", "fail")
@@ -767,7 +769,41 @@ def _validate_block(block: Json, path: str, errs: list[str], node_ids: set[str])
         _validate_nested(block, path, errs)
     elif kind == "chart":
         _validate_chart(block, path, errs)
+    elif kind == "legend":
+        _validate_items(block, path, errs, head="label", text="text")
+    elif kind == "details":
+        _validate_items(block, path, errs, head="summary", text="text")
     _str(block, "title", path, errs, required=False)
+
+
+def _validate_stats(obj: Json, path: str, errs: list[str]) -> None:
+    """The key numbers of a page, or of one section (a chapter of a report)."""
+    for i, stat in enumerate(_list(obj, "stats", path, errs, required=False)):
+        spath = f"{path}.stats[{i}]"
+        if not isinstance(stat, dict):
+            errs.append(f"{spath}: must be an object")
+            continue
+        _str(stat, "label", spath, errs)
+        if not _cell_ok(stat.get("value")) or stat.get("value") is None:
+            errs.append(f"{spath}.value: must be a string or a number")
+        _str(stat, "note", spath, errs, required=False)
+        if stat.get("tone", "info") not in TONES:
+            errs.append(f"{spath}.tone: must be one of {', '.join(TONES)}")
+
+
+def _validate_items(block: Json, path: str, errs: list[str], *, head: str, text: str) -> None:
+    """The items of a legend or a details block: a required head line, optional text, tone and pairs."""
+    for i, item in enumerate(_list(block, "items", path, errs)):
+        ipath = f"{path}.items[{i}]"
+        if not isinstance(item, dict):
+            errs.append(f"{ipath}: must be an object")
+            continue
+        _str(item, head, ipath, errs)
+        _str(item, text, ipath, errs, required=False)
+        if item.get("tone", "info") not in TONES:
+            errs.append(f"{ipath}.tone: must be one of {', '.join(TONES)}")
+        if head == "summary" and "items" in item and not _pairs_ok(item["items"]):
+            errs.append(f"{ipath}.items: must be a list of [label, value] pairs")
 
 
 def validate(page: Json) -> list[str]:
@@ -789,17 +825,8 @@ def validate(page: Json) -> list[str]:
             _str(verdict, "text", "page.verdict", errs)
             if verdict.get("tone", "info") not in TONES:
                 errs.append(f"page.verdict.tone: must be one of {', '.join(TONES)}")
-    for i, stat in enumerate(_list(page, "stats", "page", errs, required=False)):
-        spath = f"page.stats[{i}]"
-        if not isinstance(stat, dict):
-            errs.append(f"{spath}: must be an object")
-            continue
-        _str(stat, "label", spath, errs)
-        if not _cell_ok(stat.get("value")) or stat.get("value") is None:
-            errs.append(f"{spath}.value: must be a string or a number")
-        _str(stat, "note", spath, errs, required=False)
-        if stat.get("tone", "info") not in TONES:
-            errs.append(f"{spath}.tone: must be one of {', '.join(TONES)}")
+    _validate_stats(page, "page", errs)
+    _str(page, "footer", "page", errs, required=False)
     if "facts" in page:
         _validate_facts(page["facts"], errs)
     sections = _list(page, "sections", "page", errs)
@@ -814,6 +841,7 @@ def validate(page: Json) -> list[str]:
             continue
         _str(section, "title", spath, errs)
         _str(section, "intro", spath, errs, required=False)
+        _validate_stats(section, spath, errs)
         sid = section.get("id") or _slug(str(section.get("title", "")))
         if sid in seen:
             errs.append(f"{spath}.id: duplicate section id {sid!r}")
@@ -3026,6 +3054,30 @@ def _steps(block: Json) -> str:
     return f'<ol class="steps">{"".join(items)}</ol>'
 
 
+def _legend(block: Json) -> str:
+    """A legend of states: each label as a chip in its tone's colour, with what it means."""
+    items = []
+    for item in block["items"]:
+        tone = f" k-{item['tone']}" if item.get("tone") else ""
+        text = f'<span class="state-text">{_inline(item["text"])}</span>' if item.get("text") else ""
+        items.append(f'<span class="state"><span class="chip{tone}">{_esc(item["label"])}</span>{text}</span>')
+    return f'<div class="states">{"".join(items)}</div>'
+
+
+def _details(block: Json) -> str:
+    """Items that open on a click: a summary line, then text and label: value pairs. Native, so no script needed."""
+    items = []
+    for item in block["items"]:
+        tone = item.get("tone", "info")
+        body = _paragraphs(item["text"]) if item.get("text") else ""
+        if item.get("items"):
+            rows = "".join(f"<dt>{_cell(k)}</dt><dd>{_cell(v)}</dd>" for k, v in item["items"])
+            body += f'<dl class="kv">{rows}</dl>'
+        inside = f'<div class="det-body">{body}</div>' if body else ""
+        items.append(f'<details class="det k-{tone}"><summary>{_inline(item["summary"])}</summary>{inside}</details>')
+    return f'<div class="dets">{"".join(items)}</div>'
+
+
 def _block(block: Json) -> str:
     kind = block["type"]
     title = f"<h3>{_inline(block['title'])}</h3>" if block.get("title") else ""
@@ -3062,6 +3114,10 @@ def _block(block: Json) -> str:
         body = _nested(block)
     elif kind == "chart":
         body = _chart(block)
+    elif kind == "legend":
+        body = _legend(block)
+    elif kind == "details":
+        body = _details(block)
     else:  # kv
         rows = "".join(f"<dt>{_cell(k)}</dt><dd>{_cell(v)}</dd>" for k, v in block["items"])
         body = f'<dl class="kv">{rows}</dl>'
@@ -4067,6 +4123,40 @@ def _site_bar(site: Json, current: int, hrefs: list[str]) -> str:
     )
 
 
+# The legend and details blocks and the key numbers of a section, which the report of a run uses (report.py). Only a
+# page that uses one of them carries this, so every other page stays byte for byte as it was.
+EXTRA_CSS = """
+.states{display:flex;flex-wrap:wrap;gap:12px 28px;max-width:1100px}
+.state{display:inline-flex;align-items:baseline;gap:10px;font-size:15.5px;line-height:1.45;color:var(--ink-2)}
+.state .chip{flex:none}
+.chip.k-bad{color:var(--red);background:var(--red-bg)}.chip.k-warn{color:var(--amber);background:var(--amber-bg)}
+.chip.k-ok{color:var(--green);background:var(--green-bg)}.chip.k-info{color:var(--accent-2);background:var(--accent-bg)}
+.dets{display:grid;gap:10px}
+details.det{background:var(--plate);border:1px solid var(--plate-border);border-radius:12px;
+box-shadow:inset 4px 0 0 var(--accent)}
+details.det.k-bad{box-shadow:inset 4px 0 0 var(--red)}details.det.k-warn{box-shadow:inset 4px 0 0 var(--amber)}
+details.det.k-ok{box-shadow:inset 4px 0 0 var(--green)}
+details.det summary{display:flex;align-items:baseline;gap:12px;padding:14px 22px;cursor:pointer;list-style:none;
+font-size:17px;font-weight:600;line-height:1.4}
+details.det summary::-webkit-details-marker{display:none}
+details.det summary::before{content:'';flex:none;width:9px;height:10px;background:var(--accent);clip-path:var(--hex);
+transition:transform .15s}
+details.det[open] summary::before{transform:rotate(90deg)}
+details.det summary:focus-visible{outline:2px solid var(--accent-2);outline-offset:-2px;border-radius:12px}
+details.det .det-body{padding:0 22px 18px 43px;color:var(--ink-2);font-size:16px}
+details.det .det-body dl.kv{margin-top:10px}
+section>.facts{margin-top:0}.intro+.facts{margin-top:20px}
+@media (max-width:760px){details.det summary{padding:12px 14px}details.det .det-body{padding:0 14px 14px 35px}}
+"""
+
+
+def _extra_css(page: Json) -> str:
+    sections = page.get("sections", [])
+    if any(section.get("stats") for section in sections) or _block_types(page) & {"legend", "details"}:
+        return EXTRA_CSS
+    return ""
+
+
 def render(page: Json, bar: str = "") -> str:
     """Return the HTML of a page that validate() accepted, under the header of its set if it has one."""
     skill = page["skill"]
@@ -4087,10 +4177,11 @@ def render(page: Json, bar: str = "") -> str:
         sid = section.get("id") or _slug(section["title"])
         toc.append(f'<a href="#{_esc(sid)}"><span>{number:02d}</span>{_esc(section["title"])}</a>')
         intro = f'<p class="intro">{_inline(section["intro"])}</p>' if section.get("intro") else ""
+        stats = _facts(section.get("stats", []))
         blocks = "".join(_block(b) for b in section.get("blocks", []))
         sections.append(
             f'<section id="{_esc(sid)}"><header><span class="n">{number:02d}</span>'
-            f"<h2>{_inline(section['title'])}</h2></header>{intro}{blocks}</section>"
+            f"<h2>{_inline(section['title'])}</h2></header>{intro}{stats}{blocks}</section>"
         )
     toc_html = f'<nav class="toc">{"".join(toc)}</nav>' if len(toc) >= 3 else ""
     date = f" · {_esc(meta['date'])}" if isinstance(meta.get("date"), str) else ""
@@ -4098,7 +4189,8 @@ def render(page: Json, bar: str = "") -> str:
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">'
         f'<meta name="generator" content="claude-role-skills/{_esc(skill)}">'
-        f"<title>{_esc(page['title'])}</title><style>{font_css()}{CSS}{SITE_CSS if bar else ''}</style></head>"
+        f"<title>{_esc(page['title'])}</title><style>{font_css()}{CSS}{_extra_css(page)}{SITE_CSS if bar else ''}"
+        "</style></head>"
         f"<body>{bar}<main>"
         f'<div class="status">{status}</div><h1>{_inline(page["title"])}</h1>'
         + (f'<p class="lead">{_inline(page["subtitle"])}</p>' if page.get("subtitle") else "")
@@ -4107,7 +4199,9 @@ def render(page: Json, bar: str = "") -> str:
         + toc_html
         + "".join(sections)
         + (
-            f"<footer>Written by render_page.py --index · {_esc(meta.get('written', ''))}</footer>"
+            f"<footer>{_inline(page['footer'])}</footer>"
+            if page.get("footer")
+            else f"<footer>Written by render_page.py --index · {_esc(meta.get('written', ''))}</footer>"
             if skill == "index"
             else f"<footer>Written by the {_esc(skill)} skill{date} · numbers from the skill's scripts · "
             "claims tagged high (checked), med (likely), guess (not checked)</footer>"
@@ -4254,7 +4348,23 @@ def _md_block(block: Json) -> str:
         out.append(_md_table(columns, rows))
         if block.get("caption"):
             out.append(block["caption"])
+    elif kind == "legend":
+        out.append(
+            "\n".join(f"- **{i['label']}**" + (f": {i['text']}" if i.get("text") else "") for i in block["items"])
+        )
+    elif kind == "details":
+        for item in block["items"]:
+            parts = [f"**{item['summary']}**"]
+            if item.get("text"):
+                parts.append(item["text"])
+            if item.get("items"):
+                parts.append("\n".join(f"- **{_plain(k)}:** {_plain(v)}" for k, v in item["items"]))
+            out.append("\n\n".join(parts))
     return "\n\n".join(out)
+
+
+def _md_stats(stats: list[Json]) -> str:
+    return _md_table(["", "Value", "Note"], [[s["label"], s["value"], s.get("note", "")] for s in stats])
 
 
 def render_markdown(page: Json) -> str:
@@ -4268,17 +4378,19 @@ def render_markdown(page: Json) -> str:
     if verdict:
         out.append(_md_quote(f"**Verdict ({TONE_LABEL[verdict.get('tone', 'info')]}):** {verdict['text']}"))
     if page.get("stats"):
-        out.append(
-            _md_table(["", "Value", "Note"], [[s["label"], s["value"], s.get("note", "")] for s in page["stats"]])
-        )
+        out.append(_md_stats(page["stats"]))
     for number, section in enumerate(page["sections"], 1):
         out.append(f"## {number}. {section['title']}")
         if section.get("intro"):
             out.append(section["intro"])
+        if section.get("stats"):
+            out.append(_md_stats(section["stats"]))
         out.extend(_md_block(b) for b in section.get("blocks", []))
     date = f" · {meta['date']}" if isinstance(meta.get("date"), str) else ""
     out.append(
-        f"*Written by the {page['skill']} skill{date} · numbers from the skill's scripts · "
+        f"*{page['footer']}*"
+        if page.get("footer")
+        else f"*Written by the {page['skill']} skill{date} · numbers from the skill's scripts · "
         "claims tagged high (checked), med (likely), guess (not checked)*"
     )
     return "\n\n".join(out) + "\n"
@@ -4287,14 +4399,56 @@ def render_markdown(page: Json) -> str:
 # ---------------------------------------------------------------------------- index
 
 
+RUN_FILE = "run.json"
+RUN_REPORTS = ("report.html", "report.md")  # the report of a run (report.py); the page first, the note without it
+
+
+def _run_folders(root: Path) -> list[Path]:
+    """Every run folder under root: a folder under a runs/ folder that holds run.json (ADR 0019)."""
+    return sorted(
+        found.parent
+        for found in root.rglob(RUN_FILE)
+        if found.parent.parent.name == "runs"
+        and not any(part.startswith(".") for part in found.relative_to(root).parts)
+    )
+
+
+def _index_runs(root: Path, runs: list[Path], problems: list[str]) -> dict[str, list[tuple[str, list[Json]]]]:
+    """The runs as rows, by the runs/ folder that holds them: date, the run linked to its report, process, level,
+    status."""
+    folders: dict[str, list[tuple[str, list[Json]]]] = {}
+    for folder in runs:
+        try:
+            run = json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            run = None
+        keys = ("run", "process", "status", "started")
+        if not (isinstance(run, dict) and all(isinstance(run.get(k), str) for k in keys)):
+            problems.append(f"{folder / RUN_FILE}: not a run.json with run, process, status and started; left out")
+            continue
+        relative = folder.relative_to(root)
+        report = next((name for name in RUN_REPORTS if (folder / name).is_file()), None)
+        name = run["run"].replace("[", "(").replace("]", ")")
+        link = f"[{name}]({quote((relative / report).as_posix())})" if report else f"{name} (no report yet)"
+        level = run["level"] if isinstance(run.get("level"), str) else "not set"
+        date = run["started"][:10]
+        row: list[Json] = [date, link, run["process"], level, run["status"]]
+        folders.setdefault(relative.parent.as_posix(), []).append((run["started"], row))
+    return folders
+
+
 def index_page(root: Path) -> tuple[Json, list[str]]:
-    """Every page JSON under root as one page: a table per folder, newest first. Also what was left out."""
+    """Every page JSON and every run under root as one page: a table per folder, newest first. Also what was left
+    out. A run is listed by its run.json and linked to its report; its records are not pages."""
     folders: dict[str, list[tuple[str, list[Json]]]] = {}
     problems: list[str] = []
     skills: set[str] = set()
+    runs = _run_folders(root)
     for source in sorted(root.rglob("*.json")):
         relative = source.relative_to(root)
         if source.name == "site.json" or any(part.startswith(".") for part in relative.parts):
+            continue
+        if any(folder in source.parents for folder in runs):
             continue
         try:
             data = json.loads(source.read_text(encoding="utf-8"))
@@ -4326,29 +4480,45 @@ def index_page(root: Path) -> tuple[Json, list[str]]:
             )
         folders.setdefault(folder, []).append((date, [date, data["skill"], f"[{title}]({href})", summary]))
         skills.add(data["skill"])
-    sections = []
-    for folder, entries in sorted(folders.items(), key=lambda kv: max(e[0] for e in kv[1]), reverse=True):
+    run_folders = _index_runs(root, runs, problems)
+    listed: list[tuple[str, Json]] = []  # (newest date, section)
+    for folder, entries in folders.items():
         rows = [row for _, row in sorted(entries, key=lambda e: e[0], reverse=True)]
-        sections.append(
-            {
-                "id": _slug(folder or "root"),
-                "title": folder or "(the folder itself)",
-                "blocks": [{"type": "table", "columns": ["Date", "Skill", "Page", "Verdict"], "rows": rows}],
-            }
-        )
+        section = {
+            "id": _slug(folder or "root"),
+            "title": folder or "(the folder itself)",
+            "blocks": [{"type": "table", "columns": ["Date", "Skill", "Page", "Verdict"], "rows": rows}],
+        }
+        listed.append((max(e[0] for e in entries), section))
+    for folder, run_entries in run_folders.items():
+        rows = [row for _, row in sorted(run_entries, key=lambda e: (e[0], str(e[1][1])), reverse=True)]
+        section = {
+            "id": f"runs-{_slug(folder)}",
+            "title": folder,
+            "blocks": [{"type": "table", "columns": ["Date", "Run", "Process", "Level", "Status"], "rows": rows}],
+        }
+        listed.append((max(e[0] for e in run_entries)[:10], section))
+    sections = [section for _, section in sorted(listed, key=lambda item: item[0], reverse=True)]
     count = sum(len(v) for v in folders.values())
-    newest = max((e[0] for v in folders.values() for e in v), default="")
+    run_count = sum(len(v) for v in run_folders.values())
+    dates = [e[0] for v in folders.values() for e in v] + [e[0][:10] for v in run_folders.values() for e in v]
+    newest = max(dates, default="")
+    stats: list[Json] = [
+        {"label": "Pages", "value": count},
+        {"label": "Folders", "value": len(set(folders) | set(run_folders))},
+        {"label": "Skills", "value": len(skills)},
+        {"label": "Newest", "value": newest or "none"},
+    ]
+    what = "Every page"
+    if run_count:
+        stats.insert(1, {"label": "Runs", "value": run_count})
+        what = "Every page and run"
     page: Json = {
         "skill": "index",
         "title": root.name or "Pages",
-        "subtitle": f"Every page under `{root}`, by folder, newest first. Refresh with `render_page.py --index`.",
+        "subtitle": f"{what} under `{root}`, by folder, newest first. Refresh with `render_page.py --index`.",
         "meta": {"written": datetime.date.today().isoformat()},
-        "stats": [
-            {"label": "Pages", "value": count},
-            {"label": "Folders", "value": len(folders)},
-            {"label": "Skills", "value": len(skills)},
-            {"label": "Newest", "value": newest or "none"},
-        ],
+        "stats": stats,
         "sections": sections or [{"title": "No pages yet", "blocks": [{"type": "text", "text": "Nothing to list."}]}],
     }
     return page, problems
@@ -4367,7 +4537,8 @@ def render_index(root: Path, *, check: bool = False) -> int:
         _print_problems(root, errors)
         return 1
     if check:
-        print(f"{root}: {page['stats'][0]['value']} pages")
+        runs = next((s["value"] for s in page["stats"] if s["label"] == "Runs"), 0)
+        print(f"{root}: {page['stats'][0]['value']} pages" + (f", {runs} runs" if runs else ""))
         return 0
     target = root / "index.html"
     target.write_text(render(page), encoding="utf-8")
