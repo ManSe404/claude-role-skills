@@ -4,8 +4,9 @@
 Usage, from hooks/hooks.json of the workflows plugin: python3 prompt_nudge.py   # the hook's JSON on stdin
 
 In a git repository, a request that reads as work for a process (a bug or a stack trace, a review of code or of a
-change, documentation, an incident or an alert, exploratory data analysis, a brief, an assessment of a system) gets
-one line of additional context telling Claude to propose the planner with its command (ADR 0024). The word lists are
+change, documentation, an incident or an alert, exploratory data analysis, a request for a model or a prediction, a
+brief, an assessment of a system) gets one line of additional context telling Claude to propose the planner with its
+command (ADR 0024). The word lists are
 English and Serbian; Serbian is matched in Latin and Cyrillic script, with or without diacritics. A small edit (a
 typo, one line, a rename, a comma) gets nothing, and so does a slash command, a request outside a git repository and
 anything this script cannot read.
@@ -54,6 +55,10 @@ WORK = {
     ],
     "exploratory data analysis": [
         r"\beda\b", r"\bexploratory\b", r"\beksplorativn", r"\banaliz[aeiu] podataka\b",
+    ],
+    "a request for a model or a prediction": [
+        r"\bpredict", r"\bpredikcij", r"\bpredvid", r"\bchurn\b", r"\bmachine learning\b", r"\bmasinsk[aeio] ucenj",
+        r"\bmodel(a|e|u|i)? (for|to predict|za)\b",
     ],
     "a brief": [r"\bbrief\b", r"\bbrif"],
     "an assessment of a system": [

@@ -1,7 +1,7 @@
 ---
 name: plan
 description: Plans one piece of work as a process run, setting its level by the boundary it crosses and its template by written rules, then writes the plan record and waits for the person's yes.
-when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, review, document, incident or assessment. It never runs a step; the run skill does.
+when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, review, document, incident, assessment, EDA or model request. It never runs a step; the run skill does.
 argument-hint: "[task, or a process name and a repository]"
 hooks:
   PreToolUse:
@@ -24,7 +24,8 @@ folder.
 ## Steps
 
 1. Find the repository: the path in the task, else `git rev-parse --show-toplevel`. Its folder name is the repo
-   name. A task that is not about a repository has no process yet: say so and stop.
+   name. For a data file or table, it is the repository that holds the file (`git -C <its folder> rev-parse
+   --show-toplevel`), else the folder the file is in. A task about neither has no process yet: say so and stop.
 2. Read the templates: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" list`. While `start_by_name` is true
    (fewer than three processes in the catalogue), a process is started by name (ADR 0015).
 3. Set the level by the boundary the work crosses, checked in the code and its contracts (ADR 0020); the highest
@@ -35,10 +36,13 @@ folder.
    - epic: several features, or work across several deployables;
    - feature: one capability a user sees, or a new contract (an API, a message, a schema);
    - task: one pull request in one deployable, with no new contract.
-   Write the rule that decided it in one sentence; the person confirms it with the plan.
+   Research (a `table` input, step 4) runs beside the level whose decision it feeds (ADR 0011): a prediction or a
+   yes/no question one team acts on is one capability, feature; a model that would be a new deployable or outside
+   system is architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace`, `alert`, `brief`, `work-item`
-   (an issue or ticket), or `repository` (a repository with no earlier run:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none).
+   (an issue or ticket), `table` (a data file or table with a yes/no question or a target: exploratory analysis, a
+   prediction, "do we need a model for churn"; research, ADR 0011), or `repository` (a repository with no earlier
+   run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none).
 5. Pick the template:
    - the person named a process: that template, `--chosen-by name`;
    - else `process_check.py list --input <kind> --level <level>`: `rule` one is that template, `--chosen-by rule`,

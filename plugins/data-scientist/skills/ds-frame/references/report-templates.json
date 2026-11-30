@@ -1,0 +1,2144 @@
+{
+ "version": 2,
+ "description": "The report templates of report.py (ADRs 0014, 0022): which sections a report has, in which order, and what each step's chapter shows. A base per family, the sections each level adds (each naming the record fields it reads), the tables of those fields, and the section template of every skill. Every word the report writes itself is an en/sr pair, as the headings of shared/templates/ are: titles and intros here, `labels` (the sentences and column names of report.py), `nouns` (counted words: two forms in English, three in Serbian) and `renderer` (the words render_page.py writes around a page). report.py fills each section from the run's records in the language of the profile's language.reports, or of --lang; content from the records stays as written. The prose is record-format.md and docs/design/page-design.md.",
+ "languages": [
+  "en",
+  "sr"
+ ],
+ "parts": {
+  "problem": {
+   "title": {
+    "en": "Problem and approach",
+    "sr": "Problem i pristup"
+   },
+   "what": "Always first. The plan's ask, the process and why it was chosen, the family and the level with the rule that set it, the steps with what became of each, every deviation with its reason (the plan's, and steps added, swapped or left out during the run), the gates, the approvals and the plan's open items."
+  },
+  "decisions-and-security": {
+   "title": {
+    "en": "Decisions and security",
+    "sr": "Odluke i bezbednost"
+   },
+   "what": "The decisions of every record, with the ADR draft where there is one, and the high findings of every step lifted to the top."
+  },
+  "findings": {
+   "title": {
+    "en": "Findings",
+    "sr": "Nalazi"
+   },
+   "what": "The findings of every step counted by severity and by fact or guess, a row per step; the findings themselves are in the chapters."
+  },
+  "changes": {
+   "title": {
+    "en": "Changes",
+    "sr": "Izmene"
+   },
+   "what": "What the executor steps changed (a record's work): branch, commit, files by folder, the tests, the pull request, and the changes taken back (work.rolled_back)."
+  },
+  "level": {
+   "what": "The level sections of the run's level, in the order of `levels`, those whose `families` hold the run's family: which steps covered each area, their verdicts and findings, what the fields in `reads` hold, and what no step covered."
+  },
+  "chapters": {
+   "what": "One chapter per step record, in step order (the plan's): the record's section drawn by the skill's section template (`chapters`, chosen by `skills`)."
+  },
+  "conflicts": {
+   "title": {
+    "en": "Conflicts",
+    "sr": "Neslaganja"
+   },
+   "what": "Where the records disagree: findings from two steps at the same place with a different severity or cause, and a gate whose result in gates.json differs from the last record that ran it."
+  },
+  "postmortem": {
+   "title": {
+    "en": "Problem",
+    "sr": "Problem"
+   },
+   "what": "A short postmortem when a step was blocked, a gate failed three times in a row (gates.json) or a record's work.rolled_back says a change was taken back (ADR 0026): what happened, the timeline from the records, the cause as the records state it, and what now."
+  },
+  "records": {
+   "title": {
+    "en": "Records",
+    "sr": "Zapisi"
+   },
+   "what": "Always last. Every file the report was made from, linked, with what each record holds on a click, and the legend of states."
+  }
+ },
+ "bases": {
+  "assessment": {
+   "summary": "What exists and what is wrong with it, worst first, research included (ADR 0011).",
+   "from": {
+    "review": "findings worst first, each with a fix: the Findings counts, and the findings in each chapter",
+    "map": "what exists and how it connects: the Services section of the architecture level, with the components the maps share",
+    "report": "a result in numbers and tables: the key-number cards and the Findings table"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "findings",
+     "when": "always"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "decision-and-plan": {
+   "summary": "What was chosen, what it rests on, and the plan of the children (ADR 0011).",
+   "from": {
+    "decision": "options ruled out and the choice with what it rests on: Decisions and security, present even when no decision was recorded"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "always"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "changes",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "execution": {
+   "summary": "What was changed on the run's branch, how it was checked, and whether it is done (ADRs 0011, 0013).",
+   "from": {
+    "chain": "each step, its verdict and whether the run is done: the steps of Problem and approach, and Changes, present even when nothing changed",
+    "incident": "a timeline, the cause and what to do now: the Problem section when a step was blocked or a gate failed three times"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "always"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  },
+  "documentation": {
+   "summary": "Which documents were written or brought back in line, where they are, and what is left (ADRs 0011, 0022).",
+   "from": {
+    "report": "a result in text and tables: Documents, the files the steps wrote, present even when none",
+    "incident": "the postmortem of a real incident is a document of this family (ADR 0014)"
+   },
+   "sections": [
+    {
+     "part": "problem",
+     "when": "always"
+    },
+    {
+     "part": "changes",
+     "when": "always",
+     "title": {
+      "en": "Documents",
+      "sr": "Dokumenti"
+     },
+     "intro": {
+      "en": "The documents the steps wrote or changed on the run's branch.",
+      "sr": "Dokumenti koje su koraci napisali ili promenili na grani pokretanja."
+     }
+    },
+    {
+     "part": "decisions-and-security",
+     "when": "data"
+    },
+    {
+     "part": "level",
+     "when": "always"
+    },
+    {
+     "part": "chapters",
+     "when": "always"
+    },
+    {
+     "part": "findings",
+     "when": "data"
+    },
+    {
+     "part": "conflicts",
+     "when": "data"
+    },
+    {
+     "part": "postmortem",
+     "when": "data"
+    },
+    {
+     "part": "records",
+     "when": "always"
+    }
+   ]
+  }
+ },
+ "single": {
+  "summary": "A run of one skill on its own, without a plan (ADR 0022): the header, the problem and approach, the skill's section and the records.",
+  "sections": [
+   {
+    "part": "problem",
+    "when": "always"
+   },
+   {
+    "part": "chapters",
+    "when": "always"
+   },
+   {
+    "part": "records",
+    "when": "always"
+   }
+  ]
+ },
+ "levels": {
+  "architecture": [
+   {
+    "id": "services",
+    "title": {
+     "en": "Services",
+     "sr": "Servisi"
+    },
+    "when": "always",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The deployables, how they connect and the contracts between them.",
+     "sr": "Jedinice isporuke, kako su povezane i ugovori među njima."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "codebase-map",
+     "arch-c4",
+     "arch-review",
+     "arch-style",
+     "arch-evolve",
+     "impact",
+     "solution-brief",
+     "solution-blueprint"
+    ],
+    "reads": [
+     "facts.components"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "development",
+    "title": {
+     "en": "Development",
+     "sr": "Razvoj"
+    },
+    "when": "always",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The code as it stands: bugs, failure handling, promises the code keeps or breaks, and the tests.",
+     "sr": "Kod kakav jeste: greške, obrada otkaza, obećanja koja kod drži ili krši, i testovi."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "code-audit",
+     "test-gap",
+     "change-review",
+     "bug-hunt",
+     "docs-draft"
+    ],
+    "reads": [],
+    "not_covered": []
+   },
+   {
+    "id": "security",
+    "title": {
+     "en": "Security",
+     "sr": "Bezbednost"
+    },
+    "when": "always",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The dependencies and the security rules of the code review.",
+     "sr": "Zavisnosti i bezbednosna pravila pregleda koda."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "dependency-audit",
+     "code-audit",
+     "change-review"
+    ],
+    "reads": [],
+    "not_covered": [
+     {
+      "en": "A security review of the code: code-audit and change-review hold the code against their security rules, which is not a review of its own.",
+      "sr": "Bezbednosni pregled koda: code-audit i change-review proveravaju kod prema svojim bezbednosnim pravilima, što nije poseban pregled."
+     },
+     {
+      "en": "A threat model.",
+      "sr": "Model pretnji."
+     }
+    ]
+   },
+   {
+    "id": "data",
+    "title": {
+     "en": "Data",
+     "sr": "Podaci"
+    },
+    "when": "data",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The data the system keeps and moves, and where personal data goes.",
+     "sr": "Podaci koje sistem čuva i prenosi, i kuda idu lični podaci."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "data-review",
+     "data-map",
+     "data-model",
+     "data-platform",
+     "data-quality",
+     "data-cost",
+     "data-product",
+     "data-migration",
+     "source-profile",
+     "source-contract",
+     "pipeline-incident",
+     "metric-spec",
+     "report-review",
+     "number-moved",
+     "number-reconcile"
+    ],
+    "reads": [
+     "facts.data"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "cloud",
+    "title": {
+     "en": "Cloud",
+     "sr": "Oblak"
+    },
+    "when": "data",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "What the system runs on, where, and what it costs.",
+     "sr": "Na čemu sistem radi, gde i koliko košta."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "cloud-review",
+     "cloud-map",
+     "cloud-design"
+    ],
+    "reads": [
+     "facts.components",
+     "facts.regions",
+     "facts.costs"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "ai",
+    "title": {
+     "en": "AI",
+     "sr": "AI"
+    },
+    "when": "data",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "What calls a model, what the model can reach, and how its answers are checked.",
+     "sr": "Šta poziva model, do čega model može da dopre i kako se proveravaju njegovi odgovori."
+    },
+    "covered_by": "skills",
+    "skills": [
+     "ai-review",
+     "ai-architecture",
+     "ai-pattern",
+     "ai-stack",
+     "ds-frame",
+     "ds-explore",
+     "ds-dataset",
+     "ds-evaluate",
+     "ds-experiment"
+    ],
+    "reads": [
+     "facts.components",
+     "facts.costs"
+    ],
+    "not_covered": []
+   }
+  ],
+  "epic": [
+   {
+    "id": "features",
+    "title": {
+     "en": "Features planned",
+     "sr": "Planirane funkcionalnosti"
+    },
+    "when": "always",
+    "families": [
+     "decision-and-plan",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The features the epic is split into, with their status and tracker item.",
+     "sr": "Funkcionalnosti na koje je epik podeljen, sa statusom i stavkom u trekeru."
+    },
+    "covered_by": "data",
+    "skills": [],
+    "reads": [
+     "facts.features"
+    ],
+    "not_covered": [
+     {
+      "en": "Splitting an epic into features: `feature-spec` and `ticket-split` are planned (roadmap phase 5).",
+      "sr": "Podela epika na funkcionalnosti: `feature-spec` i `ticket-split` su planirani (roadmap, faza 5)."
+     }
+    ]
+   },
+   {
+    "id": "dependencies",
+    "title": {
+     "en": "Dependencies between deployables",
+     "sr": "Zavisnosti između jedinica isporuke"
+    },
+    "when": "always",
+    "families": [
+     "assessment",
+     "decision-and-plan"
+    ],
+    "intro": {
+     "en": "The deployables the epic touches and what each needs from the others.",
+     "sr": "Jedinice isporuke koje epik dira i šta kojoj treba od ostalih."
+    },
+    "covered_by": "data",
+    "skills": [
+     "codebase-map",
+     "arch-c4",
+     "impact",
+     "arch-evolve"
+    ],
+    "reads": [
+     "facts.components",
+     "facts.dependencies"
+    ],
+    "not_covered": []
+   }
+  ],
+  "feature": [
+   {
+    "id": "criteria",
+    "title": {
+     "en": "Acceptance criteria",
+     "sr": "Kriterijumi prihvatanja"
+    },
+    "when": "always",
+    "families": [
+     "decision-and-plan",
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "Each criterion with the test that proves it, and that test's last result in the records.",
+     "sr": "Svaki kriterijum sa testom koji ga dokazuje i poslednjim rezultatom tog testa u zapisima."
+    },
+    "covered_by": "data",
+    "skills": [],
+    "reads": [
+     "facts.criteria"
+    ],
+    "not_covered": [
+     {
+      "en": "Writing a feature's acceptance criteria: `feature-spec` is planned (roadmap phase 5).",
+      "sr": "Pisanje kriterijuma prihvatanja funkcionalnosti: `feature-spec` je planiran (roadmap, faza 5)."
+     }
+    ]
+   },
+   {
+    "id": "contracts",
+    "title": {
+     "en": "Contract changes",
+     "sr": "Izmene ugovora"
+    },
+    "when": "always",
+    "families": [
+     "assessment",
+     "decision-and-plan",
+     "execution"
+    ],
+    "intro": {
+     "en": "The contracts the feature adds or changes: an API, a message, a file format, a schema.",
+     "sr": "Ugovori koje funkcionalnost dodaje ili menja: API, poruka, format datoteke, šema."
+    },
+    "covered_by": "data",
+    "skills": [
+     "impact",
+     "change-review"
+    ],
+    "reads": [
+     "facts.contracts"
+    ],
+    "not_covered": []
+   }
+  ],
+  "task": [
+   {
+    "id": "change",
+    "title": {
+     "en": "The change",
+     "sr": "Izmena"
+    },
+    "when": "always",
+    "families": [
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "What the task changed on the run's branch, file by file, and whether the change was taken back.",
+     "sr": "Šta je zadatak promenio na grani pokretanja, datoteku po datoteku, i da li je izmena povučena."
+    },
+    "covered_by": "data",
+    "skills": [],
+    "reads": [
+     "work"
+    ],
+    "not_covered": [
+     {
+      "en": "Changing code: the executor skills (`fix`, `implement`, `write-tests`, `write-docs`) are planned (roadmap phase 5).",
+      "sr": "Menjanje koda: izvršne veštine (`fix`, `implement`, `write-tests`, `write-docs`) su planirane (roadmap, faza 5)."
+     }
+    ]
+   },
+   {
+    "id": "tests",
+    "title": {
+     "en": "Tests of the change",
+     "sr": "Testovi izmene"
+    },
+    "when": "always",
+    "families": [
+     "execution"
+    ],
+    "intro": {
+     "en": "Every test the steps ran, with its result.",
+     "sr": "Svaki test koji su koraci pokrenuli, sa rezultatom."
+    },
+    "covered_by": "data",
+    "skills": [],
+    "reads": [
+     "work.tests"
+    ],
+    "not_covered": []
+   },
+   {
+    "id": "pull-request",
+    "title": {
+     "en": "Pull request of the change",
+     "sr": "Pull request izmene"
+    },
+    "when": "always",
+    "families": [
+     "execution",
+     "documentation"
+    ],
+    "intro": {
+     "en": "The pull request of the change, the branch it merges into and the person's approval of the merge.",
+     "sr": "Pull request izmene, grana u koju se spaja i korisnikovo odobrenje spajanja."
+    },
+    "covered_by": "data",
+    "skills": [],
+    "reads": [
+     "work.pull_request"
+    ],
+    "not_covered": []
+   }
+  ]
+ },
+ "reads": {
+  "description": "What each field a level area reads draws. A `facts.<key>` table lists the items of that fact in every record that covers the area, a row per item with its step; each column reads the item's key, or with `result_of` the result of the run's last test (work.tests) whose command is that key's value. `work`, `work.tests` and `work.pull_request` are drawn by report.py from the record's work.",
+  "facts.components": {
+   "title": {
+    "en": "Components",
+    "sr": "Komponente"
+   },
+   "columns": [
+    {
+     "key": "label",
+     "title": {
+      "en": "Component",
+      "sr": "Komponenta"
+     }
+    },
+    {
+     "key": "kind",
+     "title": {
+      "en": "Kind",
+      "sr": "Vrsta"
+     }
+    },
+    {
+     "key": "tech",
+     "title": {
+      "en": "Technology",
+      "sr": "Tehnologija"
+     }
+    }
+   ]
+  },
+  "facts.data": {
+   "title": {
+    "en": "Data",
+    "sr": "Podaci"
+   },
+   "columns": [
+    {
+     "key": "name",
+     "title": {
+      "en": "Data",
+      "sr": "Podatak"
+     }
+    },
+    {
+     "key": "class",
+     "title": {
+      "en": "Class",
+      "sr": "Klasa"
+     }
+    },
+    {
+     "key": "where",
+     "title": {
+      "en": "Where",
+      "sr": "Gde"
+     }
+    },
+    {
+     "key": "rule",
+     "title": {
+      "en": "Rule",
+      "sr": "Pravilo"
+     }
+    }
+   ]
+  },
+  "facts.regions": {
+   "title": {
+    "en": "Regions",
+    "sr": "Regioni"
+   },
+   "columns": [
+    {
+     "key": "name",
+     "title": {
+      "en": "Region",
+      "sr": "Region"
+     }
+    },
+    {
+     "key": "why",
+     "title": {
+      "en": "Why",
+      "sr": "Zašto"
+     }
+    }
+   ]
+  },
+  "facts.costs": {
+   "title": {
+    "en": "Costs",
+    "sr": "Troškovi"
+   },
+   "columns": [
+    {
+     "key": "item",
+     "title": {
+      "en": "Item",
+      "sr": "Stavka"
+     }
+    },
+    {
+     "key": "monthly",
+     "title": {
+      "en": "Monthly",
+      "sr": "Mesečno"
+     }
+    },
+    {
+     "key": "currency",
+     "title": {
+      "en": "Currency",
+      "sr": "Valuta"
+     }
+    },
+    {
+     "key": "as_of",
+     "title": {
+      "en": "As of",
+      "sr": "Na dan"
+     }
+    },
+    {
+     "key": "source",
+     "title": {
+      "en": "Source",
+      "sr": "Izvor"
+     }
+    }
+   ]
+  },
+  "facts.features": {
+   "title": {
+    "en": "Features",
+    "sr": "Funkcionalnosti"
+   },
+   "shape": "[{name, status, tracker}]: the feature, its status (planned, in progress, done) and its tracker item",
+   "columns": [
+    {
+     "key": "name",
+     "title": {
+      "en": "Feature",
+      "sr": "Funkcionalnost"
+     }
+    },
+    {
+     "key": "status",
+     "title": {
+      "en": "Status",
+      "sr": "Status"
+     }
+    },
+    {
+     "key": "tracker",
+     "title": {
+      "en": "Tracker item",
+      "sr": "Stavka u trekeru"
+     }
+    }
+   ]
+  },
+  "facts.dependencies": {
+   "title": {
+    "en": "Dependencies",
+    "sr": "Zavisnosti"
+   },
+   "shape": "[{from, to, how}]: one deployable needs another, and through what (a call, a queue, a file, a table)",
+   "columns": [
+    {
+     "key": "from",
+     "title": {
+      "en": "From",
+      "sr": "Od"
+     }
+    },
+    {
+     "key": "to",
+     "title": {
+      "en": "To",
+      "sr": "Ka"
+     }
+    },
+    {
+     "key": "how",
+     "title": {
+      "en": "How",
+      "sr": "Kako"
+     }
+    }
+   ]
+  },
+  "facts.criteria": {
+   "title": {
+    "en": "Acceptance criteria",
+    "sr": "Kriterijumi prihvatanja"
+   },
+   "shape": "[{criterion, test}]: a checkable statement and the test command that proves it",
+   "columns": [
+    {
+     "key": "criterion",
+     "title": {
+      "en": "Criterion",
+      "sr": "Kriterijum"
+     }
+    },
+    {
+     "key": "test",
+     "title": {
+      "en": "Test that proves it",
+      "sr": "Test koji ga dokazuje"
+     }
+    },
+    {
+     "result_of": "test",
+     "title": {
+      "en": "Last result",
+      "sr": "Poslednji rezultat"
+     }
+    }
+   ]
+  },
+  "facts.contracts": {
+   "title": {
+    "en": "Contracts",
+    "sr": "Ugovori"
+   },
+   "shape": "[{contract, change, where}]: the contract, what changes in it, and the file that defines it",
+   "columns": [
+    {
+     "key": "contract",
+     "title": {
+      "en": "Contract",
+      "sr": "Ugovor"
+     }
+    },
+    {
+     "key": "change",
+     "title": {
+      "en": "Change",
+      "sr": "Izmena"
+     }
+    },
+    {
+     "key": "where",
+     "title": {
+      "en": "Where",
+      "sr": "Gde"
+     }
+    }
+   ]
+  }
+ },
+ "chapters": {
+  "review": {
+   "parts": [
+    "verdict",
+    "findings",
+    "blocks",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": [
+    "findings"
+   ]
+  },
+  "decision": {
+   "parts": [
+    "verdict",
+    "decisions",
+    "blocks",
+    "findings",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": [
+    "decisions"
+   ]
+  },
+  "map": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "incident": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "chain": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "work",
+    "findings",
+    "decisions",
+    "open",
+    "next"
+   ],
+   "always": []
+  },
+  "report": {
+   "parts": [
+    "verdict",
+    "blocks",
+    "findings",
+    "decisions",
+    "work",
+    "open",
+    "next"
+   ],
+   "always": []
+  }
+ },
+ "default_chapter": "report",
+ "skills": {
+  "ai-architecture": "map",
+  "ai-pattern": "decision",
+  "ai-review": "review",
+  "ai-stack": "decision",
+  "arch-c4": "map",
+  "arch-evolve": "decision",
+  "arch-review": "review",
+  "arch-style": "decision",
+  "bug-hunt": "review",
+  "change-review": "review",
+  "cloud-design": "decision",
+  "cloud-map": "map",
+  "cloud-review": "review",
+  "code-audit": "review",
+  "codebase-map": "map",
+  "data-cost": "review",
+  "data-incident": "chain",
+  "data-map": "map",
+  "data-migration": "decision",
+  "data-model": "map",
+  "data-platform": "decision",
+  "data-product": "map",
+  "data-quality": "review",
+  "data-review": "review",
+  "dependency-audit": "review",
+  "docs-draft": "report",
+  "ds-dataset": "review",
+  "ds-evaluate": "decision",
+  "ds-experiment": "decision",
+  "ds-explore": "review",
+  "ds-frame": "decision",
+  "impact": "review",
+  "incident-run": "chain",
+  "incident-triage": "incident",
+  "metric-spec": "decision",
+  "model-build": "chain",
+  "new-solution": "chain",
+  "number-moved": "report",
+  "number-reconcile": "report",
+  "pipeline-incident": "incident",
+  "platform-month": "chain",
+  "postmortem": "incident",
+  "report-review": "review",
+  "ship-change": "chain",
+  "solution-blueprint": "map",
+  "solution-brief": "report",
+  "source-contract": "review",
+  "source-profile": "review",
+  "take-over": "chain",
+  "test-gap": "review"
+ },
+ "legend": [
+  {
+   "label": {
+    "en": "high",
+    "sr": "high"
+   },
+   "tone": "bad",
+   "text": {
+    "en": "a finding to fix first",
+    "sr": "nalaz koji se ispravlja prvi"
+   }
+  },
+  {
+   "label": {
+    "en": "medium",
+    "sr": "medium"
+   },
+   "tone": "warn",
+   "text": {
+    "en": "a finding to plan for",
+    "sr": "nalaz za koji treba planirati ispravku"
+   }
+  },
+  {
+   "label": {
+    "en": "low",
+    "sr": "low"
+   },
+   "tone": "ok",
+   "text": {
+    "en": "a finding worth knowing",
+    "sr": "nalaz koji vredi znati"
+   }
+  },
+  {
+   "label": {
+    "en": "info",
+    "sr": "info"
+   },
+   "tone": "info",
+   "text": {
+    "en": "a note, nothing to fix",
+    "sr": "napomena, nema šta da se ispravi"
+   }
+  },
+  {
+   "label": {
+    "en": "guess",
+    "sr": "pretpostavka"
+   },
+   "text": {
+    "en": "a finding its step did not check; a finding without the tag is a fact, read or counted and shown",
+    "sr": "nalaz koji njegov korak nije proverio; nalaz bez te oznake je činjenica, pročitana ili prebrojana i prikazana"
+   }
+  },
+  {
+   "label": {
+    "en": "done",
+    "sr": "done"
+   },
+   "tone": "ok",
+   "text": {
+    "en": "the step finished",
+    "sr": "korak je završen"
+   }
+  },
+  {
+   "label": {
+    "en": "needs-approval",
+    "sr": "needs-approval"
+   },
+   "tone": "warn",
+   "text": {
+    "en": "the step waits for the person",
+    "sr": "korak čeka korisnika"
+   }
+  },
+  {
+   "label": {
+    "en": "blocked",
+    "sr": "blocked"
+   },
+   "tone": "bad",
+   "text": {
+    "en": "the step stopped; its verdict and open items say why",
+    "sr": "korak je stao; njegov zaključak i otvorene stavke kažu zašto"
+   }
+  },
+  {
+   "label": {
+    "en": "risk · watch · ok · note",
+    "sr": "rizik · pažnja · u redu · napomena"
+   },
+   "text": {
+    "en": "the tone of a verdict, from bad to good, and a plain note",
+    "sr": "ton zaključka, od lošeg ka dobrom, i obična napomena"
+   }
+  }
+ ],
+ "renderer": {
+  "verdict": {
+   "en": "Verdict",
+   "sr": "Zaključak"
+  },
+  "tone.ok": {
+   "en": "ok",
+   "sr": "u redu"
+  },
+  "tone.warn": {
+   "en": "watch",
+   "sr": "pažnja"
+  },
+  "tone.bad": {
+   "en": "risk",
+   "sr": "rizik"
+  },
+  "tone.info": {
+   "en": "note",
+   "sr": "napomena"
+  },
+  "fix": {
+   "en": "Fix",
+   "sr": "Ispravka"
+  },
+  "declined": {
+   "en": "Declined because",
+   "sr": "Odbijeno jer"
+  },
+  "empty_table": {
+   "en": "Nothing to list.",
+   "sr": "Nema stavki."
+  },
+  "no_findings": {
+   "en": "No findings.",
+   "sr": "Nema nalaza."
+  },
+  "stat_value": {
+   "en": "Value",
+   "sr": "Vrednost"
+  },
+  "stat_note": {
+   "en": "Note",
+   "sr": "Napomena"
+  }
+ },
+ "labels": {
+  "meta.run": {
+   "en": "run",
+   "sr": "pokretanje"
+  },
+  "meta.process": {
+   "en": "process",
+   "sr": "proces"
+  },
+  "meta.level": {
+   "en": "level",
+   "sr": "nivo"
+  },
+  "meta.repository": {
+   "en": "repository",
+   "sr": "repozitorijum"
+  },
+  "meta.date": {
+   "en": "date",
+   "sr": "datum"
+  },
+  "meta.commit": {
+   "en": "commit",
+   "sr": "komit"
+  },
+  "meta.status": {
+   "en": "status",
+   "sr": "status"
+  },
+  "meta.cost": {
+   "en": "cost",
+   "sr": "trošak"
+  },
+  "not_set": {
+   "en": "not set",
+   "sr": "nije postavljen"
+  },
+  "not_recorded": {
+   "en": "not recorded",
+   "sr": "nije zabeleženo"
+  },
+  "title": {
+   "en": "{name} of {repo}",
+   "sr": "{name}: {repo}"
+  },
+  "intro": {
+   "en": "The report of run `{run}`: {what}, rendered by `report.py` from {made}, kept in the run folder beside this report. Every number comes from a record; only the summary is the model's.",
+   "sr": "Izveštaj pokretanja `{run}`: {what}. Generisao ga je `report.py` iz zapisa koji stoje u folderu pokretanja, pored ovog izveštaja ({made}). Svaki broj potiče iz nekog zapisa; samo je sažetak modelov."
+  },
+  "intro.single": {
+   "en": "the skill {skills} run on its own",
+   "sr": "veština {skills} pokrenuta samostalno"
+  },
+  "intro.process": {
+   "en": "a process of the {family} family at the {level} level",
+   "sr": "proces porodice {family} na nivou {level}"
+  },
+  "intro.nothing_yet": {
+   "en": "nothing yet",
+   "sr": "još nijedna"
+  },
+  "intro.made_plan": {
+   "en": "{records}: the plan and {steps}",
+   "sr": "{records}: plan i {steps}"
+  },
+  "footer": {
+   "en": "Written by report.py from {records} of run {run} · every number from the records · the summary is the model's · findings tagged {guess} were not checked by their step",
+   "sr": "Napisao report.py iz zapisa pokretanja {run} ({records}) · svaki broj potiče iz zapisa · sažetak je modelov · nalazi označeni sa {guess} nisu provereni u svom koraku"
+  },
+  "no_summary": {
+   "en": "The summary and the recommendation are not written yet. The model writes them from this report, then renders it again with `report.py --summary FILE`.",
+   "sr": "Sažetak i preporuka još nisu napisani. Model ih piše na osnovu ovog izveštaja, a zatim ga ponovo generiše sa `report.py --summary FILE`."
+  },
+  "note": {
+   "en": "{date} {repo}: {process} ({level}{status}), {high}, {open}: [report]({uri})",
+   "sr": "{date} {repo}: {process} ({level}{status}), {high}, {open}: [izveštaj]({uri})"
+  },
+  "note.level": {
+   "en": "{level} level, ",
+   "sr": "nivo {level}, "
+  },
+  "stat.steps": {
+   "en": "Steps",
+   "sr": "Koraci"
+  },
+  "stat.steps_value": {
+   "en": "{done} of {planned}",
+   "sr": "{done} od {planned}"
+  },
+  "stat.steps_note": {
+   "en": "recorded, of the plan's",
+   "sr": "zabeleženo, od planiranih"
+  },
+  "stat.high": {
+   "en": "High findings",
+   "sr": "Visoki nalazi"
+  },
+  "stat.findings": {
+   "en": "Findings",
+   "sr": "Nalazi"
+  },
+  "stat.open": {
+   "en": "Open items",
+   "sr": "Otvorene stavke"
+  },
+  "stat.cost": {
+   "en": "Cost",
+   "sr": "Trošak"
+  },
+  "stat.estimate": {
+   "en": "estimate {money}",
+   "sr": "procena {money}"
+  },
+  "stat.time": {
+   "en": "Time",
+   "sr": "Vreme"
+  },
+  "minutes": {
+   "en": "{minutes} min",
+   "sr": "{minutes} min"
+  },
+  "cost_text": {
+   "en": "{money}, {tokens}, {minutes} min",
+   "sr": "{money}, {tokens}, {minutes} min"
+  },
+  "asked": {
+   "en": "**Asked:** {ask}",
+   "sr": "**Traženo:** {ask}"
+  },
+  "no_record_yet": {
+   "en": "No step has written its record yet.",
+   "sr": "Nijedan korak još nije napisao svoj zapis."
+  },
+  "approach": {
+   "en": "Approach",
+   "sr": "Pristup"
+  },
+  "kv.skill": {
+   "en": "Skill",
+   "sr": "Veština"
+  },
+  "kv.skill_value": {
+   "en": "`{skill}` {version}, step {step}",
+   "sr": "`{skill}` {version}, korak {step}"
+  },
+  "kv.run": {
+   "en": "Run",
+   "sr": "Pokretanje"
+  },
+  "kv.run_alone": {
+   "en": "on its own, without a plan (ADR 0022)",
+   "sr": "samostalno, bez plana (ADR 0022)"
+  },
+  "kv.process": {
+   "en": "Process",
+   "sr": "Proces"
+  },
+  "kv.family": {
+   "en": "Family",
+   "sr": "Porodica"
+  },
+  "kv.level": {
+   "en": "Level",
+   "sr": "Nivo"
+  },
+  "kv.profile": {
+   "en": "Profile",
+   "sr": "Profil"
+  },
+  "kv.estimate": {
+   "en": "Estimate",
+   "sr": "Procena"
+  },
+  "kv.spent": {
+   "en": "Spent",
+   "sr": "Potrošeno"
+  },
+  "chosen.name": {
+   "en": "started by name",
+   "sr": "pokrenut po imenu"
+  },
+  "chosen.rule": {
+   "en": "chosen by a written rule",
+   "sr": "izabran po pisanom pravilu"
+  },
+  "chosen.person": {
+   "en": "chosen by the person between two proposals",
+   "sr": "korisnik ga je izabrao između dva predloga"
+  },
+  "base_missing": {
+   "en": "{file} has no report base for the family `{family}`, so the sections of the assessment base are used.",
+   "sr": "{file} nema osnovu izveštaja za porodicu `{family}`, pa se koriste odeljci osnove za procenu (assessment)."
+  },
+  "gates": {
+   "en": "Gates",
+   "sr": "Provere"
+  },
+  "gate_results": {
+   "en": "Gate results ({file}, blocked at {failures} in a row)",
+   "sr": "Rezultati provera ({file}, blokira se posle {failures} zaredom)"
+  },
+  "approvals": {
+   "en": "Approvals",
+   "sr": "Odobrenja"
+  },
+  "plan_open": {
+   "en": "Open in the plan",
+   "sr": "Otvoreno u planu"
+  },
+  "steps": {
+   "en": "Steps",
+   "sr": "Koraci"
+  },
+  "not_run": {
+   "en": "not run",
+   "sr": "nije pokrenut"
+  },
+  "not_run_yet": {
+   "en": "not run yet",
+   "sr": "još nije pokrenut"
+  },
+  "ran_instead": {
+   "en": "{status}: ran `{skill}` instead",
+   "sr": "{status}: umesto njega pokrenut `{skill}`"
+  },
+  "nothing": {
+   "en": "nothing",
+   "sr": "ništa"
+  },
+  "not_in_plan": {
+   "en": "{status}, not in the plan",
+   "sr": "{status}, nije u planu"
+  },
+  "deviations": {
+   "en": "Deviations",
+   "sr": "Odstupanja"
+  },
+  "dev.second_run": {
+   "en": "A second run of `{skill}` (step {step}); no reason recorded.",
+   "sr": "Ponovno pokretanje veštine `{skill}` (prvi put korak {step}); razlog nije zabeležen."
+  },
+  "dev.added": {
+   "en": "Added during the run; no reason recorded.",
+   "sr": "Dodat tokom pokretanja; razlog nije zabeležen."
+  },
+  "dev.swapped": {
+   "en": "Swapped during the run; no reason recorded.",
+   "sr": "Zamenjen tokom pokretanja; razlog nije zabeležen."
+  },
+  "dev.drop.done": {
+   "en": "Planned, not run; no reason recorded.",
+   "sr": "Planiran, a nije pokrenut; razlog nije zabeležen."
+  },
+  "dev.drop.blocked": {
+   "en": "Not run: the run is blocked (see Problem).",
+   "sr": "Nije pokrenut: pokretanje je blokirano (vidi Problem)."
+  },
+  "dev.drop.cancelled": {
+   "en": "Not run: the run was cancelled.",
+   "sr": "Nije pokrenut: pokretanje je otkazano."
+  },
+  "dev.none": {
+   "en": "No deviation from the template.",
+   "sr": "Nema odstupanja od šablona."
+  },
+  "decisions": {
+   "en": "Decisions",
+   "sr": "Odluke"
+  },
+  "decisions.intro": {
+   "en": "Every decision with its ADR draft, and every high finding; each is also in its step's chapter.",
+   "sr": "Svaka odluka sa svojim nacrtom ADR-a i svaki visok nalaz; svaki je i u poglavlju svog koraka."
+  },
+  "high_lifted": {
+   "en": "High findings, lifted to the top",
+   "sr": "Visoki nalazi, izdvojeni na vrh"
+  },
+  "no_decision_no_high": {
+   "en": "No step recorded a decision, and no step found anything of high severity.",
+   "sr": "Nijedan korak nije zabeležio odluku i nijedan nije našao ništa visoke ozbiljnosti."
+  },
+  "findings.intro": {
+   "en": "The findings of every step, counted; each step's chapter lists its own, worst first.",
+   "sr": "Nalazi svih koraka, prebrojani; poglavlje svakog koraka navodi svoje, od najtežih ka lakšim."
+  },
+  "nothing_found": {
+   "en": "No step found anything.",
+   "sr": "Nijedan korak nije ništa našao."
+  },
+  "total": {
+   "en": "Total",
+   "sr": "Ukupno"
+  },
+  "finding.at_step": {
+   "en": " · step {step}, {skill}",
+   "sr": " · korak {step}, {skill}"
+  },
+  "guess_tag": {
+   "en": "guess",
+   "sr": "pretpostavka"
+  },
+  "changes.intro": {
+   "en": "What the steps changed on the run's branch.",
+   "sr": "Šta su koraci promenili na grani pokretanja."
+  },
+  "no_change": {
+   "en": "No step changed a file.",
+   "sr": "Nijedan korak nije promenio nijednu datoteku."
+  },
+  "none": {
+   "en": "none",
+   "sr": "nema"
+  },
+  "top_level": {
+   "en": "(top level)",
+   "sr": "(koren repozitorijuma)"
+  },
+  "files_by_folder": {
+   "en": "Files by folder ({files} changed)",
+   "sr": "Datoteke po folderu (promenjeno: {files})"
+  },
+  "tests": {
+   "en": "Tests",
+   "sr": "Testovi"
+  },
+  "rolled_back": {
+   "en": "Changes taken back",
+   "sr": "Povučene izmene"
+  },
+  "rolled_value": {
+   "en": "{at}, by `{commit}`: {why}",
+   "sr": "{at}, komitom `{commit}`: {why}"
+  },
+  "conflicts.intro": {
+   "en": "Where the records disagree; each row names its records, so both sides can be checked.",
+   "sr": "Gde se zapisi razilaze; svaki red navodi svoje zapise, pa se mogu proveriti obe strane."
+  },
+  "no_conflict": {
+   "en": "The records do not disagree.",
+   "sr": "Zapisi se ne razilaze."
+  },
+  "on.severity": {
+   "en": "severity",
+   "sr": "ozbiljnost"
+  },
+  "on.cause": {
+   "en": "cause",
+   "sr": "uzrok"
+  },
+  "on.and": {
+   "en": " and ",
+   "sr": " i "
+  },
+  "on.gate": {
+   "en": "gate result",
+   "sr": "rezultat provere"
+  },
+  "says.finding": {
+   "en": "step {step} `{skill}`: {severity}, {title}",
+   "sr": "korak {step} `{skill}`: {severity}, {title}"
+  },
+  "says.gate": {
+   "en": "{file}: {last}, {failures} in a row; step {step} `{skill}`: {result}",
+   "sr": "{file}: {last}, {failures} zaredom; korak {step} `{skill}`: {result}"
+  },
+  "gate_place": {
+   "en": "gate `{command}`",
+   "sr": "provera `{command}`"
+  },
+  "pm.intro": {
+   "en": "A short postmortem of what stopped the run or took a change back, from its records (ADR 0014).",
+   "sr": "Kratak postmortem onoga što je zaustavilo pokretanje ili povuklo izmenu, iz njegovih zapisa (ADR 0014)."
+  },
+  "pm.none": {
+   "en": "No step was blocked, no gate failed and no change was taken back.",
+   "sr": "Nijedan korak nije blokiran, nijedna provera nije pala i nijedna izmena nije povučena."
+  },
+  "pm.blocked": {
+   "en": "Step {step} `{skill}` was blocked.",
+   "sr": "Korak {step} `{skill}` je blokiran."
+  },
+  "pm.gate": {
+   "en": "The gate `{command}` failed {times} in a row (blocked at {limit}).",
+   "sr": "Provera `{command}` je pala {times} zaredom (blokira se posle {limit})."
+  },
+  "pm.rolled": {
+   "en": "Step {step} `{skill}` took its change{change} back at {at}, by `{commit}`.",
+   "sr": "Korak {step} `{skill}` povukao je svoju izmenu{change} {at}, komitom `{commit}`."
+  },
+  "pm.what": {
+   "en": "What happened",
+   "sr": "Šta se desilo"
+  },
+  "pm.when": {
+   "en": "When",
+   "sr": "Kada"
+  },
+  "pm.run_status": {
+   "en": "Run status",
+   "sr": "Status pokretanja"
+  },
+  "pm.approved_at": {
+   "en": "Approved at {at}.",
+   "sr": "Odobren {at}."
+  },
+  "pm.the_plan": {
+   "en": "The plan.",
+   "sr": "Plan."
+  },
+  "pm.gate_title": {
+   "en": "gate `{command}`: {failures} in a row",
+   "sr": "provera `{command}`: {failures} zaredom"
+  },
+  "pm.last_result": {
+   "en": "Last result: {last}.",
+   "sr": "Poslednji rezultat: {last}."
+  },
+  "pm.rolled_title": {
+   "en": "{step} {skill}: change taken back by `{commit}`",
+   "sr": "{step} {skill}: izmena povučena komitom `{commit}`"
+  },
+  "pm.timeline": {
+   "en": "Timeline, from the records",
+   "sr": "Tok događaja, iz zapisa"
+  },
+  "pm.cause": {
+   "en": "Cause, as step {step} states it",
+   "sr": "Uzrok, kako ga navodi korak {step}"
+  },
+  "pm.rolled_cause": {
+   "en": "Why the change was taken back, as step {step} states it",
+   "sr": "Zašto je izmena povučena, kako navodi korak {step}"
+  },
+  "pm.still_open": {
+   "en": "Still open: {items}",
+   "sr": "Još otvoreno: {items}"
+  },
+  "pm.proposes": {
+   "en": "Step {step} proposes `{skill}`: {why}",
+   "sr": "Korak {step} predlaže `{skill}`: {why}"
+  },
+  "pm.back_to_planner": {
+   "en": "The process goes back to the planner, which decides the next step with the person (ADRs 0015, 0017).",
+   "sr": "Proces se vraća planeru, koji sa korisnikom odlučuje o sledećem koraku (ADR 0015, 0017)."
+  },
+  "pm.what_now": {
+   "en": "What now",
+   "sr": "Šta sada"
+  },
+  "covered_by": {
+   "en": "Steps that covered it",
+   "sr": "Koraci koji su ga pokrili"
+  },
+  "not_in_catalogue": {
+   "en": "What no skill of the catalogue covers yet",
+   "sr": "Šta još nijedna veština iz kataloga ne pokriva"
+  },
+  "still_to_run": {
+   "en": "Still to run",
+   "sr": "Još treba pokrenuti"
+  },
+  "not_covered_yet": {
+   "en": "Not covered yet",
+   "sr": "Još nije pokriveno"
+  },
+  "waiting.one": {
+   "en": "{lead}: the plan's step {names} has not run.",
+   "sr": "{lead}: korak plana {names} nije pokrenut."
+  },
+  "waiting.many": {
+   "en": "{lead}: the plan's steps {names} have not run.",
+   "sr": "{lead}: koraci plana {names} nisu pokrenuti."
+  },
+  "no_step_covered": {
+   "en": "No step of this run covered it; the skills that do include {names}.",
+   "sr": "Nijedan korak ovog pokretanja to nije pokrio; to pokrivaju, između ostalih, veštine {names}."
+  },
+  "no_record_holds": {
+   "en": "No record of this run holds {fields}.",
+   "sr": "Nijedan zapis ovog pokretanja ne sadrži {fields}."
+  },
+  "no_test_run": {
+   "en": "no test run",
+   "sr": "test nije pokrenut"
+  },
+  "branch_and_commit": {
+   "en": "Branch and commit",
+   "sr": "Grana i komit"
+  },
+  "files_changed": {
+   "en": "Files changed",
+   "sr": "Promenjene datoteke"
+  },
+  "pull_requests": {
+   "en": "Pull requests",
+   "sr": "Pull requestovi"
+  },
+  "chapter.lead": {
+   "en": "Step {step}: `{skill}` {version}, {status}, {minutes} min, {money} ([record]({file})).",
+   "sr": "Korak {step}: `{skill}` {version}, {status}, {minutes} min, {money} ([zapis]({file}))."
+  },
+  "verdict": {
+   "en": "Verdict",
+   "sr": "Zaključak"
+  },
+  "findings": {
+   "en": "Findings",
+   "sr": "Nalazi"
+  },
+  "no_decision": {
+   "en": "No decision recorded.",
+   "sr": "Nijedna odluka nije zabeležena."
+  },
+  "work": {
+   "en": "Work",
+   "sr": "Rad"
+  },
+  "open": {
+   "en": "Open",
+   "sr": "Otvoreno"
+  },
+  "next": {
+   "en": "**Next proposed:** `{skill}`: {why}",
+   "sr": "**Predloženi sledeći korak:** `{skill}`: {why}"
+  },
+  "records.intro": {
+   "en": "The files this report was made from, in the run folder beside it. Every number above comes from them; only the summary is the model's.",
+   "sr": "Datoteke od kojih je ovaj izveštaj napravljen, u folderu pokretanja pored njega. Svaki broj iznad potiče iz njih; samo je sažetak modelov."
+  },
+  "records.details": {
+   "en": "What each record holds",
+   "sr": "Šta svaki zapis sadrži"
+  },
+  "records.states": {
+   "en": "States",
+   "sr": "Stanja"
+  },
+  "kind.run": {
+   "en": "run",
+   "sr": "pokretanje"
+  },
+  "kind.plan": {
+   "en": "plan",
+   "sr": "plan"
+  },
+  "kind.step": {
+   "en": "step",
+   "sr": "korak"
+  },
+  "kind.gates": {
+   "en": "gate counts",
+   "sr": "brojači provera"
+  },
+  "yes": {
+   "en": "yes",
+   "sr": "da"
+  },
+  "no": {
+   "en": "no",
+   "sr": "ne"
+  },
+  "empty": {
+   "en": "empty",
+   "sr": "prazno"
+  },
+  "kv.branch": {
+   "en": "Branch",
+   "sr": "Grana"
+  },
+  "kv.commit": {
+   "en": "Commit",
+   "sr": "Komit"
+  },
+  "kv.pull_request": {
+   "en": "Pull request",
+   "sr": "Pull request"
+  },
+  "kv.taken_back": {
+   "en": "Taken back",
+   "sr": "Povučeno"
+  },
+  "kv.read": {
+   "en": "Read",
+   "sr": "Pročitao"
+  },
+  "kv.started": {
+   "en": "Started",
+   "sr": "Počeo"
+  },
+  "kv.ended": {
+   "en": "Ended",
+   "sr": "Završio"
+  },
+  "kv.version": {
+   "en": "Version",
+   "sr": "Verzija"
+  },
+  "kv.cost": {
+   "en": "Cost",
+   "sr": "Trošak"
+  },
+  "kv.template": {
+   "en": "Template",
+   "sr": "Šablon"
+  },
+  "kv.steps": {
+   "en": "Steps",
+   "sr": "Koraci"
+  },
+  "kv.findings": {
+   "en": "Findings",
+   "sr": "Nalazi"
+  },
+  "kv.next": {
+   "en": "Next proposed",
+   "sr": "Predloženi sledeći"
+  },
+  "col.step": {
+   "en": "Step",
+   "sr": "Korak"
+  },
+  "col.skill": {
+   "en": "Skill",
+   "sr": "Veština"
+  },
+  "col.phase": {
+   "en": "Phase",
+   "sr": "Faza"
+  },
+  "col.parallel": {
+   "en": "Parallel",
+   "sr": "Paralelno"
+  },
+  "col.reads": {
+   "en": "Reads",
+   "sr": "Čita"
+  },
+  "col.status": {
+   "en": "Status",
+   "sr": "Status"
+  },
+  "col.gate": {
+   "en": "Gate",
+   "sr": "Provera"
+  },
+  "col.after": {
+   "en": "After step",
+   "sr": "Posle koraka"
+  },
+  "col.check": {
+   "en": "Check",
+   "sr": "Šta proverava"
+  },
+  "col.command": {
+   "en": "Command",
+   "sr": "Komanda"
+  },
+  "col.runs": {
+   "en": "Runs",
+   "sr": "Pokretanja"
+  },
+  "col.failures": {
+   "en": "Failures in a row",
+   "sr": "Neuspeha zaredom"
+  },
+  "col.last": {
+   "en": "Last",
+   "sr": "Poslednji"
+  },
+  "col.point": {
+   "en": "Point",
+   "sr": "Tačka"
+  },
+  "col.at": {
+   "en": "At",
+   "sr": "Kada"
+  },
+  "col.note": {
+   "en": "Note",
+   "sr": "Napomena"
+  },
+  "col.action": {
+   "en": "Action",
+   "sr": "Radnja"
+  },
+  "col.replaces": {
+   "en": "Replaces",
+   "sr": "Menja"
+  },
+  "col.why": {
+   "en": "Why",
+   "sr": "Zašto"
+  },
+  "col.decision": {
+   "en": "Decision",
+   "sr": "Odluka"
+  },
+  "col.chosen": {
+   "en": "Chosen",
+   "sr": "Izabrano"
+  },
+  "col.because": {
+   "en": "Because",
+   "sr": "Zato što"
+  },
+  "col.adr": {
+   "en": "ADR draft",
+   "sr": "Nacrt ADR-a"
+  },
+  "col.high": {
+   "en": "High",
+   "sr": "Visoki"
+  },
+  "col.medium": {
+   "en": "Medium",
+   "sr": "Srednji"
+  },
+  "col.low": {
+   "en": "Low",
+   "sr": "Niski"
+  },
+  "col.info": {
+   "en": "Info",
+   "sr": "Info"
+  },
+  "col.facts": {
+   "en": "Facts",
+   "sr": "Činjenice"
+  },
+  "col.guesses": {
+   "en": "Guesses",
+   "sr": "Pretpostavke"
+  },
+  "col.branch": {
+   "en": "Branch",
+   "sr": "Grana"
+  },
+  "col.commit": {
+   "en": "Commit",
+   "sr": "Komit"
+  },
+  "col.files": {
+   "en": "Files",
+   "sr": "Datoteke"
+  },
+  "col.tests": {
+   "en": "Tests",
+   "sr": "Testovi"
+  },
+  "col.pull_request": {
+   "en": "Pull request",
+   "sr": "Pull request"
+  },
+  "col.folder": {
+   "en": "Folder",
+   "sr": "Folder"
+  },
+  "col.result": {
+   "en": "Result",
+   "sr": "Rezultat"
+  },
+  "col.summary": {
+   "en": "Summary",
+   "sr": "Sažetak"
+  },
+  "col.change": {
+   "en": "Change",
+   "sr": "Izmena"
+  },
+  "col.taken_back": {
+   "en": "Taken back",
+   "sr": "Povučena"
+  },
+  "col.taken_back_by": {
+   "en": "Taken back by",
+   "sr": "Povučena komitom"
+  },
+  "col.place": {
+   "en": "Place",
+   "sr": "Mesto"
+  },
+  "col.disagree": {
+   "en": "Disagree on",
+   "sr": "Razilaze se u"
+  },
+  "col.says": {
+   "en": "What each says",
+   "sr": "Šta koji kaže"
+  },
+  "col.records": {
+   "en": "Records",
+   "sr": "Zapisi"
+  },
+  "col.verdict": {
+   "en": "Verdict",
+   "sr": "Zaključak"
+  },
+  "col.file": {
+   "en": "File",
+   "sr": "Datoteka"
+  },
+  "col.kind": {
+   "en": "Kind",
+   "sr": "Vrsta"
+  },
+  "col.skill_or_process": {
+   "en": "Skill or process",
+   "sr": "Veština ili proces"
+  },
+  "col.ended": {
+   "en": "Ended",
+   "sr": "Završeno"
+  },
+  "col.cost": {
+   "en": "Cost",
+   "sr": "Trošak"
+  },
+  "col.into": {
+   "en": "Into",
+   "sr": "U granu"
+  },
+  "col.merge": {
+   "en": "Merge approval",
+   "sr": "Odobrenje spajanja"
+  },
+  "merge.none": {
+   "en": "not in the plan",
+   "sr": "nije u planu"
+  }
+ },
+ "nouns": {
+  "record": {
+   "en": [
+    "record",
+    "records"
+   ],
+   "sr": [
+    "zapis",
+    "zapisa",
+    "zapisa"
+   ]
+  },
+  "step": {
+   "en": [
+    "step",
+    "steps"
+   ],
+   "sr": [
+    "korak",
+    "koraka",
+    "koraka"
+   ]
+  },
+  "fact": {
+   "en": [
+    "fact",
+    "facts"
+   ],
+   "sr": [
+    "činjenica",
+    "činjenice",
+    "činjenica"
+   ]
+  },
+  "guess": {
+   "en": [
+    "guess",
+    "guesses"
+   ],
+   "sr": [
+    "pretpostavka",
+    "pretpostavke",
+    "pretpostavki"
+   ]
+  },
+  "file": {
+   "en": [
+    "file",
+    "files"
+   ],
+   "sr": [
+    "datoteka",
+    "datoteke",
+    "datoteka"
+   ]
+  },
+  "failure": {
+   "en": [
+    "failure",
+    "failures"
+   ],
+   "sr": [
+    "neuspeh",
+    "neuspeha",
+    "neuspeha"
+   ]
+  },
+  "time": {
+   "en": [
+    "time",
+    "times"
+   ],
+   "sr": [
+    "put",
+    "puta",
+    "puta"
+   ]
+  },
+  "item": {
+   "en": [
+    "item",
+    "items"
+   ],
+   "sr": [
+    "stavka",
+    "stavke",
+    "stavki"
+   ]
+  },
+  "token": {
+   "en": [
+    "token",
+    "tokens"
+   ],
+   "sr": [
+    "token",
+    "tokena",
+    "tokena"
+   ]
+  },
+  "high_finding": {
+   "en": [
+    "high finding",
+    "high findings"
+   ],
+   "sr": [
+    "visok nalaz",
+    "visoka nalaza",
+    "visokih nalaza"
+   ]
+  },
+  "open_item": {
+   "en": [
+    "open item",
+    "open items"
+   ],
+   "sr": [
+    "otvorena stavka",
+    "otvorene stavke",
+    "otvorenih stavki"
+   ]
+  }
+ }
+}

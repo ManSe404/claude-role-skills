@@ -75,6 +75,6 @@ which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
 example run folder is in `tests/data/runs/`. The planner writes the plan record, and the eight steps of the
 architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
-`cloud-review`, `ai-review`) write their step records; the runner stops any other step, which wrote a page, with
-"needs a record" (roadmap phase 2, item 1). `run.json` holds the commit the repository was at when
-`run_folder.py new --git` made the run, so the report of a run of one skill names it.
+`cloud-review`, `ai-review`) and the five of the model build (the `ds-` skills) write their step records; the runner
+stops any other step, which wrote a page, with "needs a record" (roadmap phase 2, item 1). `run.json` holds the commit
+the repository was at when `run_folder.py new --git` made the run, so the report of a run of one skill names it.
