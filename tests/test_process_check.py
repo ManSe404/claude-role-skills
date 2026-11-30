@@ -635,7 +635,7 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
     assert code == 0 and [p["name"] for p in out["processes"]] == NAMES
-    assert out["start_by_name"] is True and out["catalogue_size"] == 0
+    assert out["start_by_name"] is True and out["catalogue_size"] == 1  # architecture-assessment
     assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
     assert "choice" not in out  # without an input and a level there is nothing to choose
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
@@ -802,7 +802,7 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
     )
     (tmp_path / "system-review.toml").write_text(second, encoding="utf-8")
     code, out = cli("list", "--processes", str(tmp_path), "--input", "repository", "--level", "architecture")
-    assert code == 0 and out["rule"] == "several" and out["catalogue_size"] == 1
+    assert code == 0 and out["rule"] == "several" and out["catalogue_size"] == 2
     assert (out["choice"], out["candidates"]) == ("person", ["architecture-assessment", "system-review"])
 
 

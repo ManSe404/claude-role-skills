@@ -152,7 +152,8 @@ Results are not kept in this file. Each check says where and how it is measured.
   each prompt ([guides/testing.md](../guides/testing.md#selection-check)).
 - **A process does what its template says.** A process enters the catalogue only after its eval on a fixture,
   passed in three runs out of three. Every template has its case (`plugins/workflows/evals/<template>-runs-the-plan`,
-  and `run-carries-out-the-plan` for the architecture assessment); none has run yet, so every template is a draft.
+  and `run-carries-out-the-plan` for the architecture assessment); the architecture assessment's passed on 2026-11-30, so it is in the catalogue; the other
+  thirteen have not run and are drafts.
 - **Records and reports keep their shape.** `record_check.py` refuses a record, a plan or a `run.json` that does not
   match the schema, `run_folder.py add` refuses to add one, and `report.py` refuses to render a run with one.
 - **The planner picks the right process.** The planner's rules are tested on English and Serbian tasks
