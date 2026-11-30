@@ -1,0 +1,370 @@
+{
+ "traces": [
+  {
+   "id": "lf-trace-01",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:00:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-01-01",
+     "traceId": "lf-trace-01",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:00:00.000Z",
+     "endTime": "2026-11-20T10:00:01.386Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-01-02",
+     "traceId": "lf-trace-01",
+     "parentObservationId": "lf-obs-01-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:00:00.002Z",
+     "endTime": "2026-11-20T10:00:00.224Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-01-03",
+     "traceId": "lf-trace-01",
+     "parentObservationId": "lf-obs-01-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:00:00.226Z",
+     "endTime": "2026-11-20T10:00:01.281Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 1744,
+      "output": 276
+     },
+     "costDetails": {
+      "total": 0.009372
+     }
+    },
+    {
+     "id": "lf-obs-01-04",
+     "traceId": "lf-trace-01",
+     "parentObservationId": "lf-obs-01-01",
+     "type": "TOOL",
+     "name": "lookup_order",
+     "startTime": "2026-11-20T10:00:01.283Z",
+     "endTime": "2026-11-20T10:00:01.384Z",
+     "level": "DEFAULT",
+     "input": {
+      "order": "A-20417"
+     },
+     "output": {
+      "ok": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "lf-trace-02",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:01:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-02-01",
+     "traceId": "lf-trace-02",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:01:00.000Z",
+     "endTime": "2026-11-20T10:01:01.308Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-02-02",
+     "traceId": "lf-trace-02",
+     "parentObservationId": "lf-obs-02-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:01:00.002Z",
+     "endTime": "2026-11-20T10:01:00.195Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-02-03",
+     "traceId": "lf-trace-02",
+     "parentObservationId": "lf-obs-02-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:01:00.197Z",
+     "endTime": "2026-11-20T10:01:01.306Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 2354,
+      "output": 160
+     },
+     "costDetails": {
+      "total": 0.009462
+     }
+    }
+   ]
+  },
+  {
+   "id": "lf-trace-03",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:02:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-03-01",
+     "traceId": "lf-trace-03",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:02:00.000Z",
+     "endTime": "2026-11-20T10:02:01.535Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-03-02",
+     "traceId": "lf-trace-03",
+     "parentObservationId": "lf-obs-03-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:02:00.002Z",
+     "endTime": "2026-11-20T10:02:00.216Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-03-03",
+     "traceId": "lf-trace-03",
+     "parentObservationId": "lf-obs-03-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:02:00.218Z",
+     "endTime": "2026-11-20T10:02:01.408Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 1920,
+      "output": 230
+     },
+     "costDetails": {
+      "total": 0.00921
+     }
+    },
+    {
+     "id": "lf-obs-03-04",
+     "traceId": "lf-trace-03",
+     "parentObservationId": "lf-obs-03-01",
+     "type": "TOOL",
+     "name": "lookup_order",
+     "startTime": "2026-11-20T10:02:01.410Z",
+     "endTime": "2026-11-20T10:02:01.533Z",
+     "level": "DEFAULT",
+     "input": {
+      "order": "A-20417"
+     },
+     "output": {
+      "ok": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "lf-trace-04",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:03:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-04-01",
+     "traceId": "lf-trace-04",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:03:00.000Z",
+     "endTime": "2026-11-20T10:03:01.206Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-04-02",
+     "traceId": "lf-trace-04",
+     "parentObservationId": "lf-obs-04-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:03:00.002Z",
+     "endTime": "2026-11-20T10:03:00.202Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-04-03",
+     "traceId": "lf-trace-04",
+     "parentObservationId": "lf-obs-04-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:03:00.204Z",
+     "endTime": "2026-11-20T10:03:01.204Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 2371,
+      "output": 262
+     },
+     "costDetails": {
+      "total": 0.011043
+     }
+    }
+   ]
+  },
+  {
+   "id": "lf-trace-05",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:04:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-05-01",
+     "traceId": "lf-trace-05",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:04:00.000Z",
+     "endTime": "2026-11-20T10:04:01.561Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-05-02",
+     "traceId": "lf-trace-05",
+     "parentObservationId": "lf-obs-05-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:04:00.002Z",
+     "endTime": "2026-11-20T10:04:00.189Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-05-03",
+     "traceId": "lf-trace-05",
+     "parentObservationId": "lf-obs-05-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:04:00.191Z",
+     "endTime": "2026-11-20T10:04:00.311Z",
+     "level": "ERROR",
+     "model": "model-large",
+     "statusMessage": "503 overloaded"
+    },
+    {
+     "id": "lf-obs-05-04",
+     "traceId": "lf-trace-05",
+     "parentObservationId": "lf-obs-05-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:04:00.313Z",
+     "endTime": "2026-11-20T10:04:01.435Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 2018,
+      "output": 227
+     },
+     "costDetails": {
+      "total": 0.009459
+     }
+    },
+    {
+     "id": "lf-obs-05-05",
+     "traceId": "lf-trace-05",
+     "parentObservationId": "lf-obs-05-01",
+     "type": "TOOL",
+     "name": "lookup_order",
+     "startTime": "2026-11-20T10:04:01.437Z",
+     "endTime": "2026-11-20T10:04:01.559Z",
+     "level": "DEFAULT",
+     "input": {
+      "order": "A-20417"
+     },
+     "output": {
+      "ok": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "lf-trace-06",
+   "name": "acme-help",
+   "timestamp": "2026-11-20T10:05:00.000Z",
+   "observations": [
+    {
+     "id": "lf-obs-06-01",
+     "traceId": "lf-trace-06",
+     "parentObservationId": null,
+     "type": "AGENT",
+     "name": "acme-help",
+     "startTime": "2026-11-20T10:05:00.000Z",
+     "endTime": "2026-11-20T10:05:01.283Z",
+     "level": "DEFAULT",
+     "input": {
+      "question": "When will my order arrive?"
+     }
+    },
+    {
+     "id": "lf-obs-06-02",
+     "traceId": "lf-trace-06",
+     "parentObservationId": "lf-obs-06-01",
+     "type": "RETRIEVER",
+     "name": "help-centre",
+     "startTime": "2026-11-20T10:05:00.002Z",
+     "endTime": "2026-11-20T10:05:00.214Z",
+     "level": "DEFAULT",
+     "output": [
+      "Shipping takes 2 business days."
+     ]
+    },
+    {
+     "id": "lf-obs-06-03",
+     "traceId": "lf-trace-06",
+     "parentObservationId": "lf-obs-06-01",
+     "type": "GENERATION",
+     "name": "answer",
+     "startTime": "2026-11-20T10:05:00.216Z",
+     "endTime": "2026-11-20T10:05:01.281Z",
+     "level": "DEFAULT",
+     "model": "model-large",
+     "usageDetails": {
+      "input": 2293,
+      "output": 156
+     },
+     "costDetails": {
+      "total": 0.009219
+     }
+    }
+   ]
+  }
+ ]
+}

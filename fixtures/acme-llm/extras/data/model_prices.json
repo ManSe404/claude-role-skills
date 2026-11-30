@@ -1,0 +1,15 @@
+{
+ "as_of": "2026-11-20",
+ "source": "example price list made up for the acme-llm fixture; not a real price",
+ "currency": "USD",
+ "models": {
+  "model-large": {
+   "input_per_mtok": 3.0,
+   "output_per_mtok": 15.0
+  },
+  "model-small": {
+   "input_per_mtok": 0.25,
+   "output_per_mtok": 1.25
+  }
+ }
+}

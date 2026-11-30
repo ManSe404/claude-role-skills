@@ -20,7 +20,8 @@ it feeds, the feature level for a prediction one team acts on
 `model-build` process template ([workflows.md](workflows.md#the-process-system)).
 
 The statistics are implemented in the standard library and checked in the tests against values known independently.
-LLM evaluation is not part of this pack; `ds-frame` sends an LLM problem to `ai-pattern`, and the general statistics
+LLM evaluation is not part of this pack: it is `llm-eval` in `ai-engineering`; `ds-frame` sends an LLM problem to
+`ai-pattern`, and the general statistics
 of the Anthropic `data` plugin stay where they are.
 
 ## More

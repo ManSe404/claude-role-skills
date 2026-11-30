@@ -8,16 +8,17 @@ Read in this order:
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
-| 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-29 |
+| 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-30 |
 | 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-30 |
-| 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-29 |
+| 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-30 |
 | 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-30 |
 | 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-30 |
 | 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-30 |
+| 4a | [product/features/ai-engineering.md](product/features/ai-engineering.md) | the same for the ai-engineering pack | current | 2026-11-30 |
 | 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-30 |
 | 6 | [product/features/data-engineer.md](product/features/data-engineer.md) | the same for the data-engineer pack | current | 2026-11-30 |
 | 7 | [product/features/data-analyst.md](product/features/data-analyst.md) | the same for the data-analyst pack | current | 2026-11-30 |
-| 8 | [product/features/data-scientist.md](product/features/data-scientist.md) | the same for the data-scientist pack | current | 2026-11-16 |
+| 8 | [product/features/data-scientist.md](product/features/data-scientist.md) | the same for the data-scientist pack | current | 2026-11-30 |
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-30 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-30 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-30 |
@@ -49,7 +50,7 @@ Read in this order:
 | 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-30 |
 | 24a | [guides/release.md](guides/release.md) | how a pack version moves: both manifests, the skills list, CI, and how people get it | current | 2026-11-29 |
-| 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-29 |
+| 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-30 |
 | 25a | [operations/](operations/README.md) | not applicable: nothing runs as a service, so no runbooks | current | 2026-11-29 |
 | 25b | [operations/postmortems/](operations/postmortems/README.md) | none yet, and where one would go | current | 2026-11-29 |
 

@@ -5,12 +5,13 @@ and `scripts/` folder of each `SKILL.md`. Do not edit it by hand: change the man
 regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill writes, in words, is in
 [product/features/](../product/features/).
 
-10 packs, 54 skills.
+11 packs, 58 skills.
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
 | [software-engineering](#software-engineering) | 0.4.17 | 12 | nothing |
 | [ai-architect](#ai-architect) | 0.2.14 | 4 | nothing |
+| [ai-engineering](#ai-engineering) | 0.1.0 | 4 | nothing |
 | [data-architect](#data-architect) | 0.2.14 | 4 | nothing |
 | [data-engineer](#data-engineer) | 0.1.10 | 7 | nothing |
 | [software-architect](#software-architect) | 0.3.14 | 4 | nothing |
@@ -18,7 +19,7 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 | [solutions-architect](#solutions-architect) | 0.2.13 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
 | [data-analyst](#data-analyst) | 0.2.12 | 4 | nothing |
 | [data-scientist](#data-scientist) | 0.2.12 | 5 | nothing |
-| [workflows](#workflows) | 0.1.16 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist` |
+| [workflows](#workflows) | 0.1.17 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -51,6 +52,17 @@ Four skills for AI solutions architects: ai-pattern, ai-stack, ai-architecture a
 | [ai-pattern](../../plugins/ai-architect/skills/ai-pattern/SKILL.md)<br>`/ai-architect:ai-pattern [brief file or text] [documents folder]` | Decides what an AI or LLM solution should be, from no LLM to RAG, a workflow or agents, by ruling options out against the brief, with acceptance criteria and an ADR draft. | Use before building an AI or LLM solution, when a brief or use case arrives and the approach is still open. | `record` (`decision`) | `corpus_stats.py`, `decide.py` | `doc_check.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [ai-review](../../plugins/ai-architect/skills/ai-review/SKILL.md)<br>`/ai-architect:ai-review [repo] [brief]` | Reviews the code of an AI or LLM solution for the common failures, such as untrusted text reaching actions, agent loops without limits, no evals, no timeouts and unknown cost, with file:line fixes. | Use before a release, a takeover or a handover of an AI or LLM solution. For general bugs in code use code-audit. | `record` (`review`) | none | `ai_inventory.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [ai-stack](../../plugins/ai-architect/skills/ai-stack/SKILL.md)<br>`/ai-architect:ai-stack [ai-pattern record or page JSON, or a description] [constraints]` | Picks the models, embeddings, store, orchestration, hosting, tracing, evals and guardrails for an AI solution, in up to two variants, with monthly cost and latency from a dated price table. | Use when the pattern of an AI or LLM solution is chosen and the tools must be picked, such as which vector database or which model. | `record` (`decision`) | `cost_model.py` | `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
+
+## ai-engineering
+
+Four skills for AI engineers: llm-eval, error-analysis, retrieval-tune and trace-review. They read an LLM evaluation from files of cases and outputs so a gain inside the noise is called noise and a lenient judge is caught, name the kinds of failure in failed outputs with counts and examples, score a retrieval log per chunking with the queries that fail and the next experiment, and review exported traces for latency, cost, tool loops, errors and untrusted text reaching a tool call. Each reads files only, computes with its own scripts and writes one step record, from which the report of its run is drawn.
+
+| Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
+|---|---|---|---|---|---|---|
+| [error-analysis](../../plugins/ai-engineering/skills/error-analysis/SKILL.md)<br>`/ai-engineering:error-analysis [JSON Lines file of failed outputs] [a slice to stratify by] [existing labels, if any]` | Groups failed LLM outputs into named kinds of failure, open codes first and then categories, each with its count, share, interval and examples, from a labelled or unlabelled sample. | Use when LLM outputs failed an eval or got bad feedback and the question is why they fail. A stack trace or failing test goes to bug-hunt, a pass rate or a comparison of runs to llm-eval. | `record` (`review`) | `failure_codes.py` | `data_profile.py`, `model_stats.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre + personal |
+| [llm-eval](../../plugins/ai-engineering/skills/llm-eval/SKILL.md)<br>`/ai-engineering:llm-eval [one JSON Lines file of cases and outputs per run, baseline first] [the verdict to use] [slices]` | Reads an LLM evaluation from files of cases and outputs, with pass rates and intervals per slice, how far the judges agree with people, the cases that flip between runs and whether the set is big enough. | Use when an LLM feature or a prompt or model change must be judged from eval files of cases and outputs. Trained predictive models go to ds-evaluate, the code of an LLM solution to ai-review. | `record` (`decision`) | `llm_eval.py` | `data_profile.py`, `model_stats.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre + personal |
+| [retrieval-tune](../../plugins/ai-engineering/skills/retrieval-tune/SKILL.md)<br>`/ai-engineering:retrieval-tune [retrieval log, JSON Lines] [k] [the baseline configuration]` | Scores a retrieval log per configuration with recall@k, MRR and nDCG and their intervals, finds the queries that fail and why, compares chunk sizes and names the next experiment. | Use when the retrieval of a RAG system must be measured or tuned from a log of queries and retrieved ids. Picking a vector store or embeddings goes to ai-stack, answer quality to llm-eval. | `record` (`decision`) | `retrieval_eval.py` | `data_profile.py`, `model_stats.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre + personal |
+| [trace-review](../../plugins/ai-engineering/skills/trace-review/SKILL.md)<br>`/ai-engineering:trace-review [trace export: OTLP JSON or Langfuse-style JSON] [price table with date and source]` | Reviews exported traces of an LLM application for latency per span, cost per request, tool loops without limits, errors and retries, and untrusted text that reaches a tool call. | Use when exported traces of an LLM application or agent (OpenTelemetry or Langfuse) are at hand as files. The code of the solution goes to ai-review, a live outage to incident-triage. | `record` (`review`) | `trace_review.py` | `data_profile.py`, `model_stats.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre + personal |
 
 ## data-architect
 

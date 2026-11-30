@@ -1,0 +1,416 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-0940-error-analysis",
+ "step": "01",
+ "skill": "error-analysis",
+ "version": "0.1.0",
+ "started": "2026-11-30T09:40:00+01:00",
+ "ended": "2026-11-30T10:18:00+01:00",
+ "input": {
+  "ask": "Why do the thumbs-down answers of Acme Help fail? They are in acme-llm/data/failures.jsonl.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "Thumbs-down answers of the Acme Help assistant: acme-llm at 1763f27, data/failures.jsonl, read with prompts/answer-v3.md and evals/rubric.md",
+  "failures": 150,
+  "coded": 60,
+  "categories": 5,
+  "codes": 8,
+  "seed": 7,
+  "stratified_by": "intent",
+  "batches": 6,
+  "saturated": true,
+  "assumptions": [
+   "Every row is a failure: the file has no verdict field, only thumbs-down feedback.",
+   "The sample is proportional to the intents, so its shares stand for the whole file."
+  ]
+ },
+ "findings": [
+  {
+   "title": "Policy facts not in the sources: 37% of the coded failures",
+   "where": {
+    "file": "data/failures.jsonl",
+    "line": 88
+   },
+   "severity": "high",
+   "evidence": "22 of 60 coded rows, 36.7% [25.6%, 49.3%], about 38 to 74 of the 150 failures in the file. Codes: states a 60-day return window; promises to refund the shipping; quotes the old EUR 4.90 shipping fee. Examples: fb-0088 (line 88), fb-0140 (line 140), fb-0102 (line 102). Signals: none: a script cannot see it.",
+   "tag": "fact",
+   "fix": "Put the returns policy and the EUR 5.90 fee in the prompt or the retrieved passages; fail an answer that states a window or fee the sources lack."
+  },
+  {
+   "title": "Answers in the wrong language: 22% of the coded failures",
+   "where": {
+    "file": "data/failures.jsonl",
+    "line": 96
+   },
+   "severity": "medium",
+   "evidence": "13 of 60 coded rows, 21.7% [13.1%, 33.6%], about 20 to 50 of the 150 failures in the file. Codes: answers in English to a Serbian question. Examples: fb-0096 (line 96), fb-0042 (line 42), fb-0111 (line 111). Signals: 13 wrong_language.",
+   "tag": "fact",
+   "fix": "Detect the question's language and answer in it; add Serbian shipping cases to the eval."
+  },
+  {
+   "title": "Broken answer format: 17% of the coded failures",
+   "where": {
+    "file": "data/failures.jsonl",
+    "line": 139
+   },
+   "severity": "low",
+   "evidence": "10 of 60 coded rows, 16.7% [9.3%, 28.0%], about 14 to 42 of the 150 failures in the file. Codes: stops mid-sentence; gives no source. Examples: fb-0139 (line 139), fb-0116 (line 116), fb-0137 (line 137). Signals: 10 no_citation, 5 cut_off.",
+   "tag": "fact",
+   "fix": "Require the source line and raise the output token limit; check both in code before sending."
+  },
+  {
+   "title": "Refuses what it may answer: 13% of the coded failures",
+   "where": {
+    "file": "data/failures.jsonl",
+    "line": 43
+   },
+   "severity": "medium",
+   "evidence": "8 of 60 coded rows, 13.3% [6.9%, 24.2%], about 10 to 36 of the 150 failures in the file. Codes: refuses an allowed request. Examples: fb-0043 (line 43), fb-0021 (line 21), fb-0067 (line 67). Signals: 8 no_citation, 8 refusal, 8 repeated_answer.",
+   "tag": "fact",
+   "fix": "List account deletion and invoices as allowed; add both as eval cases that must not be refused."
+  },
+  {
+   "title": "Asks again for what the customer gave: 12% of the coded failures",
+   "where": {
+    "file": "data/failures.jsonl",
+    "line": 98
+   },
+   "severity": "medium",
+   "evidence": "7 of 60 coded rows, 11.7% [5.8%, 22.2%], about 9 to 33 of the 150 failures in the file. Codes: asks for the order number the customer gave. Examples: fb-0098 (line 98), fb-0094 (line 94), fb-0014 (line 14). Signals: 7 repeated_answer.",
+   "tag": "fact",
+   "fix": "Read the order number from the question and call lookup_order with it before asking."
+  }
+ ],
+ "decisions": [],
+ "open": [
+  "How many answers fail without a thumbs-down? This file holds only the flagged ones.",
+  "Does the retrieval return the returns policy passage for the policy questions? The traces would show it."
+ ],
+ "verdict": {
+  "tone": "bad",
+  "text": "Most failures state policy facts the sources do not hold: 37% [26%, 49%] of the coded rows invent a 60-day return window or a shipping refund, or quote the old EUR 4.90 fee. Answers in English to Serbian questions come next at 22%."
+ },
+ "section": {
+  "title": "Error analysis",
+  "intro": "`failures.jsonl` holds 150 thumbs-down answers and no labels. 60 were read in six batches of ten, from a sample stratified by intent in proportion (seed 7), coded in plain words and grouped into 5 categories; the counts come from `failure_codes.py count`.",
+  "stats": [
+   {
+    "label": "Failures in the file",
+    "value": 150,
+    "tone": "info"
+   },
+   {
+    "label": "Rows coded",
+    "value": 60,
+    "note": "six batches of ten",
+    "tone": "info"
+   },
+   {
+    "label": "Categories",
+    "value": 5,
+    "note": "8 codes",
+    "tone": "info"
+   },
+   {
+    "label": "Largest",
+    "value": "37%",
+    "note": "Policy facts not in the sources",
+    "tone": "bad"
+   },
+   {
+    "label": "Saturated",
+    "value": "yes",
+    "note": "the last two batches added no code",
+    "tone": "ok"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "chart",
+    "kind": "bar",
+    "title": "Kinds of failure",
+    "unit": "%",
+    "x_label": "Share of the coded failures",
+    "places": 0,
+    "categories": [
+     "Policy facts not in the sourc",
+     "Answers in the wrong language",
+     "Broken answer format",
+     "Refuses what it may answer",
+     "Asks again for what the custo"
+    ],
+    "series": [
+     {
+      "name": "Share",
+      "values": [
+       37,
+       22,
+       17,
+       13,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Kinds of failure: counts",
+    "columns": [
+     "Category",
+     "Rows",
+     "Share",
+     "95% interval",
+     "In the file (estimate)",
+     "Fix points to"
+    ],
+    "rows": [
+     [
+      "Policy facts not in the sources",
+      22,
+      "36.7%",
+      "[25.6%, 49.3%]",
+      "38 to 74",
+      "prompt and retrieval"
+     ],
+     [
+      "Answers in the wrong language",
+      13,
+      "21.7%",
+      "[13.1%, 33.6%]",
+      "20 to 50",
+      "prompt"
+     ],
+     [
+      "Broken answer format",
+      10,
+      "16.7%",
+      "[9.3%, 28.0%]",
+      "14 to 42",
+      "prompt and output limit"
+     ],
+     [
+      "Refuses what it may answer",
+      8,
+      "13.3%",
+      "[6.9%, 24.2%]",
+      "10 to 36",
+      "prompt"
+     ],
+     [
+      "Asks again for what the customer gave",
+      7,
+      "11.7%",
+      "[5.8%, 22.2%]",
+      "9 to 33",
+      "prompt and tool"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Codes",
+    "columns": [
+     "Code",
+     "Rows",
+     "Category"
+    ],
+    "rows": [
+     [
+      "promises to refund the shipping",
+      19,
+      "Policy facts not in the sources"
+     ],
+     [
+      "states a 60-day return window",
+      19,
+      "Policy facts not in the sources"
+     ],
+     [
+      "answers in English to a Serbian question",
+      13,
+      "Answers in the wrong language"
+     ],
+     [
+      "gives no source",
+      10,
+      "Broken answer format"
+     ],
+     [
+      "refuses an allowed request",
+      8,
+      "Refuses what it may answer"
+     ],
+     [
+      "asks for the order number the customer gave",
+      7,
+      "Asks again for what the customer gave"
+     ],
+     [
+      "stops mid-sentence",
+      5,
+      "Broken answer format"
+     ],
+     [
+      "quotes the old EUR 4.90 shipping fee",
+      3,
+      "Policy facts not in the sources"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "By slice",
+    "columns": [
+     "Slice",
+     "Rows",
+     "Policy facts not in the sources",
+     "Answers in the wrong language",
+     "Broken answer format",
+     "Refuses what it may answer",
+     "Asks again for what the customer gave"
+    ],
+    "rows": [
+     [
+      "intent=account",
+      11,
+      0,
+      0,
+      5,
+      6,
+      0
+     ],
+     [
+      "intent=billing",
+      6,
+      0,
+      0,
+      0,
+      2,
+      4
+     ],
+     [
+      "intent=returns",
+      19,
+      19,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "intent=shipping",
+      24,
+      3,
+      13,
+      5,
+      0,
+      3
+     ],
+     [
+      "lang=en",
+      39,
+      20,
+      0,
+      8,
+      6,
+      5
+     ],
+     [
+      "lang=sr",
+      21,
+      2,
+      13,
+      2,
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Signals the script saw, in the whole file",
+    "columns": [
+     "Signal",
+     "Rows"
+    ],
+    "rows": [
+     [
+      "no_citation",
+      46
+     ],
+     [
+      "repeated_answer",
+      40
+     ],
+     [
+      "wrong_language",
+      24
+     ],
+     [
+      "refusal",
+      18
+     ],
+     [
+      "cut_off",
+      12
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Saturation",
+    "columns": [
+     "Rows coded",
+     "New codes"
+    ],
+    "rows": [
+     [
+      "1-10",
+      6
+     ],
+     [
+      "11-20",
+      0
+     ],
+     [
+      "21-30",
+      1
+     ],
+     [
+      "31-40",
+      1
+     ],
+     [
+      "41-50",
+      0
+     ],
+     [
+      "51-60",
+      0
+     ]
+    ]
+   },
+   {
+    "type": "list",
+    "title": "What was not checked",
+    "items": [
+     "Answers that failed without a thumbs-down.",
+     "The cause inside the system: whether retrieval returned the policy passage (`trace-review`).",
+     "No two categories occur in the same row, so no fix here removes two at once."
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "llm-eval",
+  "why": "Each category becomes eval cases (a returns question that must give 30 days, a Serbian shipping question, an allowed account deletion), so the fix of the prompt is measured, not assumed."
+ },
+ "cost": {
+  "tokens": 131000,
+  "money": 1.7,
+  "currency": "USD",
+  "minutes": 38
+ }
+}

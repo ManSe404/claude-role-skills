@@ -19,6 +19,7 @@ Each role has a pack and a CLAUDE.md starter in `roles/` (none for `workflows`, 
 | Cloud architect | inherited infrastructure to draw from its code; a design to cost across options or clouds; a review before a release or an audit | [cloud-architect](features/cloud-architect.md) |
 | Solutions architect | a brief that spans AI, data, software and cloud; the specialists' pages that must become one solution | [solutions-architect](features/solutions-architect.md) |
 | Data analyst | two numbers for one metric; a number that moved; two systems that disagree; a report about to go out | [data-analyst](features/data-analyst.md) |
+| AI engineer who runs an LLM feature | a new prompt or model that may or may not be better; a judge nobody checked; failed answers nobody has read; retrieval that misses; an agent whose traces nobody has looked at | [ai-engineering](features/ai-engineering.md) |
 | Data scientist | a request for a model when a rule might do; data nobody has looked at; a training set that may leak; which model is really better; an A/B test to size or read | [data-scientist](features/data-scientist.md) |
 | A team running a whole piece of work | taking over a repository, shipping a change, an incident, a failed data load, a new solution, a month-end on a platform, a model request, each as one chain that ends in one page | [workflows](features/workflows.md) |
 

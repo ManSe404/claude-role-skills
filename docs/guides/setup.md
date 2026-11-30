@@ -11,6 +11,7 @@ Inside Claude Code:
 /plugin marketplace add ManSe404/claude-role-skills
 /plugin install software-engineering@claude-role-skills
 /plugin install ai-architect@claude-role-skills
+/plugin install ai-engineering@claude-role-skills
 /plugin install data-architect@claude-role-skills
 /plugin install data-engineer@claude-role-skills
 /plugin install data-analyst@claude-role-skills

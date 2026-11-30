@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: llm-eval-finds-the-broken-slice
+tags: [ai-engineering, llm-eval]
+context:
+  scaffold_script: fixture.sh

@@ -4,7 +4,8 @@ A process system built on Claude Code skills by role: a planner composes a proce
 the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; most of it is
 planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
-four specialist packs), `data-analyst`, `data-scientist` and `workflows` (process chains over all the others) so far.
+four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (process chains over all the
+others) so far.
 `docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
 planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
 written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
