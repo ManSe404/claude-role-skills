@@ -258,7 +258,8 @@ that runs the inventory on it and the prices on recorded answers, never the netw
 ## Fixtures
 
 A fixture is a made-up project: `fixtures/NAME/files/` (the state after the last commit; a `.fixture` suffix is
-dropped on build), `history.py` (the commits) and `extras/` (logs and data, not committed). Build one with its
+dropped on build), `history.py` (the commits; a commit with a `tag` gets that lightweight tag) and `extras/` (logs and
+data, not committed). Build one with its
 history into an empty folder:
 
 ```bash

@@ -20,6 +20,13 @@ def test_history_has_every_commit_and_stable_hashes(acme: Path) -> None:
     assert "49bc16d importer: simplify amount parsing" in log
 
 
+def test_the_last_release_is_tagged_and_three_commits_came_after_it(acme: Path) -> None:
+    """The release skill's example: v0.4.0 at the STAFF25 commit, the version pyproject.toml still names."""
+    assert git(acme, "tag", "--list").split() == ["v0.4.0"]
+    assert git(acme, "rev-parse", "--short", "v0.4.0^{commit}").strip() == "d22ee8f"
+    assert git(acme, "log", "--format=%h", "v0.4.0..HEAD").split() == ["f36ec1c", "c376ea1", "49bc16d"]
+
+
 def test_last_commit_equals_the_stored_files(acme: Path) -> None:
     for path in FILES.rglob("*"):
         if path.is_file():

@@ -35,3 +35,7 @@ the software-engineering skills; the project's own facts (stack, commands, stand
 - `docs-draft`: a README, runbook, API reference or onboarding guide from the code, with the drift listed.
 - `incident-triage`: while it burns: timeline, severity, what changed, options, the status update draft.
 - `postmortem`: after the fire: a sourced timeline, the cause, factors, action items with checks; roles, not names.
+- `feature-spec`: the epic or feature file of new work, its level by the boundary rule, each criterion with its test.
+- `ticket-split`: a feature cut into tasks of one pull request each, the tickets and the plan for the tracker; never writes it.
+- `estimate`: a range of days per task with its basis, from the code and the git history; never a point or a date.
+- `release`: the changelog entry, the version bump, the checks before and the rollback; never tags or pushes.

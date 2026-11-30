@@ -17,6 +17,7 @@ written before each pack was built are no longer in the repository; they are rea
   work on its own, because an installed plugin has nothing outside its own folder.
 - `shared/` is the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`,
   `ai_inventory.py`, `data_profile.py`, `sql_inventory.py`, `measure.py`, `model_stats.py`, `guard.py`, `code_graph.py`, `containers.py`,
+  `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
   `audit_scan.py`, `entry_points.py` (the routes with their authentication, listeners, queues, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
 `chain_status.py`, `doc_check.py`,

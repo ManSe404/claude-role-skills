@@ -1,0 +1,255 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-1100-release",
+ "step": "01",
+ "skill": "release",
+ "version": "0.4.19",
+ "started": "2026-11-30T11:00:00+01:00",
+ "ended": "2026-11-30T11:21:00+01:00",
+ "input": {
+  "ask": "Prepare the next release of acme-orders: what changed since the last tag, the changelog, the version, the checks before and how to roll it back.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "acme-orders at f36ec1c, the range v0.4.0..HEAD",
+  "range": "v0.4.0..HEAD",
+  "last_tag": {
+   "name": "v0.4.0",
+   "commit": "d22ee8f",
+   "date": "2026-09-10T11:11:00+02:00"
+  },
+  "commits": 3,
+  "conventional": 1,
+  "unclassified": 2,
+  "tests_removed": 1,
+  "pull_requests": "none named by the commits; no export read",
+  "bump": {
+   "current": "0.4.0",
+   "next": "0.5.0",
+   "level": "minor",
+   "certain": false
+  },
+  "version_files": [
+   "pyproject.toml",
+   "src/acme_orders/__init__.py"
+  ],
+  "checks": [
+   "pip install -e .",
+   "PYTHONPATH=src python -m unittest discover -s tests",
+   "python -m acme_orders check data/orders-2026-10-02.csv"
+  ],
+  "rollback": {
+   "previous": "v0.4.0 (d22ee8f)",
+   "schema_changes": 0,
+   "dependency_changes": 0,
+   "settings_added": 0,
+   "deploy_changes": 0
+  }
+ },
+ "findings": [
+  {
+   "title": "A test removed in the range: decimal commas are no longer parsed",
+   "where": {
+    "file": "src/acme_orders/importer.py",
+    "line": 28
+   },
+   "severity": "high",
+   "evidence": "49bc16d (*importer: simplify amount parsing*) changed `parse_amount` to `Decimal(value.strip())`, dropping `.replace(\",\", \".\")`, and removed `test_decimal_comma` from tests/test_importer.py in the same commit. An amount written `12,50` now raises `decimal.InvalidOperation`; the suite still passes because the test that would fail is gone.",
+   "tag": "fact",
+   "fix": "Restore the comma handling and the test before the release (bug-hunt has the fix and its test).",
+   "status": "open"
+  },
+  {
+   "title": "The new adjustments parser has the same weakness",
+   "where": {
+    "file": "src/acme_orders/report.py",
+    "line": 23
+   },
+   "severity": "medium",
+   "evidence": "c376ea1 reads each adjustment with `Decimal(row[\"amount\"].strip())`, so an adjustment written with a decimal comma fails the report; no test covers `read_adjustments`.",
+   "tag": "fact",
+   "fix": "Parse amounts in one place, with the comma handling and a test, and use it in both.",
+   "status": "open"
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Version",
+   "chosen": "0.5.0",
+   "because": "c376ea1 adds an option, `report --adjustments FILE` (src/acme_orders/cli.py:21), a feat, which raises the minor version. The type is read from the diff, not the subject, so the bump is not certain; 49bc16d would make it breaking if shipped as is, since it refuses input 0.4.0 accepted, and before 1.0.0 that too raises the minor version."
+  }
+ ],
+ "open": [
+  "How acme-orders is deployed: the repository holds a Dockerfile and no deploy script, so the rollback's redeploy step is a guess. Who can answer: whoever runs the service.",
+  "Pull requests were not read: the commits name none, and no export was given.",
+  "The changelog entry and the version wait for the yes; the release waits for 49bc16d to be fixed."
+ ],
+ "verdict": {
+  "text": "Not ready: the range holds 49bc16d, which stopped parsing decimal commas and removed the test that guarded them. Fix it first, then release 0.5.0 for the new `report --adjustments` option.",
+  "tone": "bad"
+ },
+ "section": {
+  "title": "Release",
+  "intro": "The next release of acme-orders, prepared from the range v0.4.0..HEAD at f36ec1c: three commits since the tag of 10 September.",
+  "stats": [
+   {
+    "label": "Commits",
+    "value": 3,
+    "tone": "info"
+   },
+   {
+    "label": "Unclassified",
+    "value": 2,
+    "note": "read from their diffs",
+    "tone": "warn"
+   },
+   {
+    "label": "Tests removed",
+    "value": 1,
+    "note": "test_decimal_comma",
+    "tone": "bad"
+   },
+   {
+    "label": "Next version",
+    "value": "0.5.0",
+    "note": "minor, read from a diff",
+    "tone": "info"
+   },
+   {
+    "label": "Checks before",
+    "value": 4,
+    "tone": "info"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "table",
+    "title": "Changes",
+    "columns": [
+     "Commit",
+     "Type",
+     "What it does",
+     "Files",
+     "Pull request"
+    ],
+    "rows": [
+     [
+      "49bc16d",
+      "breaking, as shipped (read from the diff)",
+      "`parse_amount` no longer accepts a decimal comma; `test_decimal_comma` removed",
+      "src/acme_orders/importer.py, tests/test_importer.py",
+      "none named"
+     ],
+     [
+      "c376ea1",
+      "feat (read from the diff)",
+      "`report --adjustments FILE` adds the total of manual adjustments to the daily report",
+      "src/acme_orders/cli.py, src/acme_orders/report.py",
+      "none named"
+     ],
+     [
+      "f36ec1c",
+      "docs",
+      "how finance reads the totals; left out of the changelog",
+      "docs/finance-export.md",
+      "none named"
+     ]
+    ]
+   },
+   {
+    "type": "kv",
+    "title": "Version",
+    "items": [
+     [
+      "Current",
+      "0.4.0 (tag v0.4.0, pyproject.toml and src/acme_orders/__init__.py agree)"
+     ],
+     [
+      "Bump",
+      "minor"
+     ],
+     [
+      "Next",
+      "0.5.0"
+     ],
+     [
+      "Rule",
+      "Conventional Commits: feat raises the minor version; before 1.0.0 a breaking change raises the minor too"
+     ],
+     [
+      "Files that carry it",
+      "pyproject.toml, src/acme_orders/__init__.py"
+     ]
+    ]
+   },
+   {
+    "type": "code",
+    "title": "The changelog entry",
+    "where": "CHANGELOG.md",
+    "code": "## [0.5.0] - 2026-11-30\n\n### Added\n\n- `report --adjustments FILE` adds the total of a `;`-separated file of manual adjustments to the daily report (c376ea1)\n"
+   },
+   {
+    "type": "steps",
+    "title": "Checks before",
+    "items": [
+     {
+      "title": "Restore the comma handling and `test_decimal_comma`",
+      "text": "49bc16d removed both; with the test back the suite fails until `parse_amount` accepts `12,50` again.",
+      "where": "src/acme_orders/importer.py:28"
+     },
+     {
+      "title": "Run the suite as CI does",
+      "text": "`pip install -e .`, then `PYTHONPATH=src python -m unittest discover -s tests`.",
+      "where": ".github/workflows/ci.yml"
+     },
+     {
+      "title": "Price the export that failed on 2 October",
+      "text": "`python -m acme_orders check data/orders-2026-10-02.csv` prices every order and exits 0."
+     },
+     {
+      "title": "Set 0.5.0 in both version files",
+      "text": "pyproject.toml and `__version__` in src/acme_orders/__init__.py."
+     }
+    ]
+   },
+   {
+    "type": "steps",
+    "title": "Rollback",
+    "items": [
+     {
+      "title": "Redeploy v0.4.0 (d22ee8f)",
+      "text": "Rebuild the image from the tag and run it as before [guess: the deploy procedure is not in the repository]."
+     },
+     {
+      "title": "Leave the data as it is",
+      "text": "No schema, migration or storage change in the range: orders stored by 0.5.0 stay readable by 0.4.0, and a re-import replaces a day in place (`INSERT OR REPLACE`).",
+      "where": "src/acme_orders/storage.py:31"
+     },
+     {
+      "title": "Nothing to undo in configuration",
+      "text": "No dependency, setting or deployment file changed in the range."
+     },
+     {
+      "title": "See that it worked",
+      "text": "`GET /health` answers `{\"status\": \"ok\"}`, and the next 06:00 import logs `imported N orders`."
+     },
+     {
+      "title": "Revert on main by a pull request",
+      "text": "`git revert` the release commit in a pull request, so main matches what runs."
+     }
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "bug-hunt",
+  "why": "The decimal-comma regression of 49bc16d needs its fix and test before the release."
+ },
+ "cost": {
+  "tokens": 0,
+  "money": 0,
+  "currency": "USD",
+  "minutes": 21
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-0900-feature-spec",
+ "step": "01",
+ "skill": "feature-spec",
+ "version": "0.4.19",
+ "started": "2026-11-30T09:00:00+01:00",
+ "ended": "2026-11-30T09:24:00+01:00",
+ "input": {
+  "ask": "Finance should read a day's totals over the API instead of the nightly copy of the database. Write the feature file for acme-orders.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "acme-orders at f36ec1c; the request: finance reads a day's totals over the API",
+  "level": {
+   "name": "feature",
+   "rule": "one capability a user sees, or a new contract (an API, a message, a schema)"
+  },
+  "deployables": [
+   "acme-orders"
+  ],
+  "paths_reached": 5,
+  "contract_surfaces": 5,
+  "tests_that_exist": 0,
+  "criteria": [
+   {
+    "criterion": "`GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros",
+    "test": "`test_totals_for_a_day` in `tests/test_server.py` (new)"
+   },
+   {
+    "criterion": "A day with no orders answers 200 with 0 orders and a total of 0",
+    "test": "`test_totals_for_an_empty_day` in `tests/test_server.py` (new)"
+   },
+   {
+    "criterion": "A day that is not `YYYY-MM-DD` (`/totals/2026-13-45`, `/totals/yesterday`) answers 400 with an error",
+    "test": "`test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)"
+   },
+   {
+    "criterion": "The total is the sum of `total_cents` over the day's orders, in euros",
+    "test": "`test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)"
+   },
+   {
+    "criterion": "`docs/api.md` documents the route with a request and a response",
+    "test": "`docs_facts.py` lists `/totals/<day>` as documented"
+   }
+  ],
+  "contracts": [
+   {
+    "contract": "GET /totals/<day>",
+    "change": "new route on the read-only API, answering the day, the number of orders and the total in euros",
+    "where": "src/acme_orders/server.py"
+   }
+  ],
+  "documents": [
+   "docs/product/features/day-totals-api.md"
+  ],
+  "assumptions": [
+   "the route answers `total` in euros, as `GET /orders/<order_id>` does (src/acme_orders/server.py:23)",
+   "acme-orders is one deployable: one pyproject.toml at the root and one Dockerfile"
+  ]
+ },
+ "findings": [
+  {
+   "title": "The API checks no caller and listens on every interface",
+   "where": {
+    "file": "src/acme_orders/server.py",
+    "line": 38
+   },
+   "severity": "medium",
+   "evidence": "`ThreadingHTTPServer((\"0.0.0.0\", port), Handler)`, and `do_GET` answers every path without a check (server.py:12-25). The new route adds a day's revenue to what anyone who reaches the port can read.",
+   "tag": "fact",
+   "fix": "Decide who may call the API before the route ships; the item lists it as open.",
+   "status": "open"
+  },
+  {
+   "title": "`storage.totals_by_day` has no caller and no test",
+   "where": {
+    "file": "src/acme_orders/storage.py",
+    "line": 59
+   },
+   "severity": "low",
+   "evidence": "No module calls it and no test file names the storage module (boundary.py lists no tests for storage.py); the route would be its first caller.",
+   "tag": "fact",
+   "fix": "Cover it with a test before the route uses it (the fourth criterion).",
+   "status": "open"
+  },
+  {
+   "title": "The HTTP handler has no test to build on",
+   "where": {
+    "file": "src/acme_orders/server.py"
+   },
+   "severity": "low",
+   "evidence": "No test file names `acme_orders.server`; the first three criteria need a test that drives `Handler` against a temporary database.",
+   "tag": "fact",
+   "fix": "The first task that touches the route adds the harness with its tests.",
+   "status": "open"
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Level",
+   "chosen": "feature",
+   "because": "The work adds one route, `GET /totals/<day>`, a new contract, inside the one deployable acme-orders (boundary.py reaches one deployable); it crosses no service boundary, stores nothing new and a revert undoes it, so no rule of ADR 0011 holds."
+  },
+  {
+   "title": "Approach",
+   "chosen": "a route on the read-only API, answered from `storage.totals_by_day`",
+   "because": "The function exists and sums `total_cents`, the number finance sums today. Recomputing the totals from the order lines lost: it could disagree with finance's sum. A nightly totals file for finance lost: it keeps a copy finance must fetch."
+  }
+ ],
+ "open": [
+  "Who may call the route: the API checks no caller and listens on every interface (src/acme_orders/server.py:38), and the route adds a day's revenue to what it exposes. Who can answer: whoever runs the deployment.",
+  "Whether finance's month-end job moves to the route, and when the nightly database copy can stop. Who can answer: finance-ops (docs/finance-export.md:7).",
+  "Which day an order belongs to: `totals_by_day` takes the first ten characters of `created_at`, the shop's local date; whether finance's sum counts the same way. Who can answer: finance-ops."
+ ],
+ "verdict": {
+  "text": "The feature adds one route, `GET /totals/<day>`, answered from a storage function that already exists, and is ready to split into tasks. Decide who may call the API first: it checks no caller, and the route adds a day's revenue to what it exposes.",
+  "tone": "warn"
+ },
+ "section": {
+  "title": "Feature spec",
+  "intro": "The feature file for *finance reads a day's totals over the API*, written from the request and acme-orders at f36ec1c, for `docs/product/features/day-totals-api.md` after the yes.",
+  "stats": [
+   {
+    "label": "Level",
+    "value": "feature",
+    "note": "a new contract in one deployable",
+    "tone": "info"
+   },
+   {
+    "label": "Acceptance criteria",
+    "value": 5,
+    "note": "each with its test",
+    "tone": "ok"
+   },
+   {
+    "label": "Contract surfaces reached",
+    "value": 5,
+    "note": "three routes, two tables",
+    "tone": "info"
+   },
+   {
+    "label": "Tests that exist",
+    "value": 0,
+    "note": "for server.py and storage.py",
+    "tone": "warn"
+   },
+   {
+    "label": "Open questions",
+    "value": 3,
+    "tone": "warn"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "code",
+    "title": "The item file",
+    "where": "docs/product/features/day-totals-api.md",
+    "code": "# Finance reads a day's totals over the API\n\nLevel: feature, by the rule \"one capability a user sees, or a new contract (an API, a message, a schema)\". Tracker: not written yet.\n\n## Problem\n\nFinance's month-end job reads `orders.total_cents` straight from a nightly copy of the SQLite file and sums it per\nday (docs/finance-export.md:3). The job depends on the table's layout and on a copy that is a day old, and the\ndocument asks that nobody change what `total_cents` means without telling finance first (docs/finance-export.md:6).\nThe read-only API answers one order at a time (docs/api.md) and has no route for a day's totals, although\n`storage.totals_by_day` already sums them and nothing calls it (src/acme_orders/storage.py:59).\n\n## Approach\n\nAdd `GET /totals/<day>` to the read-only API. It answers `{\"day\": \"2026-10-01\", \"orders\": 41, \"total\": 812.4}` from\n`storage.totals_by_day`, with `total` in euros as `GET /orders/<order_id>` gives it, and 400 with an error for a day\nthat is not `YYYY-MM-DD`. Finance can then read a day's totals over HTTP instead of the database copy; moving its job\nis finance's decision. The database, its schema and the meaning of `total_cents` stay as they are.\n\n## Acceptance criteria\n\n- `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros: `test_totals_for_a_day` in `tests/test_server.py` (new)\n- A day with no orders answers 200 with 0 orders and a total of 0: `test_totals_for_an_empty_day` in `tests/test_server.py` (new)\n- A day that is not `YYYY-MM-DD` (`/totals/2026-13-45`, `/totals/yesterday`) answers 400 with an error: `test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)\n- The total is the sum of `total_cents` over the day's orders, in euros: `test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)\n- `docs/api.md` documents the route with a request and a response: `docs_facts.py` lists `/totals/<day>` as documented\n\n## Plan\n\n| Child | Level | Tracker | Status |\n|---|---|---|---|\n\n## Decisions\n\n- None yet: the route follows the existing read-only API and stores nothing new, so it needs no ADR.\n- Recomputing the totals from the order lines lost: `total_cents` is what finance sums today, so the route answers the\n  same number.\n\n## Status\n\nplanned, 2026-11-30: written from the request; the tasks are not split yet.\n\n## Open\n\n- Who may call the route: the API checks no caller and listens on every interface (src/acme_orders/server.py:38), and\n  the route adds a day's revenue to what it exposes. Who can answer: whoever runs the deployment.\n- Whether finance's month-end job moves to the route, and when the nightly database copy can stop. Who can answer:\n  finance-ops (docs/finance-export.md:7).\n- Which day an order belongs to: `totals_by_day` takes the first ten characters of `created_at`, the shop's local date;\n  whether finance's sum counts the same way. Who can answer: finance-ops.\n"
+   },
+   {
+    "type": "table",
+    "title": "Boundary",
+    "columns": [
+     "What the work reaches",
+     "Deployable",
+     "Contract surface",
+     "Tests that name it"
+    ],
+    "rows": [
+     [
+      "src/acme_orders/server.py",
+      "acme-orders",
+      "routes `/health` and `/orders/<id>` (lines 12, 13, 15); the new route joins them",
+      "none"
+     ],
+     [
+      "src/acme_orders/storage.py",
+      "acme-orders",
+      "tables `orders` and `order_lines` (lines 6, 13); read, not changed",
+      "none"
+     ],
+     [
+      "docs/api.md",
+      "acme-orders",
+      "the API's document",
+      "-"
+     ],
+     [
+      "tests/test_server.py",
+      "acme-orders",
+      "new",
+      "-"
+     ],
+     [
+      "tests/test_storage.py",
+      "acme-orders",
+      "new",
+      "-"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Acceptance criteria",
+    "columns": [
+     "Criterion",
+     "Test",
+     "Exists now"
+    ],
+    "rows": [
+     [
+      "`GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros",
+      "`test_totals_for_a_day` in `tests/test_server.py` (new)",
+      "no"
+     ],
+     [
+      "A day with no orders answers 200 with 0 orders and a total of 0",
+      "`test_totals_for_an_empty_day` in `tests/test_server.py` (new)",
+      "no"
+     ],
+     [
+      "A day that is not `YYYY-MM-DD` (`/totals/2026-13-45`, `/totals/yesterday`) answers 400 with an error",
+      "`test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)",
+      "no"
+     ],
+     [
+      "The total is the sum of `total_cents` over the day's orders, in euros",
+      "`test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)",
+      "no"
+     ],
+     [
+      "`docs/api.md` documents the route with a request and a response",
+      "`docs_facts.py` lists `/totals/<day>` as documented",
+      "the script exists (docs-draft)"
+     ]
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "ticket-split",
+  "why": "The feature has its criteria and an empty Plan: split it into tasks of one pull request each."
+ },
+ "cost": {
+  "tokens": 0,
+  "money": 0,
+  "currency": "USD",
+  "minutes": 24
+ }
+}

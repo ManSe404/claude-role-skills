@@ -1,0 +1,41 @@
+{
+ "item_file": "docs/product/features/day-totals-api.md",
+ "item_key": "day-totals-api",
+ "items": [
+  {
+   "key": "day-totals-api",
+   "level": "feature",
+   "title": "Finance reads a day's totals over the API",
+   "body": "## Problem\n\nFinance's month-end job reads `orders.total_cents` from a nightly copy of the SQLite file; the API has no route for a\nday's totals.\n\n## Approach\n\n`GET /totals/<day>` on the read-only API, answered from `storage.totals_by_day`. The lasting description is\n`docs/product/features/day-totals-api.md`.\n",
+   "labels": [],
+   "level_rule": "one capability a user sees, or a new contract (an API, a message, a schema)"
+  },
+  {
+   "key": "storage-totals-tests",
+   "level": "task",
+   "title": "Cover storage.totals_by_day with tests",
+   "body": "# Cover storage.totals_by_day with tests\n\n## Problem\n\n`storage.totals_by_day` will answer the new totals route, but no test covers it and nothing calls it yet\n(src/acme_orders/storage.py:59). Finance will read its numbers, so they must be proved before the route uses them.\n\n## Acceptance criteria\n\n- The total is the sum of `total_cents` over the day's orders: `test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)\n- A day with no orders gives 0 orders and a total of 0: `test_totals_by_day_of_an_empty_day` in `tests/test_storage.py` (new)\n- An order created at 23:30 on 1 October with its offset counts on 1 October: `test_totals_by_day_uses_the_order_s_own_date` in `tests/test_storage.py` (new)\n\n## Parent\n\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\n\n## Level\n\ntask: one pull request in one deployable, with no new contract\n\n## What it touches\n\n- `tests/test_storage.py` (new)\n- `src/acme_orders/storage.py`, read, not changed\n",
+   "parent": "day-totals-api",
+   "labels": [],
+   "level_rule": "one pull request in one deployable, with no new contract"
+  },
+  {
+   "key": "totals-route",
+   "level": "task",
+   "title": "Add GET /totals/<day> to the read-only API",
+   "body": "# Add GET /totals/<day> to the read-only API\n\n## Problem\n\nFinance sums a day's orders from a nightly copy of the database because the API answers one order at a time\n(docs/finance-export.md:3, docs/api.md). The feature file defines `GET /totals/<day>` so finance can read a day's\ntotals over HTTP.\n\n## Acceptance criteria\n\n- `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros: `test_totals_for_a_day` in `tests/test_server.py` (new)\n- A day with no orders answers 200 with 0 orders and a total of 0: `test_totals_for_an_empty_day` in `tests/test_server.py` (new)\n- A day that is not `YYYY-MM-DD` answers 400 with an error: `test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)\n- `docs/api.md` documents the route with a request and a response: `docs_facts.py` lists `/totals/<day>` as documented\n\n## Parent\n\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\n\n## Level\n\ntask: one pull request in one deployable, with no new contract; the route is the contract the feature file defines\n\n## What it touches\n\n- `src/acme_orders/server.py`\n- `tests/test_server.py` (new)\n- `docs/api.md`\n\n## Notes\n\nBuild it after the storage tests. The handler has no test yet, so this task adds the harness that starts `Handler`\nagainst a temporary database. The API checks no caller (src/acme_orders/server.py:38); who may call it is open in the\nfeature file.\n",
+   "parent": "day-totals-api",
+   "labels": [],
+   "level_rule": "one pull request in one deployable, with no new contract"
+  },
+  {
+   "key": "finance-doc",
+   "level": "task",
+   "title": "Describe the totals route in the finance export document",
+   "body": "# Describe the totals route in the finance export document\n\n## Problem\n\n`docs/finance-export.md` tells finance to sum `total_cents` from the nightly database copy and names no other way.\nOnce the route ships, finance needs the document to say how to read a day's totals over the API and that both give\nthe same number.\n\n## Acceptance criteria\n\n- The document names `GET /totals/<day>`, its response and that `total` is the sum of `total_cents` in euros: `docs_facts.py` lists `/totals/<day>` as documented in `docs/finance-export.md`\n\n## Parent\n\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\n\n## Level\n\ntask: one pull request in one deployable, with no new contract\n\n## What it touches\n\n- `docs/finance-export.md`\n\n## Notes\n\nMerge it after the route. Whether the nightly copy stops is finance-ops' decision, open in the feature file; the\ndocument keeps describing the copy until then.\n",
+   "parent": "day-totals-api",
+   "labels": [],
+   "level_rule": "one pull request in one deployable, with no new contract"
+  }
+ ]
+}

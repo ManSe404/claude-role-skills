@@ -1,0 +1,226 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-0930-ticket-split",
+ "step": "01",
+ "skill": "ticket-split",
+ "version": "0.4.19",
+ "started": "2026-11-30T09:30:00+01:00",
+ "ended": "2026-11-30T09:52:00+01:00",
+ "input": {
+  "ask": "Split the feature in docs/product/features/day-totals-api.md of acme-orders into tasks, with the work-item plan for the tracker.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "acme-orders at f36ec1c; the feature *Finance reads a day's totals over the API*",
+  "item_file": "docs/product/features/day-totals-api.md",
+  "tasks": [
+   {
+    "key": "storage-totals-tests",
+    "title": "Cover storage.totals_by_day with tests",
+    "touches": [
+     "tests/test_storage.py",
+     "src/acme_orders/storage.py"
+    ],
+    "after": []
+   },
+   {
+    "key": "totals-route",
+    "title": "Add GET /totals/<day> to the read-only API",
+    "touches": [
+     "src/acme_orders/server.py",
+     "tests/test_server.py",
+     "docs/api.md"
+    ],
+    "after": [
+     "storage-totals-tests"
+    ]
+   },
+   {
+    "key": "finance-doc",
+    "title": "Describe the totals route in the finance export document",
+    "touches": [
+     "docs/finance-export.md"
+    ],
+    "after": [
+     "totals-route"
+    ]
+   }
+  ],
+  "work_items": "work-items.json in the run folder",
+  "criteria_of_the_feature": 5,
+  "criteria_proved": 5,
+  "deployables": [
+   "acme-orders"
+  ],
+  "contract_surfaces_touched": 5,
+  "overlaps": 0
+ },
+ "findings": [
+  {
+   "title": "The route's task builds on a handler no test drives yet",
+   "where": {
+    "file": "src/acme_orders/server.py",
+    "line": 12
+   },
+   "severity": "low",
+   "evidence": "split_check.py lists no test for server.py; `do_GET` holds the two routes the new one joins (lines 13 and 15). The task adds the harness with its three tests.",
+   "tag": "fact",
+   "fix": "Keep the harness in the route's pull request, so the route and its tests merge together.",
+   "status": "open"
+  },
+  {
+   "title": "The storage tests read a module that holds the schema",
+   "where": {
+    "file": "src/acme_orders/storage.py",
+    "line": 6
+   },
+   "severity": "info",
+   "evidence": "split_check.py warns that the task touches the `orders` and `order_lines` tables (lines 6 and 13); the task only reads `totals_by_day` and changes no table.",
+   "tag": "fact",
+   "status": "open"
+  }
+ ],
+ "decisions": [
+  {
+   "title": "The cut",
+   "chosen": "three tasks: the storage tests, the route with its harness and docs/api.md, then the finance document",
+   "because": "Each merges on its own and leaves the main branch working. The route's document changes in the route's pull request, because a change updates the documents it makes wrong; the finance document is for other readers and waits for the route. One task for everything lost: the storage tests prove the numbers before anything serves them."
+  }
+ ],
+ "open": [
+  "Who may call the API before the route ships: open in the feature file; the route's task notes it.",
+  "Whether the finance document's task waits for finance-ops to decide about the nightly copy: the document keeps describing the copy until then.",
+  "The plan waits for the person's yes; then `tracker.py apply` writes it, while the profile's `tracker.write` allows it."
+ ],
+ "verdict": {
+  "text": "Three tasks, each one pull request in acme-orders and built in order: the storage tests, the route with its harness and API document, then the finance document. Every criterion of the feature is proved by one of them, and the plan can go to the tracker after the yes.",
+  "tone": "ok"
+ },
+ "section": {
+  "title": "Ticket split",
+  "intro": "The tasks of *Finance reads a day's totals over the API* (`docs/product/features/day-totals-api.md`), cut from acme-orders at f36ec1c, with the work-item plan `tracker.py` reads.",
+  "stats": [
+   {
+    "label": "Tasks",
+    "value": 3,
+    "tone": "info"
+   },
+   {
+    "label": "Criteria proved",
+    "value": "5 of 5",
+    "tone": "ok"
+   },
+   {
+    "label": "Deployables",
+    "value": 1,
+    "note": "acme-orders",
+    "tone": "ok"
+   },
+   {
+    "label": "Contract surfaces touched",
+    "value": 5,
+    "note": "the existing routes and tables, read",
+    "tone": "info"
+   },
+   {
+    "label": "Tasks on a shared file",
+    "value": 0,
+    "tone": "ok"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "table",
+    "title": "Tasks",
+    "columns": [
+     "Order",
+     "Task",
+     "What it touches",
+     "Criteria it proves",
+     "After"
+    ],
+    "rows": [
+     [
+      1,
+      "Cover storage.totals_by_day with tests",
+      "tests/test_storage.py (new), src/acme_orders/storage.py (read)",
+      "4",
+      "-"
+     ],
+     [
+      2,
+      "Add GET /totals/<day> to the read-only API",
+      "src/acme_orders/server.py, tests/test_server.py (new), docs/api.md",
+      "1, 2, 3, 5",
+      "1"
+     ],
+     [
+      3,
+      "Describe the totals route in the finance export document",
+      "docs/finance-export.md",
+      "its own: the document names the route",
+      "2"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Criteria",
+    "columns": [
+     "The feature's criterion",
+     "Task",
+     "Test"
+    ],
+    "rows": [
+     [
+      "1. `GET /totals/2026-10-01` answers 200 with the day, the orders and the total",
+      "Add GET /totals/<day>",
+      "`test_totals_for_a_day` (new)"
+     ],
+     [
+      "2. A day with no orders answers 0 and 0",
+      "Add GET /totals/<day>",
+      "`test_totals_for_an_empty_day` (new)"
+     ],
+     [
+      "3. A malformed day answers 400",
+      "Add GET /totals/<day>",
+      "`test_totals_rejects_a_bad_day` (new)"
+     ],
+     [
+      "4. The total is the sum of `total_cents`",
+      "Cover storage.totals_by_day",
+      "`test_totals_by_day_sums_total_cents` (new)"
+     ],
+     [
+      "5. `docs/api.md` documents the route",
+      "Add GET /totals/<day>",
+      "`docs_facts.py` lists the route as documented"
+     ]
+    ]
+   },
+   {
+    "type": "code",
+    "title": "The work-item plan",
+    "code": "{\n \"item_file\": \"docs/product/features/day-totals-api.md\",\n \"item_key\": \"day-totals-api\",\n \"items\": [\n  {\n   \"key\": \"day-totals-api\",\n   \"level\": \"feature\",\n   \"title\": \"Finance reads a day's totals over the API\",\n   \"body\": \"## Problem\\n\\nFinance's month-end job reads `orders.total_cents` from a nightly copy of the SQLite file; the API has no route for a\\nday's totals.\\n\\n## Approach\\n\\n`GET /totals/<day>` on the read-only API, answered from `storage.totals_by_day`. The lasting description is\\n`docs/product/features/day-totals-api.md`.\\n\",\n   \"labels\": [],\n   \"level_rule\": \"one capability a user sees, or a new contract (an API, a message, a schema)\"\n  },\n  {\n   \"key\": \"storage-totals-tests\",\n   \"level\": \"task\",\n   \"title\": \"Cover storage.totals_by_day with tests\",\n   \"body\": \"# Cover storage.totals_by_day with tests\\n\\n## Problem\\n\\n`storage.totals_by_day` will answer the new totals route, but no test covers it and nothing calls it yet\\n(src/acme_orders/storage.py:59). Finance will read its numbers, so they must be proved before the route uses them.\\n\\n## Acceptance criteria\\n\\n- The total is the sum of `total_cents` over the day's orders: `test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)\\n- A day with no orders gives 0 orders and a total of 0: `test_totals_by_day_of_an_empty_day` in `tests/test_storage.py` (new)\\n- An order created at 23:30 on 1 October with its offset counts on 1 October: `test_totals_by_day_uses_the_order_s_own_date` in `tests/test_storage.py` (new)\\n\\n## Parent\\n\\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\\n\\n## Level\\n\\ntask: one pull request in one deployable, with no new contract\\n\\n## What it touches\\n\\n- `tests/test_storage.py` (new)\\n- `src/acme_orders/storage.py`, read, not changed\\n\",\n   \"parent\": \"day-totals-api\",\n   \"labels\": [],\n   \"level_rule\": \"one pull request in one deployable, with no new contract\"\n  },\n  {\n   \"key\": \"totals-route\",\n   \"level\": \"task\",\n   \"title\": \"Add GET /totals/<day> to the read-only API\",\n   \"body\": \"# Add GET /totals/<day> to the read-only API\\n\\n## Problem\\n\\nFinance sums a day's orders from a nightly copy of the database because the API answers one order at a time\\n(docs/finance-export.md:3, docs/api.md). The feature file defines `GET /totals/<day>` so finance can read a day's\\ntotals over HTTP.\\n\\n## Acceptance criteria\\n\\n- `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros: `test_totals_for_a_day` in `tests/test_server.py` (new)\\n- A day with no orders answers 200 with 0 orders and a total of 0: `test_totals_for_an_empty_day` in `tests/test_server.py` (new)\\n- A day that is not `YYYY-MM-DD` answers 400 with an error: `test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)\\n- `docs/api.md` documents the route with a request and a response: `docs_facts.py` lists `/totals/<day>` as documented\\n\\n## Parent\\n\\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\\n\\n## Level\\n\\ntask: one pull request in one deployable, with no new contract; the route is the contract the feature file defines\\n\\n## What it touches\\n\\n- `src/acme_orders/server.py`\\n- `tests/test_server.py` (new)\\n- `docs/api.md`\\n\\n## Notes\\n\\nBuild it after the storage tests. The handler has no test yet, so this task adds the harness that starts `Handler`\\nagainst a temporary database. The API checks no caller (src/acme_orders/server.py:38); who may call it is open in the\\nfeature file.\\n\",\n   \"parent\": \"day-totals-api\",\n   \"labels\": [],\n   \"level_rule\": \"one pull request in one deployable, with no new contract\"\n  },\n  {\n   \"key\": \"finance-doc\",\n   \"level\": \"task\",\n   \"title\": \"Describe the totals route in the finance export document\",\n   \"body\": \"# Describe the totals route in the finance export document\\n\\n## Problem\\n\\n`docs/finance-export.md` tells finance to sum `total_cents` from the nightly database copy and names no other way.\\nOnce the route ships, finance needs the document to say how to read a day's totals over the API and that both give\\nthe same number.\\n\\n## Acceptance criteria\\n\\n- The document names `GET /totals/<day>`, its response and that `total` is the sum of `total_cents` in euros: `docs_facts.py` lists `/totals/<day>` as documented in `docs/finance-export.md`\\n\\n## Parent\\n\\nFinance reads a day's totals over the API (`docs/product/features/day-totals-api.md`); the tracker link is not written yet.\\n\\n## Level\\n\\ntask: one pull request in one deployable, with no new contract\\n\\n## What it touches\\n\\n- `docs/finance-export.md`\\n\\n## Notes\\n\\nMerge it after the route. Whether the nightly copy stops is finance-ops' decision, open in the feature file; the\\ndocument keeps describing the copy until then.\\n\",\n   \"parent\": \"day-totals-api\",\n   \"labels\": [],\n   \"level_rule\": \"one pull request in one deployable, with no new contract\"\n  }\n ]\n}\n"
+   },
+   {
+    "type": "code",
+    "title": "The feature file",
+    "where": "docs/product/features/day-totals-api.md",
+    "code": "# Finance reads a day's totals over the API\n\nLevel: feature, by the rule \"one capability a user sees, or a new contract (an API, a message, a schema)\". Tracker: not written yet.\n\n## Problem\n\nFinance's month-end job reads `orders.total_cents` straight from a nightly copy of the SQLite file and sums it per\nday (docs/finance-export.md:3). The job depends on the table's layout and on a copy that is a day old, and the\ndocument asks that nobody change what `total_cents` means without telling finance first (docs/finance-export.md:6).\nThe read-only API answers one order at a time (docs/api.md) and has no route for a day's totals, although\n`storage.totals_by_day` already sums them and nothing calls it (src/acme_orders/storage.py:59).\n\n## Approach\n\nAdd `GET /totals/<day>` to the read-only API. It answers `{\"day\": \"2026-10-01\", \"orders\": 41, \"total\": 812.4}` from\n`storage.totals_by_day`, with `total` in euros as `GET /orders/<order_id>` gives it, and 400 with an error for a day\nthat is not `YYYY-MM-DD`. Finance can then read a day's totals over HTTP instead of the database copy; moving its job\nis finance's decision. The database, its schema and the meaning of `total_cents` stay as they are.\n\n## Acceptance criteria\n\n- `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros: `test_totals_for_a_day` in `tests/test_server.py` (new)\n- A day with no orders answers 200 with 0 orders and a total of 0: `test_totals_for_an_empty_day` in `tests/test_server.py` (new)\n- A day that is not `YYYY-MM-DD` (`/totals/2026-13-45`, `/totals/yesterday`) answers 400 with an error: `test_totals_rejects_a_bad_day` in `tests/test_server.py` (new)\n- The total is the sum of `total_cents` over the day's orders, in euros: `test_totals_by_day_sums_total_cents` in `tests/test_storage.py` (new)\n- `docs/api.md` documents the route with a request and a response: `docs_facts.py` lists `/totals/<day>` as documented\n\n## Plan\n\n| Child | Level | Tracker | Status |\n|---|---|---|---|\n| Cover storage.totals_by_day with tests | task | not written yet | planned |\n| Add GET /totals/<day> to the read-only API | task | not written yet | planned |\n| Describe the totals route in the finance export document | task | not written yet | planned |\n\n## Decisions\n\n- None yet: the route follows the existing read-only API and stores nothing new, so it needs no ADR.\n- Recomputing the totals from the order lines lost: `total_cents` is what finance sums today, so the route answers the\n  same number.\n\n## Status\n\nplanned, 2026-11-30: split into three tasks, built in the order of the Plan; not written to the tracker yet.\n\n## Open\n\n- Who may call the route: the API checks no caller and listens on every interface (src/acme_orders/server.py:38), and\n  the route adds a day's revenue to what it exposes. Who can answer: whoever runs the deployment.\n- Whether finance's month-end job moves to the route, and when the nightly database copy can stop. Who can answer:\n  finance-ops (docs/finance-export.md:7).\n- Which day an order belongs to: `totals_by_day` takes the first ten characters of `created_at`, the shop's local date;\n  whether finance's sum counts the same way. Who can answer: finance-ops.\n"
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "estimate",
+  "why": "The three tasks are cut and ordered: give each a range before the plan goes to the tracker."
+ },
+ "cost": {
+  "tokens": 0,
+  "money": 0,
+  "currency": "USD",
+  "minutes": 22
+ }
+}

@@ -52,8 +52,9 @@ flowchart LR
   `shared/cloud_prices.py` (the endpoints in `shared/cloud/PROVIDER.json`). Every one has a timeout, and the guard asks
   before any of them during the skill's turn. Google Cloud's price list also needs an API key from
   `GOOGLE_CLOUD_PRICING_API_KEY`; without it nothing is called.
-- The tracker writer, `shared/tracker.py`, exists and is tested against fake `gh` and `az`, but no skill calls it yet,
-  so the tracker is partial ([ADR 0021](../adr/0021-the-tracker-writer.md)). It writes only a plan a person approved,
+- The tracker writer, `shared/tracker.py`, exists and is tested against fake `gh` and `az`; `ticket-split` writes the
+  plans it reads and checks them with it, but no skill writes through it (`apply` is left to the person), so the
+  tracker is partial ([ADR 0021](../adr/0021-the-tracker-writer.md)). It writes only a plan a person approved,
   and only when the profile's `tracker.write` is `approved`.
 - The parts inside the repository are in the [container view](container.md); what is sent to the model is in
   [reference/ai.md](../reference/ai.md).

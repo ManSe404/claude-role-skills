@@ -5,8 +5,8 @@ Usage: python3 fixtures/build_fixture.py acme-orders TARGET_DIR
 
 A fixture is fixtures/<name>/files/ (the state after the last commit; a `.fixture` suffix is
 dropped, so manifests with deliberately old pins are not picked up by dependency scanners in this
-repo), fixtures/<name>/history.py (the commits) and optional fixtures/<name>/extras/ (files that
-exist on disk but are not committed, such as logs and data exports).
+repo), fixtures/<name>/history.py (the commits; a commit with a "tag" gets that lightweight tag) and optional
+fixtures/<name>/extras/ (files that exist on disk but are not committed, such as logs and data exports).
 
 The build is deterministic: the same fixture gives the same commit hashes. Global and system git
 config are ignored, so signing, hooks and templates of the machine do not leak in.
@@ -117,6 +117,8 @@ def build(name: str, target: Path) -> str:
             "GIT_COMMITTER_DATE": commit["date"],
         }
         _git(target, "commit", "-q", "--no-verify", "-m", commit["message"], env=env)
+        if commit.get("tag"):
+            _git(target, "tag", commit["tag"])
         previous = files
     extras = HERE / name / "extras"
     if extras.is_dir():
