@@ -92,11 +92,13 @@ A workflow is a recipe, not a new kind of skill: each step is one of the skills 
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
 for the processes to come). A step whose skill writes records, `codebase-map`, `code-audit`, `dependency-audit` and
-`test-gap` in `take-over`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` in `new-solution`, and every
-step of `model-build`, `data-incident` and `platform-month`, has no page:
+`test-gap` in `take-over`, `ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model`, `arch-c4`,
+`data-review`, `cloud-review` and `ai-review` in `new-solution`, and every step of `model-build`, `data-incident` and
+`platform-month`, has no page:
 `chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
 two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
-`solution-blueprint` joins pages only, so it does not see the records of `arch-c4` and the reviews yet. The chain ends
+`solution-blueprint` joins those records as it joins pages: `join_facts.py` reads the step records in the pages
+folder's runs, their `facts` with the record's decisions and open items. The chain ends
 in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
 Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the

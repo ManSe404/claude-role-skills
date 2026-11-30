@@ -307,11 +307,80 @@ def test_it_is_read_only_and_refuses_a_bad_input(solution_repo: Path) -> None:
     assert bad.returncode == 2
 
 
-def test_a_run_over_the_real_example_pages_does_not_crash() -> None:
+def write_record(folder: Path, run: str, skill: str, ended: str, **fields: Any) -> Path:
+    """A step record of a run, as a specialist on records writes it (record-format.md)."""
+    record = {"schema": "record/1", "run": run, "step": "01", "skill": skill, "ended": ended, "section": {}}
+    record.update({"facts": {}, "decisions": [], "open": [], **fields})
+    path = folder / "runs" / run / "records" / f"01-{skill}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record), encoding="utf-8")
+    return path
+
+
+def test_a_step_record_stands_in_for_a_page(tmp_path: Path) -> None:
+    """ai-pattern, ai-stack and data-platform write step records, not pages: the join reads the records in the
+    folder's runs, their facts with the record's own decisions and open items."""
+    run = "2026-11-08-0940-ai-stack"
+    write_record(
+        tmp_path,
+        run,
+        "ai-stack",
+        "2026-11-08T10:05:00+01:00",
+        facts={
+            "costs": [cost("Variant A: total", 100.0, "USD", cloud="Azure", variant="A")],
+            "regions": [{"name": "EU"}],
+        },
+        decisions=[{"title": "Stack", "chosen": "Variant A", "because": "the brief"}],
+        open=["Confirm the prices."],
+    )
+    (tmp_path / "runs" / run / "records" / "00-plan.json").write_text('{"schema": "record/1"}', encoding="utf-8")
+    write_page(tmp_path, "data-platform", {"regions": [{"name": "EU"}]})
+    joined = join(tmp_path)
+    read = {p["file"]: p for p in joined["pages"]["read"]}
+    assert set(read) == {f"{run}/01-ai-stack.json", "data-platform-2026-11-01.json"}
+    assert (
+        read[f"{run}/01-ai-stack.json"]["kind"] == "record" and read[f"{run}/01-ai-stack.json"]["date"] == "2026-11-08"
+    )
+    assert read["data-platform-2026-11-01.json"]["kind"] == "page"
+    assert [d["chosen"] for d in joined["merged"]["decisions"]] == ["Variant A"]
+    assert [o["text"] for o in joined["merged"]["open"]] == ["Confirm the prices."]
+    assert [g["total"] for g in joined["costs"]["groups"]] == [100.0]
+    assert "ai-stack" not in joined["pages"]["missing_skills"]
+    assert joined["pages"]["skipped"] == [] and joined["pages"]["invalid"] == []
+
+
+def test_a_record_and_a_page_of_one_skill_the_newer_wins_and_the_record_on_the_same_day(tmp_path: Path) -> None:
+    write_page(
+        tmp_path, "ai-pattern", {"decisions": [{"title": "Pattern", "chosen": "page"}]}, "ai-pattern-2026-11-08.json"
+    )
+    write_record(
+        tmp_path, "2026-11-08-0900-ai-pattern", "ai-pattern", "2026-11-08T09:30:00+01:00",
+        decisions=[{"title": "Pattern", "chosen": "record"}],
+    )  # fmt: skip
+    joined = join(tmp_path)
+    assert [d["chosen"] for d in joined["merged"]["decisions"]] == ["record"]
+    assert joined["pages"]["superseded"] == [
+        {
+            "file": "ai-pattern-2026-11-08.json",
+            "by": "2026-11-08-0900-ai-pattern/01-ai-pattern.json",
+            "skill": "ai-pattern",
+        }
+    ]
+    write_page(
+        tmp_path, "ai-pattern", {"decisions": [{"title": "Pattern", "chosen": "later"}]}, "ai-pattern-2026-11-09.json"
+    )
+    assert [d["chosen"] for d in join(tmp_path)["merged"]["decisions"]] == ["later"]
+
+
+def test_a_run_over_the_real_example_pages_and_records_does_not_crash() -> None:
     pages = sorted(str(p) for p in ROOT.glob("plugins/*/skills/*/references/example.json"))
-    assert len(pages) >= 19
-    joined: dict[str, Any] = run_json(JOIN, *pages, "--today", TODAY)
-    assert joined["pages"]["read"]
+    records = sorted(str(p) for p in ROOT.glob("plugins/*/skills/*/references/example-record.json"))
+    assert len(pages) + len(records) >= 19
+    joined: dict[str, Any] = run_json(JOIN, *pages, *records, "--today", TODAY)
+    kinds = {p["skill"]: p["kind"] for p in joined["pages"]["read"]}
+    assert {kinds[s] for s in ("ai-pattern", "ai-stack", "data-platform")} == {"record"}
+    assert joined["pages"]["invalid"] == []
+    assert all(p["has_facts"] for p in joined["pages"]["read"] if p["kind"] == "record")
     assert all(c["type"] and c["pages"] for c in joined["conflicts"])
     json.dumps(joined)
 

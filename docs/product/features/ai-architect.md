@@ -4,14 +4,16 @@ For AI solutions architects. The skills decide what an AI solution should be, pi
 
 | Skill | Use it when | It writes |
 |---|---|---|
-| [ai-pattern](../../../plugins/ai-architect/skills/ai-pattern/SKILL.md) | a brief arrives, before anything is built | what the solution should be (no LLM, one call, long context, RAG, workflow, agentic RAG, agent, multi-agent), decided by elimination against the brief's facts; the binding constraint, what would change it, acceptance criteria, an ADR draft from the shared `adr` template |
-| [ai-stack](../../../plugins/ai-architect/skills/ai-stack/SKILL.md) | the pattern is chosen and the tools must be picked | the model per step, embeddings, store, orchestration, hosting, tracing, evals and guardrails, in two variants at most; monthly cost and latency from a dated price table; lock-in; checks before the offer |
-| [ai-architecture](../../../plugins/ai-architect/skills/ai-architecture/SKILL.md) | a solution must be shown to a client or a team | one interactive page: components in zones with their details, request flows played step by step, a switch between variants, and where untrusted text enters and what it can reach |
+| [ai-pattern](../../../plugins/ai-architect/skills/ai-pattern/SKILL.md) | a brief arrives, before anything is built | a step record, not a page: what the solution should be (no LLM, one call, long context, RAG, workflow, agentic RAG, agent, multi-agent), decided by elimination against the brief's facts, as the record's decision with the binding constraint; the ladder, what would change it, acceptance criteria and the ADR draft from the shared `adr` template, checked by `doc_check.py`, as its section; the ADR goes into `docs/adr/` only after your yes |
+| [ai-stack](../../../plugins/ai-architect/skills/ai-stack/SKILL.md) | the pattern is chosen and the tools must be picked | a step record, not a page: the model per step, embeddings, store, orchestration, hosting, tracing, evals and guardrails, in two variants at most, weighed in a `decision` block; monthly cost and latency from a dated price table through `cost_model.py`; lock-in; checks before the offer; the costs and components (`facts.costs`, `facts.components`), which the AI section of a process report and `solution-blueprint` read |
+| [ai-architecture](../../../plugins/ai-architect/skills/ai-architecture/SKILL.md) | a solution must be shown to a client or a team | a step record whose section the report draws as one interactive page: components in zones with their details, request flows played step by step, a switch between variants, and where untrusted text enters and what it can reach; the components (`facts.components`) for the AI section of a process report |
 | [ai-review](../../../plugins/ai-architect/skills/ai-review/SKILL.md) | before a release, a take-over or a hand-over | a step record, not a page: the design read from the code against eleven common failures, with findings tied to their file and line and the smallest fix; the architecture as built with the problem spots, the checklist, what is good and the fix order as its section; the open questions; and the components (`facts.components`), which the AI section of a process report reads; in a process it adds the record to the run, alone it makes a run of one step and renders its report |
 
-`ai-review` is the first skill of the pack on the step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
-it is a conditional step of the architecture assessment, renders no page of its own
-([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)), and the others still end in a page.
+Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md))
+and renders no page of its own ([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): in a
+process it adds the record to the runner's run folder, alone it makes a run of one step at the architecture level and
+renders its report, `report.md` with `report.html` beside it. `ai-review` is a conditional step of the architecture
+assessment; the other three wait for a process that takes them in, such as one built from `new-solution`.
 
 ## More
 

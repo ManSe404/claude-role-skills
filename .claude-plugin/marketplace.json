@@ -15,13 +15,13 @@
       "name": "ai-architect",
       "source": "./plugins/ai-architect",
       "description": "Four skills for AI solutions architects: ai-pattern, ai-stack, ai-architecture and ai-review.",
-      "version": "0.2.13"
+      "version": "0.2.14"
     },
     {
       "name": "data-architect",
       "source": "./plugins/data-architect",
       "description": "Four skills for data architects: data-platform, data-model, data-map and data-review.",
-      "version": "0.2.13"
+      "version": "0.2.14"
     },
     {
       "name": "data-engineer",
@@ -45,7 +45,7 @@
       "name": "solutions-architect",
       "source": "./plugins/solutions-architect",
       "description": "Two skills that sit on top of the specialist packs and own the whole: solution-brief and solution-blueprint. Installing it installs the four specialist packs.",
-      "version": "0.2.11"
+      "version": "0.2.12"
     },
     {
       "name": "data-analyst",
@@ -63,7 +63,7 @@
       "name": "workflows",
       "source": "./plugins/workflows",
       "description": "The process system: plan (the planner), run (the runner) and four process templates, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.13"
+      "version": "0.1.14"
     }
   ]
 }

@@ -315,8 +315,10 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
    does not, minutes from `started` to `ended`.
 4. **A document for the repository.** When the skill's work includes a document the repository keeps (the Mermaid
-   diagrams of `arch-c4`), the record carries it whole: one `code` block per file, `where` its place in the
-   repository (`docs/diagrams/context.md`), `code` the file as `doc_check.py --template` passed it. Run alone, the
+   diagrams of `arch-c4`, the ADR drafts of `ai-pattern` and `data-platform`, the DDL draft of `data-model`), the
+   record carries it whole: one `code` block per file, `where` its place in the repository
+   (`docs/diagrams/context.md`, `docs/adr/0001-<title>.md`), `code` the file as `doc_check.py --template` passed it
+   when a template covers it, and a decision's `adr` names the ADR draft's place. Run alone, the
    skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes
    after the report, so `open` says the document waits for it.
 5. **The example.** `references/example.json` gives way to `references/example-record.json`: run the skill's

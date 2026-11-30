@@ -3,8 +3,11 @@
 
 Usage: python3 join_facts.py PATH [PATH ...] [--today YYYY-MM-DD] [--stale-days N] [--expect SKILL,SKILL]
 
-PATH is a page JSON file or a folder of them (not searched below the first level). The output has the
-pages read, the facts merged with their source page, the costs per currency, and the conflicts.
+PATH is a page JSON file, a step record, or a folder of pages (not searched below the first level, except for the
+step records of its runs, runs/<run-id>/records/NN-<skill>.json). A specialist on step records (record-format.md)
+writes no page: its record stands in for one, its `facts` with its own `decisions` and `open`, dated the day it
+ended, named <run-id>/<file>. When a skill has both, the newer wins by its day, and on the same day the record.
+The output has the pages read, the facts merged with their source page, the costs per currency, and the conflicts.
 
 A conflict is a place to read, not a verdict: the script shows where two pages say different things and
 Claude reads them and decides what is real. Costs are never added across currencies and never converted.
@@ -88,6 +91,8 @@ ASSUMPTION_TOPICS: dict[str, re.Pattern[str]] = {
 TOTAL_WORD = re.compile(r"\btotal\b", re.I)
 VARIANT_WORD = re.compile(r"\b(variant|alternative|option)\b", re.I)
 DATE_IN_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})")
+# A step record of a run (record-format.md); 00 is the plan, which decides nothing a join needs.
+STEP_RECORD = re.compile(r"^(?!00-)\d{2}-[a-z0-9-]+\.json$")
 
 
 @dataclass
@@ -97,6 +102,7 @@ class Page:
     skill: str
     date: str
     facts: Json | None
+    kind: str = "page"
 
 
 def _str(value: Any) -> str:
@@ -115,8 +121,26 @@ def _list_files(paths: Iterable[Path]) -> Iterator[Path]:
     for path in paths:
         if path.is_dir():
             yield from sorted(path.glob("*.json"))
+            yield from sorted(p for p in path.glob("runs/*/records/*.json") if STEP_RECORD.match(p.name))
         elif path.is_file():
             yield path
+
+
+def _record(data: Json) -> Json | None:
+    """A step record as the facts a page would carry: its own decisions and open items join them."""
+    facts = data.get("facts")
+    if not isinstance(facts, dict):
+        return None
+    return {**facts, "decisions": _dicts(data.get("decisions")), "open": _strings(data.get("open"))}
+
+
+def _is_record(data: Any) -> bool:
+    return (
+        isinstance(data, dict)
+        and _str(data.get("schema")).startswith("record/")
+        and isinstance(data.get("skill"), str)
+        and isinstance(data.get("section"), dict)
+    )
 
 
 def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page], Json]:
@@ -133,8 +157,14 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
         except (OSError, json.JSONDecodeError) as exc:
             invalid.append({"file": name, "error": str(exc)})
             continue
+        if _is_record(data):
+            name = f"{_str(data.get('run')) or file.parent.parent.name}/{file.name}"
+            raw.append(
+                Page(name, file.as_posix(), data["skill"], _str(data.get("ended"))[:10], _record(data), "record")
+            )
+            continue
         if not isinstance(data, dict) or not isinstance(data.get("skill"), str) or "sections" not in data:
-            skipped.append({"file": name, "why": "not a page: no skill or sections"})
+            skipped.append({"file": name, "why": "not a page or a step record: no skill, sections or section"})
             continue
         if data["skill"] == OWN_SKILL:
             skipped.append({"file": name, "why": "an earlier blueprint is not an input"})
@@ -147,7 +177,8 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
         raw.append(Page(name, file.as_posix(), data["skill"], date, facts))
     newest: dict[str, Page] = {}
     superseded: list[Json] = []
-    for page in sorted(raw, key=lambda p: (p.date, p.file)):
+    # The newest of a skill wins; on the same day a record wins over a page (it is how the skill writes now).
+    for page in sorted(raw, key=lambda p: (p.date, p.kind == "record", p.file)):
         if page.skill in newest:
             older = newest[page.skill]
             superseded.append({"file": older.file, "by": page.file, "skill": page.skill})
@@ -160,7 +191,14 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
     seen = {p.skill for p in pages}
     report = {
         "read": [
-            {"file": p.file, "path": p.path, "skill": p.skill, "date": p.date, "has_facts": p.facts is not None}
+            {
+                "file": p.file,
+                "path": p.path,
+                "skill": p.skill,
+                "date": p.date,
+                "kind": p.kind,
+                "has_facts": p.facts is not None,
+            }
             for p in pages
         ],
         "no_facts": [p.file for p in pages if p.facts is None],
