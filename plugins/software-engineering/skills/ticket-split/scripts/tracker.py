@@ -2,8 +2,10 @@
 """Write an approved plan of work items to the tracker through gh or az, and write the ids back (ADR 0021).
 
 Usage: python3 tracker.py plan PLAN.json [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
+                               [--links-later]
        python3 tracker.py apply PLAN.json --approved-by NAME [--repo DIR] [--profile NAME | --profile-json FILE]
-                                [--org URL] [--timeout SECONDS]
+                                [--org URL] [--timeout SECONDS] [--links-later]
+       python3 tracker.py links PLAN.json --repo DIR
        python3 tracker.py status PLAN.json
 
 Single source: shared/tracker.py and shared/work-items-schema.json; never edit a copy under a skill
@@ -39,11 +41,19 @@ state file next to the plan (<plan>.state.json) records what exists: the id, the
 and who approved each apply. A rerun skips what exists and continues where a broken run stopped; then the links go
 into the item file. `status` reads the plan and its state file and says what exists and what is left; it calls nothing.
 
-Exit 0 when done (plan: the plan is valid; status: always); 1 when the plan is invalid (schema, keys, parents, a task
-body, the item file), with nothing called; 2 on a usage error or an unreadable file; 3 when the profile gives no
-usable tracker (invalid, kind none, Azure DevOps without a project or types, a state file of another tracker); 4 when
-the write is refused (tracker.write is locked); 5 when a tracker call failed, with what was written before it in the
-state file and the item file. JSON on stdout; standard library only.
+The item file is a document, so in a process it reaches the repository on the run's branch, written by the executor
+write-docs (ADR 0013), after the person's yes at the level point. Then `apply --links-later` writes the work items
+without the item file, which is not in --repo yet: it neither checks nor fills it, and the links wait in the state
+file. `links` fills them in once the file is there: it checks the item file in --repo and writes each recorded item's
+link into it, from the state file alone, with no profile and no tracker call; write-docs runs it in the run's worktree
+before it commits the file.
+
+Exit 0 when done (plan: the plan is valid; links: the file is filled, or nothing is recorded yet; status: always);
+1 when the plan is invalid (schema, keys, parents, a task body, the item file), with nothing called; 2 on a usage
+error or an unreadable file; 3 when the profile gives no usable tracker (invalid, kind none, Azure DevOps without a
+project or types, a state file of another tracker); 4 when the write is refused (tracker.write is locked); 5 when a
+tracker call failed, with what was written before it in the state file and the item file. JSON on stdout; standard
+library only.
 """
 
 from __future__ import annotations
@@ -702,7 +712,13 @@ def plan_command(plan: Plan, settings: dict[str, Any], org: str | None) -> dict[
 
 
 def apply_command(
-    plan: Plan, settings: dict[str, Any], repo: Path, approved_by: str, org: str | None, timeout: float
+    plan: Plan,
+    settings: dict[str, Any],
+    repo: Path,
+    approved_by: str,
+    org: str | None,
+    timeout: float,
+    links_later: bool = False,
 ) -> tuple[dict[str, Any], int]:
     path = state_path(plan.path)
     state = load_state(path)
@@ -746,7 +762,10 @@ def apply_command(
     except CallFailed as exc:
         failed = {"call": list(exc.call.argv), "message": str(exc)}
         save_state(path, state)
-    written = write_back(plan, repo, entries, settings["kind"])
+    if links_later:
+        written: dict[str, Any] = {"file": plan.item_file, "changed": False, "written": [], "later": True}
+    else:
+        written = write_back(plan, repo, entries, settings["kind"])
     left = {i.key: todo for i in plan.items if (todo := left_to_do(i, entries))}
     result = {
         "status": "failed" if failed else "done",
@@ -762,6 +781,23 @@ def apply_command(
     if failed:
         result["failed"] = failed
     return result, EXIT_CALL if failed else 0
+
+
+def links_command(plan: Plan, repo: Path) -> tuple[dict[str, Any], int]:
+    """The recorded items' links written into the item file, from the state file alone; nothing is called."""
+    problems = item_file_problems(plan, repo)
+    if problems:
+        return {"status": "invalid", "command": "links", "problems": problems}, EXIT_INVALID
+    path = state_path(plan.path)
+    state = load_state(path)
+    kind = state.get("tracker")
+    if not state["items"] or kind is None:
+        written = {"file": plan.item_file, "changed": False, "written": []}
+        note = "nothing is recorded yet: tracker.py apply has not written an item, so the file keeps no link"
+        return {"status": "done", "command": "links", "state": str(path), "item_file": written, "note": note}, 0
+    written = write_back(plan, repo, entries_of(plan, state), str(kind))
+    result = {"status": "done", "command": "links", "state": str(path), "tracker": kind, "item_file": written}
+    return result, 0
 
 
 def status_command(plan: Plan) -> dict[str, Any]:
@@ -808,8 +844,18 @@ def parser() -> argparse.ArgumentParser:
     chosen.add_argument("--profile", metavar="NAME", help="the named profile to use instead of the remote's")
     chosen.add_argument("--profile-json", type=Path, metavar="FILE", help="a profile saved before, or a run.json")
     where.add_argument("--org", metavar="URL", help="Azure DevOps: the organisation URL, passed to az as --org")
-    commands.add_parser("plan", parents=[plan_file, where], help="print what apply would create; call nothing")
-    apply = commands.add_parser("apply", parents=[plan_file, where], help="write the approved plan to the tracker")
+    later = argparse.ArgumentParser(add_help=False)
+    later.add_argument(
+        "--links-later",
+        action="store_true",
+        help="the item file is written later on the run's branch: neither check nor fill it; `links` does",
+    )
+    commands.add_parser("plan", parents=[plan_file, where, later], help="print what apply would create; call nothing")
+    apply = commands.add_parser(
+        "apply", parents=[plan_file, where, later], help="write the approved plan to the tracker"
+    )
+    links = commands.add_parser("links", parents=[plan_file], help="write the recorded links into the item file")
+    links.add_argument("--repo", type=Path, required=True, help="the repository or worktree that holds the item file")
     apply.add_argument("--approved-by", required=True, metavar="NAME", help="the person who approved the plan")
     apply.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="seconds per call (default: 60)")
     commands.add_parser("status", parents=[plan_file], help="what exists and what is left; call nothing")
@@ -824,13 +870,20 @@ def main(argv: list[str] | None = None) -> int:
             result, code = {"status": "invalid", "command": args.command, "problems": problems}, EXIT_INVALID
         elif args.command == "status":
             result, code = status_command(plan), 0
+        elif args.command == "links":
+            if problems:
+                result, code = {"status": "invalid", "command": "links", "problems": problems}, EXIT_INVALID
+            elif not args.repo.resolve().is_dir():
+                raise UsageError(f"{args.repo} is not a folder")
+            else:
+                result, code = links_command(plan, args.repo.resolve())
         else:
             repo = args.repo.resolve()
             if not repo.is_dir():
                 raise UsageError(f"{args.repo} is not a folder")
             settings = tracker_settings(repo, args.profile_json, args.profile)
             check_usable(settings)
-            problems += body_problems(plan) + item_file_problems(plan, repo)
+            problems += body_problems(plan) + ([] if args.links_later else item_file_problems(plan, repo))
             if problems:
                 result, code = {"status": "invalid", "command": args.command, "problems": problems}, EXIT_INVALID
             elif args.command == "plan":
@@ -849,7 +902,9 @@ def main(argv: list[str] | None = None) -> int:
             elif not args.timeout > 0:
                 raise UsageError("--timeout must be more than 0 seconds")
             else:
-                result, code = apply_command(plan, settings, repo, args.approved_by.strip(), args.org, args.timeout)
+                result, code = apply_command(
+                    plan, settings, repo, args.approved_by.strip(), args.org, args.timeout, args.links_later
+                )
     except UsageError as exc:
         print(f"tracker: {exc}", file=sys.stderr)
         return EXIT_USAGE

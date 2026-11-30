@@ -7,12 +7,14 @@ from the task to the report?
 
 ## Diagram
 
-Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, with eleven process
+Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, with twelve process
 templates: the architecture assessment, the model build, the data incident, the platform month, ship a change, the
-incident run, the new solution, plan a feature, plan an epic, the bug fix and deliver a feature; the steps of all
-eleven write records ([flow-skill-run.md](flow-skill-run.md)), the executor skills write on the run's branch (`fix` a
-bug's fix in the bug fix and the incident run, `implement` a task ticket in deliver a feature, `write-tests` the first
-tests of a test-gap record, run alone), the other executors are planned, and the `workflows` pack also runs fixed chains
+incident run, the new solution, plan a feature, plan an epic, the bug fix, deliver a feature and document a
+repository; the steps of all twelve write records ([flow-skill-run.md](flow-skill-run.md)), the executor skills write
+on the run's branch (`fix` a bug's fix in the bug fix and the incident run, `implement` a task ticket in deliver a
+feature, `write-docs` the documents a step drafted in document a repository, plan a feature and plan an epic,
+`write-tests` the first tests of a test-gap record and `upgrade-deps` one dependency upgrade wave, run alone),
+`iac-change` is planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
 
@@ -105,7 +107,7 @@ sequenceDiagram
 ## Notes
 
 The steps of one run in words, with the ADR behind each, are in
-[architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system-planned).
+[architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system-partly-built).
 
 The Runner above is any of the three ways of carrying out the plan: the `run` skill in the session, the workflow
 script `/workflows:run-plan`, which stops at each approval and continues when run again, or either of them under a

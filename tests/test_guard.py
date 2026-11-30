@@ -401,7 +401,8 @@ def test_an_executor_is_refused_outside_its_worktree(repo: Path, worktrees: Path
         "git revert --no-edit HEAD",
         "git status && git diff --stat",
         "git branch --show-current",
-        "uv sync",
+        "uv sync --offline",
+        "uv lock --offline",
         "rm src/old.py",
         "sed -i 's/a/b/' src/app.py",
         "echo x > src/new.py",
@@ -512,6 +513,33 @@ def test_an_executor_validates_offline_and_reads_no_secret_file(repo: Path, work
     assert ex(tree, "Read", worktrees, file_path=str(tree / "infra" / "terraform" / "data.tf")) is None
     # An analysis skill is not an executor: the same read asks nothing of the guard.
     assert pre(repo, "Read", file_path=str(state)) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uv lock",
+        "timeout 600 uv lock --upgrade-package requests",
+        "uv sync",
+        "npm install --package-lock-only",
+        "npm ci",
+        "poetry lock",
+        "pip install -r requirements.txt",
+        "uv pip install -r requirements.txt",
+        "cargo update -p serde",
+        "go get example.com/x@v1.2.0",
+    ],
+)
+def test_a_lock_tool_that_reaches_the_index_asks_even_in_the_worktree(worktrees: Path, command: str) -> None:
+    """upgrade-deps: the network for the lock tool is opt-in, so the person's click lets it reach the index."""
+    result = ex(worktrees / "acme" / RUN_ID, "Bash", worktrees, command=command)
+    assert kind(result) == "ask", command
+    assert "package index" in result["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_a_lock_tool_outside_the_worktree_is_refused_before_it_asks(repo: Path, worktrees: Path) -> None:
+    assert kind(ex(repo, "Bash", worktrees, command="uv lock")) == "deny"
+    assert kind(ex(repo, "Bash", worktrees, command="npm install --package-lock-only")) == "deny"
 
 
 def test_the_executor_takes_the_worktree_root_from_worktree_py(repo: Path) -> None:

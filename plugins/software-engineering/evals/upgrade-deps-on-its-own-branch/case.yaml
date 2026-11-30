@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: upgrade-deps-on-its-own-branch
+tags: [software-engineering, upgrade-deps]
+context:
+  scaffold_script: fixture.sh

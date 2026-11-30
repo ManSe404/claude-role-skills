@@ -127,7 +127,7 @@ mission whose criteria call them.
 
 The Claude Code workflow script `plugins/workflows/workflows/run-plan.js` (way 2): it carries out an approved plan
 as the `run` skill does, one agent per step, a parallel group at once, `run_folder.py status` after each group, the
-plan's gates through `gates.py` or a step's verdict, a stop at every approval point, after the person's yes at the level point the approved item file and `tracker.py apply` on `work-items.json` (one agent, `tracker`), and `report.py` at the end
+plan's gates through `gates.py` or a step's verdict, a stop at every approval point, after the person's yes at the level point `tracker.py apply --links-later` on `work-items.json` (one agent, `tracker`) before `write-docs` writes the item file on the run's branch, and `report.py` at the end
 ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 It is not a Python script: Claude Code runs it as `/workflows:run-plan`, in the background, and `/workflows` shows
 its progress.
@@ -321,9 +321,10 @@ back into the item file ([ADR 0021](../adr/0021-the-tracker-writer.md),
 `shared/work-items-schema.json` ([data-model.md](data-model.md)); the script writes exactly that plan.
 
 ```text
-tracker.py plan PLAN.json [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
+tracker.py plan PLAN.json [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL] [--links-later]
 tracker.py apply PLAN.json --approved-by NAME [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
-                           [--timeout SECONDS]
+                           [--timeout SECONDS] [--links-later]
+tracker.py links PLAN.json --repo DIR
 tracker.py status PLAN.json
 ```
 
@@ -331,6 +332,7 @@ tracker.py status PLAN.json
 |---|---|---|
 | `plan` | | checks the plan and prints, parents first, what `apply` would create and link, with the exact calls; an id not known yet shows as `<number of KEY>` or `<id of KEY>`; calls nothing and writes nothing |
 | `apply` | | refused (exit 4) unless the profile's `tracker.write` is `approved`; then creates each item without an id, links it to its parent, records it in `<plan>.state.json` after every call, and writes the links into the item file |
+| `links` | | writes the links of the items the state file records into the item file in `--repo` (the run's worktree, where `write-docs` wrote the file); needs no profile and calls nothing; with nothing recorded it changes nothing |
 | `status` | | what exists (id, URL) and what is left (`create`, `link`) for each item, from the plan and its state file; calls nothing |
 | `--approved-by NAME` | required | the person who approved the plan; recorded in the state file with the time |
 | `--repo DIR` | the current folder | the repository: its profile, the folder `gh` and `az` run in, and the root `item_file` is relative to |
@@ -338,6 +340,7 @@ tracker.py status PLAN.json
 | `--profile-json FILE` | | a merged profile saved before, or a `run.json` |
 | `--org URL` | `az`'s configured or detected organisation | Azure DevOps: passed to every `az` call as `--org` |
 | `--timeout SECONDS` | 60 | per tracker call |
+| `--links-later` | off | `plan` and `apply` neither check nor fill the item file, which is not in `--repo` yet: in a process `write-docs` writes it on the run's branch after the level approval, then runs `links` ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 
 On GitHub each call is `gh api` with a JSON body on stdin: the repository's labels listed once
 (`repos/{owner}/{repo}/labels --paginate`) and the missing ones created, each issue created with the label of its level

@@ -105,6 +105,9 @@ SHARED = {
     # The mission writer checks the run's files with record_check.py, imported from beside it, so the record files
     # travel with it. The marker is the script's path, as for the profile.
     "scripts/mission_from_plan.py": {"shared/mission_from_plan.py": "scripts/mission_from_plan.py", **RECORD_FILES},
+    # The repository layout every document has a place in: docs-draft drafts into it, write-docs writes into it. The
+    # marker is its path in a skill, so a mention of the file elsewhere cannot match.
+    "references/repo-layout.md": {"shared/repo-layout.md": "references/repo-layout.md"},
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
     # The structure measure follows JavaScript path aliases with js_aliases.py, imported from beside it, so it travels

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: write-docs-on-its-own-branch
+tags: [software-engineering, write-docs]
+context:
+  scaffold_script: fixture.sh

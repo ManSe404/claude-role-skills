@@ -39,10 +39,9 @@ folder.
    - epic: several features, or work across several deployables;
    - feature: one capability a user sees, or a new contract (an API, a message, a schema);
    - task: one pull request in one deployable, with no new contract.
-   Research (a `table` input, step 4) runs beside the level whose decision it feeds (ADR 0011): a prediction or a
-   yes/no question one team acts on is one capability, feature; a model that would be a new deployable or outside
-   system is architecture; a brief across areas is a new solution (new deployables, choices between technologies),
-   architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
+   Research (a `table` input) runs beside the level whose decision it feeds (ADR 0011): a prediction or a yes/no
+   question one team acts on is a feature; a model that would be a new deployable or outside system is architecture;
+   a brief across areas is a new solution (new deployables, choices between technologies), architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace, an error or a
    failing test whose cause reproduces outside production: a test, a script, a local or CI run), `alert` (an alert,
    a live service misbehaving, or a trace from production during an incident), `brief` (a client brief for a solution
@@ -50,12 +49,13 @@ folder.
    work for this repository in the person's words, to specify and plan: "finance needs day totals from our API",
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
    or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
-   scheduled data load), `period` (a period that closes on a platform), `infra-findings` (cloud review findings to
-   fix in infrastructure code), or `repository` (no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
-   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `request` and
-   `work-item` at epic (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`),
-   `alert` (`incident-run`), `run-records`, `work-item` (`deliver-feature`) and `infra-findings` (`cloud-fix`) at task;
-   `list` is the source. An approved feature to build (its plan-feature run passed the level approval) is one
+   scheduled data load), `period` (a period that closes on a platform), `docs-request` ("dokumentuj repo"; one document
+   is a task), `infra-findings` (cloud review findings to fix in infrastructure code), or `repository` (no earlier run:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). Templates answer `repository`,
+   `period`, `brief` and `docs-request` (`document-repo`) at architecture, `request` and `work-item` at epic
+   (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`), `alert`
+   (`incident-run`), `run-records`, `work-item` (`deliver-feature`) and `infra-findings` (`cloud-fix`) at task; `list`
+   is the source. An approved feature to build (its plan-feature run passed the level approval) is one
    `deliver-feature` run per task ticket, `work-item` at task, in ticket-split's order, each ask naming the ticket's key
    and its `work-items.json`: draft the first whose tasks before it (`after`) are merged, the next after that merge.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,

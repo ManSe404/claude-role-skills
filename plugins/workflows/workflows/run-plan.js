@@ -4,9 +4,9 @@ export const meta = {
   whenToUse: 'Use when a run plan is approved and the run is long or has parallel steps; pass the run folder. It never plans and never approves: an unapproved plan stops it.',
   phases: [
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan that changes code' },
-    { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group' },
+    { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group; after a level yes, the work-item plan to tracker.py before write-docs' },
     { title: 'Gates', detail: 'the gates the plan names: gates.py, or a step verdict' },
-    { title: 'Report', detail: 'an approved work-item plan to tracker.py, summary.md from the records, the run closed, report.py' },
+    { title: 'Report', detail: 'summary.md from the records, the run closed, report.py' },
   ],
 }
 
@@ -280,14 +280,16 @@ function closePrompt(prep, why) {
 }
 
 // ADR 0021: after the person's yes at the level point, the work-item plan a split wrote goes to the tracker writer,
-// which writes only when the profile allows it; the name is the one the person approved with.
+// which writes only when the profile allows it; the name is the one the person approved with. The item file is a
+// document, so it reaches the repository through write-docs on the run's branch (ADR 0013): tracker.py runs with
+// --links-later before it, and write-docs fills in the links tracker.py recorded.
 function trackerPrompt(prep, step, approval) {
   const record = `${prep.folder}/records/${step.step}-${step.skill}.json`
   return [
     `The person approved the plan of the level's children at the level point of run ${prep.run}: "${approval.note || 'level'}". Hand the approved work-item plan to the tracker writer, as the run skill does (its step 7).`,
-    `1. Read ${record}: its section block titled "The feature file", or "The epic file", holds the item file the person approved, at its \`where\`. Unless that file exists in ${prep.repo}, write it there unchanged. Change nothing else in the repository.`,
-    `2. Run \`python3 ${prep.scripts}/tracker.py apply ${prep.folder}/work-items.json --approved-by "<name>" --repo ${prep.repo} --profile-json ${prep.folder}/run.json\`, with the name the approval's note gives ("Approved by <name>.").`,
-    "Answer with status written (exit 0), locked (exit 4: the profile's tracker.write is locked, so nothing was written), failed (exit 5: a call failed, and what was written before it is in the state file) or invalid (any other exit); the item file's path; and in summary what tracker.py did and what is left, in a few lines. Never call gh or az yourself.",
+    `1. Run \`python3 ${prep.scripts}/tracker.py apply ${prep.folder}/work-items.json --approved-by "<name>" --repo ${prep.repo} --profile-json ${prep.folder}/run.json --links-later\`, with the name the approval's note gives ("Approved by <name>.").`,
+    `2. Write nothing into the repository: the item file, the block titled "The feature file", or "The epic file", of ${record}, reaches it through write-docs on the run's branch, which fills in the links tracker.py records.`,
+    "Answer with status written (exit 0), locked (exit 4: the profile's tracker.write is locked, so nothing was written), failed (exit 5: a call failed, and what was written before it is in the state file) or invalid (any other exit); the item file's path, its `where`; and in summary what tracker.py did and what is left, in a few lines. Never call gh or az yourself.",
     EVIDENCE,
   ].join('\n')
 }
@@ -384,10 +386,27 @@ async function runGate(gate) {
   return null
 }
 
+const levelYes = prep.approvals.find(a => a.point === 'level' && a.status === 'approved')
+const splitDone = () => prep.steps.find(s => s.skill === 'ticket-split' && done.has(s.step))
+const writesItemFile = prep.steps.some(s => s.skill === 'write-docs')
+let tracked = null
+
+async function handToTracker() {
+  tracked = await agent(trackerPrompt(prep, splitDone(), levelYes), { label: 'tracker', phase: 'Steps', schema: TRACKER, effort: 'low' })
+  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder }
+  log(`tracker: ${tracked.status}`)
+  return null
+}
+
 phase('Steps')
 for (const group of groupsOf(remaining)) {
   const waiting = waitingApprovals(prep.approvals, done)
   if (waiting.length) return askPerson(waiting[0])
+  // The work items reach the tracker after the level yes and before write-docs writes the item file with their links.
+  if (!tracked && levelYes && splitDone() && group.some(s => s.skill === 'write-docs')) {
+    const stop = await handToTracker()
+    if (stop) return stop
+  }
   const answers = await parallel(
     group.map(step => () =>
       agent(stepPrompt(prep, step, where, code, needsRecord), {
@@ -435,13 +454,11 @@ if (beforeReport) return askPerson(beforeReport)
 const forPerson = prep.approvals.filter(a => a.status === 'pending' && a.point !== 'plan')
 
 phase('Report')
-const levelYes = prep.approvals.find(a => a.point === 'level' && a.status === 'approved')
-const split = prep.steps.find(s => s.skill === 'ticket-split' && done.has(s.step))
-let tracked = null
-if (levelYes && split) {
-  tracked = await agent(trackerPrompt(prep, split, levelYes), { label: 'tracker', phase: 'Report', schema: TRACKER, effort: 'low' })
-  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder }
-  log(`tracker: ${tracked.status}`)
+// A plan approved before write-docs ended plan-feature and plan-epic has no step after the level point: the work items
+// go to the tracker here, and the item file waits for a write-docs run.
+if (!tracked && !writesItemFile && levelYes && splitDone()) {
+  const stop = await handToTracker()
+  if (stop) return stop
 }
 const report = await agent(reportPrompt(prep, needsRecord, forPerson, tracked), { label: 'report', phase: 'Report', schema: REPORT })
 if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder }

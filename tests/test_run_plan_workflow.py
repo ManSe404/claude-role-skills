@@ -438,6 +438,39 @@ def test_after_the_level_yes_the_work_items_go_to_the_tracker_writer_before_the_
 
 
 @needs_node
+def test_after_the_level_yes_the_tracker_runs_before_write_docs_writes_the_item_file(tmp_path: Path) -> None:
+    """ADR 0013: the item file is executor work on the run's branch. After the level yes the work items reach
+    tracker.py with --links-later, then write-docs writes the file in the worktree, the gate runs, and the run stops
+    for the merge approval; nothing writes into the repository's own checkout."""
+    prep = feature_plan(tmp_path, "approved")
+    prep["approvals"][1]["note"] += " Approved by Ana Example."
+    prep["approvals"].append({"point": "merge", "status": "pending", "note": "After step 03 (03-write-docs.json)."})
+    prep["steps"].append(
+        {"step": "03", "skill": "write-docs", "phase": "do", "reads": ["00-plan.json", "01-ticket-split.json"]}
+    )
+    prep["gates"] = [{"name": "the repository's checks", "after": "03", "check": "gates.py run: the profile's gates"}]
+    prep["recorded"] = status(("01", "ticket-split"), ("02", "estimate"))["recorded"]
+    responses = happy(tmp_path, prep)
+    responses["tracker"] = {"status": "written", "item_file": "docs/product/features/day-totals-api.md", "summary": "3"}
+    responses["gate the repository's checks after 03, round 1"] = {"status": "pass", "summary": "every gate passed"}
+    responses["report"] = {**responses["report"], "closed": False}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out) == [
+        "prepare",
+        "worktree",
+        "tracker",
+        "03 write-docs",
+        "status after 03",
+        "gate the repository's checks after 03, round 1",
+        "report",
+    ]
+    text = prompt(out, "tracker")
+    assert "--links-later" in text and "Write nothing into the repository" in text
+    assert str(tmp_path / "wt") in prompt(out, "03 write-docs")
+    assert out["result"]["waiting_for_person"] == ["merge"] and out["result"]["tracker"] == "written"
+
+
+@needs_node
 def test_a_level_yes_without_a_split_calls_no_tracker(tmp_path: Path) -> None:
     prep = feature_plan(tmp_path, "approved")
     prep["steps"] = prep["steps"][1:]

@@ -1,0 +1,49 @@
+# The built-in default repository profile: the GitHub flow (ADR 0018).
+#
+# Single source: shared/profile-default.toml; never edit a copy under a skill (tools/sync_shared.py).
+#
+# This is the first of three layers. A named profile in the user's configuration ($CLAUDE_PROCESS_DIR/profiles/)
+# and the repository's .claude/process.toml override it field by field (a table such as tracker.types key by key); a
+# list is replaced whole.
+# `python3 profile.py [REPO]` prints the merged profile and which layer set each field.
+# Every key is checked against profile-schema.json, and unknown keys are refused.
+
+[git]
+# The branch a run's pull request targets.
+target = "main"
+# How a pull request is merged: squash, merge or rebase.
+merge = "squash"
+# The commit message convention; conventional is Conventional Commits (feat:, fix:, docs: ...).
+commit = "conventional"
+# How a commit or a pull request names its work item: {n} is an issue number, {id} a work item id; empty for none.
+work_item_ref = "Closes #{n}"
+
+[language]
+# The language of the repository's documents: en or sr.
+docs = "en"
+# The language of the reports a run writes: en, sr, or docs to follow the documents.
+reports = "docs"
+
+[code]
+# The coding standard that applies; repository means the repository's own conventions (its CLAUDE.md, its linters).
+standard = "repository"
+
+[tracker]
+# Where the work items live: github, azure-devops or none.
+kind = "github"
+# The project in the tracker; empty on GitHub, where the repository's own issues are the tracker.
+project = ""
+# locked: nothing is written to the tracker. approved: the tracker writer may write a plan the person approved.
+write = "locked"
+
+[tracker.types]
+# The tracker's name for each level that has a work item (ADR 0025): on GitHub the label that marks the level, in
+# Azure DevOps the work item type of the project's process, such as User Story (Agile) or Product Backlog Item (Scrum).
+# The table merges key by key: a layer that sets only task keeps epic and feature.
+epic = "epic"
+feature = "feature"
+task = "task"
+
+[gates]
+# The commands a gate runs, in order; each must exit 0 (ADR 0017). At least one.
+commands = ["make lint", "make typecheck", "make test"]
