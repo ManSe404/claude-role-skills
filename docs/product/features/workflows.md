@@ -105,6 +105,7 @@ record. The level is architecture because a new solution brings new deployables,
 technologies ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)). It changes nothing and has no gate: the ADR
 drafts stay in the specialists' records until the person's yes, and the code reviews wait for code. Its report has a
 page beside the Markdown. All nine steps write records.
+The design handoff traces each mandatory requirement in the accepted brief to a supported decision or an open item with an owner. It identifies agreements and unresolved conflicts between specialist records and the evidence behind the disposition.
 
 The eighth template is `plan-feature`, decision and plan at the feature level: a request for new work, or a work item
 at the feature level, takes `codebase-map` when the repository has no map of its code (no `docs/reference/codebase.md`,
@@ -119,6 +120,7 @@ then the executor `write-docs` writes the approved feature file on the run's bra
 fills in, checked by `doc_check.py` and `doc_links.py` and gated by the repository's checks, and the pull request waits
 for the merge approval ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). It changes no
 code but the feature file; its report is Markdown only.
+At level approval the handoff links the recorded feature file and the work-item plan. It maps each criterion to its test and task, and gives each task’s pull-request boundary, range in working days and estimate basis. Missing evidence stays visible to the person approving the cut.
 
 The ninth template is `plan-epic`, the same at the epic level: `codebase-map` when there is no map, `impact`,
 `feature-spec` for the epic file, the scope approval, then `ticket-split` in its epic mode, which cuts the epic into

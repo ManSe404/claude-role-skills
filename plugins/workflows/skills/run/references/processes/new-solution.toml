@@ -87,7 +87,7 @@ none = "The runner renders the report from the records with report.py; no skill 
 
 [[approvals]]
 point = "plan"
-note = "The person confirms the level, the template and the specialists before any step runs: the areas of solution-brief's record when the plan was drafted with it, else every specialist, which the scope approval settles."
+note = "The person confirms the level, the template and the specialists before any step runs: the areas of solution-brief's record when the plan was drafted with it, else every specialist, which the scope approval settles. The design handoff must account for every mandatory requirement of the accepted brief: name the decision and supporting record, or the open question and its owner. List cross-specialist conflicts, their disposition and the evidence or decision still needed; when no conflict was found, say which decisions were checked. Keep cost figures in their source currencies."
 
 [[approvals]]
 point = "scope"

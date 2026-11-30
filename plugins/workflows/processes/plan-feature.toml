@@ -86,7 +86,7 @@ note = "The person reads the feature file: its level and the rule that set it, t
 [[approvals]]
 point = "level"
 after = "estimate"
-note = "The person approves the plan of the feature's children (ADR 0011): the feature file with its Plan, every ticket, the work-item plan and the ranges. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the feature file on the run's branch with the links tracker.py recorded (ADR 0013)."
+note = "The person approves the plan of the feature's children (ADR 0011): the feature file with its Plan, every ticket, the work-item plan and the ranges. At this approval show where the feature file is recorded, how each acceptance criterion is tested and which task owns it. For each task, give its one-pull-request boundary, its estimate range in working days and the evidence or assumptions behind it. Reference the work-item plan, identify uncovered criteria or estimates without evidence, and state what awaits this approval. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the feature file on the run's branch with the links tracker.py recorded (ADR 0013)."
 
 [[approvals]]
 point = "merge"
