@@ -13,7 +13,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-solution new-solution --
 python3 "$root/shared/process_check.py" plan new-solution "$PWD/acme-solution" --run "$(basename "$folder")" \
   --ask "The client brief is docs/briefs/claims-platform.md: design the solution." \
   --level-rule "A brief across areas: new deployables and choices between technologies (ADR 0020: architecture)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

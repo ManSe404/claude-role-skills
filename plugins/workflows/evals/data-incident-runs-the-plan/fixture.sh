@@ -14,7 +14,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline data-incident -
 python3 "$root/shared/process_check.py" plan data-incident "$PWD/acme-pipeline" --run "$(basename "$folder")" \
   --ask "Finance says the sales numbers have not moved since Monday morning; the nightly load failed, and the run records, check results and quarantine are in ops/." \
   --level-rule "One pull request in one deployable with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

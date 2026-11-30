@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,11 @@ NAMES = [
     "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
     "ship-change",
 ]  # fmt: skip
+CATALOGUED = {
+    name
+    for name in NAMES
+    if tomllib.loads((PROCESSES / f"{name}.toml").read_text(encoding="utf-8"))["status"] == "catalogue"
+}
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
@@ -67,7 +73,7 @@ def plan_args(repo: Path, *extra: str) -> list[str]:
     return [
         "plan", "architecture-assessment", str(repo), "--run", RUN, "--ask", "Assess it before we own it.",
         "--level-rule", "It reads the whole system (ADR 0020: architecture).", "--chosen-by", "name",
-        "--why", "Started by name while the catalogue holds fewer than three processes (ADR 0015).", *extra,
+        "--why", "The request explicitly names this template.", *extra,
     ]  # fmt: skip
 
 
@@ -341,7 +347,7 @@ def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merg
         ("merge", "change-review"),
     ]
     assert "work.publish" in BUGFIX["approvals"][2]["note"], "the runner publishes with the fix record's commands"
-    assert BUGFIX["report"]["base"] == "execution" and BUGFIX["status"] == "draft"
+    assert BUGFIX["report"]["base"] == "execution"
     assert problems(BUGFIX, "bugfix.toml") == []
 
 
@@ -372,7 +378,7 @@ def test_the_cloud_fix_template_changes_infrastructure_code_and_reviews_it_again
         ("merge", "cloud-review-again"),
     ]
     assert "work.publish" in CLOUD_FIX["approvals"][2]["note"] and "applying" in CLOUD_FIX["approvals"][2]["note"]
-    assert CLOUD_FIX["report"]["base"] == "execution" and CLOUD_FIX["status"] == "draft"
+    assert CLOUD_FIX["report"]["base"] == "execution"
     assert problems(CLOUD_FIX, "cloud-fix.toml") == []
 
 
@@ -428,7 +434,7 @@ def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
     assert "plan-feature" in DELIVER_FEATURE["phases"]["assess"]["none"]
     not_covered = " ".join(DELIVER_FEATURE["report"]["sections"][0]["not_covered"])
     assert "deliver-feature run of its own" in not_covered
-    assert DELIVER_FEATURE["report"]["base"] == "execution" and DELIVER_FEATURE["status"] == "draft"
+    assert DELIVER_FEATURE["report"]["base"] == "execution"
     assert problems(DELIVER_FEATURE, "deliver-feature.toml") == []
 
 
@@ -447,7 +453,7 @@ def test_the_dependency_upgrade_template_makes_one_wave_of_the_audit_on_its_bran
         "task",
         ["dependencies"],
     )
-    assert DEPENDENCY_UPGRADE["changes_code"] is True and DEPENDENCY_UPGRADE["status"] == "draft"
+    assert DEPENDENCY_UPGRADE["changes_code"] is True
     assert DEPENDENCY_UPGRADE["gates"] == [
         {"name": "the repository's checks", "after": "upgrade-deps", "check": "gates"},
         {"name": "review verdict", "after": "change-review", "check": "change-review"},
@@ -478,7 +484,7 @@ def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its
         "architecture",
         ["docs-request"],
     )
-    assert DOCUMENT_REPO["changes_code"] is True and DOCUMENT_REPO["status"] == "draft"
+    assert DOCUMENT_REPO["changes_code"] is True
     assert DOCUMENT_REPO["gates"] == [{"name": "the repository's checks", "after": "write-docs", "check": "gates"}]
     assert [(a["point"], a.get("after")) for a in DOCUMENT_REPO["approvals"]] == [
         ("plan", None),
@@ -494,7 +500,7 @@ def test_the_document_repo_plan_numbers_its_steps_and_ends_at_the_merge(tmp_path
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "README.md": "# App\n"})
     args = ["plan", "document-repo", str(repo), "--run", "2026-11-30-1100-document-repo", "--ask", "dokumentuj repo"]
     args += ["--level-rule", "The docs set describes the whole system (ADR 0020: architecture).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (docs-request, architecture) points to document-repo, a draft.")
+    code, out = cli(*args, "--why", "The request names document-repo for this repository.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
@@ -641,7 +647,9 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
     assert code == 0 and [p["name"] for p in out["processes"]] == NAMES
-    assert out["start_by_name"] is True and out["catalogue_size"] == 1  # architecture-assessment
+    assert out["catalogue_size"] == len(CATALOGUED)
+    assert out["start_by_name"] is (len(CATALOGUED) < 3)
+    assert {p["name"] for p in out["processes"] if p["status"] == "catalogue"} == CATALOGUED
     assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
     assert "choice" not in out  # without an input and a level there is nothing to choose
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
@@ -670,99 +678,97 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
 # what the rule then gives. The kind and the level are the model's reading of the task (plan, steps 3 and 4); the
 # template is the script's.
 RULE_EXAMPLES = [
-    ("assess this repo's architecture", "repository", "architecture", ["architecture-assessment"], "name"),
+    ("assess this repo's architecture", "repository", "architecture", ["architecture-assessment"]),
     (
         "preuzimamo ovaj repo od drugog tima, proceni ga",
         "repository",
         "architecture",
         ["architecture-assessment"],
-        "name",
     ),
-    ("do we need a model for churn", "table", "feature", ["model-build"], "name"),
-    ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"], "name"),
-    ("review this pull request before I merge it", "diff", "task", ["ship-change"], "name"),
-    ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"], "name"),
-    ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "name"),
-    ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"], "name"),
-    ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"], "name"),
+    ("do we need a model for churn", "table", "feature", ["model-build"]),
+    ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"]),
+    ("review this pull request before I merge it", "diff", "task", ["ship-change"]),
+    ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"]),
+    ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"]),
+    ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"]),
+    ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"]),
     # a trace from production during an incident is an alert; one that reproduces outside production is a bug fix
-    ("here is the stack trace from the nightly job in production", "alert", "task", ["incident-run"], "name"),
-    ("evo stack trace-a iz produkcije, šta je problem", "alert", "task", ["incident-run"], "name"),
-    ("the import crashes on my machine with this traceback, fix it", "stack-trace", "task", ["bugfix"], "name"),
-    ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"], "name"),
-    ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"], "name"),
-    ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"], "name"),
+    ("here is the stack trace from the nightly job in production", "alert", "task", ["incident-run"]),
+    ("evo stack trace-a iz produkcije, šta je problem", "alert", "task", ["incident-run"]),
+    ("the import crashes on my machine with this traceback, fix it", "stack-trace", "task", ["bugfix"]),
+    ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"]),
+    ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"]),
+    ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"]),
     # accepted findings of a cloud review, carried out in the infrastructure code: cloud-fix
     (
         "the cloud review is done, fix the SSH rule and the single-zone database",
         "infra-findings",
         "task",
         ["cloud-fix"],
-        "name",
     ),
-    ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"], "name"),
+    ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"]),
     # findings across several deployments are an epic (ADR 0020): no template answers it, so two proposals
-    ("fix the review's findings in the Terraform estate and the Bicep reports", "infra-findings", "epic", [], "person"),
+    ("fix the review's findings in the Terraform estate and the Bicep reports", "infra-findings", "epic", []),
     # a fix that needs a new field in an API is a feature (ADR 0020): no template answers it, so two proposals
-    ("this bug can only be fixed with a new field in the orders API", "stack-trace", "feature", [], "person"),
+    ("this bug can only be fixed with a new field in the orders API", "stack-trace", "feature", []),
     # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
-    ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
-    ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
-    ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"], "name"),
+    ("this PR adds a new endpoint for refunds, review it", "diff", "feature", []),
+    ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", []),
+    ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"]),
     (
         "here is the client brief: an assistant over our documents, reporting and hosting",
         "brief",
         "architecture",
         ["new-solution"],
-        "name",
     ),
     # a small brief at the feature level (one capability): no template answers it, so two proposals
-    ("brief: one internal booking page for one team", "brief", "feature", [], "person"),
+    ("brief: one internal booking page for one team", "brief", "feature", []),
     # a task ticket of an approved feature: one deliver-feature run per ticket, in the order of the feature's plan
-    ("implement ticket 42", "work-item", "task", ["deliver-feature"], "name"),
-    ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"], "name"),
-    ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"], "name"),
+    ("implement ticket 42", "work-item", "task", ["deliver-feature"]),
+    ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"]),
+    ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"]),
     # new work for a repository: a feature (one capability or a new contract) or an epic (several, or deployables)
-    ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "name"),
-    ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "name"),
-    ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"], "name"),
-    ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"], "name"),
-    ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"], "name"),
-    ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"], "name"),
-    ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "name"),
+    ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"]),
+    ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"]),
+    ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"]),
+    ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"]),
+    ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"]),
+    ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"]),
+    ("break down epic 12 into features", "work-item", "epic", ["plan-epic"]),
     # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
-    ("add a log line when the import starts", "request", "task", [], "person"),
+    ("add a log line when the import starts", "request", "task", []),
     # the whole docs set describes the whole system (ADR 0020: architecture); one document is a task
-    ("document this repository", "docs-request", "architecture", ["document-repo"], "name"),
-    ("dokumentuj repo", "docs-request", "architecture", ["document-repo"], "name"),
+    ("document this repository", "docs-request", "architecture", ["document-repo"]),
+    ("dokumentuj repo", "docs-request", "architecture", ["document-repo"]),
     (
         "bring the docs of this repo back in line with the code",
         "docs-request",
         "architecture",
         ["document-repo"],
-        "name",
     ),
-    ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "name"),
-    ("update the README's Run section", "docs-request", "task", [], "person"),
+    ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"]),
+    ("update the README's Run section", "docs-request", "task", []),
     # a dependency upgrade: one wave of the audit's plan, one pull request in one deployable (ADR 0020: task)
-    ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"], "name"),
-    ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"], "name"),
-    ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"], "name"),
+    ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"]),
+    ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"]),
+    ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"]),
     # a major upgrade that changes the API the service offers is a feature: no template answers it, so two proposals
-    ("upgrade to the next major of the web framework, which changes our API", "dependencies", "feature", [], "person"),
+    ("upgrade to the next major of the web framework, which changes our API", "dependencies", "feature", []),
 ]
 
 
-@pytest.mark.parametrize(
-    ("task", "kind", "level", "matched", "choice"), RULE_EXAMPLES, ids=[e[0] for e in RULE_EXAMPLES]
-)
+@pytest.mark.parametrize(("task", "kind", "level", "matched"), RULE_EXAMPLES, ids=[e[0] for e in RULE_EXAMPLES])
 def test_the_planner_rule_picks_the_template_for_each_kind_and_level(
-    task: str, kind: str, level: str, matched: list[str], choice: str
+    task: str, kind: str, level: str, matched: list[str]
 ) -> None:
     code, out = cli("list", "--input", kind, "--level", level)
     assert code == 0
-    assert (out["matched"], out["choice"]) == (matched, choice), task
-    if choice == "person":
+    assert out["matched"] == matched, task
+    if matched:
+        expected_choice = "rule" if matched[0] in CATALOGUED and len(CATALOGUED) >= 3 else "name"
+        assert out["choice"] == expected_choice, task
+    else:
+        assert out["choice"] == "person", task
         assert out["candidates"], "the planner proposes two from the templates nearest to the task"
 
 
@@ -785,10 +791,11 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
 def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choose(tmp_path: Path) -> None:
     """ADR 0017: a draft runs only when the person starts it by name; ADR 0015: the planner chooses once three
     processes are in the catalogue."""
-    for name in NAMES:
+    qualified = {"architecture-assessment", "incident-run", "ship-change"}
+    for name in (*sorted(qualified), "model-build"):
         text = (PROCESSES / f"{name}.toml").read_text(encoding="utf-8")
-        if name in ("architecture-assessment", "incident-run", "ship-change"):
-            text = text.replace('status = "draft"', 'status = "catalogue"')
+        status = "catalogue" if name in qualified else "draft"
+        text = re.sub(r'^status = "(catalogue|draft)"', f'status = "{status}"', text, count=1, flags=re.MULTILINE)
         (tmp_path / f"{name}.toml").write_text(text, encoding="utf-8")
     code, out = cli("list", "--processes", str(tmp_path), "--input", "diff", "--level", "task")
     assert code == 0 and out["catalogue_size"] == 3 and out["start_by_name"] is False
@@ -1134,7 +1141,7 @@ def test_the_ship_change_plan_runs_bug_hunt_only_on_a_failing_test(
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1000-ship-change", "--ask", "pregledaj ovaj PR"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft started by name.")
+    code, out = cli(*args, "--why", "The request names ship-change for this diff.")
     assert code == 0, out
     plan = out["plan"]
     skills = [s["skill"] for s in plan["steps"]]
@@ -1167,7 +1174,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1100-ship-change", "--ask", "ship the totals PR"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft.", "-o", str(tmp_path / "p"))
+    code, out = cli(*args, "--why", "The request names ship-change for this diff.", "-o", str(tmp_path / "p"))
     assert code == 0, out
     plan = out["plan"]
     skills = [s["skill"] for s in plan["steps"]]
@@ -1195,7 +1202,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
 def feature_plan(repo: Path, name: str = "plan-feature") -> tuple[int, Any]:
     args = ["plan", name, str(repo), "--run", f"2026-11-30-1200-{name}", "--ask", "finance needs day totals"]
     args += ["--level-rule", "One capability a user sees, a new route (ADR 0020: feature).", "--chosen-by", "name"]
-    return cli(*args, "--why", f"The rule (request, {name.split('-')[1]}) points to {name}, a draft.")
+    return cli(*args, "--why", f"The request names {name}.")
 
 
 @pytest.mark.parametrize(
@@ -1260,7 +1267,7 @@ def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_pos
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n"})
     args = ["plan", "incident-run", str(repo), "--run", "2026-11-30-1000-incident-run", "--ask", "prod is down"]
     args += ["--level-rule", "The fix is one pull request in one service (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (alert, task) points to incident-run, a draft started by name.")
+    code, out = cli(*args, "--why", "The request names incident-run for this alert.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
@@ -1283,7 +1290,7 @@ def test_the_bugfix_plan_gates_the_fix_and_ends_at_the_merge(tmp_path: Path) -> 
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "tests/test_app.py": "def test(): pass\n"})
     args = ["plan", "bugfix", str(repo), "--run", "2026-11-30-1000-bugfix", "--ask", "test_app pada, popravi"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (stack-trace, task) points to bugfix, a draft started by name.")
+    code, out = cli(*args, "--why", "The request names bugfix for this stack trace.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"], s["reads"]) for s in plan["steps"]] == [

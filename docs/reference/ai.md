@@ -46,7 +46,7 @@ the step is `blocked` and the run goes back to the planner; a change of scope wa
 |---|---|---|
 | `claude plugin eval`, one case per skill | the skill finds the planted problem on a fixture, and fired; with and without the plugin unless `--ablation none` | the case's graders; results stay outside the repository ([guides/testing.md](../guides/testing.md#evals)) |
 | `tools/selection_check.py` | which skill Claude picks with every pack loaded | a case passes when the pick is in its `expect` list; the run stops at `--budget` (25 dollars by default) |
-| A process before it enters the catalogue | the runner carries the template's approved plan out on a fixture and finds what the case grades (`plugins/workflows/evals/<template>-runs-the-plan`); the architecture assessment's passed on 2026-11-30, the others have not run | three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)) |
+| A process before it enters the catalogue | the runner carries the template's approved plan out on a fixture and finds what the case grades (`plugins/workflows/evals/<template>-runs-the-plan`); the [process table](../roadmap.md#the-process-templates) identifies the runtime and result | three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)) |
 
 ## What data goes to the provider
 

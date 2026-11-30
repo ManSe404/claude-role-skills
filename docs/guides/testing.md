@@ -64,6 +64,17 @@ with the Write tool into a run folder under `./pages`, beside a `record-checked`
 text of SKILL.md and a pattern found there proves nothing; use `tool_used` on `Bash` with `input_match`. An `llm`
 grader sees only the final reply, not the code or the page.
 
+### Reading results from a different runtime
+
+A result records the runtime, the tested Git revision, the case and the outcome of each repetition. For the Codex CLI
+evaluation, each repetition starts with its own fixture and uses the repository's prompt and grader definitions.
+The grader checks shell commands in the tool trace, the skill instructions the runner opened, actual delegation and
+files in the run folder. An independent judge grades the final reply. The three results must each pass every required
+criterion for the template to qualify. An interrupted run or a missing trace leaves the result open.
+
+The [process table](../roadmap.md#the-process-templates) names the runtime for each qualification. A Claude Code
+integration check uses the native command above to exercise Claude's skill registration, hooks and tool dispatch.
+
 ### Summing up the results
 
 `claude plugin eval` writes its results to `plugins/PACK/evals/results/`, which git ignores. `tools/eval_table.py`

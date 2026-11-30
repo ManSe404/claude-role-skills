@@ -12,7 +12,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline platform-month 
 python3 "$root/shared/process_check.py" plan platform-month "$PWD/acme-pipeline" --run "$(basename "$folder")" \
   --ask "Review the closed reporting period 2026-10-05 through 2026-11-04 inclusive across the data platform. The check results, the bill, the query log and the run records are in ops/." \
   --level-rule "The month's checks and bill of the whole platform (ADR 0020: architecture)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

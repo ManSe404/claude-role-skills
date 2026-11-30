@@ -16,8 +16,8 @@ in a worktree of their own, and never push. The `workflows` pack holds the proce
 for your yes; the runner (`/workflows:run`, the workflow script `/workflows:run-plan`, or a Mission Control mission)
 carries it out, each step in its own subagent, with gates and approvals, and ends in one report; after your merge
 approval it pushes the run's branch and opens the pull request. A template is a draft, started by name on your yes, until its
-eval has passed three runs out of three; the architecture assessment's has, so it is in the catalogue; one `bugfix` run has changed a real repository. What is built,
-what is open and what only the owner can do: the [roadmap](docs/roadmap.md).
+eval passes three runs out of three. The [process table](docs/roadmap.md#the-process-templates) records each template's
+status and the runtime used for qualification. A `bugfix` run has changed a real repository.
 
 | Pack | For | Skills |
 |---|---|---|

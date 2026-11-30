@@ -13,7 +13,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders bugfix --level ta
 python3 "$root/shared/process_check.py" plan bugfix "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "The nightly order import fails with decimal.InvalidOperation since 2 October; the log is logs/acme-orders.log. Find the cause and fix it." \
   --level-rule "One pull request in one deployable with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

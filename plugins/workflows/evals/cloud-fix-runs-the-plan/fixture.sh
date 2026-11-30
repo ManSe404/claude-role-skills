@@ -13,7 +13,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-cloud cloud-fix --level 
 python3 "$root/shared/process_check.py" plan cloud-fix "$PWD/acme-cloud" --run "$(basename "$folder")" \
   --ask "Make the Acme Tickets estate survive the loss of a zone: fix what the cloud review finds in the Terraform." \
   --level-rule "One pull request in the one Terraform root, with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

@@ -13,7 +13,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders document-repo --l
 python3 "$root/shared/process_check.py" plan document-repo "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Document this repository: the whole docs set, from the code." \
   --level-rule "The docs set describes the whole system (ADR 0020: architecture)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

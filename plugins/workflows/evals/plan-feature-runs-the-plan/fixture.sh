@@ -13,7 +13,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders plan-feature --le
 python3 "$root/shared/process_check.py" plan plan-feature "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Finance should read a day's totals over the API of acme-orders instead of the nightly copy of the database they sum today. Plan it." \
   --level-rule "One capability a user sees, with a new route in the API (ADR 0020: feature)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

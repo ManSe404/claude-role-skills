@@ -58,13 +58,12 @@ in [adr/](adr/).
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
 where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](adr/0017-gates-approvals-and-evals.md)). `architecture-assessment` passed its eval on 2026-11-30 and is in
-the catalogue; the other thirteen are drafts. With fewer than three in the catalogue, the planner still proposes it
-and the person's yes starts it by name.
+[ADR 0017](adr/0017-gates-approvals-and-evals.md)). The status column names the runtime and revision for each recorded qualification.
+The plan itself always requires approval.
 
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
-| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: eval three of three on 2026-11-30; piloted on a fixture, a personal repository and a work repository |
+| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: Claude Code 3/3 on the earlier six-step fixture (2026-11-30, before `9c3f9ff`); piloted on a fixture and on personal and work repositories |
 | `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | draft |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | draft |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | draft |
@@ -213,8 +212,7 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
 
 ### Phase 4: more processes, then the planner's choice
 
-Partial: fourteen templates exist and the planner picks between them by its rules; one, `architecture-assessment`, is
-in the catalogue, and until three are, every choice is still the person's. Each template's steps, gates and approvals are in its TOML
+Fourteen templates exist. The [process table](#the-process-templates) shows which qualify for selection by rule. Each template's steps, gates and approvals are in its TOML
 file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is done:
 it starts the planner with `architecture-assessment` and, after the report, offers the onboarding guide (which the
 template does not write) as a `docs-draft` run of its own; it writes no page or record of its own.
@@ -274,11 +272,10 @@ takes; none needs code first.
    ```
 
    A template whose case passes three runs out of three moves from `status = "draft"` to `status = "catalogue"` in its
-   TOML file, in a pull request that names the results (kept outside the repository). Done for
-   `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
-   reply); the other thirteen wait. The first run also settled phase 2, item 4. The condition `exposed` widened after
-   that run, so on `acme-index` the plan now keeps `security-audit` and `threat-model`: `plan-drafts-the-plan` and
-   `run-carries-out-the-plan` expect eight steps and wait for a rerun, and `take-over-starts-the-plan` for its first. The executors' own cases run per pack the same way (`plugins/software-engineering`,
+   TOML file, in a pull request that names the results (kept outside the repository). The [process table](#the-process-templates)
+   records each qualification. The initial Claude run for `architecture-assessment` also settled phase 2, item 4.
+   After the `exposed` condition widened, `acme-index` gained two assessment steps, `security-audit` and `threat-model`.
+   Its six-step result predates this change. The executors' own cases run per pack the same way (`plugins/software-engineering`,
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
 2. **The architecture-assessment pilot on a work repository.** Done 2026-11-30: piloted on a work repository, read
    only, from the work account (phase 2). Its report and findings stay with the owner, outside this repository.

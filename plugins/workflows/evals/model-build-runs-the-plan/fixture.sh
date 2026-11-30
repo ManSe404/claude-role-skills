@@ -12,7 +12,7 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-churn model-build --leve
 python3 "$root/shared/process_check.py" plan model-build "$PWD/acme-churn" --run "$(basename "$folder")" \
   --ask "Marketing wants a model that predicts which customers of Acme Stream will churn; the data is in data/ and the label is churned. Ship, do not ship or inconclusive?" \
   --level-rule "Research beside a feature: a prediction one team acts on (ADRs 0011, 0020)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --chosen-by name --why "This case explicitly requests the named template." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

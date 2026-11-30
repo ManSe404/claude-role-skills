@@ -62,7 +62,7 @@ flowchart TB
 
 The planner proposes, the person approves, the runner starts each step in its own subagent, the steps write records,
 the gates decide, and a script renders the report from the records. The runner reads only the records. Every
-participant exists; a level's box above is partial because no template has passed its eval yet.
+participant exists; the boxes mark levels where the scope can include work beyond the available templates. The [process table](../roadmap.md#the-process-templates) lists the qualified templates.
 
 ```mermaid
 sequenceDiagram
