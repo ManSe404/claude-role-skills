@@ -1,0 +1,418 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-1030-retrieval-tune",
+ "step": "01",
+ "skill": "retrieval-tune",
+ "version": "0.1.0",
+ "started": "2026-11-30T10:30:00+01:00",
+ "ended": "2026-11-30T10:52:00+01:00",
+ "input": {
+  "ask": "Which chunking should Acme Help keep, and what should we try next? The log is acme-llm/data/retrieval_log.jsonl.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "Retrieval of the Acme Help assistant: acme-llm at 1763f27, data/retrieval_log.jsonl, read with retrieval/configs.md",
+  "queries": 160,
+  "labelled": 130,
+  "unlabelled": 30,
+  "configs": [
+   "c256-o0",
+   "c512-o64",
+   "c1024-o128"
+  ],
+  "primary_k": 5,
+  "matching": "doc",
+  "resamples": 2000,
+  "seed": 7,
+  "assumptions": [
+   "Relevance is labelled per help-centre page, so ids were matched as documents.",
+   "c256-o0 is the baseline because it is the first configuration in the log; the brief names none."
+  ]
+ },
+ "findings": [
+  {
+   "title": "Ten gift-card queries have no page to find",
+   "where": {
+    "document": "retrieval/configs.md"
+   },
+   "severity": "high",
+   "evidence": "10 labelled queries (7.7%) are found by no configuration in its whole top ten; the three texts shown ask about gift cards, and their relevant document `doc-gift-cards` is never retrieved. retrieval/configs.md says the help centre has no gift-card page.",
+   "tag": "fact",
+   "fix": "Write the gift-card page and index it; no chunking can find a page that does not exist."
+  },
+  {
+   "title": "c512-o64 ranks the right page sixth to tenth on its other misses",
+   "where": {
+    "file": "data/retrieval_log.jsonl"
+   },
+   "severity": "medium",
+   "evidence": "Of c512-o64's 22 misses at k=5, 12 have the relevant page at ranks 6 to 10 ({'6': 1, '8': 4, '9': 4, '10': 3}) and 10 are the gift-card queries.",
+   "tag": "fact",
+   "fix": "Rerank the top 20 of c512-o64, or pass the top 8 to the prompt, and measure hit@5 and MRR again."
+  },
+  {
+   "title": "c1024-o128's loss against c256-o0 is noise",
+   "where": {
+    "file": "data/retrieval_log.jsonl"
+   },
+   "severity": "low",
+   "evidence": "hit@5 -4.6 points [-11.5, +1.5], won 6 and lost 12 queries, p 0.2379.",
+   "tag": "fact",
+   "fix": "Drop it from the next run rather than tune it: it is no better on any metric."
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Chunking to keep",
+   "chosen": "c512-o64",
+   "because": "hit@5 +10.8 points [+3.9, +17.7] over c256-o0, beyond the noise on all four metrics (won 18, lost 4, p 0.0043)."
+  },
+  {
+   "title": "Next experiment",
+   "chosen": "add the gift-card page, then rerank the top 20 of c512-o64",
+   "because": "The gift-card queries fail everywhere, and most of the other misses are ranked just below k."
+  }
+ ],
+ "open": [
+  "Which configuration runs in production today? The log does not say; c256-o0 was taken as the baseline.",
+  "Who labels the 30 unlabelled queries, so the next run has more than 130?"
+ ],
+ "verdict": {
+  "tone": "ok",
+  "text": "Keep c512-o64: it finds the right page in the top five for 83.1% of labelled queries, +10.8 points over c256-o0 and beyond the noise. Ten gift-card queries fail in every chunking because the page does not exist; write it before tuning further."
+ },
+ "section": {
+  "title": "Retrieval tuning",
+  "intro": "`retrieval_log.jsonl`: 160 queries in three chunkings, 130 labelled; ids matched as documents, k = 5, 2000 bootstrap resamples with seed 7, the same queries in every configuration.",
+  "stats": [
+   {
+    "label": "Labelled queries",
+    "value": 130,
+    "note": "30 unlabelled",
+    "tone": "info"
+   },
+   {
+    "label": "Best hit@5",
+    "value": "0.831",
+    "note": "c512-o64 [76.1%, 89.2%]",
+    "tone": "ok"
+   },
+   {
+    "label": "Gain over c256-o0",
+    "value": "+10.8 points",
+    "note": "[+3.9, +17.7]",
+    "tone": "ok"
+   },
+   {
+    "label": "Found by nothing",
+    "value": 10,
+    "note": "gift cards, no page",
+    "tone": "bad"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "table",
+    "title": "The configurations",
+    "columns": [
+     "Configuration",
+     "hit@5",
+     "recall@5",
+     "nDCG@5",
+     "MRR"
+    ],
+    "rows": [
+     [
+      "c256-o0",
+      "0.723 [0.646, 0.800]",
+      "0.692 [0.615, 0.765]",
+      "0.474 [0.411, 0.535]",
+      "0.429 [0.367, 0.490]"
+     ],
+     [
+      "c512-o64",
+      "0.831 [0.761, 0.892]",
+      "0.788 [0.723, 0.850]",
+      "0.583 [0.524, 0.642]",
+      "0.548 [0.486, 0.615]"
+     ],
+     [
+      "c1024-o128",
+      "0.677 [0.592, 0.761]",
+      "0.642 [0.561, 0.719]",
+      "0.493 [0.424, 0.565]",
+      "0.480 [0.413, 0.550]"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Against the baseline (c256-o0)",
+    "columns": [
+     "Configuration",
+     "Metric",
+     "Difference",
+     "95% interval",
+     "Reading"
+    ],
+    "rows": [
+     [
+      "c512-o64",
+      "hit@5",
+      "+0.108",
+      "[+0.038, +0.177]",
+      "better"
+     ],
+     [
+      "c512-o64",
+      "recall@5",
+      "+0.096",
+      "[+0.027, +0.165]",
+      "better"
+     ],
+     [
+      "c512-o64",
+      "ndcg@5",
+      "+0.109",
+      "[+0.036, +0.182]",
+      "better"
+     ],
+     [
+      "c512-o64",
+      "mrr",
+      "+0.119",
+      "[+0.042, +0.201]",
+      "better"
+     ],
+     [
+      "c1024-o128",
+      "hit@5",
+      "-0.046",
+      "[-0.115, +0.015]",
+      "inside the noise"
+     ],
+     [
+      "c1024-o128",
+      "recall@5",
+      "-0.050",
+      "[-0.115, +0.015]",
+      "inside the noise"
+     ],
+     [
+      "c1024-o128",
+      "ndcg@5",
+      "+0.019",
+      "[-0.049, +0.086]",
+      "inside the noise"
+     ],
+     [
+      "c1024-o128",
+      "mrr",
+      "+0.051",
+      "[-0.026, +0.124]",
+      "inside the noise"
+     ]
+    ]
+   },
+   {
+    "type": "chart",
+    "kind": "line",
+    "title": "Chunking",
+    "x_label": "Chunk size in tokens",
+    "places": 3,
+    "categories": [
+     "c256-o0 (256)",
+     "c512-o64 (512)",
+     "c1024-o128 (1024)"
+    ],
+    "series": [
+     {
+      "name": "hit@5",
+      "values": [
+       0.7231,
+       0.8308,
+       0.6769
+      ]
+     },
+     {
+      "name": "MRR",
+      "values": [
+       0.4289,
+       0.5484,
+       0.48
+      ]
+     }
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Failing queries at k = 5",
+    "columns": [
+     "Configuration",
+     "Failed",
+     "Ranked 6 to 10",
+     "Not in the top ten"
+    ],
+    "rows": [
+     [
+      "c256-o0",
+      36,
+      14,
+      22
+     ],
+     [
+      "c512-o64",
+      22,
+      12,
+      10
+     ],
+     [
+      "c1024-o128",
+      42,
+      22,
+      20
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Failing queries: found by no configuration",
+    "columns": [
+     "Query",
+     "Asks about"
+    ],
+    "rows": [
+     [
+      "q-006",
+      "gift cards"
+     ],
+     [
+      "q-053",
+      "gift cards"
+     ],
+     [
+      "q-066",
+      "gift cards"
+     ],
+     [
+      "q-090",
+      "gift cards"
+     ],
+     [
+      "q-104",
+      "gift cards"
+     ],
+     [
+      "q-105",
+      "gift cards"
+     ],
+     [
+      "q-108",
+      "gift cards"
+     ],
+     [
+      "q-139",
+      "gift cards"
+     ],
+     [
+      "q-155",
+      "gift cards"
+     ],
+     [
+      "q-159",
+      "gift cards"
+     ]
+    ]
+   },
+   {
+    "type": "decision",
+    "title": "The options",
+    "factors": [
+     "Fixes the gift-card misses",
+     "Fixes misses ranked 6 to 10",
+     "Effort"
+    ],
+    "options": [
+     {
+      "label": "Add the gift-card page",
+      "status": "chosen",
+      "why": "First: ten queries cannot be found today.",
+      "cells": [
+       {
+        "rating": "pass",
+        "text": "all ten"
+       },
+       {
+        "rating": "fail",
+        "text": "no"
+       },
+       {
+        "rating": "pass",
+        "text": "one page"
+       }
+      ]
+     },
+     {
+      "label": "Rerank the top 20 of c512-o64",
+      "status": "viable",
+      "why": "Second: aims at the 12 misses ranked just below k.",
+      "cells": [
+       {
+        "rating": "fail",
+        "text": "no"
+       },
+       {
+        "rating": "pass",
+        "text": "likely"
+       },
+       {
+        "rating": "weak",
+        "text": "a reranker call per query"
+       }
+      ]
+     },
+     {
+      "label": "Larger chunks (c1024-o128)",
+      "status": "eliminated",
+      "eliminated_by": "Fixes misses ranked 6 to 10",
+      "why": "No better than c256-o0 on any metric, and worse than c512-o64.",
+      "cells": [
+       {
+        "rating": "fail",
+        "text": "no"
+       },
+       {
+        "rating": "fail",
+        "text": "more misses"
+       },
+       {
+        "rating": "pass",
+        "text": "a setting"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "list",
+    "title": "What was not checked",
+    "items": [
+     "Whether better retrieval gives better answers (`llm-eval` on the answers).",
+     "The latency and cost of each chunking (`trace-review`).",
+     "The 30 unlabelled queries."
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "llm-eval",
+  "why": "Once the gift-card page is indexed and c512-o64 runs, the answers must be judged again to show that better retrieval gives better answers."
+ },
+ "cost": {
+  "tokens": 76000,
+  "money": 0.95,
+  "currency": "USD",
+  "minutes": 22
+ }
+}

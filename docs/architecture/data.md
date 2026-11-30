@@ -77,7 +77,7 @@ example run folder is in `tests/data/runs/`. The planner writes the plan record,
 architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
 `cloud-review`, `ai-review`, `security-audit`, `threat-model`), the five of the model build (the `ds-` skills), the
 seven skills of the data-engineer pack, the steps of the data incident and the platform month among them, the four of
-the data-analyst pack and the rest of the AI, data, software and cloud architect packs (`ai-pattern`, `ai-stack`,
+the data-analyst pack, the four of the ai-engineering pack and the rest of the AI, data, software and cloud architect packs (`ai-pattern`, `ai-stack`,
 `ai-architecture`, `data-platform`, `data-model`, `data-map`, `arch-style`, `arch-review`, `arch-evolve`,
 `cloud-map`, `cloud-design`) write their step records; the runner stops any other step, which wrote a page, with
 "needs a record" (roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins pages: their `facts`

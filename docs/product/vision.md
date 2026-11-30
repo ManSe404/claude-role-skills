@@ -132,8 +132,8 @@ Open: who in a team decides to adopt the processes, and on what evidence, is not
 - **Not a deployer and not a model trainer.** The cloud skills do not deploy; the data-scientist skills read data
   and predictions and do not train or serve models.
 - **Not a general assistant.** A quick question, a look at a table or one-off SQL needs no process.
-- LLM evals, error analysis, retrieval tuning and trace review are not covered yet; a later `ai-engineering` pack is
-  named in the [roadmap](../roadmap.md).
+- Not an eval runner. The `ai-engineering` skills read the files an evaluation, a retrieval log or a tracer left;
+  they never call a model, a judge, a store or the application.
 
 ## How we know it works
 

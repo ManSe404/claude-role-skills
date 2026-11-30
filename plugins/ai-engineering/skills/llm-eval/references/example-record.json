@@ -1,0 +1,533 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-0900-llm-eval",
+ "step": "01",
+ "skill": "llm-eval",
+ "version": "0.1.0",
+ "started": "2026-11-30T09:00:00+01:00",
+ "ended": "2026-11-30T09:24:00+01:00",
+ "input": {
+  "ask": "Is prompt v4 of Acme Help better than v3? The eval runs are acme-llm/data/eval_v3.jsonl and eval_v4.jsonl.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "Prompt v4 against v3 of the Acme Help assistant: acme-llm at 1763f27, data/eval_v3.jsonl and data/eval_v4.jsonl, read with prompts/ and evals/rubric.md",
+  "runs": 2,
+  "cases": 240,
+  "verdict_source": "judge:judge-a",
+  "judges": [
+   "judge-a",
+   "judge-b"
+  ],
+  "human_labels_per_run": 80,
+  "confidence": 0.95,
+  "assumptions": [
+   "The 240 cases stand for production traffic; their intents are 60 each, production's are not known here.",
+   "judge-a's verdict is the pass or fail of a case, because it agrees best with the people (kappa 0.82 on v4)."
+  ]
+ },
+ "findings": [
+  {
+   "title": "Prompt v4 breaks the returns answers",
+   "where": {
+    "file": "prompts/answer-v4.md"
+   },
+   "severity": "high",
+   "evidence": "On `returns`, v4 broke 13 cases and fixed 1 of 60: -20.0 points [-30.6, -8.1], exact McNemar p 0.0018, Holm-corrected across four intents p 0.0072. v4's pass rate on returns is 50.0%, v3's 70.0%. v4 dropped the line of the prompt that quotes the returns policy (30 days, free prepaid label), which v3 has.",
+   "tag": "fact",
+   "fix": "Put the returns line back into v4, add the broken returns cases to the eval, and run it again."
+  },
+  {
+   "title": "judge-b passes 7 of the 23 cases people failed",
+   "where": {
+    "file": "data/eval_v4.jsonl"
+   },
+   "severity": "medium",
+   "evidence": "On the 80 cases people labelled in v4, judge-b passed 7 that people failed (false-pass rate 30%), kappa 0.68; judge-a passed 3 (kappa 0.82). judge-b sees the rubric line without the expected answer (evals/rubric.md).",
+   "tag": "fact",
+   "fix": "Decide pass or fail with judge-a; give judge-b the expected answer, or retire it."
+  },
+  {
+   "title": "240 cases cannot tell a 5-point gain from noise",
+   "where": {
+    "file": "data/eval_v4.jsonl"
+   },
+   "severity": "medium",
+   "evidence": "The paired difference this set detects four times in five is about 7 points; detecting 5 points needs about 485 cases. `lang=de` has 12 cases and is not ranked.",
+   "tag": "fact",
+   "fix": "Grow the set towards 485 cases, with at least 30 per language."
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Prompt for production",
+   "chosen": "keep v3; do not ship v4 as it is",
+   "because": "v4's overall gain of +2.1 points [-2.9, +7.0] is inside the noise (p 0.5114), and it is clearly worse on returns (-20.0 points)."
+  }
+ ],
+ "open": [
+  "Which intents does production traffic hold, and in what shares? The eval weighs the four equally.",
+  "Did the shorter v4 answers change anything people value that the rubric does not check?"
+ ],
+ "verdict": {
+  "tone": "warn",
+  "text": "Keep v3. v4 passes 72.1% against 70.0%, a gain of +2.1 points [-2.9, +7.0] that is inside the noise, and it breaks the returns answers (-20.0 points, Holm p 0.0072) because it dropped the returns line of the prompt."
+ },
+ "section": {
+  "title": "LLM evaluation",
+  "intro": "Two runs of the same 240 cases, `eval_v3.jsonl` (baseline) and `eval_v4.jsonl`, judged by `judge-a` (of 2 judges, judge-a agrees best with the human labels), at 95% confidence. People labelled 80 cases of each run.",
+  "stats": [
+   {
+    "label": "Cases",
+    "value": 240,
+    "note": "the same ids in both runs",
+    "tone": "info"
+   },
+   {
+    "label": "v3 pass rate",
+    "value": "70.0%",
+    "note": "[63.9%, 75.4%]",
+    "tone": "info"
+   },
+   {
+    "label": "v4 pass rate",
+    "value": "72.1%",
+    "note": "[66.1%, 77.4%]",
+    "tone": "info"
+   },
+   {
+    "label": "v4 against v3",
+    "value": "+2.1 points",
+    "note": "[-2.9, +7.0], inside the noise",
+    "tone": "warn"
+   },
+   {
+    "label": "Returns, v4 against v3",
+    "value": "-20.0 points",
+    "note": "Holm p 0.0072",
+    "tone": "bad"
+   },
+   {
+    "label": "judge-a against people",
+    "value": "kappa 0.82",
+    "note": "80 labelled cases of v4",
+    "tone": "ok"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "table",
+    "title": "Pass rates",
+    "columns": [
+     "Run",
+     "Cases",
+     "Passed",
+     "Pass rate",
+     "95% interval (Wilson)"
+    ],
+    "rows": [
+     [
+      "v3",
+      240,
+      168,
+      "70.0%",
+      "[63.9%, 75.4%]"
+     ],
+     [
+      "v4",
+      240,
+      173,
+      "72.1%",
+      "[66.1%, 77.4%]"
+     ]
+    ]
+   },
+   {
+    "type": "chart",
+    "kind": "bar",
+    "title": "By slice",
+    "unit": "%",
+    "x_label": "Pass rate",
+    "places": 1,
+    "categories": [
+     "intent=account",
+     "intent=billing",
+     "intent=returns",
+     "intent=shipping",
+     "lang=de",
+     "lang=en",
+     "lang=sr"
+    ],
+    "series": [
+     {
+      "name": "v3",
+      "values": [
+       70.0,
+       70.0,
+       70.0,
+       70.0,
+       83.3,
+       67.8,
+       75.0
+      ]
+     },
+     {
+      "name": "v4",
+      "values": [
+       78.3,
+       80.0,
+       50.0,
+       80.0,
+       83.3,
+       71.1,
+       72.9
+      ]
+     }
+    ]
+   },
+   {
+    "type": "table",
+    "title": "By slice: rates and intervals",
+    "columns": [
+     "Slice",
+     "Cases",
+     "v3",
+     "v4",
+     "Ranked"
+    ],
+    "rows": [
+     [
+      "intent=account",
+      60,
+      "70.0% [57.5%, 80.1%]",
+      "78.3% [66.4%, 86.9%]",
+      "yes"
+     ],
+     [
+      "intent=billing",
+      60,
+      "70.0% [57.5%, 80.1%]",
+      "80.0% [68.2%, 88.2%]",
+      "yes"
+     ],
+     [
+      "intent=returns",
+      60,
+      "70.0% [57.5%, 80.1%]",
+      "50.0% [37.7%, 62.3%]",
+      "yes"
+     ],
+     [
+      "intent=shipping",
+      60,
+      "70.0% [57.5%, 80.1%]",
+      "80.0% [68.2%, 88.2%]",
+      "yes"
+     ],
+     [
+      "lang=de",
+      12,
+      "83.3% [55.2%, 95.3%]",
+      "83.3% [55.2%, 95.3%]",
+      "no, under 30 cases"
+     ],
+     [
+      "lang=en",
+      180,
+      "67.8% [60.6%, 74.2%]",
+      "71.1% [64.1%, 77.2%]",
+      "yes"
+     ],
+     [
+      "lang=sr",
+      48,
+      "75.0% [61.2%, 85.1%]",
+      "72.9% [59.0%, 83.4%]",
+      "yes"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Against the baseline",
+    "columns": [
+     "Run",
+     "Fixed",
+     "Broken",
+     "Difference",
+     "95% interval (Agresti-Min)",
+     "McNemar p",
+     "Reading"
+    ],
+    "rows": [
+     [
+      "v4 against v3",
+      21,
+      16,
+      "+2.1 points",
+      "[-2.9, +7.0]",
+      0.5114,
+      "inside the noise"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Against the baseline, per slice",
+    "columns": [
+     "Slice",
+     "Cases",
+     "Fixed",
+     "Broken",
+     "Difference",
+     "95% interval",
+     "Holm p",
+     "Reading"
+    ],
+    "rows": [
+     [
+      "intent=account",
+      60,
+      6,
+      1,
+      "+8.3 points",
+      "[-0.7, +16.8]",
+      0.2109,
+      "inside the noise"
+     ],
+     [
+      "intent=billing",
+      60,
+      7,
+      1,
+      "+10.0 points",
+      "[+0.5, +18.9]",
+      0.2109,
+      "inside the noise"
+     ],
+     [
+      "intent=returns",
+      60,
+      1,
+      13,
+      "-20.0 points",
+      "[-30.6, -8.1]",
+      0.0072,
+      "worse"
+     ],
+     [
+      "intent=shipping",
+      60,
+      7,
+      1,
+      "+10.0 points",
+      "[+0.5, +18.9]",
+      0.2109,
+      "inside the noise"
+     ],
+     [
+      "lang=de",
+      12,
+      0,
+      0,
+      "+0.0 points",
+      "[-14.0, +14.0]",
+      "not ranked",
+      "not ranked: too few cases"
+     ],
+     [
+      "lang=en",
+      180,
+      18,
+      12,
+      "+3.3 points",
+      "[-2.7, +9.3]",
+      0.7232,
+      "inside the noise"
+     ],
+     [
+      "lang=sr",
+      48,
+      3,
+      4,
+      "-2.1 points",
+      "[-13.1, +9.1]",
+      1.0,
+      "inside the noise"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Judges",
+    "columns": [
+     "Run",
+     "Judge",
+     "Against",
+     "Cases",
+     "Agreement",
+     "Kappa",
+     "Band",
+     "False passes"
+    ],
+    "rows": [
+     [
+      "v4",
+      "judge-a",
+      "judge-b",
+      240,
+      "87.9%",
+      "0.66",
+      "substantial",
+      "n/a"
+     ],
+     [
+      "v4",
+      "judge-a",
+      "people",
+      80,
+      "92.5%",
+      "0.82",
+      "strong",
+      "3 (13% of people's fails)"
+     ],
+     [
+      "v4",
+      "judge-b",
+      "people",
+      80,
+      "87.5%",
+      "0.68",
+      "substantial",
+      "7 (30% of people's fails)"
+     ]
+    ]
+   },
+   {
+    "type": "kv",
+    "title": "Set size",
+    "items": [
+     [
+      "Half-width of v3's interval",
+      "5.8 points"
+     ],
+     [
+      "Cases for a margin of 5 points",
+      "323"
+     ],
+     [
+      "Discordant cases",
+      "15.4%"
+     ],
+     [
+      "Paired difference this set detects (80% power)",
+      "7.1 points"
+     ],
+     [
+      "Cases to detect 5 points",
+      "485"
+     ],
+     [
+      "Slices too small to rank",
+      "lang=de"
+     ]
+    ]
+   },
+   {
+    "type": "decision",
+    "title": "The options",
+    "factors": [
+     "Overall against v3",
+     "Returns",
+     "Can ship this week"
+    ],
+    "options": [
+     {
+      "label": "Keep v3",
+      "status": "chosen",
+      "why": "Nothing in v4 is a measured gain, and v4 breaks returns.",
+      "cells": [
+       {
+        "rating": "pass",
+        "text": "the baseline"
+       },
+       {
+        "rating": "pass",
+        "text": "70.0% today"
+       },
+       {
+        "rating": "pass",
+        "text": "runs today"
+       }
+      ]
+     },
+     {
+      "label": "Ship v4 as it is",
+      "status": "eliminated",
+      "eliminated_by": "Returns",
+      "why": "Returns falls by 20 points, beyond the noise.",
+      "cells": [
+       {
+        "rating": "weak",
+        "text": "inside the noise"
+       },
+       {
+        "rating": "fail",
+        "text": "-20.0 points"
+       },
+       {
+        "rating": "pass",
+        "text": "yes"
+       }
+      ]
+     },
+     {
+      "label": "v4 with the returns line back",
+      "status": "viable",
+      "why": "Keeps v4's shorter answers; needs a new run before anyone can say it is better.",
+      "cells": [
+       {
+        "rating": "weak",
+        "text": "not measured"
+       },
+       {
+        "rating": "weak",
+        "text": "not measured"
+       },
+       {
+        "rating": "weak",
+        "text": "after a new run"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "code",
+    "title": "Judge prompt (drafted, not run): judge-b with the expected answer",
+    "code": "You check one answer of a customer assistant against one rule.\nRule: {rubric}\nReference answer: {expected}\nCustomer question: {input}\nAssistant answer: {output}\nFirst write one sentence on whether the answer follows the rule, then on its own line PASS or FAIL.\nFail the answer if it states a fact that neither the rule nor the reference answer holds.\n",
+    "where": "evals/rubric.md"
+   },
+   {
+    "type": "list",
+    "title": "What was not checked",
+    "items": [
+     "Whether the 240 cases match production traffic: the eval weighs four intents equally.",
+     "Cost and latency of v4's answers (`trace-review`).",
+     "Why the failing cases fail (`error-analysis` on the broken returns cases)."
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "error-analysis",
+  "why": "The 16 cases v4 broke, 13 of them on returns, should be read and named before the returns line is put back, so the new run checks the right thing."
+ },
+ "cost": {
+  "tokens": 98000,
+  "money": 1.25,
+  "currency": "USD",
+  "minutes": 24
+ }
+}

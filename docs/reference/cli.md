@@ -408,7 +408,7 @@ Each exits `2` when the repository or an input is not there.
 |---|---|---|
 | `data_profile.py` | `data_profile.py PATH [PATH ...] [--max-rows N] [--grain TABLE K1,K2]` | `PATH`: `.csv`, `.tsv`, `.jsonl` or `.ndjson` files or folders; `--max-rows` (default 200000): rows profiled per file, all are counted; `--grain`: check that the columns are a key of the table. Prints counts, never a personal value |
 | `measure.py` | `measure.py DATA SPEC.json` | `DATA`: a data file or a folder of them; `SPEC.json`: the measures (filters, window, dedupe, value, by) |
-| `model_stats.py` | none | the statistics the data-scientist scripts import; nothing to run |
+| `model_stats.py` | none | the statistics the data-scientist and ai-engineering scripts import; nothing to run |
 
 ## Prices
 

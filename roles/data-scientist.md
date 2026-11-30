@@ -32,4 +32,4 @@ error costs) go above it.
 - `ds-experiment`: size an A/B test and read one: split first, correction, guardrails, the call.
 
 General statistics, a look at a table with no target and SQL are left to the `data` plugin; LLM solutions go to
-`ai-pattern`, and LLM evaluation is out of scope here.
+`ai-pattern`, and LLM evaluation to `llm-eval` (ai-engineering).

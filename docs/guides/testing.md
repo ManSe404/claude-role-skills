@@ -29,6 +29,7 @@ case; `--max-cost-usd` caps a run. Run them only when asked.
 ```bash
 claude plugin eval plugins/software-engineering --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins/ai-architect --scaffold --allow-tools Bash Write --runs 1 --ablation none
+claude plugin eval plugins/ai-engineering --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins/data-architect --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins/data-engineer --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins/data-analyst --scaffold --allow-tools Bash Write --runs 1 --ablation none
@@ -86,5 +87,5 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
   `case.yaml`, as the `solutions-architect` cases do, so the same form
   (`claude plugin eval plugins --eval-dir workflows/evals ...`) is likely needed; it has not been checked. Each case
   also loads only the packs its chain uses (`take-over` loads software-engineering alone), while `workflows` depends on
-  all nine, and [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under
+  all ten, and [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under
   `--plugin-dir`. Whether the cases load the pack at all is unverified.

@@ -38,6 +38,7 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 |---|---|---|
 | [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), and security-audit and threat-model (phase 5, item 1); every skill writes a step record (phase 2, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
 | [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
+| [ai-engineering](product/features/ai-engineering.md) | built (phase 5, item 3); every skill writes a step record | named in [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md), not planned in detail |
 | [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
 | [software-architect](product/features/software-architect.md) | built; every skill writes a step record (phase 2, item 1) | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
 | [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud; every skill writes a step record (phase 2, item 1) | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
@@ -285,10 +286,9 @@ that starts the planner with `architecture-assessment`, the guide following as a
    `feature-spec`, `ticket-split`, `estimate` and `release` are planned.
 2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Planned
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
-3. **ai-engineering:** a later pack for LLM evals, error analysis, retrieval tuning and trace review, named in the
-   [ai-architect plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) and
-   the [architect packs plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md);
-   not planned in detail.
+3. **ai-engineering.** Done: the pack `plugins/ai-engineering/` with `llm-eval`, `error-analysis`, `retrieval-tune`
+   and `trace-review`, born on step records, reading eval files, outputs, retrieval logs and trace exports only, on
+   the `acme-llm` fixture; no process template uses them yet.
 4. **cloud-architect, Google Cloud.** Done: `shared/cloud/gcp.md` and `gcp.json` (Terraform `google_*`, an asset
    inventory export, the six pillars), prices from the Cloud Billing Catalog API with a key from
    `GOOGLE_CLOUD_PRICING_API_KEY` (no key, no price), and the `acme-cloud-gcp` fixture.

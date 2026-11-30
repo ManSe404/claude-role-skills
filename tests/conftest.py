@@ -140,6 +140,14 @@ def churn_repo(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return target
 
 
+@pytest.fixture(scope="session")
+def llm_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The data folder of the acme-llm fixture, built once per test run. Tests must not change it."""
+    target = tmp_path_factory.mktemp("fixture") / "acme-llm"
+    build_fixture.build("acme-llm", target)
+    return target / "data"
+
+
 def make_repo(path: Path, files: dict[str, str]) -> Path:
     """A small git repo with one commit, for tests that need their own layout."""
     path.mkdir(parents=True, exist_ok=True)

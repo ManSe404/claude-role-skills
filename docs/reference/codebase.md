@@ -79,7 +79,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `worktree.py` | makes, inspects, lists and removes a run's git worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, from the profile's target branch; the only shared script that changes git state, and only that worktree and its branch (`gates.py` writes only `gates.json` in a run folder). A skill takes it by naming `scripts/worktree.py` |
 | `incident_timeline.py` | one timeline from log files, the git history and deploy markers, with the counts an incident needs |
 | `measure.py` | counts one measure on sample data: filters, a time window, one row per key, then a sum, a count or a ratio |
-| `model_stats.py` | the statistics the data-scientist scripts share; imported, not run |
+| `model_stats.py` | the statistics the data-scientist and ai-engineering scripts share; imported, not run |
 | `sql_inventory.py` | reads a repository's SQL, dbt models and notebooks into a table-level inventory and lineage |
 | `cloud_inventory.py` | reads a repository's cloud infrastructure code into one normalised inventory |
 | `cloud_prices.py` | prices a bill of materials against a provider's list prices |
@@ -114,6 +114,7 @@ ignores the machine's global git config.
 | `acme-solution` | a client brief with the specialist pages written about it and ten planted conflicts between them |
 | `acme-sales` | a sales analytics project with planted metric problems, a late day and two systems that disagree |
 | `acme-churn` | a churn model with its training and scoring data |
+| `acme-llm` | a shop's help assistant with two prompts, an eval of both with two judges and people's labels, thumbs-down answers, a retrieval log over three chunkings and traces in OTLP JSON and a Langfuse-style export, each with planted problems; `make_data.py` builds the data |
 | `acme-design` | design documents with eight planted flaws and three decoys |
 | `acme-index` | an indexing service with seven planted bugs and four decoys |
 | `acme-pipeline` | a food distributor's data platform with planted problems and decoys for every data-engineer skill |
@@ -150,5 +151,5 @@ price answers in `acme-cloud-gcp` have the API's shape but made-up ids and price
 ## `roles/`
 
 One CLAUDE.md starter per role (`software-engineer`, `ai-architect`, `data-architect`, `data-engineer`,
-`software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`): how Claude works with
-that role's skills, to copy into a project and adapt.
+`software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering`): how
+Claude works with that role's skills, to copy into a project and adapt.

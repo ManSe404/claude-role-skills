@@ -473,7 +473,11 @@
      "ds-explore",
      "ds-dataset",
      "ds-evaluate",
-     "ds-experiment"
+     "ds-experiment",
+     "llm-eval",
+     "error-analysis",
+     "retrieval-tune",
+     "trace-review"
     ],
     "reads": [
      "facts.components",
@@ -1032,9 +1036,11 @@
   "ds-experiment": "decision",
   "ds-explore": "review",
   "ds-frame": "decision",
+  "error-analysis": "review",
   "impact": "review",
   "incident-run": "chain",
   "incident-triage": "incident",
+  "llm-eval": "decision",
   "metric-spec": "decision",
   "model-build": "chain",
   "new-solution": "chain",
@@ -1044,6 +1050,7 @@
   "platform-month": "chain",
   "postmortem": "incident",
   "report-review": "review",
+  "retrieval-tune": "decision",
   "security-audit": "review",
   "ship-change": "chain",
   "solution-blueprint": "map",
@@ -1052,7 +1059,8 @@
   "source-profile": "review",
   "take-over": "chain",
   "test-gap": "review",
-  "threat-model": "review"
+  "threat-model": "review",
+  "trace-review": "review"
  },
  "legend": [
   {

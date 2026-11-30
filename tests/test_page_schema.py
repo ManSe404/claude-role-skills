@@ -201,6 +201,10 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "ai-architect/ai-pattern",
         "ai-architect/ai-review",
         "ai-architect/ai-stack",
+        "ai-engineering/error-analysis",
+        "ai-engineering/llm-eval",
+        "ai-engineering/retrieval-tune",
+        "ai-engineering/trace-review",
         "cloud-architect/cloud-design",
         "cloud-architect/cloud-map",
         "cloud-architect/cloud-review",
@@ -244,7 +248,8 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-design", "cloud-map", "cloud-review",
+        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "error-analysis", "llm-eval", "retrieval-tune",
+        "trace-review", "cloud-design", "cloud-map", "cloud-review",
         "metric-spec", "number-moved", "number-reconcile", "report-review", "data-map", "data-model", "data-platform",
         "data-review", "data-cost", "data-migration", "data-product", "data-quality", "pipeline-incident",
         "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
