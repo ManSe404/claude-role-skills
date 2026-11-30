@@ -63,7 +63,7 @@ The plan itself always requires approval.
 
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
-| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: Claude Code 3/3 on the earlier six-step fixture (2026-11-30, before `9c3f9ff`); piloted on a fixture and on personal and work repositories |
+| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue since `9a7777a`: Claude Code 3/3 on the six-step fixture, workflows 0.1.28; piloted on a fixture and on personal and work repositories |
 | `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | draft |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | draft |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | draft |
@@ -77,6 +77,20 @@ The plan itself always requires approval.
 | `dependency-upgrade` | execution | task | dependencies | yes, through upgrade-deps | `dependency-upgrade-runs-the-plan` | draft |
 | `cloud-fix` | execution | task | infra-findings | yes (infrastructure code), through iac-change | `cloud-fix-runs-the-plan` | draft |
 | `data-incident` | execution | task | run-records | no (the team runs the workaround and the rerun) | `data-incident-runs-the-plan` | draft |
+
+Earlier qualifying runs on 2026-11-30 are listed below. Each of the three attempts passed every original criterion,
+including the outcome judge. Later changes to the runner, its step skills and the cases affect which results cover
+the current templates.
+
+| Runtime | Tested revision | Process templates with three passes |
+|---|---|---|
+| Claude Code | `ab9212b` | `bugfix`, `cloud-fix`, `dependency-upgrade`, `incident-run`, `platform-month` |
+| Claude Code | `fdac210` | `data-incident` |
+| Claude Code | `df7435f` (same tree as `3dd8dfa`) | `deliver-feature` |
+| Codex CLI | `0427ed2`, then `d4fda26` | `deliver-feature` on both revisions |
+
+The separate Claude Code cases for planner approval and `take-over` also passed three times at `ab9212b`.
+The architecture fixture gained two steps in `9c3f9ff`; its earlier three passes cover the six-step plan.
 
 `write-tests` is an executor that no template runs: `ship-change` writes into no branch and `bugfix` stays the
 smallest fix, so it runs alone or as a deviation the planner records. The `ai-engineering` and `data-analyst` skills
