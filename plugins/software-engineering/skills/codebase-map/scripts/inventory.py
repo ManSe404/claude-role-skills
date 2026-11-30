@@ -4,9 +4,11 @@
 Usage: python3 inventory.py [REPO] [--days 180] [--top 15]
 
 Prints JSON: files and lines per language and per top folder, manifests, entry points, tests,
-CI, containers, docs, environment variable names (never values), TODO markers, the largest
-files and git activity. Churn is counted back from the last commit, not from today, so an idle
-repo still shows where work went. Read-only; standard library only.
+CI, containers, docs, environment variable names (never values), the configuration keys .NET code
+reads through IConfiguration (names only), TODO markers, the largest files and git activity. A
+server hint is a line that names a server or worker; hints in tests and in comment lines are left
+out, since they start nothing. Churn is counted back from the last commit, not from today, so an
+idle repo still shows where work went. Read-only; standard library only.
 """
 
 from __future__ import annotations
@@ -187,6 +189,17 @@ ENV_PATTERNS = (
     re.compile(r"os\.Getenv\(\s*\"([A-Z][A-Z0-9_]{2,})\""),
     re.compile(r"^\s*ENV\s+([A-Z][A-Z0-9_]{2,})[= ]"),
 )
+# .NET reads most of its settings through IConfiguration, not the environment: the section and key names.
+CONFIG_PATTERNS = (
+    re.compile(r"\bGetConnectionString\(\s*\"([^\"]+)\""),
+    re.compile(r"\bGetSection\(\s*\"([^\"]+)\""),
+    re.compile(r"\bGetValue<[^>]+>\(\s*\"([^\"]+)\""),
+    re.compile(r"\bBindConfiguration\(\s*\"([^\"]+)\""),
+    re.compile(r"\b\w*[Cc]onfig\w*\[\s*\"([^\"]+)\"\s*\]"),
+    re.compile(r"\bconst\s+string\s+\w*Section\w*\s*=\s*\"([^\"]+)\""),  # the options pattern's section name
+)
+CONFIG_LANGUAGES = {"C#", "F#"}
+COMMENT_PREFIXES = ("//", "/*", "*", "#", "--")
 ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template", ".env.dist", "example.env"}
 SERVER_HINTS = (
     (re.compile(r"\bFastAPI\("), "FastAPI app"),
@@ -194,7 +207,8 @@ SERVER_HINTS = (
     (re.compile(r"\buvicorn\.run\("), "uvicorn server"),
     (re.compile(r"\b(Threading)?HTTPServer\("), "http.server"),
     (re.compile(r"\bexpress\(\)"), "Express app"),
-    (re.compile(r"\bWebApplication\.CreateBuilder\("), "ASP.NET app"),
+    (re.compile(r"\bWebApplication\.Create(Slim)?Builder\("), "ASP.NET app"),
+    (re.compile(r"\bHost\.Create(Application|Default)Builder\("), ".NET generic host"),
     (re.compile(r"\bCelery\("), "Celery worker"),
     (re.compile(r"\bcreateServer\("), "Node server"),
     (re.compile(r"\bBackgroundService\b"), ".NET background service"),
@@ -334,7 +348,7 @@ def scan_text(rel: str, text: str, out: dict[str, Any]) -> None:
             out["entry_points"].append({"kind": ".NET Main", "name": rel, "target": "", "path": rel, "line": no})
         if lang == "Go" and re.match(r"func\s+main\s*\(\s*\)", line):
             out["entry_points"].append({"kind": "go main", "name": rel, "target": "", "path": rel, "line": no})
-        if lang in CODE_LANGUAGES:
+        if lang in CODE_LANGUAGES and not is_test(rel) and not line.lstrip().startswith(COMMENT_PREFIXES):
             for pattern, label in SERVER_HINTS:
                 if pattern.search(line):
                     out["entry_points"].append(
@@ -343,6 +357,10 @@ def scan_text(rel: str, text: str, out: dict[str, Any]) -> None:
         for pattern in ENV_PATTERNS:
             for match in pattern.finditer(line):
                 out["env"][match.group(1)].append(f"{rel}:{no}")
+        if lang in CONFIG_LANGUAGES and not is_test(rel):
+            for pattern in CONFIG_PATTERNS:
+                for match in pattern.finditer(line):
+                    out["config"][match.group(1)].append(f"{rel}:{no}")
         for marker in MARKERS:
             if re.search(rf"\b{marker}\b", line) and lang in CODE_LANGUAGES:
                 out["markers"][marker] += 1
@@ -389,7 +407,13 @@ def inventory(repo: Path, days: int, top: int) -> dict[str, Any]:
     by_lang: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     by_folder: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     sizes: list[tuple[int, str]] = []
-    scan: dict[str, Any] = {"entry_points": [], "env": defaultdict(list), "markers": Counter(), "marker_examples": []}
+    scan: dict[str, Any] = {
+        "entry_points": [],
+        "env": defaultdict(list),
+        "config": defaultdict(list),
+        "markers": Counter(),
+        "marker_examples": [],
+    }
     manifests, ci, docker, docs, env_files, env_examples = [], [], [], [], [], []
     tests: dict[str, Any] = {"files": 0, "lines": 0, "folders": set()}
     skipped: Counter[str] = Counter()
@@ -473,6 +497,7 @@ def inventory(repo: Path, days: int, top: int) -> dict[str, Any]:
         "containers": docker,
         "docs": docs,
         "env_vars": [{"name": k, "where": sorted(set(v))[:6]} for k, v in sorted(scan["env"].items())],
+        "config_keys": [{"name": k, "where": sorted(set(v))[:6]} for k, v in sorted(scan["config"].items())],
         "env_files_not_read": env_files,
         "markers": dict(scan["markers"]),
         "marker_examples": scan["marker_examples"],

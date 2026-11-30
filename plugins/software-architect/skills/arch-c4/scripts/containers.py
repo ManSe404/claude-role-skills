@@ -8,6 +8,11 @@ the deployables and their stores and brokers, depends_on, calls between services
 service's name, loops among those calls, outside hosts, tables touched by more than one deployable, and
 the settings the code reads, by name.
 
+Without a compose file, each .NET web, worker or console project that is not a test project is a
+deployable, with the Dockerfile in its folder or the one whose ENTRYPOINT runs its assembly. A project's
+target framework comes from the nearest Directory.Build.props when the project file does not set it.
+Outside hosts leave out test files and the reserved names (.test, .invalid, .example, .localhost).
+
 Compose files are read by indentation, because the standard library has no YAML: anchors and merges are
 not followed. Values of settings are never read or printed. Read-only, standard library only, JSON on stdout.
 
@@ -52,6 +57,11 @@ TABLE_WRITE = re.compile(r"\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO)
 TABLE_READ = re.compile(r"\b(?:FROM|JOIN)\s+[\"\[`]?([a-zA-Z_]\w*)", re.I)
 NOT_TABLES = {"select", "set", "where", "the", "a", "an", "values", "and", "or", "this", "that", "to", "of"}
 SQL_HINT = re.compile(r"\b(select|insert|update|delete|merge)\b", re.I)
+NOT_HOSTS = ("example.com", "w3.org", "localhost", ".test", ".invalid", ".example", ".localhost")
+TEST_FILE = re.compile(
+    r"(^|/)(tests?|__tests__|spec)/|(^|/)[^/]*\.Tests?/|(^|/)test_[^/]*\.py$|_test\.(py|go)$|\.(test|spec)\.[cm]?[jt]sx?$|Tests?\.cs$"
+)
+TEST_PROJECT = re.compile(r"[._]Tests?$|^Tests?$", re.I)
 SETTINGS = [
     re.compile(r"""os\.(?:environ\.get|getenv)\(\s*['"](\w+)['"]"""),
     re.compile(r"""os\.environ\[\s*['"](\w+)['"]"""),
@@ -127,10 +137,34 @@ def store_kind(image: str | None) -> str | None:
     return next((kind for name, kind in STORES.items() if name in text), None)
 
 
-def read_csproj(repo: Path, rel: str) -> dict[str, Any]:
+def _msbuild(path: Path) -> ET.Element | None:
     try:
-        root = ET.fromstring((repo / rel).read_text(encoding="utf-8", errors="replace").lstrip("﻿"))
-    except ET.ParseError:
+        return ET.fromstring(path.read_text(encoding="utf-8", errors="replace").lstrip("﻿"))
+    except (ET.ParseError, OSError):
+        return None
+
+
+def framework_of(root: ET.Element, repo: Path, rel: str) -> str | None:
+    """The project's TargetFramework(s), else the nearest Directory.Build.props', as MSBuild finds it."""
+    own = root.findtext(".//TargetFramework") or root.findtext(".//TargetFrameworks")
+    if own:
+        return own
+    folder = (repo / rel).parent
+    while True:
+        props = folder / "Directory.Build.props"
+        if props.is_file():  # MSBuild stops at the first one it finds
+            found = _msbuild(props)
+            if found is None:
+                return None
+            return found.findtext(".//TargetFramework") or found.findtext(".//TargetFrameworks")
+        if folder == repo or folder.parent == folder:
+            return None
+        folder = folder.parent
+
+
+def read_csproj(repo: Path, rel: str) -> dict[str, Any]:
+    root = _msbuild(repo / rel)
+    if root is None:
         return {"path": rel, "note": "could not be parsed"}
     output = root.findtext(".//OutputType")
     sdk = root.get("Sdk", "")
@@ -145,8 +179,54 @@ def read_csproj(repo: Path, rel: str) -> dict[str, Any]:
             elif part != ".":
                 parts.append(part)
         references.append("/".join(parts))
-    kind = "web" if sdk.endswith(".Web") else "console" if (output or "").lower() == "exe" else "library"
-    return {"path": rel, "kind": kind, "framework": root.findtext(".//TargetFramework"), "references": references}
+    packages = {item.get("Include") for item in root.iter("PackageReference")}
+    testing = (
+        TEST_PROJECT.search(PurePosixPath(rel).stem) is not None
+        or (root.findtext(".//IsTestProject") or "").lower() == "true"
+        or "Microsoft.NET.Test.Sdk" in packages
+    )
+    kind = (
+        "test"
+        if testing
+        else "web"
+        if sdk.endswith(".Web")
+        else "worker"
+        if sdk.endswith(".Worker")
+        else "console"
+        if (output or "").lower() == "exe"
+        else "library"
+    )
+    return {"path": rel, "kind": kind, "framework": framework_of(root, repo, rel), "references": references}
+
+
+def dotnet_deployables(repo: Path, files: list[str], projects: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Without a compose file: each .NET web, worker or console project, with the Dockerfile that builds it."""
+    dockerfiles = [f for f in files if PurePosixPath(f).name.lower().startswith("dockerfile")]
+    found: dict[str, dict[str, Any]] = {}
+    for project in projects:
+        if project.get("type") != ".NET" or project.get("kind") not in ("web", "worker", "console"):
+            continue
+        path = PurePosixPath(project["path"])
+        folder = str(path.parent)
+        dockerfile = next(
+            (
+                d
+                for d in dockerfiles
+                if str(PurePosixPath(d).parent) == folder
+                or f"{path.stem}.dll" in (repo / d).read_text(encoding="utf-8", errors="replace")
+            ),
+            None,
+        )
+        found[path.stem] = {
+            "image": None,
+            "build": folder,
+            "depends_on": [],
+            "ports": [],
+            "environment": [],
+            "project": project["path"],
+            "dockerfile": dockerfile,
+        }
+    return found
 
 
 def read_package(repo: Path, rel: str) -> dict[str, Any]:
@@ -232,6 +312,8 @@ def inventory(repo: Path) -> dict[str, Any]:
             projects.append({"type": "node", **read_package(repo, rel)})
         elif name == "pyproject.toml":
             projects.append({"type": "python", **read_pyproject(repo, rel)})
+    if not services:
+        services = dotnet_deployables(repo, files, projects)
     folders = owners(services, projects)
     calls: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     outside: dict[str, list[str]] = defaultdict(list)
@@ -247,7 +329,7 @@ def inventory(repo: Path) -> dict[str, Any]:
                 host = found.group(1).lower()
                 if host in services and host != owner:
                     calls[(owner, host)].append({"file": rel, "line": number})
-                elif "." in host and not host.endswith(("example.com", "w3.org", "localhost")):
+                elif "." in host and not host.endswith(NOT_HOSTS) and not TEST_FILE.search(rel):
                     outside[host].append(rel)
             if SQL_HINT.search(line):
                 written = {m.group(1).lower() for m in TABLE_WRITE.finditer(line)} - NOT_TABLES
@@ -273,6 +355,7 @@ def inventory(repo: Path) -> dict[str, Any]:
             "depends_on": service["depends_on"],
             "ports": service["ports"],
             "settings": sorted(service["environment"]),
+            **({"project": service["project"], "dockerfile": service["dockerfile"]} if "project" in service else {}),
         }
         for name, service in sorted(services.items())
     ]

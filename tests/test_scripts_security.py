@@ -310,6 +310,17 @@ def test_a_line_shown_has_its_credentials_hidden() -> None:
 # ---------------------------------------------------------------------------- threat_surface.py
 
 
+def test_an_ingress_no_deployable_owns_is_named_after_the_web_project(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "r", {
+        "Lib/Lib.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>\n',
+        "Web/Web.csproj": '<Project Sdk="Microsoft.NET.Sdk.Web"></Project>\n',
+        "Web/Program.cs": 'var app = builder.Build();\napp.MapGet("/ping", () => "ok");\n',
+        "Tools/Program.cs": 'var app = WebApplication.Create();\napp.MapGet("/tool", () => "ok");\n',
+    })  # fmt: skip
+    out = run_json(SURFACE, str(repo))
+    assert {b["to"] for b in out["boundaries"] if b["kind"] == "ingress"} == {"Web"}
+
+
 def test_the_surface_of_the_logistics_fixture_is_the_example_s(logistics_repo: Path) -> None:
     out = run_json(SURFACE, str(logistics_repo))
     record = json.loads((SKILLS / "threat-model" / "references" / "example-record.json").read_text("utf-8"))

@@ -183,6 +183,19 @@ def test_layers_can_be_named(tmp_path: Path) -> None:
     assert [(b["from"], b["to"]) for b in result["layer_breaks"]] == [("Acme.Core", "Acme.Shell")]
 
 
+def test_csharp_lines_test_projects_and_unmatched_layers(tmp_path: Path) -> None:
+    result = modules(
+        tmp_path / "r",
+        App_DOT_Bll__A_DOT_cs="using System;\r\n\r\nusing App.Dal;\r\nnamespace App.Bll;\r\n",
+        App_DOT_Dal__B_DOT_cs="namespace App.Dal;\n",
+        App_DOT_Tests__Fakes__FakeStore_DOT_cs="using App.Dal;\nnamespace App.Tests.Fakes;\n",
+    )
+    edge = next(e for e in result["edges"] if (e["from"], e["to"]) == ("App.Bll", "App.Dal"))
+    assert edge["where"] == [{"file": "App.Bll/A.cs", "line": 3}]
+    assert {m["name"] for m in result["modules"]} == {"App.Bll", "App.Dal"}
+    assert any("no layer break was checked" in note for note in result["notes"])
+
+
 def test_a_missing_folder_is_refused() -> None:
     done = subprocess.run([sys.executable, str(GRAPH), "/no/such/folder"], capture_output=True, text=True)
     assert done.returncode == 2
@@ -245,6 +258,37 @@ def test_framework_build_output_is_not_scanned(tmp_path: Path) -> None:
     hosts = json.dumps(run_json(CONTAINERS, str(tmp_path / "r"))["outside_hosts"])
     assert "api.example.org" in hosts
     assert "cdn.example.net" not in hosts and "other.example.net" not in hosts
+
+
+def test_dotnet_without_compose_has_its_hosts_as_deployables(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path / "r",
+        {
+            "Directory.Build.props": "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
+            "</PropertyGroup></Project>\n",
+            "App.Host/App.Host.csproj": '<Project Sdk="Microsoft.NET.Sdk.Web"><ItemGroup>'
+            '<ProjectReference Include="..\\App.Core\\App.Core.csproj" /></ItemGroup></Project>\n',
+            "App.Host/Program.cs": 'var db = builder.Configuration.GetConnectionString("Main");\n'
+            'var hub = "https://api.example.net/orders";\n',
+            "App.Core/App.Core.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>\n',
+            "App.Core/Store.cs": 'var key = config["Store:Name"];\n',
+            "App.Worker/App.Worker.csproj": '<Project Sdk="Microsoft.NET.Sdk.Worker"><PropertyGroup>'
+            "<TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>\n",
+            "deploy/Dockerfile.worker": 'ENTRYPOINT ["dotnet", "App.Worker.dll"]\n',
+            "App.Tests/App.Tests.csproj": '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe'
+            "</OutputType></PropertyGroup></Project>\n",
+            "App.Tests/HostTests.cs": 'var url = "https://auth.test/token";\nvar other = "https://api.example.org";\n',
+        },
+    )
+    result = run_json(CONTAINERS, str(tmp_path / "r"))
+    deployables = {d["name"]: (d["build"], d["dockerfile"]) for d in result["deployables"]}
+    assert deployables == {"App.Host": ("App.Host", None), "App.Worker": ("App.Worker", "deploy/Dockerfile.worker")}
+    kinds = {p["path"]: (p["kind"], p["framework"]) for p in result["projects"]}
+    assert kinds["App.Host/App.Host.csproj"] == ("web", "net10.0")
+    assert kinds["App.Worker/App.Worker.csproj"] == ("worker", "net9.0")
+    assert kinds["App.Tests/App.Tests.csproj"] == ("test", "net10.0")
+    assert result["settings_read"] == {"Main": ["App.Host"], "Store:Name": ["App.Host"]}
+    assert list(result["outside_hosts"]) == ["api.example.net"]
 
 
 def test_compose_maps_and_build_contexts_are_read() -> None:

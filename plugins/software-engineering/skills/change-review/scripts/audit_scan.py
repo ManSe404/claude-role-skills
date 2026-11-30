@@ -49,7 +49,9 @@ Python is read with ast. Rules:
                        never closed in that function
 C#, TypeScript/JavaScript, Java and Go get shallow regex rules:
   catch-all            an empty catch block, or a catch-all catch without a throw; in Go an empty if err != nil {}
-  sql-concat           query/execute/raw with a template literal holding ${...} or a string joined with +
+  sql-concat           query/execute/raw with a template literal holding ${...} or a string joined with +; in
+                       C# EF Core's *Raw calls with an interpolated or joined string (FromSql, ExecuteSql and
+                       SqlQuery parameterize an interpolated string, so they give no hit)
   shell-input          exec, execSync, spawn with shell, Process.Start or Runtime.exec with a non-literal command
   unsafe-load          eval(), new Function(), BinaryFormatter.Deserialize, ObjectInputStream.readObject
   secret-literal       as in Python, by the value's shape
@@ -255,8 +257,11 @@ LOOP_CALLS = {
 }
 RESOURCE_CALLS = {"open", "connect", "socket", "urlopen", "Popen", "TemporaryFile", "NamedTemporaryFile", "ZipFile"}
 SQL_SELECT = re.compile(r"^\s*SELECT\b", re.IGNORECASE)
+# EF Core's FromSql, ExecuteSql, SqlQuery and their *Interpolated forms turn an interpolated string into parameters;
+# only the *Raw forms run the text as it is.
 SHALLOW_SQL_CONCAT = re.compile(
-    r"\.(?:query|execute|raw|exec|ExecuteSql\w*|FromSql\w*|createQuery|prepareStatement)\s*\(\s*(?:`[^`]*\$\{|[\"'][^\"'\n]*[\"']\s*\+|\$\")"
+    r"\.(?:query|execute|raw|exec|ExecuteSqlRaw\w*|FromSqlRaw|SqlQueryRaw|createQuery|prepareStatement)"
+    r"\s*(?:<[^<>()]*>)?\s*\(\s*(?:`[^`]*\$\{|[\"'][^\"'\n]*[\"']\s*\+|\$\")"
 )
 SHALLOW_SHELL = re.compile(
     r"\b(?:child_process\.)?(?:exec|execSync|spawn|spawnSync)\s*\(\s*(?![\"'`])\w|\bProcess\.Start\s*\(\s*(?![\"'])\w"

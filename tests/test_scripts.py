@@ -66,6 +66,36 @@ def test_inventory_never_reads_env_files(tmp_path: Path) -> None:
     assert out["env_vars"][0]["name"] == "SERVICE_URL"
 
 
+def test_inventory_reads_dotnet_hosts_and_settings_but_not_tests_or_comments(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "App.Host/Program.cs": "var builder = WebApplication.CreateBuilder(args);\n"
+            'var db = builder.Configuration.GetConnectionString("MainDb");\n',
+            "App.Worker/Program.cs": "var builder = Host.CreateApplicationBuilder(args);\n"
+            "// a BackgroundService does the work\n",
+            "App.Worker/Cleanup.cs": "public sealed class Cleanup : BackgroundService\n{\n"
+            '    public const string SectionName = "Cleanup";\n}\n',
+            "App.Tests/HostTests.cs": "var builder = WebApplication.CreateBuilder();\n"
+            'Assert.That(done, "a BackgroundService stopped");\n'
+            'var key = config["TestOnly"];\n',
+        },
+    )
+    out = run_json(script("codebase-map", "inventory.py"), str(repo))
+    hints = {(e["kind"], e["path"], e["line"]) for e in out["entry_points"]}
+    assert hints == {
+        ("hint: ASP.NET app", "App.Host/Program.cs", 1),
+        ("hint: .NET generic host", "App.Worker/Program.cs", 1),
+        ("hint: .NET background service", "App.Worker/Cleanup.cs", 1),
+    }
+    assert [k["name"] for k in out["config_keys"]] == ["Cleanup", "MainDb"]
+
+
+def test_codebase_map_ships_the_code_graph_for_the_languages_imports_does_not_read(acme: Path) -> None:
+    out = run_json(script("codebase-map", "code_graph.py"), str(acme))
+    assert out["modules"]
+
+
 def test_imports_graph_of_the_fixture(acme: Path) -> None:
     out = run_json(script("codebase-map", "imports.py"), str(acme))["python"]
     edges = {(e["from"], e["to"]) for e in out["edges"]}
@@ -321,6 +351,34 @@ def test_gaps_counts_a_weak_risk_word_only_near_its_context(tmp_path: Path) -> N
     assert rows["src/app/cart.py"]["risk_hits"]["money"] == 3  # price, and the totals beside it
 
 
+def test_gaps_knows_the_dotnet_risks_and_nunit_cases(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "App/Catalog.cs": (
+                "public sealed class Catalog\n{\n"
+                "    public async Task Save(Item item)\n    {\n"
+                "        item.UpdatedAt = DateTimeOffset.UtcNow;\n"
+                "        try { await db.SaveChangesAsync(); }\n"
+                "        catch (DbUpdateConcurrencyException) { throw; }\n"
+                "        var n = int.Parse(item.Code);\n"
+                "        await db.Items.Where(i => i.Gone).ExecuteDeleteAsync();\n    }\n}\n"
+            ),
+            "App.Tests/CatalogTests.cs": (
+                "public class CatalogTests\n{\n"
+                "    [Test]\n    public void A() { Assert.That(1, Is.EqualTo(1)); }\n"
+                "    [TestCase(1)]\n    [TestCase(2)]\n    public void B(int x) { Assert.That(x, Is.Positive); }\n"
+                "    [TestCaseSource(nameof(Cases))]\n    public void C(int x) { Assert.That(x, Is.Positive); }\n"
+                "    [Test, Explicit]\n    public void D() { Assert.Pass(); }\n}\n"
+            ),
+        },
+    )
+    out = run_json(script("test-gap", "gaps.py"), str(repo))
+    (row,) = [r for r in out["ranked"] if r["path"] == "App/Catalog.cs"]
+    assert {"concurrency", "time", "parsing", "deletion"} <= set(row["risk_families"])
+    assert out["tests"]["tests"] == 5 and out["tests"]["skipped"] == ["App.Tests/CatalogTests.cs:10"]
+
+
 # ---------------------------------------------------------------------------- dependency-audit
 
 
@@ -397,6 +455,42 @@ def test_deps_reads_npm_nuget_and_locks(tmp_path: Path) -> None:
     assert deps[("python", "anyio")]["direct"] is False
     assert ("python", "x") not in deps
     assert not any(f["kind"] == "no lock file" for f in out["offline_findings"])
+
+
+def test_deps_nuget_scopes_pins_tools_and_usings(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "Directory.Packages.props": (
+                "<Project><PropertyGroup><CentralPackageTransitivePinningEnabled>true"
+                "</CentralPackageTransitivePinningEnabled></PropertyGroup><ItemGroup>"
+                '<PackageVersion Include="Example.Http" Version="2.0.0" />'
+                '<PackageVersion Include="Example.Analyzers" Version="1.0.0" />'
+                '<PackageVersion Include="Example.Test.Kit" Version="3.0.0" />'
+                '<PackageVersion Include="Example.Pinned" Version="4.0.1" /></ItemGroup></Project>'
+            ),
+            "src/Api/Api.csproj": (
+                '<Project><ItemGroup><PackageReference Include="Example.Http" />'
+                '<PackageReference Include="Example.Analyzers"><PrivateAssets>all</PrivateAssets>'
+                "</PackageReference></ItemGroup></Project>"
+            ),
+            "src/Api/Client.cs": "using Example.Http.Retry;\nusing System;\nnamespace Api;\n",
+            "src/Api.Tests/Api.Tests.csproj": (
+                '<Project><ItemGroup><PackageReference Include="Example.Test.Kit" /></ItemGroup></Project>'
+            ),
+            ".config/dotnet-tools.json": json.dumps({"version": 1, "tools": {"example-gen": {"version": "5.1.0"}}}),
+        },
+    )
+    out = run_json(script("dependency-audit", "deps.py"), str(repo))
+    deps = {d["name"]: d for d in out["dependencies"]}
+    assert deps["Example.Http"]["scopes"] == ["main"]
+    assert deps["Example.Http"]["imported_in"] == ["src/Api/Client.cs"]
+    assert deps["Example.Analyzers"]["scopes"] == ["dev"] and deps["Example.Analyzers"]["imported_in"] == []
+    assert deps["Example.Test.Kit"]["scopes"] == ["dev"]
+    assert deps["example-gen"]["scopes"] == ["tool"] and deps["example-gen"]["version"] == "5.1.0"
+    pinned = deps["Example.Pinned"]
+    assert pinned["direct"] is False and pinned["scopes"] == ["transitive pin"] and pinned["version"] == "4.0.1"
+    assert out["counts"] == {"direct": 4, "transitive": 1}
 
 
 def test_deps_online_merges_advisories_and_finds_the_fix(acme: Path, monkeypatch: pytest.MonkeyPatch) -> None:

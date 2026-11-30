@@ -45,10 +45,10 @@ OTHER = {".kt": "Kotlin", ".rs": "Rust", ".rb": "Ruby", ".php": "PHP", ".swift":
 JS_IMPORT = re.compile(
     r"""(?:import\s[^'"]*?from\s*|import\s*\(\s*|require\s*\(\s*|export\s[^'"]*?from\s*|import\s+)['"]([^'"]+)['"]"""
 )
-CS_NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
-CS_USING = re.compile(r"^\s*(?:global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)?([\w.]+)\s*;", re.M)
-JAVA_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.M)
-JAVA_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)(?:\.\*)?\s*;", re.M)
+CS_NAMESPACE = re.compile(r"^[ \t]*namespace\s+([\w.]+)", re.M)
+CS_USING = re.compile(r"^[ \t]*(?:global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)?([\w.]+)\s*;", re.M)
+JAVA_PACKAGE = re.compile(r"^[ \t]*package\s+([\w.]+)\s*;", re.M)
+JAVA_IMPORT = re.compile(r"^[ \t]*import\s+(?:static\s+)?([\w.]+)(?:\.\*)?\s*;", re.M)
 GO_MODULE = re.compile(r"^module\s+(\S+)", re.M)
 GO_IMPORT = re.compile(r'"([^"\n]+)"')
 GO_BLOCK = re.compile(r"^import\s*(\([^)]*\)|\"[^\"]+\")", re.M)
@@ -84,9 +84,10 @@ def list_files(repo: Path) -> list[str]:
 
 
 def is_test(rel: str) -> bool:
+    """A test file, or any file in a test folder or test project (`tests/`, `App.Tests/`), helpers included."""
     name = PurePosixPath(rel).name.lower()
-    parts = {p.lower() for p in PurePosixPath(rel).parts[:-1]}
-    return bool(parts & {"test", "tests", "__tests__", "spec"}) or bool(
+    parts = [p.lower() for p in PurePosixPath(rel).parts[:-1]]
+    return any(re.fullmatch(r"(.*[._-])?(tests?|specs?)|__tests__", p) for p in parts) or bool(
         re.search(r"(^test_|_test\.|\.test\.|\.spec\.|tests?\.cs$)", name)
     )
 
@@ -419,6 +420,11 @@ def analyse(repo: Path, depth: int, layers: list[str], tests: bool) -> tuple[Gra
         if ra is not None and rb is not None and ra < rb:
             breaks.append({"from": a, "to": b, "from_layer": layers[ra], "to_layer": layers[rb], "where": places[:5]})
     found = cycles(list(graph.edges))
+    if modules and layers and not any(layer_rank(str(m["name"]), layers) is not None for m in modules):
+        notes.append(
+            "no module name matches a layer of --layers, so no layer break was checked: "
+            "pass the layers this repository names, from the innermost out"
+        )
     not_covered = Counter(OTHER[s] for f in all_files if (s := PurePosixPath(f).suffix.lower()) in OTHER)
     result = {
         "counts": {"modules": len(modules), "files": len(graph.files), "edges": len(graph.edges), "cycles": len(found)},
