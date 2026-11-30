@@ -81,7 +81,9 @@ covered (list), What to do first (ordered list). The rest goes in the record's o
 - `verdict`: whether the specialists' work can be built together as it stands, in two sentences;
 - `facts`: `scope`, `regions`, `data`, `components` (with the drawing's ids), `costs` (each group with `cloud`,
   `as_of` and `source`), `budget` and `assumptions`. In `mandatory_requirements`, retain each binding requirement of
-  the original brief, the decision or unresolved issue, its supporting record and the owner of any open decision;
+  the original brief. Each entry holds `requirement` (a short label including its limit or condition), `status`
+  (`covered` by the design, `partial` when evidence or part of a decision is missing, or `open`), `decision`,
+  the supporting record, and the owner of any open decision. Keep implementation and launch approval separate;
 - `next`: the step to run again first, such as the specialist whose conflict blocks the most;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.

@@ -30,6 +30,26 @@ def design_markdown(design: dict[str, object], lang: str) -> str:
     )
     conflicts, other, reviewed, requirements, action = headings
     lines: list[str] = []
+    entries = blueprint.get("requirements")
+    if isinstance(entries, list):
+        items = []
+        for entry in entries:
+            if isinstance(entry, str):
+                label = inline(entry)
+                if label:
+                    items.append("- " + label)
+                continue
+            if not isinstance(entry, dict) or not (label := inline(entry.get("requirement"))):
+                continue
+            status = inline(entry.get("status"))
+            if lang == "sr":
+                status = {"covered": "obuhvaćeno", "partial": "delimično", "open": "otvoreno"}.get(status, status)
+            decision = inline(entry.get("decision"))
+            owner = inline(entry.get("owner"))
+            parts = [v for v in (status, decision if not status else "", owner) if v]
+            items.append("- " + label + (" — " + " · ".join(parts) if parts else ""))
+        if items:
+            lines += [f"**{requirements}**", "", *items, ""]
     findings = blueprint.get("findings", [])
     if findings:
         lines.extend([f"**{conflicts}**", ""])
@@ -52,22 +72,4 @@ def design_markdown(design: dict[str, object], lang: str) -> str:
         decisions = [inline(decision["chosen"]) for decision in blueprint.get("decisions", [])]
         if decisions:
             lines += [f"**{reviewed}**", "", *[f"- {decision}" for decision in decisions]]
-    entries = blueprint.get("requirements")
-    if isinstance(entries, list):
-        items = []
-        for entry in entries:
-            if isinstance(entry, str):
-                label = inline(entry)
-                if label:
-                    items.append("- " + label)
-                continue
-            if not isinstance(entry, dict) or not (label := inline(entry.get("requirement"))):
-                continue
-            status = inline(entry.get("status"))
-            decision = inline(entry.get("decision"))
-            owner = inline(entry.get("owner"))
-            parts = [v for v in (status, decision if not status else "", owner) if v]
-            items.append("- " + label + (" — " + " · ".join(parts) if parts else ""))
-        if items:
-            lines += ["", f"**{requirements}**", "", *items]
     return "\n".join(lines).strip()

@@ -14,6 +14,8 @@ architecture-level run of one step and renders its report, with `report.md` firs
 note before. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
 which areas the brief needs (AI, data, software, cloud), and `process_check.py plan --record` drafts the specialist
 steps from them; `solution-blueprint` joins the run's records and the reviews check what it joined.
+The blueprint records whether each binding requirement is covered by the design, partially covered, or open.
+Its decision, source record and owner give the reviewer the evidence behind that status.
 
 ## More
 

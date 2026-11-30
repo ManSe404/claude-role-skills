@@ -196,6 +196,9 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
 def markdown_handoff(run: Run, lang: str) -> str:
     """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
     lines = [handoff(run, lang)]
+    design = design_markdown(design_evidence(run), lang)
+    if design:
+        lines.append(design)
     for _, record in run.records:
         first = record["facts"].get("first_failure") if record["skill"] == "incident-triage" else None
         if isinstance(first, dict) and inline(first.get("diagnostic")):
@@ -205,6 +208,10 @@ def markdown_handoff(run: Run, lang: str) -> str:
     for name, record in run.records:
         link = linked_file(run.folder / "records" / name)
         parts = [f"- **{record['skill']}** [{record['status']}] {link} — {inline(record['verdict']['text'])}"]
+        if design:
+            # The blueprint already joins the evidence for conflicts and requirement coverage.
+            lines.append(parts[0])
+            continue
         findings = sorted(record["findings"], key=lambda f: SEVERITIES.index(f["severity"]))
         if findings:
             main = findings[0]
@@ -228,9 +235,6 @@ def markdown_handoff(run: Run, lang: str) -> str:
     ]
     if artifacts:
         lines.append(" · ".join(artifacts))
-    design = design_evidence(run)
-    if design and (section := design_markdown(design, lang)):
-        lines.append(section)
     return "\n\n".join(lines)
 
 

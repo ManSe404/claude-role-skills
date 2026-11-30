@@ -24,7 +24,8 @@ when the triage record holds them.
 
 The planner and take-over open the approval request with the checked plan’s process name, level and recorded
 reason for that level. The plan checker supplies this heading after validation. When a design run ends, the runner
-brings the framed constraints and the blueprint’s requirements, findings and decisions into the handoff, with their source records.
+opens the handoff with the status of each mandatory requirement and the conflicts between specialist decisions.
+Each step’s verdict and numbered record follow. The source records retain the detailed findings and supporting evidence.
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,

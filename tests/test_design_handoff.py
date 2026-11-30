@@ -26,8 +26,9 @@ def test_conflict_keeps_the_disagreement_evidence_and_action() -> None:
     }
     rendered = formatter.design_markdown(source, "en")
     assert "Storage choices diverge" in rendered and "B requires SQL" in rendered and "Agree on one owner" in rendered
-    assert "Signed receipts — open · Operations" in rendered
+    assert rendered.index("Signed receipts — open · Operations") < rendered.index("Storage choices diverge")
     assert "Storage location — Two approved regions" in rendered
+    assert "Signed receipts — otvoreno · Operations" in formatter.design_markdown(source, "sr")
 
 
 def test_empty_or_unjoined_design_cannot_claim_all_conflicts_resolved() -> None:

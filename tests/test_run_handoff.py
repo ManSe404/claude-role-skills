@@ -178,7 +178,10 @@ def test_solution_handoff_preserves_decisions_and_requirements_from_the_validate
     assert evidence["blueprint"]["findings"] == data["findings"]
     assert evidence["blueprint"]["decisions"] == data["decisions"]
     rendered = markdown(folder)
-    assert "Mandatory requirements" in rendered and "Signed receipts" in rendered
+    assert rendered.index("Mandatory requirements") < rendered.index("**solution-brief**")
+    assert "Signed receipts" in rendered and "[03-solution-blueprint.json](" in rendered
+    assert data["verdict"]["text"] in rendered
+    assert rendered.count("Mandatory requirements") == 1
 
 
 def markdown(folder: Path, *args: str) -> str:
