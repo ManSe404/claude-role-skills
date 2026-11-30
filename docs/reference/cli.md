@@ -278,7 +278,7 @@ run_folder.py list REPO
 | Command or flag | What it does |
 |---|---|
 | `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
-| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval or while an approval after an earlier step (the note "After step NN") is pending, the run is closed or its currency differs |
+| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval or while an approval after an earlier step (the note "After step NN") is pending, the run is closed, its currency differs, or its `started` or `ended` is later than the clock (a step reads both with `date -Iseconds`; a time worked out is refused, not corrected) |
 | `cost` | what step `STEP` (two digits) spent, as the runner measured it, written into its record: `--tokens` replaces the tokens (a subagent cannot see its own usage, so its record says 0, while the Agent tool gives the runner each subagent's usage), `--money` and `--minutes` replace theirs only when given; the record is checked again and `run.json`'s totals summed again; refused for a closed run, the plan (`00`) or a step with no record |
 | `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
@@ -371,16 +371,16 @@ Renders the report of a run from its records into the run folder
 [shared/record-format.md](../../shared/record-format.md#the-report)).
 
 ```text
-report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
+report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 ```
 
 | Flag | Default | What it does |
 |---|---|---|
 | `--html` | `auto` | `auto`: write `report.html` when the run's level is `architecture` or `epic`; `yes`: always; `no`: never. `report.md` is always written |
-| `--summary FILE` | | the summary and recommendation the model wrote, drawn at the top; without it the report says it is not written yet |
+| `--summary FILE` | | the summary and recommendation the model wrote, drawn at the top, and kept as `summary.md` in the run folder; `-` reads it from standard input (`--summary - <<'END_OF_SUMMARY'`), which a subagent uses because Claude Code refuses it the Write tool for a report file; without it the report says it is not written yet |
 | `--lang` | the profile's `language.reports` in `run.json` (`docs` follows `language.docs`), else `en` | the language of every word the report writes itself, English or Serbian (Latin script); the records' content stays as written |
 
-Prints `{"md": path, "html": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
+Prints `{"md": path, "html": path or null, "summary": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
 `run.json`, the plan or a record fails its check (`record_check.py`, block cross-references included), with
 `{"ok": false, "problems": [...]}`; `2` when the folder is not a run folder or a file cannot be read.
 

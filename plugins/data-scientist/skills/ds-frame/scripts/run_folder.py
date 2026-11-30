@@ -22,8 +22,10 @@ same process started in the same minute gets -2 after it, a third -3.
   HEAD, with a timeout), so the report's header names it; when git cannot say (no repository, no commit, no git), the
   run records no commit and new warns. run.json never holds the path.
 - add: checks the record or the plan with record_check.py beside this script and refuses it when the check fails, when
-  it belongs to another run, when its step is already in the folder, when the run is closed, or when it is priced in
-  another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
+  it belongs to another run, when its step is already in the folder, when the run is closed, when it is priced in
+  another currency than the records before it, or when its started or ended is later than the clock when it is added:
+  a step reads both from the clock (date -Iseconds), and a time it worked out instead is refused, not corrected, so
+  the step that wrote it fixes its own record. Then it writes it as records/NN-<skill>.json and updates run.json: the
   record files, the cost totals, and the status (a step that ends done leaves the run running; blocked and
   needs-approval carry over). A plan sets the run's level. A step record is refused while the run's plan waits for
   the person's approval, and so is a record of a step after one that a pending approval follows (the plan's note
@@ -335,8 +337,9 @@ def new_run(
     }
 
 
-def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
+def add_record(folder: Path, source: Path, check: Check, now: datetime.datetime | None = None) -> dict[str, Any]:
     """Check a record or plan, write it as records/NN-<skill>.json and update run.json."""
+    now = now or datetime.datetime.now().astimezone()
     run = read_run(folder, check)
     if run["status"] in CLOSED:
         raise Refused([f"run: closed as {run['status']}; it takes no more records"])
@@ -362,6 +365,12 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
     in_place = source.resolve() == target.resolve()
     if data["run"] != run["run"]:
         problems.append(f"{kind}.run: {data['run']} is another run; this folder is {run['run']}")
+    problems += [
+        f"{kind}.{field}: {data[field]} is later than the clock, {_stamp(now)}: read it from the clock with "
+        "`date -Iseconds` when the step starts (started) and when it writes the record (ended), never work it out"
+        for field in ("started", "ended")
+        if _time(data[field]) > now
+    ]
     if source.resolve().parent == records.resolve() and not in_place:
         problems.append(f"{kind}: {source.name} lies in {RECORDS}/ under another name than {name}; write it elsewhere")
     others = [p for p in record_files(folder) if p.resolve() != source.resolve()]
@@ -725,7 +734,7 @@ def main(argv: list[str] | None = None) -> int:
             profile = _profile(args.profile_json)
             result = new_run(pages_dir(), args.repo, args.process, args.level, profile, now, check, args.git)
         elif args.command == "add":
-            result = add_record(args.folder, args.record, check)
+            result = add_record(args.folder, args.record, check, now)
         elif args.command == "cost":
             result = set_cost(args.folder, args.step, args.tokens, args.money, args.minutes, check)
         elif args.command == "published":

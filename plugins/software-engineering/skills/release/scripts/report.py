@@ -2,7 +2,7 @@
 """Render the report of a run from its records: report.md always, report.html at the architecture and epic level.
 
 Usage:
-    python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
+    python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 
 RUN_FOLDER is a run folder (ADR 0019): run.json, records/00-plan.json and records/NN-<skill>.json, and gates.json when
 the gates ran. Every file is checked with record_check.py beside this script, with render_page.py beside it too, so
@@ -22,14 +22,17 @@ The language is the profile's language.reports in run.json (docs follows languag
 neither says. Every word the report writes itself comes from the templates in that language (labels, nouns, and the
 words render_page.py writes around a page); the content of the records stays as it was written.
 
-The model writes only the summary and the recommendation: --summary FILE is that text, drawn at the top. Without it
-the report says the summary is not written yet. Every number comes from a record, and the same records give the same
-report, byte for byte: nothing in it depends on the clock or on where the run folder lies.
+The model writes only the summary and the recommendation: --summary FILE is that text, drawn at the top, and
+--summary - reads it from standard input. This script keeps the text as summary.md in the run folder (unless FILE is
+that file already), before it checks the records, so a refused run keeps it for the next try: the runner hands the
+text over through a shell command and never needs a file tool, which Claude Code refuses to a subagent writing a report
+file. Without it the report says the summary is not written yet. Every number comes from a record, and the same
+records give the same report, byte for byte: nothing in it depends on the clock or on where the run folder lies.
 
-JSON on stdout: {"md": path, "html": path or null, "lang": the language, "note": one line with the link, for the
-person's notes}. Exit 1 with {"ok": false, "problems": [...]} when a file of the run fails its check; exit 2 when the
-folder is not a run folder or a file cannot be read. Writes only report.md and report.html in the run folder.
-Standard library only.
+JSON on stdout: {"md": path, "html": path or null, "summary": path or null, "lang": the language, "note": one line
+with the link, for the person's notes}. Exit 1 with {"ok": false, "problems": [...]} when a file of the run fails its
+check; exit 2 when the folder is not a run folder or a file cannot be read. Writes only summary.md, report.md and
+report.html in the run folder. Standard library only.
 
 Single source: shared/report.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -57,7 +60,7 @@ PAGE_SCHEMA = "page-schema.json"
 RUN_FILE = "run.json"
 RECORDS = "records"
 GATES_FILE = "gates.json"
-MARKDOWN, HTML = "report.md", "report.html"
+MARKDOWN, HTML, SUMMARY = "report.md", "report.html", "summary.md"
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
 HTML_LEVELS = ("architecture", "epic")
 LANGUAGES = ("en", "sr")
@@ -1196,8 +1199,22 @@ def wants_html(mode: str, level: str | None) -> bool:
     return mode == "yes" or (mode == "auto" and level in HTML_LEVELS)
 
 
+def keep_summary(folder: Path, summary: str | None) -> Path | None:
+    """The summary as FOLDER/summary.md, so the run folder holds the text its report was drawn with, however it came;
+    left alone when it holds that text already (--summary FOLDER/summary.md). Nothing for an empty summary."""
+    if summary is None or not summary.strip():
+        return None
+    if not (folder / RUN_FILE).is_file():
+        raise CannotRead(f"{folder}: not a run folder (no {RUN_FILE})")
+    target = folder / SUMMARY
+    if not (target.is_file() and target.read_text(encoding="utf-8").rstrip() == summary.rstrip()):
+        _write(target, summary.rstrip() + "\n")
+    return target
+
+
 def render_run(folder: Path, html: str = "auto", summary: str | None = None, lang: str | None = None) -> dict[str, Any]:
-    """Check the run, build its report and write report.md (and report.html); what main prints."""
+    """Keep the summary, check the run, build its report and write report.md (and report.html); what main prints."""
+    kept = keep_summary(folder, summary)
     renderer = _beside("render_page.py")
     tpl = templates()
     run = Run(folder, renderer)
@@ -1232,6 +1249,7 @@ def render_run(folder: Path, html: str = "auto", summary: str | None = None, lan
     return {
         "md": str(markdown.resolve()),
         "html": str(page_path.resolve()) if page_path else None,
+        "summary": str(kept.resolve()) if kept else None,
         "lang": chosen,
         "note": note,
     }
@@ -1246,13 +1264,20 @@ def main(argv: list[str] | None = None) -> int:
         default="auto",
         help="the HTML page: auto (the default) at the architecture and epic level, yes always, no never",
     )
-    parser.add_argument("--summary", type=Path, metavar="FILE", help="the summary and recommendation the model wrote")
+    parser.add_argument(
+        "--summary",
+        metavar="FILE",
+        help="the summary and recommendation the model wrote; - reads it from standard input; kept as summary.md",
+    )
     parser.add_argument(
         "--lang", choices=LANGUAGES, help="the report's language (default: the profile's language.reports, else en)"
     )
     args = parser.parse_args(argv)
     try:
-        summary = args.summary.read_text(encoding="utf-8") if args.summary else None
+        if args.summary == "-":
+            summary: str | None = sys.stdin.buffer.read().decode("utf-8")
+        else:
+            summary = Path(args.summary).read_text(encoding="utf-8") if args.summary else None
         result = render_run(args.folder, args.html, summary, args.lang)
     except Refused as exc:
         print(json.dumps({"ok": False, "problems": exc.problems}, ensure_ascii=False, indent=2))

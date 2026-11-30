@@ -109,8 +109,8 @@ run has changed a real repository, a `bugfix` run ([roadmap.md](../roadmap.md#wh
 6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
-   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner writes the summary into `summary.md`
-   and calls `report.py` with it. At the task level a run that changes code also ends in a pull
+   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner hands the summary to `report.py` on standard input, and
+   `report.py` keeps it as `summary.md` (a subagent is refused the Write tool for a report file). At the task level a run that changes code also ends in a pull
    request: the executor writes it into its record (`work.publish`), the runner pushes the branch and opens it after
    the person's merge approval and writes its address into that record (`run_folder.py published`), so the report
    shows it, and the person merges it. A run of one skill ends the same way, with that skill's section. Built:

@@ -187,15 +187,13 @@ answers in the skill's example, made from the same fixture ([guides/testing.md](
 
 ### Phase 3: the pilot in Mission Control
 
-1. **workflows, ways 2 and 3.** Partial: an approved plan is carried out by the workflow script `/workflows:run-plan`
-   (`plugins/workflows/workflows/run-plan.js`, which also publishes after the merge approval) or under a Mission
-   Control mission written by `shared/mission_from_plan.py`, whose criteria hold every step's record, every gate, each
-   approval the person gives during the run and the report, as
-   [guides/running-a-process.md](guides/running-a-process.md) describes; both are tested offline. Missing, the owner's:
-   the script has not run in Claude Code on a real run, and no mission has run, because that needs Mission Control
-   running. Mission Control checks commits, not the run folder, so a read-only run's mission starts when the run has
-   ended ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md); the earlier
-   [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them)).
+1. **workflows, ways 2 and 3.** Done: an approved plan is carried out by the workflow script `/workflows:run-plan`
+   (`plugins/workflows/workflows/run-plan.js`) or under a Mission Control mission written by
+   `shared/mission_from_plan.py`, as [guides/running-a-process.md](guides/running-a-process.md) describes. Both have run
+   for real on a read-only `platform-month` run: the script ended in the report, and Mission Control, started from its
+   checkout, passed the mission's checks. What that run showed is fixed: the summary reaches `report.py` on standard
+   input, and a step's time later than the clock is refused by `run_folder.py add`. A step's tokens stay 0 in way 2;
+   no mission has yet checked a run that changes code (item 3 of what is left for the owner).
 
 ### Phase 4: more processes, then the planner's choice
 
@@ -266,9 +264,9 @@ takes; none needs code first.
 2. **The architecture-assessment pilot on a work repository**, from the work account, read only, as the pilot ran on
    the fixture and the personal repository (phase 2). Its report and findings stay with the owner, outside this
    repository.
-3. **Start Mission Control and run way 3 for real**: write a run's mission with `mission_from_plan.py write`, start it
-   as [guides/running-a-process.md](guides/running-a-process.md#way-3-a-mission-control-mission) says, and let it
-   decide "done" on a real run (phase 3). Run the workflow script `/workflows:run-plan` on a real run too.
+3. **Way 3 on a run that changes code**: ways 2 and 3 have run for real on a read-only run (phase 3); start the
+   mission of the next run that changes a repository before its first commit on `run/<run-id>`, as
+   [guides/running-a-process.md](guides/running-a-process.md#way-3-a-mission-control-mission) says.
 4. **Decide whether the profile may let `write-tests` mark a failing test expected-to-fail.** ADR 0018 fixes the
    profile's fields, so the decision is a new ADR; until then a test that fails today stays failing and the step waits
    for the person.

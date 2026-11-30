@@ -40,7 +40,8 @@ later one or a session left running on its own.
 `/workflows:run <run folder>` (or the planner starts it after your yes). The runner starts each step in its own
 subagent with the records it reads, adds each record, writes each step's tokens into its record with
 `run_folder.py cost` (the Agent tool gives the runner each subagent's usage, which the subagent cannot see), runs the
-gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. Before the
+gates, stops and asks at every approval point in the session, and ends with the report, handing the summary to
+`report.py` on standard input (`--summary -`), which keeps it as `summary.md`. Before the
 first executor step it makes the run's worktree (`worktree.py`), where the executor commits on `run/<run-id>`; a step
 after it reads the change as `<base>...run/<run-id>`, not your checkout. At the `level` point of `plan-feature` or
 `plan-epic`, give your yes with your name: the runner runs `tracker.py apply --links-later` on the split's
@@ -63,7 +64,9 @@ progress. It does what the runner does, with the steps of a parallel group runni
    (`worktree.py`, from the target the remote holds, fetched first); an approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
    your branch and not a worktree made from the target;
 2. one agent per step, with the step's skill, the run's ask, the records it reads and the record it writes, which it
-   adds with `run_folder.py add`; a step after the executor reads the run's branch as `<base>...run/<run-id>`;
+   adds with `run_folder.py add`; it reads `started` and `ended` from the clock (`date -Iseconds`), and `add` refuses a
+   time later than its own clock, so a time the agent worked out instead goes back to it; a step after the executor
+   reads the run's branch as `<base>...run/<run-id>`;
 3. after each group, `run_folder.py status` checks that every step's record was added;
 4. the gates the plan names, after their step: `gates.py`, or a step's verdict;
 5. after a yes at the `level` point, one agent runs `tracker.py apply --links-later` on `work-items.json` with the
@@ -71,8 +74,9 @@ progress. It does what the runner does, with the steps of a parallel group runni
 6. after a yes at the `merge` point, one agent runs the executor's `work.publish` commands (the push and
    `gh pr create`) in the worktree and writes the address into its record with `run_folder.py published`, before the
    next step or the report;
-7. at the end `summary.md` from the records, the run closed when every step has its record and no approval waits,
-   then `report.py`.
+7. at the end the summary from the records, the run closed when every step has its record and no approval waits,
+   then `report.py` with the summary on standard input (`--summary - <<'END_OF_SUMMARY'`): `report.py`, not the
+   agent, writes `summary.md`, because Claude Code refuses a workflow's agent the Write tool for a report file.
 
 A workflow takes no input once it runs, so the script stops where the runner would ask: at an approval point, a
 blocked step, a step that left no record, or a gate that failed three times or cannot run. It returns a status and
@@ -108,13 +112,33 @@ Ask the `run` skill to write it (in this repository, `python3 shared/mission_fro
 | a criterion for the report | `report.md` exists, and `report.html` at the architecture and epic level |
 | `protect` | repository paths you name with `--protect`; never the records, which live outside the repository |
 
-Then, with Mission Control running on your machine (checks run only while it is up), start it from the repository and
-read its verdict:
+Then, with Mission Control running on your machine (checks run only while it is up), start the mission and read its
+verdict. Mission Control is not installed as a command: run it from its own checkout, `<mission-control>` below, as
+its README and command-line reference say:
 
 ```bash
-mission-control start --repo <repository> --spec <run folder>/mission.toml   # prints the mission id
-mission-control status <mission id> --wait 600                               # exit 0: every check passes
+make -C <mission-control> run    # the server on 127.0.0.1:8070; its checker runs the mission's checks
+uv run -q --project <mission-control> mission-control start --repo <repository> --spec <run folder>/mission.toml
+uv run -q --project <mission-control> mission-control status <mission id> --wait 600   # exit 0: every check passes
 ```
+
+`start` prints the mission id, and the page's address on stderr, always on port 8070. The command line writes
+Mission Control's missions database directly, so it gives the same verdict whether or not the page is open; the
+checks themselves run only in the server.
+
+A mission written by `mission_from_plan.py` starts no agent: its criteria are shell commands, which Mission Control's
+checker runs, and Mission Control starts agents only for its own workflow runs (its orchestrator), which a mission
+never creates. To be sure nothing else in its database starts one, and to keep the mission apart from your other
+missions, run the server with the checks alone and a state folder of its own, and give the command line the same
+missions database:
+
+```bash
+export ORCHESTRATOR_ENABLED=false COLLECTOR_ENABLED=false CHECKER_ENABLED=true \
+  MISSIONS_DATABASE_PATH=<state>/missions.db DATABASE_PATH=<state>/mission-control.db CHECKS_DIR=<state>/checks
+make -C <mission-control> run
+```
+
+The checks run `python3` from the server's `PATH`, which must be 3.11 or later.
 
 When to start it:
 
@@ -125,8 +149,10 @@ When to start it:
   passes at the starting point as proving nothing about work on the branch; here the work is the run folder, outside
   the repository.
 
-The run is done when `mission-control status` exits 0 with no warning lines. Finishing the mission is yours, after you
-have looked.
+The run is done when `mission-control status` exits 0 with no warning lines. For a read-only plan it also prints
+"This is the starting commit: no work has been checked yet.", which is expected there and not a warning, and the page
+shows "No commits to check yet", because it counts only commits after the start: read the verdict from `status`.
+Finishing the mission is yours, after you have looked.
 
 A run that stops for you in the middle stays one mission: its approval criterion fails until you give the yes, and
 the steps after it fail until they have run. A second mission file is not needed, because the criteria read the run
@@ -151,8 +177,8 @@ What a mission cannot do yet:
   1 or 2 doing the work.
 
 Whichever way you start, the run folder is the hand-over: `run_folder.py status <run folder>` says which steps have
-their records, and every way skips them. What is not tried yet: no mission has run in Mission Control on a real run,
-and the workflow script has run only offline in the tests, with every agent answered from a scenario
+their records, and every way skips them. Ways 2 and 3 have each run on a real read-only run; what is not tried yet is
+a mission on a run that changes code, whose commits on `run/<run-id>` Mission Control checks one by one
 ([roadmap](../roadmap.md#phase-3-the-pilot-in-mission-control)).
 
 ## The templates

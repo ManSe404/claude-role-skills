@@ -192,6 +192,23 @@ def test_a_step_gets_its_skill_input_and_record_paths_and_changes_nothing(tmp_pa
 
 
 @needs_node
+def test_a_step_reads_its_times_from_the_clock_and_the_report_takes_the_summary_on_standard_input(
+    tmp_path: Path,
+) -> None:
+    """What the first real run showed: a step guessed its end time, and Claude Code refused the report agent the Write
+    tool for summary.md. Each step reads the clock with date -Iseconds; the summary goes to report.py on standard
+    input, which keeps it as summary.md in the run folder."""
+    prep = prepared(tmp_path)
+    out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    step = prompt(out, "02 code-audit")
+    assert "`date -Iseconds` when you start" in step and "never work a time out" in step.lower()
+    report = prompt(out, "report")
+    assert f"report.py {prep['folder']} --summary - <<'END_OF_SUMMARY'" in report
+    assert f"--summary {prep['folder']}/summary.md" not in report and "Write summary.md" not in report
+    assert "Never write summary.md or any other file with the Write tool" in report
+
+
+@needs_node
 def test_it_never_approves_and_never_plans(tmp_path: Path) -> None:
     prep = prepared(tmp_path)
     out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])

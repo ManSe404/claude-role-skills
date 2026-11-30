@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import datetime
 import json
 import re
 import shutil
@@ -68,6 +69,25 @@ def record(step: str, skill: str, run_id: str = RUN_ID, **changes: Any) -> dict[
     return data
 
 
+STAMP = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)")
+
+
+def in_the_past(data: Any) -> Any:
+    """An example record as a step would write it now: run_folder.py add refuses a time later than the clock, and an
+    example is dated when it was written, which may lie ahead of the clock a test runs on. Every time in it moves back
+    by the same whole number of days, so their order and gaps stay."""
+    text = json.dumps(data)
+    now = datetime.datetime.now().astimezone()
+    stamps = [datetime.datetime.fromisoformat(t.replace("Z", "+00:00")) for t in STAMP.findall(text)]
+    ahead = max((t - now for t in stamps), default=datetime.timedelta(0))
+    if ahead <= datetime.timedelta(0):
+        return data
+    shift = datetime.timedelta(days=ahead.days + 1)
+    return json.loads(
+        STAMP.sub(lambda m: (datetime.datetime.fromisoformat(m[0].replace("Z", "+00:00")) - shift).isoformat(), text)
+    )
+
+
 def add(folder: Path, data: dict[str, Any]) -> None:
     write(folder / "records" / f"{data['step']}-{data['skill']}.json", data)
 
@@ -105,7 +125,7 @@ CONFLICTING = {
 def test_the_example_run_renders_in_template_order(tmp_path: Path) -> None:
     folder = example(tmp_path)
     out, markdown = rendered(folder)
-    assert set(out) == {"md", "html", "lang", "note"} and out["lang"] == "en"
+    assert set(out) == {"md", "html", "summary", "lang", "note"} and out["lang"] == "en" and out["summary"] is None
     assert out["md"] == str((folder / "report.md").resolve())
     assert out["html"] == str((folder / "report.html").resolve())
     assert headings(markdown) == [
@@ -374,7 +394,7 @@ def test_a_model_build_run_reports_its_five_records_in_markdown(tmp_path: Path) 
         data_ = read(ROOT / "plugins" / "data-scientist" / "skills" / skill / "references" / "example-record.json")
         data_.update(run=run_id, step=step["step"])
         data_["input"]["reads"] = step["reads"]
-        source = write(tmp_path / f"{step['step']}-{skill}.json", data_)
+        source = write(tmp_path / f"{step['step']}-{skill}.json", in_the_past(data_))
         assert run("run_folder.py", "add", str(folder), str(source))["warnings"] == [], skill
     (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
     run("run_folder.py", "close", str(folder), "--status", "done")
@@ -424,7 +444,7 @@ def data_engineer_run(tmp_path: Path, template: str, level: str, files: dict[str
         data_ = read(ROOT / "plugins" / "data-engineer" / "skills" / skill / "references" / "example-record.json")
         data_.update(run=run_id, step=step["step"])
         data_["input"]["reads"] = step["reads"]
-        source = write(tmp_path / f"{step['step']}-{skill}.json", data_)
+        source = write(tmp_path / f"{step['step']}-{skill}.json", in_the_past(data_))
         assert run("run_folder.py", "add", str(folder), str(source))["warnings"] == [], skill
     (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
     run("run_folder.py", "close", str(folder), "--status", "done")
@@ -746,6 +766,35 @@ def test_the_summary_is_drawn_on_top_and_its_absence_said(tmp_path: Path) -> Non
     assert '<div class="verdict plate v-bad">' in Path(out["html"]).read_text(encoding="utf-8")
 
 
+def test_the_summary_comes_on_standard_input_and_is_kept_as_summary_md(tmp_path: Path) -> None:
+    """A subagent hands the summary over through a shell command, because Claude Code refuses it the Write tool for a
+    report file (the workflow script's first real run): --summary - reads standard input, and report.py keeps the text
+    as summary.md in the run folder, whichever way it came, and leaves the folder's own summary.md as it is."""
+    folder = example(tmp_path)
+    text = "Fix re-index and parsing first.\n\nThen run `test-gap`.\n"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT), str(folder), "--summary", "-"],
+        input=text.encode("utf-8"),
+        capture_output=True,
+        check=False,
+        timeout=120,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    out = json.loads(proc.stdout)
+    kept = folder / "summary.md"
+    assert out["summary"] == str(kept.resolve()) and kept.read_text(encoding="utf-8") == text
+    assert "> **Verdict (risk):** Fix re-index and parsing first." in (folder / "report.md").read_text(encoding="utf-8")
+    elsewhere = tmp_path / "summary.txt"
+    elsewhere.write_text("Another summary.", encoding="utf-8")
+    assert rendered(folder, "--summary", str(elsewhere))[0]["summary"] == str(kept.resolve())
+    assert kept.read_text(encoding="utf-8") == "Another summary.\n"
+    before = kept.stat().st_mtime_ns
+    rendered(folder, "--summary", str(kept))
+    assert kept.stat().st_mtime_ns == before  # its own summary.md is read, not written again
+    code, err = cli(tmp_path / "not-a-run", "--summary", str(elsewhere))
+    assert code == 2 and "not a run folder" in err and not (tmp_path / "not-a-run").exists()
+
+
 def test_the_report_page_matches_the_page_schema(tmp_path: Path) -> None:
     folder = example(tmp_path)
     add(folder, record("05", "test-gap", findings=[CONFLICTING]))
@@ -983,7 +1032,7 @@ def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, 
     made = run(str(scripts / "run_folder.py"), "new", "acme", skill.name, "--level", level)
     folder = Path(made["folder"])
     # The run id is new, and an executor's branch and publish commands carry it (run/<run-id>), so it moves everywhere.
-    record = json.loads(json.dumps(record).replace(record["run"], made["run"]))
+    record = in_the_past(json.loads(json.dumps(record).replace(record["run"], made["run"])))
     source = write(folder / "records" / f"01-{skill.name}.json", record)
     assert run(str(scripts / "run_folder.py"), "add", str(folder), str(source))["warnings"] == []
     (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
