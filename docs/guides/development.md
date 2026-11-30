@@ -124,11 +124,14 @@ python3 tools/sync_shared.py
 ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). Try it on a scratch folder, never on your real pages:
 
 ```bash
-CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment
+CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment --git <fixture>
 python3 shared/run_folder.py approve <scratch-folder>/acme-index/runs/<run-id> --by person   # once a plan is added
 python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
 python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
 ```
+
+`<fixture>` is a fixture built with `python3 fixtures/build_fixture.py acme-index <folder>`; with `--git` the run records
+the commit the working copy is at, and without it the report's header says the commit was not recorded.
 
 ## Changing the report
 
@@ -208,8 +211,9 @@ starter in `roles/`.
 A skill moves from its page to a step record when a process takes it in
 ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)); the steps, with the exact wording of the
 two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
-`codebase-map` and `arch-c4` are the models of a map, `data-review`, `cloud-review` and `ai-review` of a review.
-Check the example record the way the skill run alone makes it, on a scratch pages folder, with the skill's own copies:
+`codebase-map` and `arch-c4` are the models of a map, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
+`cloud-review` and `ai-review` of a review. Check the example record the way the skill run alone makes it, on a scratch
+pages folder, with the skill's own copies:
 
 ```bash
 SKILL=plugins/software-architect/skills/arch-c4
@@ -222,7 +226,8 @@ python3 $SKILL/scripts/report.py <folder>                                       
 ```
 
 Look at `report.html` (headless Chrome `--screenshot` does): the section's blocks are drawn as the page drew them,
-and a `code` block that holds a Markdown file keeps it whole in `report.md`.
+and a `code` block that holds a Markdown file keeps it whole in `report.md`. Every block of the section has a
+`title`: the report draws it as the block's heading, and `tests/test_report.py` looks for each one.
 
 ## Adding a cloud provider
 

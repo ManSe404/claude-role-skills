@@ -73,8 +73,8 @@ written before each pack was built are no longer in the repository; they are rea
   the report is rendered from the records (ADRs 0010, 0012, 0014, 0022). The planner (`plan`) and the runner (`run`)
   write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A new
   block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
-- Moving a skill to records follows "Moving a skill to records" in `shared/record-format.md`, as `codebase-map` and
-  `arch-c4` did: the Output section becomes the section template (`` Section template: `<archetype>` `` and what
+- Moving a skill to records follows "Moving a skill to records" in `shared/record-format.md`, as the eight
+  steps of the architecture assessment did: the Output section becomes the section template (`` Section template: `<archetype>` `` and what
   `section` holds), the last steps give the two ways to run in the words given there (in a process: add the record
   to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, `summary.md`, close and
   `report.py`), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync

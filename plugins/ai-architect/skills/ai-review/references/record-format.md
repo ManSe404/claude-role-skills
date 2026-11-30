@@ -4,7 +4,8 @@ A step of a process writes one record when it ends: JSON that the next steps, th
 (ADRs 0010, 0012). A record is not a page and is never drawn on its own; the report of the run is rendered from the
 records (ADRs 0014, 0022). Skills move from pages to records one at a time, when a process takes them in; until then
 they write pages as in `page-format.md`. How a skill moves is the last section, [Moving a skill to
-records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first.
+records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first, then the other six steps of the
+architecture assessment.
 
 Before the step is done, check the record and fix every problem:
 
@@ -58,15 +59,17 @@ step run again takes the next free number, never the old one.
 The other commands, for the runner (ADR 0022) and for any runner that continues a run (ADR 0012):
 
 ```bash
-python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]   # the folder and run.json, status planned
+python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]   # the folder and run.json
 python3 run_folder.py approve RUN_FOLDER --by WHO [--point P] [--note T]   # the person's yes at a point of the plan
 python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
 python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
 python3 run_folder.py list REPO                                            # the runs of a repository, newest first
 ```
 
-`new` makes the folder under `$CLAUDE_PAGES_DIR` (`~/claude-pages` when it is unset) and prints the run id, the folder
-and `run.json`; `--profile-json` takes what `profile.py` printed. `status` checks every record again and reports the
+`new` makes the folder under `$CLAUDE_PAGES_DIR` (`~/claude-pages` when it is unset), writes `run.json` with status
+`planned` and prints the run id, the folder and `run.json`; `--profile-json` takes what `profile.py` printed, and
+`--git` the repository's working copy, whose commit (`git rev-parse HEAD`, with a timeout) goes into `run.json` as
+`commit`, so the report's header names it; when git cannot say, `new` warns and records none. `status` checks every record again and reports the
 last one, the next step it proposes, the plan's steps not yet recorded, the records still blocked or waiting for
 approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added.
 
@@ -246,7 +249,7 @@ the version the checker writes to), `run`, `process` (the
 run id ends in it, or in it and `-N`), `repo` (the repository's name, not its path), `profile` (`name`, and
 `settings`, the merged profile as `profile.py` returned it, checked against `profile-schema.json`), `status`
 (planned, needs-approval, approved, running, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
-started), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
+started, from `new --git`), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
 plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
 the plan's included).
 
@@ -263,9 +266,10 @@ and block cross-references skipped when `render_page.py` is not beside the scrip
 
 ## Moving a skill to records
 
-A skill moves when a process takes it in (ADR 0010), and `codebase-map` and `arch-c4` (claude-role-skills, roadmap
-phase 2, item 1) show the result. Every analysis step and every script call stays as it is; only what the skill
-hands over changes. In one pull request per pack:
+A skill moves when a process takes it in (ADR 0010), and the eight steps of the architecture assessment
+(claude-role-skills, roadmap phase 2, item 1) show the result: `codebase-map` and `arch-c4` a map, `code-audit`,
+`dependency-audit`, `test-gap`, `data-review`, `cloud-review` and `ai-review` a review. Every analysis step and every
+script call stays as it is; only what the skill hands over changes. In one pull request per pack:
 
 1. **Output becomes the section template.** The section opens with "One step record and no page of its own (ADRs
    0012, 0022)", links this file and `references/example-record.json`, and has the line
@@ -282,8 +286,8 @@ hands over changes. In one pull request per pack:
 
    ```
    N. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
-      `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <skill> --level architecture` prints the
-      run id and the folder; the step is `01`.
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <skill> --level architecture --git REPO`
+      prints the run id and the folder and records the commit REPO is at; the step is `01`.
    N+1. Write the record (Output) as `RUN_FOLDER/records/NN-<skill>.json`, with that run id and the records you
       read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
       every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
@@ -293,7 +297,12 @@ hands over changes. In one pull request per pack:
       `report.html` is.
    ```
 
-   At the feature or task level the report is Markdown only: say where `report.md` is. `Reads` adds "in a run, the
+   `<repo>` is the repository's name and `REPO` its folder; a skill that reads no repository (a brief) leaves
+   `--git` out. At the feature or task level the report is Markdown only: say where `report.md` is. A skill that
+   ended in a note (`page-format.md`) says where `report.md` is first, then `report.html`. When the skill's work ends
+   in something it writes into the repository only after the person's yes (the diagrams of `arch-c4`, the first
+   tests of `test-gap`), in a process `open` says it waits for that yes, and run alone the skill asks after the
+   report. `Reads` adds "in a run, the
    records the runner names"; `Writes` becomes "the record in the run folder and, run alone, its `summary.md` and
    report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
 3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's

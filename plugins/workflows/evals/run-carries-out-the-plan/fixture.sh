@@ -7,7 +7,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-index "$PWD/acme-index"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-index architecture-assessment --level architecture \
+folder="$(python3 "$root/shared/run_folder.py" new acme-index architecture-assessment --level architecture --git "$PWD/acme-index" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan architecture-assessment "$PWD/acme-index" --run "$(basename "$folder")" \
   --ask "Assess acme-index before we take it over." \

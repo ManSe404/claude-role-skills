@@ -76,7 +76,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    `shared/record-format.md` describes them; an example run folder is in `tests/data/runs/`. Every file names its
    schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
    ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
-   `codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` write theirs since phase 2, item 1
+   `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and
+   `ai-review` write theirs since phase 2, item 1
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
@@ -104,7 +105,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
    [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 6. **What the archetypes recommend.** Moved to phase 2, item 1: the archetypes become report templates, so the gaps
-   `render_page.py --check` warns about are closed in those skills' records.
+   `render_page.py --check` warns about are closed in those skills' records; `code-audit`, `dependency-audit` and
+   `test-gap` close theirs (`facts.open`) through the record's `open`.
 7. **The guard asks before `gh`.** Done: every `gh` call asks in a skill's turn, except help, version and completion.
 8. **A test that `reference/skills.md` is current.** Done: `tools/skills_reference.py --check`, in `make lint` and
    the tests.
@@ -137,38 +139,37 @@ when its eval passes three runs out of three and the process enters the catalogu
    each step in its own subagent, with gates, approvals and the way back to the planner. Templates are TOML in
    `plugins/workflows/processes/` (schema `shared/process-schema.json`), the first `architecture-assessment`; the
    `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 22 Serbian and short
-   cases for the planner; at the end the runner calls `report.py` with its summary. Waiting: the steps' records
-   (item 1; `codebase-map`, `arch-c4` and the data, cloud and AI reviews write theirs); until then the runner stops a
-   step that wrote a page with "needs a record". Inserting a step into a running plan is not
+   cases for the planner; at the end the runner calls `report.py` with its summary. Every step of the template writes
+   a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
+   running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
    [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
-1. **The pilot's steps write records.** Partial: `codebase-map` and `arch-c4` write a step record (their Output is
-   the section template, `map`), add it to the runner's run folder or, run alone, make a run of one step and render its
-   report; `arch-c4` also writes the context, container and flow diagrams in Mermaid, checked by `doc_check.py`, into
-   its record and, after the yes, into `docs/diagrams/`; the pattern for the rest is "Moving a skill to records" in
-   `shared/record-format.md`. The three conditional steps, `data-review`, `cloud-review` and `ai-review`, write
-   records too (section template `review`): their records carry `facts.data`, `facts.components` and `facts.regions`,
-   which the report's Data, Cloud and AI sections read (Cloud and AI now read `facts.components` as well), and the
-   AI condition of the template names the model libraries `ai_inventory.py` knows. Still to move: `code-audit`,
-   `dependency-audit` and `test-gap`, when the pilot takes them in
-   ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)). Open: `run_folder.py new` records no
-   commit, so a report's header says "commit not recorded"; `solution-blueprint` joins pages only and does not see
-   the records of `arch-c4` and the three reviews; the cloud condition finds CloudFormation and ARM templates by file
-   name only, while `cloud_inventory.py` reads any JSON or YAML template.
-   Each skill that moves closes the gaps its archetype warns about (from phase 1, item 6): `facts.open` on the review
-   pages of `bug-hunt`, `code-audit`, `dependency-audit`, `impact` and `test-gap` (`ai-review`'s record has `open`),
-   and a `decision` block on `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve` (`codebase-map`'s record
-   has `facts.components`).
+1. **The pilot's steps write records.** Done: all eight steps of the architecture assessment write a step record,
+   add it to the runner's run folder or, run alone, make a run of one step, whose `run.json` holds the repository's
+   commit (`run_folder.py new --git`), and render its report: `codebase-map` and `arch-c4` (section template `map`),
+   `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and `ai-review` (`review`). `arch-c4`
+   also writes the context, container and flow diagrams in Mermaid, checked by `doc_check.py`, into its record and,
+   after the yes, into `docs/diagrams/`; the records of the three conditional reviews carry `facts.data`,
+   `facts.components` and `facts.regions`, which the report's Data, Cloud and AI sections read, and the AI condition of
+   the template names the model libraries `ai_inventory.py` knows. The pattern is "Moving a skill to records" in
+   `shared/record-format.md` ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)). Open:
+   `solution-blueprint` joins pages only and does not see the records of `arch-c4` and the three reviews; the cloud
+   condition finds CloudFormation and ARM templates by file name only, while `cloud_inventory.py` reads any JSON or
+   YAML template.
+   The moved skills close the gaps their archetype warns about (from phase 1, item 6): `codebase-map`'s record has
+   `facts.components`, and `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items in the
+   record's `open`. Still open: `facts.open` on the review pages of `bug-hunt` and `impact`, and a `decision` block on
+   `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve`.
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
-   `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; `codebase-map`'s
-   record carries its open items, which `chain_status.py` reads. Still missing on `impact`, `bug-hunt`, `test-gap`,
-   `dependency-audit` and `code-audit` (`ai-review` writes a record, whose `facts` and `open` close it).
-   `chain_status.py` takes a step's open items only from `facts.open`, so `take-over`, `ship-change` and
+   `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; the records of
+   `codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items, which
+   `chain_status.py` reads from the record's `open`, so `take-over` shows them. Still missing on `impact` and
+   `bug-hunt`: `chain_status.py` takes a page's open items only from `facts.open`, so `ship-change` and
    `incident-run` show none of those steps' open questions. Touches each skill's `SKILL.md` Output section and
    `references/example.json`, and the pack versions. From the
    [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#what-the-skills-need-before-a-workflow-can-use-them).
-   For the pilot's steps, item 1 replaces this: the record carries the open items.
+   For the pilot's steps, item 1 replaced this: the record carries the open items.
 3. **What the skills need for workflows, the rest.** Open: `render_page.py --latest SKILL FOLDER`; `Reads` sections
    that name the earlier pages a step takes (`solution-blueprint`, `postmortem` and the workflow skills do, the steps
    they call do not); one fixture per process with a problem only the chain finds (the `workflows` eval cases reuse
@@ -187,9 +188,9 @@ The same process as a Mission Control mission, for long and unattended runs, onc
 1. **workflows, ways 2 and 3.** Partial: an approved plan, not a fixed chain, is carried out by the workflow script
    `/workflows:run-plan` (`plugins/workflows/workflows/run-plan.js`) or under a Mission Control mission written by
    `shared/mission_from_plan.py`, as [guides/running-a-process.md](guides/running-a-process.md) describes; both are
-   tested offline. Waiting: the script has not run in Claude Code on a real run (the rest of the pilot's steps need
-   records first, phase 2 item 1), and no mission has run, because that needs Mission Control running; Mission
-   Control checks commits, not the run folder, so a read-only run's mission is started when the run has ended
+   tested offline. Waiting: the script has not run in Claude Code on a real run, and no mission has run, because that
+   needs Mission Control running; Mission Control checks commits, not the run folder, so a read-only run's mission is
+   started when the run has ended
    ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md); the earlier
    [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them)).
 

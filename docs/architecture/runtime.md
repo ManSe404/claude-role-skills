@@ -32,11 +32,12 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
 
 What the page holds and where it goes is in [data.md](data.md).
 
-A skill moved to step records (`codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` so far)
-replaces steps 5 and 6: it writes its record into the run folder the runner gave it and adds it with `run_folder.py add`, or, run alone, makes a run of one step
-(`run_folder.py new`), adds the record, closes the run and renders its report with `report.py`, then says where the
-report is. It renders no page of its own; `arch-c4` writes its Mermaid diagrams into the repository only after the
-person's yes ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
+A skill moved to step records (the eight steps of the architecture assessment so far) replaces steps 5 and 6: it
+writes its record into the run folder the runner gave it and adds it with `run_folder.py add`, or, run alone, makes a
+run of one step (`run_folder.py new`, which records the repository's commit with `--git`), adds the record, closes the
+run and renders its report with `report.py`, then says where the report is. It renders no page of its own; `arch-c4`
+writes its Mermaid diagrams, and `test-gap` its first tests, into the repository only after the person's yes
+([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
 
 ## A workflow chain, today
 
@@ -45,9 +46,10 @@ See [the workflow chain diagram](../diagrams/flow-workflow-chain.md).
 A workflow is a skill whose steps call other skills with the Skill tool, in order. `chain_status.py` lists which steps
 already have a valid page from today, so a chain resumes where it stopped; each step is an ordinary skill run, and the
 next step reads the previous step's page JSON, never its prose. The chain ends in one note and page with each step's
-verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill. A step's
-open items come from its page's `facts.open` only, so a step whose skill writes no `facts` adds its open high findings
-but none of its open questions ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2). The
+verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill. A step
+whose skill writes records has no page: `chain_status.py` reads its newest record in the pages folder's runs instead,
+the newer of the two when an old page is still there. A step's open items come from its page's `facts.open` or its
+record's `open`, so a page skill that writes no `facts` adds its open high findings but none of its open questions ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2). The
 `workflows` pack depends on every other pack, so installing it installs them.
 
 These seven chains are the first of the three ways the earlier plan weighed (one workflow skill per process, in one
@@ -56,9 +58,9 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (partly built)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
-folder, the runner, the gate script and the report renderer exist, with one template, `architecture-assessment`; the
-steps other than `codebase-map`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` still write pages, so the
-runner stops each of those with "needs a record", and the executor skills do not exist
+folder, the runner, the gate script and the report renderer exist, with one template, `architecture-assessment`, whose
+eight steps all write records (a step that writes a page instead is stopped with "needs a record"), and the executor
+skills do not exist
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges

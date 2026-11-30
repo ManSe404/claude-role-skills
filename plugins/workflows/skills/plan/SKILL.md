@@ -48,8 +48,8 @@ folder.
      steps), and wait. The person's choice is `--chosen-by person` with their reason. Never choose alone.
 6. Make the run: `python3 "${CLAUDE_SKILL_DIR}/scripts/profile.py" <repo path>`, write its JSON with the Write tool
    to the scratch folder as `profile.json` (exit 3: the remote matches no named profile; ask which one), then
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <template> --level <level> --profile-json profile.json`.
-   It prints the run id and the folder.
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <template> --level <level> --profile-json profile.json
+   --git <repo path>`. It prints the run id and the folder, and records the commit the repository is at.
 7. Draft the plan: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" plan <template> <repo path> --run <run id>
    --ask "<the task>" --level-rule "<the rule>" --chosen-by <how> --why "<why>" -o <folder>/records/00-plan.json`.
    It checks the template's conditions on the repository's files and drops each conditional step whose condition
