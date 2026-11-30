@@ -45,7 +45,7 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 | [data-engineer](product/features/data-engineer.md) | built | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
 | [data-scientist](product/features/data-scientist.md) | built | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (phase 2, item 2); the other two ways are plans; the home of the process system, whose planner, runner and first template are partly built (phase 2, item 0) | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and first template are partly built (phase 2, item 0) | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -185,9 +185,14 @@ when its eval passes three runs out of three and the process enters the catalogu
 
 The same process as a Mission Control mission, for long and unattended runs, once Mission Control runs again.
 
-1. **workflows, ways 2 and 3.** Plans: Claude Code `Workflow` scripts for the new solution and the take-over, and
-   Mission Control missions as the "done" layer for ship-change and the incident. See the
-   [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them).
+1. **workflows, ways 2 and 3.** Partial: an approved plan, not a fixed chain, is carried out by the workflow script
+   `/workflows:run-plan` (`plugins/workflows/workflows/run-plan.js`) or under a Mission Control mission written by
+   `shared/mission_from_plan.py`, as [guides/running-a-process.md](guides/running-a-process.md) describes; both are
+   tested offline. Waiting: the script has not run in Claude Code on a real run, and no mission has run, because that
+   needs Mission Control running; Mission Control checks commits, not the run folder, so a read-only run's mission is
+   started when the run has ended
+   ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md); the earlier
+   [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them)).
 
 ### Phase 4: two more processes, then the planner's choice
 

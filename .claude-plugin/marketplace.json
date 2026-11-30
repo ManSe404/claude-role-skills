@@ -63,7 +63,7 @@
       "name": "workflows",
       "source": "./plugins/workflows",
       "description": "The process system: plan (the planner), run (the runner) and the first process template, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.10"
+      "version": "0.1.11"
     }
   ]
 }

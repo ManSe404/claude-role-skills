@@ -109,7 +109,18 @@ skills do not exist
    ([shared/record-format.md](../../shared/record-format.md#the-report)). A change an executor took back
    (`work.rolled_back`) opens the Problem section, like a blocked step or a gate at its limit
    ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
-7. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
+7. **Three ways to carry out the plan.** Steps 4 to 6 are the same plan file carried out in one of three ways
+   ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
+   [guides/running-a-process.md](../guides/running-a-process.md)): the runner skill `run` in the session (way 1); the
+   workflow script `/workflows:run-plan` (`plugins/workflows/workflows/run-plan.js`, way 2), which Claude Code runs in
+   the background, one agent per step and a parallel group at once, stopping at each approval point because a workflow
+   takes no input mid-run, and continuing from the run folder when run again; or under a Mission Control mission
+   (way 3): `mission_from_plan.py write` turns the approved plan into `mission.toml` in the run folder, whose criteria
+   (each step's record, each gate command, each verdict gate, the report) Mission Control runs on the commits of the
+   mission's branch, outside the session, while way 1 or 2 does the work. Mission Control sees a commit, not the run
+   folder: a read-only run makes no commit, so its mission is started when the run has ended and the check at its
+   starting point is the verdict.
+8. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
    Mission Control or a person can continue or read the run
    ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches
    the tracker only through the tracker writer ([ADR 0021](../adr/0021-the-tracker-writer.md)).

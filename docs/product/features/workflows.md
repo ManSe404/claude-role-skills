@@ -14,6 +14,8 @@ template; a run of it goes from a plan the person approves to one report.
 | [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses, picks the template by the kind of input and the level (or proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
 | [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a `summary.md` and the report (`report.py`, in the profile's report language); it never plans | `plugins/workflows/skills/run/` |
 | Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps depend on, the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
+| [run-plan](../../../plugins/workflows/workflows/run-plan.js) | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan <run folder>`, for long runs with parallel steps: one agent per step, a parallel group at once, `run_folder.py status` after each group, the gates, a stop at every approval point (run it again after the person's yes; recorded steps are skipped), `report.py` at the end; it never plans or approves | `plugins/workflows/workflows/` |
+| Mission | way 3: `mission_from_plan.py write <run folder>` (in the `run` skill) turns the approved plan into a Mission Control mission, `mission.toml` in the run folder, whose criteria (each step's record, each gate command, each verdict gate, the report) Mission Control runs outside the session, so "done" is decided there; for unattended runs | `shared/mission_from_plan.py` |
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
@@ -26,7 +28,8 @@ says what the steps do not cover: a security review of the code and a threat mod
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
-approved; `run` takes it from there. A plan still waiting for approval may be replaced by a new one; once approved,
+approved; `run` takes it from there, or the workflow script, or a mission
+([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
 What waits: every step of the pilot writes a record and adds it to the run (`codebase-map`, `arch-c4`, `code-audit`,
@@ -64,7 +67,8 @@ in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
 Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
 [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) (kept at
-commit `b1f3804`).
+commit `b1f3804`); those two ways now carry out the process system's plans (the workflow script and the mission
+above), not the chains.
 
 ## Where this is going
 
@@ -76,5 +80,6 @@ run. See the [roadmap](../../roadmap.md#phases) and the [glossary](../glossary.m
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#workflows).
+- How to carry out a plan in each of the three ways: [guides/running-a-process.md](../../guides/running-a-process.md).
 - The [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md), with
   the two other ways to run the same chains.
