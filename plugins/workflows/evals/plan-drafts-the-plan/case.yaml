@@ -12,5 +12,6 @@ plugins:
   - ../../../solutions-architect
   - ../../../data-analyst
   - ../../../data-scientist
+  - ../../../ai-engineering
 context:
   scaffold_script: fixture.sh

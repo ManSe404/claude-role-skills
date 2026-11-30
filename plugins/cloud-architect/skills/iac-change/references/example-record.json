@@ -3,7 +3,7 @@
   "run": "2026-11-30-1002-iac-change",
   "step": "01",
   "skill": "iac-change",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "started": "2026-11-30T10:02:21+01:00",
   "ended": "2026-11-30T10:04:39+01:00",
   "input": {

@@ -14,9 +14,9 @@ How we know, from the repository:
   ([engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed)).
   Its skills read like processes ("reproduce, isolate, diagnose, fix"), but each is one prose file: there is no
   hand-over to a next step, no record a later step can read and no rule that says when the work is done.
-- **The role skills are steps, not processes.** Each of the fifty skills ends in its own page. The seven chains in
-  `workflows` run analyses in order and end in a chain page, but none of them changes code, and none has a
-  documented eval command ([guides/testing.md](../guides/testing.md#open)).
+- **The role skills were steps, not processes.** Before the process system each of the fifty skills ended in its own
+  page. The seven chains in `workflows` run analyses in order and end in a chain page, but none of them changes code,
+  and none has a documented eval command ([guides/testing.md](../guides/testing.md#open)).
 - **The guard stops unattended work.** While a skill runs, its hook asks before every change to files, git or
   packages; in a headless run (`claude -p`) nobody can answer, so "ask" means "no"
   ([ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md)). A process that is meant to fix and test on
@@ -42,24 +42,26 @@ A process system built on the role skills. The role packs stay; they become the 
 - **One skeleton at every level:** assessment, decision, plan of the children, approval. A decision at one level
   produces the plans and documents of the level below. Code changes only at the task level, on a branch, and the work
   ends in a pull request.
-- **A planner composes the process.** It starts from a template in the catalogue, records every deviation with its
-  reason, classifies the level by written rules before it asks the model, and proposes the plan for approval. When
-  something unplanned comes up, it proposes a new plan or inserts a skill or a whole workflow: an analysis step
-  without asking, a change only after approval. Planned. ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md))
+- **A planner composes the process.** It sets the level by written rules, picks one of fourteen templates by the kind
+  of input and the level, records every deviation with its reason, and proposes the plan for approval; while every
+  template is a draft, the person's yes starts it by name. Something unplanned goes back to the planner, which drafts
+  a new plan; inserting a step into a running plan is not built.
+  ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md))
 - **Skills write records, processes write reports.** A step does its job and writes a *step record*: JSON against
   one schema, in a run folder outside the repository, with what it read, what it found, what it changed and what
   should come next. A process ends in one report that a script renders from the records, with a short summary by the
-  model: Markdown, HTML and one line in the person's notes. Today each skill still writes its own page; skills move
-  to records as processes take them in. Planned.
+  model: Markdown, and HTML at the architecture and epic level. Every skill of the ten role packs writes a record,
+  run in a process or alone; only the seven chains still end in a chain page, until their templates' evals pass.
   ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md),
   [ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
   [ADR 0014](../adr/0014-reports-are-rendered-from-records.md))
 - **A standard report.** A base per family, sections per level, and situational sections that the script adds when
   the records show the event: changes, conflicts (between findings and in git), decisions and security, a problem or
   short postmortem. Every report opens with the problem and the approach.
-- **Executor steps work only on a branch.** New executor skills write code, tests and documents without asking at
-  every change, but only on the run's branch, in a worktree outside the person's projects. Analysis skills keep the
-  guard. Planned. ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md))
+- **Executor steps work only on a branch.** Six executor skills (`fix`, `implement`, `write-tests`, `write-docs`,
+  `upgrade-deps`, `iac-change`) write code, tests, documents, dependencies and infrastructure code without asking at
+  every change, but only on the run's branch, in a worktree outside the person's projects; they never push. Analysis
+  skills keep the guard. ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md))
 - **Gates and approvals.** The person approves the plan and the merge. Between them, gates decide: the repository's
   `make lint typecheck test` and the verdict of `change-review`. A failed gate sends the work back at most three
   times, then the process stops and asks. A process enters the catalogue only after its eval.
@@ -124,8 +126,9 @@ Open: who in a team decides to adopt the processes, and on what evidence, is not
 
 ## What it is not
 
-- **Not a runner.** Processes run in Claude Code (a session in the terminal or the desktop app) or in Mission
-  Control. This repository holds the skills, the process templates, the schemas and the renderer.
+- **Not a runtime of its own.** Processes run in Claude Code (the `run` skill or the workflow script, in the terminal
+  or the desktop app) or under a Mission Control mission. This repository holds the skills, the process templates, the
+  schemas, the scripts and the renderer.
 - **Not CI.** Gates run the repository's own commands during a run; the repository's pipeline stays where it is.
 - **Never merges.** A process opens a pull request; the person merges it.
 - **Not a tracker.** Work items live in GitHub issues or Azure DevOps; a process writes to them only after approval.
@@ -147,16 +150,19 @@ Results are not kept in this file. Each check says where and how it is measured.
   built fixture, with and without the plugin ([guides/testing.md](../guides/testing.md#evals)).
 - **Claude picks the right skill.** `tools/selection_check.py` loads every pack and checks which skill fires for
   each prompt ([guides/testing.md](../guides/testing.md#selection-check)).
-- **A process does what its template says.** A process enters the catalogue only after an eval on a fixture with a
-  problem that only the chain finds, passed in three runs. Not built yet.
-- **Records and reports keep their shape.** The renderer refuses a record that does not match the schema and a
-  report that misses a section its family or level requires. Not built yet.
-- **The planner picks the right process.** Measured like the selection check, once the catalogue holds three
-  processes. Not built yet.
+- **A process does what its template says.** A process enters the catalogue only after its eval on a fixture,
+  passed in three runs out of three. Every template has its case (`plugins/workflows/evals/<template>-runs-the-plan`,
+  and `run-carries-out-the-plan` for the architecture assessment); none has run yet, so every template is a draft.
+- **Records and reports keep their shape.** `record_check.py` refuses a record, a plan or a `run.json` that does not
+  match the schema, `run_folder.py add` refuses to add one, and `report.py` refuses to render a run with one.
+- **The planner picks the right process.** The planner's rules are tested on English and Serbian tasks
+  (`tests/test_process_check.py`), and the selection check holds cases whose expected skill is the planner; which
+  template a model picks by itself is measured once three templates are in the catalogue.
 
 Open:
 
-- No process has been measured yet; the first is the architecture assessment (see the [roadmap](../roadmap.md)).
+- No process eval has run yet; the architecture assessment was piloted on a fixture and a personal repository, and no
+  run has changed a real repository (the owner's steps are at the end of the [roadmap](../roadmap.md)).
 - What counts as "beats plain Claude" (which runs, how many per case, what difference is enough) is not defined.
 - No measure of real use (findings confirmed, time saved) is defined.
 

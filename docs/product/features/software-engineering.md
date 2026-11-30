@@ -50,12 +50,14 @@ in a process it adds it to the runner's run, and run alone it makes a run of one
 (`codebase-map`, `code-audit`, `dependency-audit`, `test-gap`, `security-audit`, `threat-model`) run at the
 architecture level, with the HTML report beside the Markdown; the skills of one change, one failure, one document or
 one incident (`impact`, `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`) run at the task
-level, Markdown only, and so do `release` and the executors `fix`, `implement` and `write-tests`, whose report is their pull request's description; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
+level, Markdown only, and so do `release` and the executors `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps`, whose report is their pull request's description; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
 give their document in the record and a short report around it. The first six are the steps of the architecture
 assessment; `impact`, `change-review`, `bug-hunt` and `docs-draft` are the steps of `ship-change`, and
 `incident-triage`, `bug-hunt`, `fix`, `change-review` and `postmortem` those of `incident-run`, and `bug-hunt`, `fix`
 and `change-review` those of `bugfix`, and `implement` and `change-review` those of `deliver-feature`, one run per
-task of an approved feature ([workflows.md](workflows.md#the-process-system)); `write-tests` runs alone. The planning skills are the steps of `plan-feature` (`feature-spec`
+task of an approved feature, `dependency-audit`, `upgrade-deps` and `change-review` those of `dependency-upgrade`,
+and `codebase-map`, `docs-draft` and `write-docs` steps of `document-repo`
+([workflows.md](workflows.md#the-process-system)); `write-tests` runs alone. The planning skills are the steps of `plan-feature` (`feature-spec`
 decides, `ticket-split` and `estimate` plan the tasks) and of `plan-epic` (`feature-spec` for the epic file,
 `ticket-split` in its epic mode for the features), and `release` closes `ship-change` once the person has merged, when
 the repository releases by tags.

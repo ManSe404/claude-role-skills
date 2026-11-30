@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import ROOT, load
+from conftest import EXECUTOR_SKILLS, ROOT, load
 
 SCRIPT = ROOT / "shared" / "mission_from_plan.py"
 COPY = ROOT / "plugins" / "workflows" / "skills" / "run" / "scripts" / "mission_from_plan.py"
@@ -55,9 +57,9 @@ def by_id(mission: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def make_executor(folder: Path) -> None:
-    """The example plan turned into one that changes code: a step in the do phase, the gates, the merge."""
+    """The example plan turned into one that changes code: an executor step, the gates, the merge."""
     plan = json.loads(plan_of(folder).read_text(encoding="utf-8"))
-    plan["steps"].append({"step": "06", "skill": "change-review", "phase": "do", "reads": ["05-test-gap.json"]})
+    plan["steps"].append({"step": "06", "skill": "fix", "phase": "do", "reads": ["05-test-gap.json"]})
     profile = "gates.py run: the profile's gates.commands"
     plan["gates"] = [
         {"name": "the repository's own checks", "after": "06", "check": profile},
@@ -110,7 +112,119 @@ def test_a_plan_that_changes_code_gets_the_runs_branch_and_the_profiles_gates(tm
     assert gates == ["gate-make-lint", "gate-make-typecheck", "gate-make-test"], "one per distinct command"
     assert [criteria[g]["command"] for g in gates] == ["make lint", "make typecheck", "make test"]
     assert "--verdict 02" in criteria["verdict-02-code-audit"]["command"]
-    assert "step-06-change-review" in criteria
+    assert "step-06-fix" in criteria
+    assert "--approval merge" in criteria["approval-merge"]["command"], "a merge with no step named waits at the end"
+
+
+def test_an_approval_without_an_executor_step_changes_no_code(tmp_path: Path) -> None:
+    """ship-change waits for the person's merge of their own branch and writes nothing: a merge or scope approval
+    alone makes no run branch, which would hold the target branch instead of the change. Only an executor step does."""
+    folder = example(tmp_path)
+    plan = json.loads(plan_of(folder).read_text(encoding="utf-8"))
+    plan["approvals"] += [
+        {"point": "scope", "status": "pending", "note": "After step 05 (05-test-gap.json). The merge is the person's."},
+        {"point": "merge", "status": "pending", "note": "The person merges."},
+    ]
+    plan["steps"][-1]["phase"] = "do"  # a phase alone does not make a step change code either
+    plan_of(folder).write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    code, out = cli("write", str(folder))
+    assert code == 0, out
+    assert out["branch"] is None and "branch" not in written(folder) and "Read-only" in out["when"]
+    assert not mp.changes_code(plan)
+    plan["steps"].append({"step": "06", "skill": "write-tests", "reads": ["05-test-gap.json"]})
+    assert mp.changes_code(plan)
+
+
+def test_the_executors_are_the_skills_that_say_so() -> None:
+    """mission_from_plan.py and run-plan.js name the executors (ADR 0013); both lists follow the skills."""
+    skills = sorted(s.name for s in EXECUTOR_SKILLS)
+    assert sorted(mp.EXECUTORS) == skills
+    script = (ROOT / "plugins" / "workflows" / "workflows" / "run-plan.js").read_text(encoding="utf-8")
+    found = re.search(r"^const EXECUTORS = \[(.*)\]$", script, re.M)
+    assert found and sorted(re.findall(r"'([\w-]+)'", found[1])) == skills
+
+
+# ---------------------------------------------------------------------------- an approval in the middle of a run
+
+
+def drafted(tmp_path: Path, template: str) -> Path:
+    """A run folder whose plan is drafted from a real template on an empty repository and approved by the person."""
+    env = {**os.environ, "CLAUDE_PAGES_DIR": str(tmp_path / "pages")}
+    repo = tmp_path / "repo"
+    repo.mkdir(exist_ok=True)
+
+    def script(name: str, *args: str) -> Any:
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "shared" / name), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+            env=env,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return json.loads(proc.stdout) if proc.stdout.startswith("{") else None
+
+    folder = Path(script("run_folder.py", "new", "repo", template, "--level", "task")["folder"])
+    plan = folder / "records" / "00-plan.json"
+    script(
+        "process_check.py", "plan", template, str(repo), "--run", folder.name, "--ask", "Fix it.",
+        "--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name",
+        "--why", "Started by name.", "-o", str(plan),
+    )  # fmt: skip
+    script("run_folder.py", "add", str(folder), str(plan))
+    script("run_folder.py", "approve", str(folder), "--by", "person")
+    return folder
+
+
+def test_a_mid_run_approval_is_a_criterion_only_the_persons_yes_passes(tmp_path: Path) -> None:
+    """bugfix stops after bug-hunt for the person's scope, and after the review for the merge: the mission waits at
+    both, in plan order, and each criterion holds only once run_folder.py approve recorded the yes (ADR 0017)."""
+    folder = drafted(tmp_path, "bugfix")
+    code, out = cli("write", str(folder))
+    assert code == 0, out
+    mission = written(folder)
+    assert mission["branch"] == f"run/{folder.name}", "bugfix holds the executor fix"
+    assert list(by_id(mission))[:5] == [
+        "step-01-bug-hunt",
+        "approval-scope-after-01",
+        "step-02-fix",
+        "step-03-change-review",
+        "approval-merge-after-03",
+    ]
+    criteria = by_id(mission)
+    assert "--approval scope --after 01" in criteria["approval-scope-after-01"]["command"]
+    assert "only the person" in criteria["approval-scope-after-01"]["text"]
+    code, out = cli("check", str(folder), "--approval", "scope", "--after", "01")
+    assert code == 1 and out["problems"] == ["approval scope after step 01: pending, waiting for the person's yes"]
+    env = {**os.environ, "CLAUDE_PAGES_DIR": str(tmp_path / "pages")}
+    approve = [sys.executable, str(ROOT / "shared" / "run_folder.py"), "approve", str(folder), "--point", "scope"]
+    subprocess.run([*approve, "--by", "A"], check=True, capture_output=True, timeout=60, env=env)
+    code, out = cli("check", str(folder), "--approval", "scope", "--after", "01")
+    assert code == 0 and out["ok"] and out["statuses"] == ["approved"]
+    assert cli("check", str(folder), "--approval", "merge")[0] == 1, "the merge is still the person's"
+    code, out = cli("check", str(folder), "--approval", "level")
+    assert code == 1 and "no approval point level" in out["problems"][0]
+
+
+def test_a_read_only_run_with_a_mid_run_approval_waits_for_it_too(tmp_path: Path) -> None:
+    """data-incident stops after pipeline-incident for the workaround and the rerun the person approves; it writes no
+    code, so its mission has no branch, and it is not done before that yes."""
+    folder = drafted(tmp_path, "data-incident")
+    code, out = cli("write", str(folder))
+    assert code == 0, out
+    mission = written(folder)
+    assert "branch" not in mission
+    ids = list(by_id(mission))
+    assert ids[:2] == ["step-01-pipeline-incident", "approval-scope-after-01"]
+    assert ids[-1] == "report"
+    plan = json.loads(plan_of(folder).read_text(encoding="utf-8"))
+    edit(
+        plan_of(folder),
+        approvals=[{**a, "status": "declined"} if a["point"] == "scope" else a for a in plan["approvals"]],
+    )
+    code, out = cli("check", str(folder), "--approval", "scope", "--after", "01")
+    assert code == 1 and out["problems"] == ["approval scope after step 01: declined"]
 
 
 def test_a_run_without_profile_settings_takes_the_default_gates(tmp_path: Path) -> None:

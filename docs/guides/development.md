@@ -48,11 +48,13 @@ a test holds the line, so a new shared script carries it too. A skill gets a cop
 the table of names is `SHARED` in `tools/sync_shared.py`. The copies are left out of mypy (`exclude` in
 `pyproject.toml`), since `shared/` is checked once: add a new shared script's name there as well.
 
-A change to `render_page.py` or `guard.py` reaches every skill. Check a change to the page by rendering an
-`example.json` and looking at it (headless Chrome `--screenshot` does):
+A change to `render_page.py` or `guard.py` reaches every skill. Check a change to the page by rendering a report and a
+chain's `example.json` and looking at them (headless Chrome `--screenshot` does):
 
 ```bash
-python3 shared/render_page.py plugins/ai-architect/skills/ai-architecture/references/example.json -o "$(mktemp -d)/page.html"
+d="$(mktemp -d)" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$d/"
+python3 shared/report.py "$d/2026-11-29-1015-architecture-assessment" --html yes            # report.md and report.html
+python3 shared/render_page.py plugins/workflows/skills/new-solution/references/example.json -o "$d/page.html"
 ```
 
 ## Changing a template of the repository standard
@@ -168,7 +170,11 @@ reads only earlier steps, a parallel group stands together and never reads itsel
 template that changes code has a do step, a `gates` gate after it and the merge approval. A skill that runs twice
 (`cloud-review` in `cloud-fix`) gives its second step an `id`, which reads and gates name. The templates are copied
 into the `plan` and `run` skills, so run the sync after a change; a new template is a draft (`status = "draft"`) until
-its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)). A new template gets its
+eval case, `plugins/workflows/evals/<template>-runs-the-plan/`, tagged `process` and the template's name, whose fixture
+drafts the plan from the template with `process_check.py plan` and approves it (a test checks every template has one);
+the runners decide that a plan changes code from its executor steps, so a new executor joins `EXECUTORS` in
+`shared/mission_from_plan.py` and `run-plan.js` (a test holds both lists to the skills).
 
 ```bash
 python3 shared/process_check.py check                     # every template, against the schema and the catalogue
@@ -179,6 +185,7 @@ python3 shared/process_check.py list --input period --level architecture        
 python3 shared/process_check.py list --input brief --level architecture         # a brief across areas: new-solution
 python3 shared/process_check.py list --input infra-findings --level task         # cloud findings to fix: cloud-fix
 python3 shared/process_check.py list --input work-item --level task             # a task ticket: deliver-feature
+python3 shared/process_check.py list --input dependencies --level task           # an upgrade wave: dependency-upgrade
 python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
   --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
 python3 shared/process_check.py plan new-solution SOLUTION_FOLDER --run 2026-11-30-1000-new-solution \
@@ -194,19 +201,20 @@ The run folder takes the person's yes with `run_folder.py approve FOLDER --by pe
 `hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
 change to the lists adds a sample. A new kind of input for the planner goes into the `input` enum of
 `shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, with a
-case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period`, `request` and
-`infra-findings` did.
+case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period`, `request`,
+`infra-findings` and `dependencies` did.
 
 ## Adding or changing a skill
 
 1. Follow "Rules for a skill" in [CLAUDE.md](../../CLAUDE.md): the sections and their order, the length, the
-   `description` and `when_to_use` budget, standard-library scripts, the `hooks:` block, the example page.
+   `description` and `when_to_use` budget, standard-library scripts, the `hooks:` block, the example record.
 2. Name the shared files the skill needs in its `SKILL.md`, then run `python3 tools/sync_shared.py`.
 3. Add the skill's name to its pack's `plugin.json` description (a test checks every skill is named there). When the
    pack's version moves, change it in `plugin.json` and `.claude-plugin/marketplace.json` together (a test checks
    they agree); [release.md](release.md) says when it moves and how it reaches people.
-4. Produce `references/example.json` by running the skill on a fixture, check it by hand, and render it. A skill
-   on records has `references/example-record.json` instead, rendered as a run of one step.
+4. Produce `references/example-record.json` by running the skill on a fixture, check it by hand, and render it as a
+   run of one step (`tests/test_report.py` does it for every skill on records). A chain has `references/example.json`,
+   a page, instead.
 5. Add an eval case under `plugins/PACK/evals/` (a test checks every skill has one).
 6. Update the documents the change makes wrong, in the same commit:
    - the pack's page in [product/features/](../product/features/) (what the skill writes, in words), and the

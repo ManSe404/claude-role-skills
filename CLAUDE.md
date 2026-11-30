@@ -1,11 +1,11 @@
 # claude-role-skills
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
-the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; most of it is
-planned, see `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
+the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; built, with
+fourteen draft templates and what is still open in `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
-four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (process chains over all the
-others) so far.
+four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the
+process templates and the chains over all the others).
 `docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
 planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
 written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
@@ -26,8 +26,8 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the
   profile's gate commands, so the profile files travel with it), of `record_check.py` with `record-schema.json` and
-  `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, status,
-  close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
+  `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, cost,
+  published, approve, status, close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
   (a run's git worktree, marked by `scripts/worktree.py`; the one shared script that changes git state, and only its
   own worktree and branch), of `tracker.py` with `work-items-schema.json` (the tracker writer, marked by
   `scripts/tracker.py`: it writes an approved work-item plan through `gh` or `az` only when the profile allows it, and

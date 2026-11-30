@@ -337,10 +337,10 @@ def test_a_verdict_gate_passes_unless_the_tone_is_bad(tmp_path: Path) -> None:
 
 
 def executor(tmp_path: Path) -> dict[str, Any]:
-    """A plan that changes code: a do step, a gate on the profile's commands after it, the merge at the end."""
+    """A plan that changes code: an executor step, a gate on the profile's commands after it, the merge at the end."""
     steps = [
         {"step": "01", "skill": "codebase-map", "phase": "assess", "reads": ["00-plan.json"]},
-        {"step": "02", "skill": "change-review", "phase": "do", "reads": ["01-codebase-map.json"]},
+        {"step": "02", "skill": "fix", "phase": "do", "reads": ["01-codebase-map.json"]},
     ]
     gates = [
         {"name": "the repository's own checks", "after": "02", "check": "gates.py run: the profile's gates.commands"}
@@ -361,7 +361,7 @@ def test_a_plan_that_changes_code_works_in_the_runs_worktree(tmp_path: Path) -> 
     responses = happy(tmp_path, prep)
     responses[EXEC_GATE.format(n=1)] = {"status": "fail", "summary": "make test: 1 failed."}
     responses[EXEC_GATE.format(n=2)] = {"status": "pass", "summary": "every gate passed"}
-    responses["fix 02 change-review, round 1"] = "fixed in abc1234"
+    responses["fix 02 fix, round 1"] = "fixed in abc1234"
     responses["report"] = {**responses["report"], "closed": False}
     out = run(tmp_path, responses, args={"folder": prep["folder"]})
     assert labels(out) == [
@@ -369,15 +369,15 @@ def test_a_plan_that_changes_code_works_in_the_runs_worktree(tmp_path: Path) -> 
         "worktree",
         "01 codebase-map",
         "status after 01",
-        "02 change-review",
+        "02 fix",
         "status after 02",
         EXEC_GATE.format(n=1),
-        "fix 02 change-review, round 1",
+        "fix 02 fix, round 1",
         EXEC_GATE.format(n=2),
         "report",
     ]
     worktree = str(tmp_path / "wt")
-    assert worktree in prompt(out, "02 change-review") and f"run/{RUN}" in prompt(out, "02 change-review")
+    assert worktree in prompt(out, "02 fix") and f"run/{RUN}" in prompt(out, "02 fix")
     assert worktree in prompt(out, EXEC_GATE.format(n=1))
     assert out["result"]["waiting_for_person"] == ["merge"]
     assert "merge" in prompt(out, "report")
@@ -389,11 +389,119 @@ def test_a_gate_failed_three_times_goes_back_to_the_planner(tmp_path: Path) -> N
     responses = happy(tmp_path, prep)
     for n in (1, 2, 3):
         responses[EXEC_GATE.format(n=n)] = {"status": "fail", "summary": "make test: 1 failed."}
-        responses[f"fix 02 change-review, round {n}"] = "tried"
+        responses[f"fix 02 fix, round {n}"] = "tried"
     out = run(tmp_path, responses, args=prep["folder"])
     assert sum(label.startswith("gate ") for label in labels(out)) == 3
     assert sum(label.startswith("fix ") for label in labels(out)) == 2
     assert labels(out)[-1] == "send back" and "three times" in out["result"]["why"]
+
+
+def bugfix(tmp_path: Path, merge: str = "pending") -> dict[str, Any]:
+    """A plan of the bugfix kind: bug-hunt, the executor fix gated by the checks, change-review, the merge after it."""
+    steps = [
+        {"step": "01", "skill": "bug-hunt", "phase": "assess", "reads": ["00-plan.json"]},
+        {"step": "02", "skill": "fix", "phase": "do", "reads": ["00-plan.json", "01-bug-hunt.json"]},
+        {"step": "03", "skill": "change-review", "phase": "check", "reads": ["01-bug-hunt.json", "02-fix.json"]},
+    ]
+    gates = [{"name": "the repository's checks", "after": "02", "check": "gates.py run: the profile's gates.commands"}]
+    approvals = [
+        {"point": "plan", "status": "approved", "at": "2026-11-30T10:21:00+01:00"},
+        {"point": "merge", "status": merge, "note": "After step 03 (03-change-review.json). The person approves."},
+    ]
+    return prepared(tmp_path, steps=steps, gates=gates, approvals=approvals, level="task")
+
+
+BUG_GATE = "gate the repository's checks after 02, round 1"
+
+
+@needs_node
+def test_a_merge_approval_without_an_executor_step_changes_no_code(tmp_path: Path) -> None:
+    """ship-change waits for the person's merge of their own branch: no executor, so no worktree, which would show the
+    review the target branch instead of the change; every step is told to change nothing."""
+    steps = [
+        {"step": "01", "skill": "impact", "phase": "assess", "reads": ["00-plan.json"]},
+        {"step": "02", "skill": "change-review", "phase": "check", "reads": ["01-impact.json"]},
+    ]
+    approvals = [
+        {"point": "plan", "status": "approved", "at": "2026-11-30T10:21:00+01:00"},
+        {"point": "merge", "status": "pending", "note": "The person merges their own branch."},
+    ]
+    prep = prepared(tmp_path, steps=steps, gates=[], approvals=approvals, level="task")
+    responses = happy(tmp_path, prep)
+    responses["report"] = {**responses["report"], "closed": False}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert "worktree" not in labels(out)
+    text = prompt(out, "02 change-review")
+    assert "Change nothing in the repository." in text and str(tmp_path / "acme-index") in text
+    assert "run/" not in text
+
+
+@needs_node
+def test_the_review_after_an_executor_reads_the_runs_branch(tmp_path: Path) -> None:
+    """change-review runs after fix: it reads every commit of run/<run-id> against the base the worktree was made from,
+    not HEAD~1 and not the repository's own checkout."""
+    prep = bugfix(tmp_path)
+    responses = happy(tmp_path, prep)
+    responses["worktree"] = {"ok": True, "path": str(tmp_path / "wt"), "branch": f"run/{RUN}", "base": "main"}
+    responses[BUG_GATE] = {"status": "pass", "summary": "every gate passed"}
+    responses["report"] = {**responses["report"], "closed": False}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out)[:3] == ["prepare", "worktree", "01 bug-hunt"]
+    review = prompt(out, "03 change-review")
+    assert f"the range main...run/{RUN} in the worktree {tmp_path / 'wt'}" in review
+    assert "never HEAD~1 alone" in review
+    assert "the range" not in prompt(out, "01 bug-hunt") and "the range" not in prompt(out, "02 fix")
+    assert out["result"]["waiting_for_person"] == ["merge"] and out["result"]["pull_requests"] == []
+
+
+@needs_node
+def test_after_the_merge_yes_the_pull_request_is_opened_and_its_address_recorded(tmp_path: Path) -> None:
+    """ADRs 0013 and 0017: after the person's merge yes the runner runs the executor's work.publish commands and
+    writes the address into the executor's record with run_folder.py published; the report names it."""
+    prep = bugfix(tmp_path, merge="approved")
+    prep["approvals"][1]["note"] += " Approved by Ana Example."
+    recorded = status(("01", "bug-hunt"), ("02", "fix"), ("03", "change-review"))["recorded"]
+    recorded[1].update(publish=True, pull_request="")
+    prep["recorded"] = recorded
+    responses = happy(tmp_path, prep)
+    url = "https://github.example.com/acme/acme-orders/pull/15"
+    responses["publish"] = {"status": "published", "pull_requests": [{"step": "02", "url": url}], "summary": "pushed"}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out) == ["prepare", "publish", "report"]
+    text = prompt(out, "publish")
+    assert f"{prep['folder']}/records/02-fix.json" in text and "work.publish" in text
+    assert f"run_folder.py published {prep['folder']} <NN> --url <address>" in text
+    assert "no merge" in text and "Approved by Ana Example." in text
+    assert url in prompt(out, "report")
+    assert out["result"]["status"] == "done" and out["result"]["pull_requests"] == [{"step": "02", "url": url}]
+
+    recorded[1]["pull_request"] = url  # opened already: a rerun publishes nothing again
+    out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    assert labels(out) == ["prepare", "report"]
+
+    recorded[1]["pull_request"] = ""
+    responses["publish"] = {"status": "failed", "pull_requests": [], "summary": "git push: rejected."}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out) == ["prepare", "publish"] and out["result"]["status"] == "stopped"
+    assert "rejected" in out["result"]["why"]
+
+
+@needs_node
+def test_a_step_after_the_merge_yes_runs_once_the_pull_request_is_open(tmp_path: Path) -> None:
+    """incident-run: the merge approval stands after the review and before the postmortem, so the pull request is
+    opened before the postmortem runs."""
+    prep = bugfix(tmp_path, merge="approved")
+    prep["steps"].append(
+        {"step": "04", "skill": "postmortem", "phase": "report", "reads": ["01-bug-hunt.json", "02-fix.json"]}
+    )
+    recorded = status(("01", "bug-hunt"), ("02", "fix"), ("03", "change-review"))["recorded"]
+    recorded[1].update(publish=True, pull_request="")
+    prep["recorded"] = recorded
+    responses = happy(tmp_path, prep)
+    responses["publish"] = {"status": "published", "pull_requests": [{"step": "02", "url": "https://x.example/1"}]}
+    responses["publish"]["summary"] = "pushed"
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out) == ["prepare", "worktree", "publish", "04 postmortem", "status after 04", "report"]
 
 
 def feature_plan(tmp_path: Path, level: str) -> dict[str, Any]:

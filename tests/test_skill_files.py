@@ -227,6 +227,26 @@ def test_every_skill_has_an_eval() -> None:
     assert not missing, f"no eval for {missing}"
 
 
+TEMPLATES = sorted(p.stem for p in (ROOT / "plugins" / "workflows" / "processes").glob("*.toml"))
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_every_process_template_has_an_eval_case(template: str) -> None:
+    """ADR 0017: a template enters the catalogue when its eval passes three runs out of three. Its case is tagged
+    `process` and the template's name, its fixture drafts the plan from that template (so the case runs the template,
+    not a chain skill of the same name), and a model grades what the run found."""
+    cases = []
+    for case in EVALS:
+        tags = re.search(r"^tags: \[(.*)\]$", (case / "case.yaml").read_text("utf-8"), re.M)
+        if tags and {"process", template} <= {tag.strip() for tag in tags[1].split(",")}:
+            cases.append(case)
+    assert cases, f"no eval case runs the template {template}"
+    for case in cases:
+        assert case.parent.parent.name == "workflows", case
+        assert re.search(rf'process_check\.py" plan {re.escape(template)} ', (case / "fixture.sh").read_text("utf-8"))
+        assert any("type: llm" in g.read_text("utf-8") for g in (case / "graders").glob("*.md")), case.name
+
+
 @pytest.mark.parametrize("case", EVALS, ids=EVAL_IDS)
 def test_eval_case_files_are_well_formed(case: Path) -> None:
     """Regression: a case.yaml holding a second YAML document fails to load, and `plugin validate` does not catch it."""

@@ -1,10 +1,11 @@
 # Documentation
 
-claude-role-skills is becoming a process system built on Claude Code skills by role: a planner composes a process (one
-family at one level) from the skills, each skill writes a step record, and the process ends in one report. Most of
-that is planned (ADRs 0010 to 0026): the planner, the runner, the run folder, the report renderer and the first
-process template exist, while each skill still counts with its own scripts and ends in one self-contained page.
-Read in this order:
+claude-role-skills is a process system built on Claude Code skills by role: a planner composes a process (one family
+at one level) from the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to
+0026). It is built: fifty-nine skills in ten role packs, six of them executors, write records; the planner, the
+runner, the run folder, the gates, the report renderer and fourteen process templates exist, every template a draft
+until its eval passes. What is still open, and what only the owner can do, ends the [roadmap](roadmap.md). Read in
+this order:
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
@@ -25,38 +26,38 @@ Read in this order:
 | 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-30 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, where pages go, and how to write a repository profile | current | 2026-11-30 |
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-30 |
-| 13b | [guides/running-a-process.md](guides/running-a-process.md) | how to plan, approve and carry out a process run in each of the three ways (the `run` skill, the workflow script, a Mission Control mission), and when to use which | current | 2026-11-30 |
-| 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-30 |
+| 13b | [guides/running-a-process.md](guides/running-a-process.md) | how to plan, approve and carry out a process run in each of the three ways (the `run` skill, the workflow script, a Mission Control mission), when to use which, and what each of the fourteen templates asks and where it stops | current | 2026-11-30 |
+| 14 | [roadmap.md](roadmap.md) | the status of each pack, the process templates with their status, the phases of the process system, what is left for the owner, the open decisions | current | 2026-11-30 |
 | 15 | [architecture/overview.md](architecture/overview.md) | the context, goals and constraints, how it is checked, what is open, and where each part of the architecture is described | current | 2026-11-30 |
-| 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report (partly built) | current | 2026-11-30 |
+| 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report | current | 2026-11-30 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-30 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-30 |
-| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the page | current | 2026-11-30 |
-| 19 | [diagrams/flow-workflow-chain.md](diagrams/flow-workflow-chain.md) | how a workflow runs its steps | current | 2026-11-29 |
-| 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the planned blocks | current | 2026-11-30 |
-| 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report (planned), with the ADRs | current | 2026-11-30 |
+| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the record and its report | current | 2026-11-30 |
+| 19 | [diagrams/flow-workflow-chain.md](diagrams/flow-workflow-chain.md) | how a workflow runs its steps | current | 2026-11-30 |
+| 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the process system's blocks | current | 2026-11-30 |
+| 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report, with the ADRs | current | 2026-11-30 |
 | 19c | [architecture/data.md](architecture/data.md) | what the skills read, what they write and where it lives, the page JSON and the step record | current | 2026-11-30 |
-| 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-29 |
+| 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-30 |
 | 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-30 |
 | 20a | [architecture/risks.md](architecture/risks.md) | what could make it fail or hard to change, what holds each risk, and the debt | current | 2026-11-30 |
-| 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-29 |
+| 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-30 |
 | 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-30 |
-| 22a | [reference/configuration.md](reference/configuration.md) | every environment variable and configuration file, its default and the code that reads it | current | 2026-11-29 |
+| 22a | [reference/configuration.md](reference/configuration.md) | every environment variable and configuration file, its default and the code that reads it | current | 2026-11-30 |
 | 22b | [reference/cli.md](reference/cli.md) | every shared script, tool and make target, with its commands, flags and exit codes | current | 2026-11-30 |
 | 22c | [reference/data-model.md](reference/data-model.md) | the file formats the repository defines, each with its schema, prose and check | current | 2026-11-30 |
-| 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-29 |
-| 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-29 |
-| 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-29 |
+| 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-30 |
+| 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-30 |
+| 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-30 |
 | 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-30 |
-| 24a | [guides/release.md](guides/release.md) | how a pack version moves: both manifests, the skills list, CI, and how people get it | current | 2026-11-29 |
-| 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-30 |
-| 25a | [operations/](operations/README.md) | not applicable: nothing runs as a service, so no runbooks | current | 2026-11-29 |
-| 25b | [operations/postmortems/](operations/postmortems/README.md) | none yet, and where one would go | current | 2026-11-29 |
+| 24a | [guides/release.md](guides/release.md) | how a pack version moves: both manifests, the skills list, CI, and how people get it | current | 2026-11-30 |
+| 25 | [guides/testing.md](guides/testing.md) | unit tests, evals (each process template's case among them) and the selection check | current | 2026-11-30 |
+| 25a | [operations/](operations/README.md) | not applicable: nothing runs as a service, so no runbooks | current | 2026-11-30 |
+| 25b | [operations/postmortems/](operations/postmortems/README.md) | none yet, and where one would go | current | 2026-11-30 |
 
-The page JSON format every skill writes is [shared/page-format.md](../shared/page-format.md), the step record a step
-of a process will write, and the report rendered from the records, are in
-[shared/record-format.md](../shared/record-format.md), and the rules for agents working in the repository are in
+The step record every skill writes, the plan, `run.json` and the report rendered from the records are in
+[shared/record-format.md](../shared/record-format.md), the blocks of a record's section and of a chain's page in
+[shared/page-format.md](../shared/page-format.md), and the rules for agents working in the repository are in
 [CLAUDE.md](../CLAUDE.md).
 
 ## Decisions

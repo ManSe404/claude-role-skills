@@ -1,9 +1,10 @@
 # Page design
 
-Every skill ends in a page drawn by `shared/render_page.py`, so this is the design of every skill's output, and of the
-report of a run, which `shared/report.py` draws through the same renderer (below). How the page is produced is in
-[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today); the JSON format a skill writes is
-[shared/page-format.md](../../shared/page-format.md).
+Every report of a run, and the page of each of the seven chains, is drawn by `shared/render_page.py`, so this is the
+design of every skill's output: a skill writes a step record, and `shared/report.py` draws the report of its run
+through the same renderer (below). How it is produced is in
+[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today); the blocks a record's section holds are those
+of [shared/page-format.md](../../shared/page-format.md).
 
 ## The look
 

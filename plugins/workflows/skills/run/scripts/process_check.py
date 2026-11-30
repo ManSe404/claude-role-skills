@@ -79,7 +79,8 @@ LEVELS = ("architecture", "epic", "feature", "task")
 # run-records a failed load's run records, period a period that closes on a platform (a monthly review), request new
 # work for a repository in the person's words, to be specified and planned (a feature or an epic), docs-request a
 # request to document a repository as a whole or bring its docs set back in line with the code, infra-findings the
-# findings of a cloud review (or a cloud-design decision) to be carried out in the infrastructure code.
+# findings of a cloud review (or a cloud-design decision) to be carried out in the infrastructure code, dependencies a
+# request to upgrade the repository's dependencies, or a dependency audit's upgrade plan to carry out.
 INPUTS = (
     "repository",
     "diff",
@@ -93,6 +94,7 @@ INPUTS = (
     "request",
     "docs-request",
     "infra-findings",
+    "dependencies",
 )
 CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"

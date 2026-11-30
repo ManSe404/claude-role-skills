@@ -428,3 +428,38 @@ def test_inventory_finds_agents_started_as_programs(tmp_path: Path) -> None:
     assert summary["agent_programs_skipping_permissions"] == 3
     assert summary["agent_programs_without_visible_limit"] == 3
     assert summary["agent_programs_with_prompt_from_a_variable"] == 4
+
+
+def test_ai_stack_writes_a_nothing_to_pick_record_when_the_pattern_ruled_every_model_out(tmp_path: Path) -> None:
+    """new-solution runs ai-stack after ai-pattern whatever the pattern decided: with no model left, the record says
+    there is nothing to pick, in the shape its SKILL.md gives, and passes record_check.py."""
+    skill = ROOT / "plugins" / "ai-architect" / "skills" / "ai-stack"
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    assert "Nothing to pick:" in text and "skip steps 2 to 9" in " ".join(text.split())
+    record: dict[str, Any] = json.loads((skill / "references" / "example-record.json").read_text(encoding="utf-8"))
+    ruling = "A rule table answers every question in the brief; no model is needed (ai-pattern, option 0)."
+    record["section"] = {
+        "title": "AI stack",
+        "intro": "The pattern of 01-ai-pattern.json rules every model out, so there is no stack to pick.",
+        "blocks": [
+            {"type": "list", "title": "Constraints", "items": ["Customer data stays in the EU tenant."]},
+            {"type": "list", "title": "Nothing to pick", "items": [ruling, "The rule table is built by arch-style."]},
+        ],
+    }
+    record.update(
+        decisions=[{"title": "No AI stack", "chosen": "No AI stack", "because": ruling}],
+        findings=[],
+        open=[],
+        verdict={"text": "Nothing to pick: ai-pattern ruled every model out.", "tone": "info"},
+        facts={"scope": record["facts"]["scope"], "costs": [], "components": [], "regions": []},
+        next={"skill": "arch-style", "why": "The pattern names a rule table, which the style decision places."},
+    )
+    folder = tmp_path / "runs" / record["run"]
+    (folder / "records").mkdir(parents=True)
+    path = folder / "records" / f"{record['step']}-ai-stack.json"
+    path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    checker = skill / "scripts" / "record_check.py"
+    proc = subprocess.run(
+        [sys.executable, str(checker), str(path)], capture_output=True, text=True, check=False, timeout=60
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr

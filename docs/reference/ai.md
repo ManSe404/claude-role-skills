@@ -27,16 +27,17 @@ copies into their own CLAUDE.md.
 - **The selection check** runs `claude -p` with `--tools Skill` (or `default` with `--all-tools`),
   `--allowedTools Skill`, `--max-turns 1`, `--max-budget-usd 1` per case, `--strict-mcp-config` and
   `--no-session-persistence`, with a timeout of 180 seconds per case.
-- **Executor skills (planned)** work without the guard but only on the run's branch in its worktree
+- **Executor skills** (`fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`) ask nothing per
+  change, but their guard lets a change through only in the run's worktree and refuses a push, `gh`, leaving the
+  branch, a cloud account and its credentials; a lock tool's network asks
   ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 
 ## Limits on agents
 
-Today a skill runs inside one turn of the person's session, and a workflow calls its steps in order in the same
-session. Planned: each step of a run in its own subagent with a clean context
-([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)); at most three rounds of fixes after a red gate, then
-the process stops and asks; a workflow may call another two levels deep by default; a change of scope waits for the
-person's approval ([ADR 0017](../adr/0017-gates-approvals-and-evals.md),
+A skill run alone runs inside one turn of the person's session, and a chain calls its steps in order in the same
+session. A process run starts each step in its own subagent with a clean context
+([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)); after a red gate at most three rounds of fixes, then
+the step is `blocked` and the run goes back to the planner; a change of scope waits for the person's approval ([ADR 0017](../adr/0017-gates-approvals-and-evals.md),
 [ADR 0015](../adr/0015-the-planner-starts-from-templates.md)).
 
 ## Evals and thresholds
@@ -45,7 +46,7 @@ person's approval ([ADR 0017](../adr/0017-gates-approvals-and-evals.md),
 |---|---|---|
 | `claude plugin eval`, one case per skill | the skill finds the planted problem on a fixture, and fired; with and without the plugin unless `--ablation none` | the case's graders; results stay outside the repository ([guides/testing.md](../guides/testing.md#evals)) |
 | `tools/selection_check.py` | which skill Claude picks with every pack loaded | a case passes when the pick is in its `expect` list; the run stops at `--budget` (25 dollars by default) |
-| A process before it enters the catalogue (planned) | the process does what its template says, on a fixture with a problem only the chain finds | three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)) |
+| A process before it enters the catalogue | the runner carries the template's approved plan out on a fixture and finds what the case grades (`plugins/workflows/evals/<template>-runs-the-plan`); none has run yet | three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)) |
 
 ## What data goes to the provider
 

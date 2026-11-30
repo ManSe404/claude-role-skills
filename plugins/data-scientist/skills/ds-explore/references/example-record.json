@@ -3,7 +3,7 @@
  "run": "2026-11-29-1000-ds-explore",
  "step": "01",
  "skill": "ds-explore",
- "version": "0.2.13",
+ "version": "0.2.14",
  "started": "2026-11-29T10:00:00+01:00",
  "ended": "2026-11-29T10:38:00+01:00",
  "input": {

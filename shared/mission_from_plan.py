@@ -3,7 +3,7 @@
 
 Usage:
     python3 mission_from_plan.py write FOLDER [-o MISSION.toml] [--protect PATH ...]
-    python3 mission_from_plan.py check FOLDER (--step NN | --verdict NN)
+    python3 mission_from_plan.py check FOLDER (--step NN | --verdict NN | --approval POINT [--after NN])
 
 Way 3 of carrying out a plan (ADR 0022: a Mission Control mission may carry out the same plan file): "done" is decided
 by checks that Mission Control runs outside the session, on the commits of the mission's branch, in its own export of
@@ -13,22 +13,32 @@ each commit (ADR 0017). FOLDER is a run folder (ADR 0019) whose plan, records/00
   `protect`, `[[criteria]]` with `id`, `text`, `command` and `timeout_seconds`) and writes it to FOLDER/mission.toml,
   or -o, a file that must not exist yet: a started mission is frozen, and Mission Control warns when its file changes.
   - name: the run id; goal: the plan's ask, on one line.
-  - branch: run/<run-id> when the plan changes code (a step in the do phase, or the merge approval: ADR 0013); none
-    for a read-only plan, so Mission Control takes the branch checked out at the start.
+  - branch: run/<run-id> when the plan changes code, which is when it holds an executor step (EXECUTORS, the skills
+    whose SKILL.md says "Executor skill:", ADR 0013); none for a read-only plan, so Mission Control takes the branch
+    checked out at the start. An approval decides nothing here: ship-change waits for the person's merge of their own
+    branch and writes nothing, and a run branch made for it would hold the target branch, not the change.
   - protect: repository-relative paths only, from --protect. The run's records live outside the repository
     (ADR 0019), and Mission Control finds a protected change with `git diff` inside it, where a path outside fails
     every check after the start; so the records are held by the criteria instead, frozen when the mission starts.
   - criteria: one per step of the plan, "its record exists, passes record_check.py, was added to the run and ended
-    done" (this script's check --step); one per distinct gate command (a gate on the profile's commands gives one per
-    command of run.json's profile, make lint, make typecheck and make test by default, run as they are in Mission
-    Control's export of the commit); one per gate on a step's verdict (check --verdict: it passes unless the tone is
-    bad); and one for the report, "report.md exists, and report.html at the architecture and epic level" (ADR 0022).
+    done" (this script's check --step); after the step an approval of the plan follows ("After step NN", the scope
+    of bugfix and data-incident, the level of plan-feature, the merge), one for the person's yes there (check
+    --approval: the plan's approval at that point is approved), so a mission is never done while the run waits for
+    the person, and no session can carry the steps past a point only the person passes (ADR 0017); one per distinct
+    gate command (a gate on the profile's commands gives one per command of run.json's profile, make lint, make
+    typecheck and make test by default, run as they are in Mission Control's export of the commit); one per gate on
+    a step's verdict (check --verdict: it passes unless the tone is bad); and one for the report, "report.md exists,
+    and report.html at the architecture and epic level" (ADR 0022). One mission holds the whole plan: a run that
+    stops at an approval stays one mission, whose approval criterion fails until the person's yes, rather than two
+    missions with a frozen file each.
   The commands name this script, record_check.py and the run folder by their absolute paths on this machine, because
   Mission Control runs them from its export of the commit; python3 3.11 or later must be on its PATH. The file is
   checked against the rules Mission Control's parser enforces before it is written.
 - check: one criterion, for the mission's commands. --step NN: the plan's step NN has its record,
   records/NN-<skill>.json, which passes record_check.py, belongs to this run, is listed in run.json (added through
   run_folder.py) and ended done. --verdict NN: that record exists and passes, and its verdict's tone is not bad.
+  --approval POINT [--after NN]: every approval of the plan at that point (after step NN when given) is approved;
+  pending or declined fails.
 
 JSON on stdout. Exit 0 when the mission is written or the criterion holds; 1 with the problems when the plan is not
 approved, a file fails its check, the output exists or the criterion does not hold; 2 when FOLDER is not a run folder or
@@ -69,6 +79,11 @@ SLUG_CHARS = 48
 STEP = re.compile(r"^(0[1-9]|[1-9][0-9])$")
 VERDICT_GATE = re.compile(r"^the verdict of (?P<step>\d{2})-[a-z0-9-]+\.json$")
 PROFILE_GATES = "gates.py run"  # how process_check.py writes a gate on the profile's commands into the plan
+AFTER_STEP = re.compile(r"^After step (?P<step>\d{2})\b")  # how process_check.py places an approval after a step
+POINTS = ("level", "scope", "merge")  # the approvals a mission waits for; the plan's own is given before it is written
+# The executor skills (ADR 0013): the skills whose SKILL.md has the line "Executor skill:". A plan that holds one
+# changes code; tests/test_mission_from_plan.py keeps this list equal to the skills, and run-plan.js holds the same.
+EXECUTORS = ("fix", "iac-change", "implement", "upgrade-deps", "write-docs", "write-tests")
 
 
 class Refused(Exception):
@@ -137,8 +152,15 @@ def approved(plan: Json) -> bool:
 
 
 def changes_code(plan: Json) -> bool:
-    """A plan whose steps change code: a step in the do phase, or the person's merge at the end (ADRs 0013, 0017)."""
-    return any(s.get("phase") == "do" for s in plan["steps"]) or any(a["point"] == "merge" for a in plan["approvals"])
+    """A plan whose steps change code: it holds an executor step (ADR 0013). The approvals decide nothing: a merge or
+    scope point alone (ship-change's wait for the person's merge) changes no file."""
+    return any(s["skill"] in EXECUTORS for s in plan["steps"])
+
+
+def after_step(approval: Json) -> str | None:
+    """The step an approval follows, from the note process_check.py writes ("After step NN (...)")."""
+    found = AFTER_STEP.match(approval.get("note", ""))
+    return found["step"] if found else None
 
 
 def gate_commands(run: Json) -> list[str]:
@@ -163,6 +185,7 @@ def _python(script: Path, *args: str) -> str:
 def criteria(folder: Path, run: Json, plan: Json, script: Path) -> list[dict[str, Any]]:
     """The mission's criteria: the steps, the gates and the report, in that order."""
     out: list[dict[str, Any]] = []
+    waits = [a for a in plan["approvals"] if a["point"] in POINTS]
     for step in plan["steps"]:
         out.append(
             {
@@ -173,6 +196,8 @@ def criteria(folder: Path, run: Json, plan: Json, script: Path) -> list[dict[str
                 "timeout_seconds": STEP_TIMEOUT,
             }
         )
+        out += [approval_criterion(folder, script, a, step) for a in waits if after_step(a) == step["step"]]
+    out += [approval_criterion(folder, script, a, None) for a in waits if after_step(a) is None]
     commands: dict[str, str] = {}  # command -> the gates it stands for
     for gate in plan["gates"]:
         where = f"{gate['name']}, after step {gate['after']}"
@@ -215,6 +240,20 @@ def criteria(folder: Path, run: Json, plan: Json, script: Path) -> list[dict[str
         }
     )
     return out
+
+
+def approval_criterion(folder: Path, script: Path, approval: Json, step: Json | None) -> dict[str, Any]:
+    """The person's yes at an approval point: it holds only once run_folder.py approve recorded it (ADR 0017)."""
+    point = approval["point"]
+    where = f" after step {step['step']}, {step['skill']}" if step else ""
+    after = ["--after", step["step"]] if step else []
+    return {
+        "id": f"approval-{point}" + (f"-after-{step['step']}" if step else ""),
+        "text": f"The person's yes at the {point} point{where} is recorded in the plan (run_folder.py approve); only "
+        "the person gives it, and the steps after it wait for it",
+        "command": _python(script, "check", str(folder), "--approval", point, *after),
+        "timeout_seconds": STEP_TIMEOUT,
+    }
 
 
 def protect_paths(paths: list[str]) -> list[str]:
@@ -386,6 +425,32 @@ def check_criterion(folder: Path, step: str, verdict: bool, check: Check) -> dic
     return result
 
 
+def check_approval(folder: Path, point: str, after: str | None, check: Check) -> dict[str, Any]:
+    """Whether the person approved the plan's approval at POINT (after step NN when given)."""
+    if after is not None and not STEP.match(after):
+        raise Refused([f"after: {after!r} is a step's two digits, 01 to 99"])
+    run, plan = read_run(folder, check)
+    found = [a for a in plan["approvals"] if a["point"] == point and (after is None or after_step(a) == after)]
+    where = f" after step {after}" if after else ""
+    if not found:
+        raise Refused([f"approval: the plan has no approval point {point}{where}"])
+    problems = [
+        f"approval {point}{where}: {a['status']}"
+        + (", waiting for the person's yes" if a["status"] == "pending" else "")
+        for a in found
+        if a["status"] != "approved"
+    ]
+    return {
+        "run": run["run"],
+        "criterion": "approval",
+        "point": point,
+        "after": after,
+        "statuses": [a["status"] for a in found],
+        "ok": not problems,
+        "problems": problems,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -400,11 +465,15 @@ def main(argv: list[str] | None = None) -> int:
     which = one.add_mutually_exclusive_group(required=True)
     which.add_argument("--step", metavar="NN", help="the step's record exists, passes, was added and ended done")
     which.add_argument("--verdict", metavar="NN", help="the step's record exists and its verdict is not bad")
+    which.add_argument("--approval", choices=POINTS, help="the person's yes at this approval point of the plan")
+    one.add_argument("--after", metavar="NN", help="with --approval: the point that follows step NN")
     args = parser.parse_args(argv)
     try:
         check = Check()
         if args.command == "write":
             result = write_mission(args.folder, args.out, args.protect, check)
+        elif args.approval:
+            result = check_approval(args.folder, args.approval, args.after, check)
         else:
             result = check_criterion(args.folder, args.step or args.verdict, bool(args.verdict), check)
     except Refused as exc:

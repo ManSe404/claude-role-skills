@@ -118,7 +118,7 @@ node id without a kind prefix, a class never defined); warnings do not fail.
 ## The process system
 
 The planner (`plan`) and the runner (`run`) in the `workflows` pack use these ([roadmap.md](../roadmap.md), phase 2,
-item 0); `worktree.py` waits for a template that changes code. The same scripts serve the two other ways of carrying
+item 0); `worktree.py` serves the plans with an executor step. The same scripts serve the two other ways of carrying
 out an approved plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow script
 `/workflows:run-plan` (below) starts agents that call them, and `mission_from_plan.py` writes a Mission Control
 mission whose criteria call them.
@@ -127,7 +127,7 @@ mission whose criteria call them.
 
 The Claude Code workflow script `plugins/workflows/workflows/run-plan.js` (way 2): it carries out an approved plan
 as the `run` skill does, one agent per step, a parallel group at once, `run_folder.py status` after each group, the
-plan's gates through `gates.py` or a step's verdict, a stop at every approval point, after the person's yes at the level point `tracker.py apply --links-later` on `work-items.json` (one agent, `tracker`) before `write-docs` writes the item file on the run's branch, and `report.py` at the end
+plan's gates through `gates.py` or a step's verdict, a stop at every approval point, the run's worktree before the first executor step (a plan with an executor step changes code; an approval alone does not), a step after the executor told to read `<base>...run/<run-id>`, after the person's yes at the level point `tracker.py apply --links-later` on `work-items.json` (one agent, `tracker`) before `write-docs` writes the item file on the run's branch, after the person's yes at the merge point the executor's `work.publish` commands and `run_folder.py published` (one agent, `publish`), and `report.py` at the end
 ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 It is not a Python script: Claude Code runs it as `/workflows:run-plan`, in the background, and `/workflows` shows
 its progress.
@@ -148,7 +148,9 @@ approves with `run_folder.py approve`, then the script runs again and skips the 
 blocked, no record and no page, a gate failed three times or a gate that cannot run: the run is closed blocked and goes
 back to `/workflows:plan`) or `stopped` (the plan has problems, or an agent gave no answer; the run is left as it
 was). `tracker` says what the tracker writer did after a level approval: `written`, `locked` (the profile's
-`tracker.write`), `failed` or `invalid`, or null when the plan has no approved level point and split. A failed gate on a read-only plan goes back at once, since nothing in it may change code; on a plan that changes
+`tracker.write`), `failed` or `invalid`, or null when the plan has no approved level point and split. `pull_requests`
+lists the step and address of each pull request opened after the merge approval; a publish that fails returns
+`stopped` with what failed, and running the script again retries only what is not in a record yet. A failed gate on a read-only plan goes back at once, since nothing in it may change code; on a plan that changes
 code an agent fixes what the gate names in the run's worktree, up to three rounds.
 
 ### mission_from_plan.py
@@ -158,16 +160,17 @@ Writes a Mission Control mission for a run from its approved plan, and checks on
 
 ```text
 mission_from_plan.py write FOLDER [-o MISSION.toml] [--protect PATH ...]
-mission_from_plan.py check FOLDER (--step NN | --verdict NN)
+mission_from_plan.py check FOLDER (--step NN | --verdict NN | --approval POINT [--after NN])
 ```
 
 | Command or flag | What it does |
 |---|---|
-| `write` | the mission file in Mission Control's format: `name` (the run id), `goal` (the plan's ask), `branch` (`run/<run-id>` when the plan changes code: a step in the do phase or the merge approval; left out for a read-only plan), `protect`, and `[[criteria]]`: one per step (`check --step`), one per distinct gate command (the profile's commands in `run.json` for a gate on them, `make lint`, `make typecheck` and `make test` by default, run as they are in Mission Control's export of the commit), one per verdict gate (`check --verdict`), and one for the report (`report.md`, and `report.html` at the architecture and epic level). Refused when the plan is not approved; checked against the rules of Mission Control's parser before it is written |
+| `write` | the mission file in Mission Control's format: `name` (the run id), `goal` (the plan's ask), `branch` (`run/<run-id>` when the plan holds an executor step, `EXECUTORS` in the script; left out otherwise, whatever the approvals), `protect`, and `[[criteria]]`: one per step (`check --step`), after each step the approval that follows it, level, scope or merge (`check --approval`; one with no step named comes after the last step), one per distinct gate command (the profile's commands in `run.json` for a gate on them, `make lint`, `make typecheck` and `make test` by default, run as they are in Mission Control's export of the commit), one per verdict gate (`check --verdict`), and one for the report (`report.md`, and `report.html` at the architecture and epic level). Refused when the plan is not approved; checked against the rules of Mission Control's parser before it is written |
 | `-o MISSION.toml` | where to write it; default `FOLDER/mission.toml`; refused when the file exists, because a started mission is frozen |
 | `--protect PATH` | a repository-relative path whose change Mission Control flags; repeatable. The records live outside the repository, so they are held by the criteria, never listed here |
 | `check --step NN` | the plan's step `NN` has its record, which passes `record_check.py`, belongs to the run, is listed in `run.json` and ended `done` |
 | `check --verdict NN` | step `NN`'s record exists and passes, and its verdict's tone is not `bad` |
+| `check --approval POINT [--after NN]` | every approval of the plan at `POINT` (`level`, `scope` or `merge`; after step `NN` when given) is `approved`; `pending` or `declined` fails, so only the person's yes, recorded by `run_folder.py approve`, passes it |
 
 `write` prints `{"ok", "mission", "run", "branch", "criteria", "start", "when"}`: the file, the criterion ids, the
 `mission-control start` command and when to start it. The commands in the file name this script, the run folder and
@@ -265,6 +268,7 @@ step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-r
 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
 run_folder.py add FOLDER RECORD.json
 run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
+run_folder.py published FOLDER STEP --url URL
 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
 run_folder.py status FOLDER
 run_folder.py close FOLDER --status done|blocked|cancelled
@@ -276,6 +280,7 @@ run_folder.py list REPO
 | `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
 | `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval, the run is closed or its currency differs |
 | `cost` | what step `STEP` (two digits) spent, as the runner measured it, written into its record: `--tokens` replaces the tokens (a subagent cannot see its own usage, so its record says 0, while the Agent tool gives the runner each subagent's usage), `--money` and `--minutes` replace theirs only when given; the record is checked again and `run.json`'s totals summed again; refused for a closed run, the plan (`00`) or a step with no record |
+| `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
 | `close` | set the final status and end time; a run closed `done` or `cancelled` takes no more records |
