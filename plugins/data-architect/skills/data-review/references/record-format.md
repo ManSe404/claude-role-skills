@@ -243,7 +243,9 @@ The plan's `status` is `needs-approval` until the person approves the plan, then
 makes that change: it marks the plan point `approved` with the time and who gave it (in `note`), sets the plan `done`
 and the run `approved`; at another point (`--point level`, `scope`, `merge`) it marks that approval and sets the run
 `running`. The planner drafts the plan from its process template with `process_check.py plan`, and
-`process_check.py check-plan` holds a plan to that template.
+`process_check.py check-plan` holds a plan to that template. A planning step's record (ADR 0015; `solution-brief` for
+a brief) given with `plan --record` decides the conditions it names in `facts.areas` (`area`, `needed`, `why`), in
+place of the files, and a step dropped for it carries its `why`.
 
 ## run.json
 

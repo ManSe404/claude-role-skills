@@ -24,7 +24,14 @@ DATA_INCIDENT = tomllib.loads((PROCESSES / "data-incident.toml").read_text(encod
 PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(encoding="utf-8"))
 SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding="utf-8"))
 INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
-NAMES = ["architecture-assessment", "data-incident", "incident-run", "model-build", "platform-month", "ship-change"]
+NAMES = [
+    "architecture-assessment", "data-incident", "incident-run", "model-build", "new-solution", "platform-month",
+    "ship-change",
+]  # fmt: skip
+NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
+BRIEF_RECORD = (
+    ROOT / "plugins" / "solutions-architect" / "skills" / "solution-brief" / "references" / "example-record.json"
+)
 SCHEMAS = record_check.Schemas(ROOT / "shared")
 SKILLS = {p.parent.name for p in ROOT.glob("plugins/*/skills/*/SKILL.md")}
 RUN = "2026-11-29-2200-architecture-assessment"
@@ -214,6 +221,43 @@ def test_the_incident_run_template_waits_for_the_fix_and_ends_in_the_postmortem(
     assert problems(INCIDENT_RUN, "incident-run.toml") == []
 
 
+SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"]
+
+
+def test_the_new_solution_template_is_decision_and_plan_at_the_architecture_level() -> None:
+    """ADR 0015: solution-brief is the planning step of a brief, and a brief across areas is a new solution, which
+    holds the architecture rules of ADR 0011 (ADR 0020). The specialists of each area are conditional on the area; the
+    three that decide separate areas run at once, ai-stack needs the pattern and cloud-design hosts what all decide.
+    No code changes, so no gate; the person settles the framing before the specialists start."""
+    steps = pc.steps_of(NEW_SOLUTION)
+    assert [(s["skill"], s["phase"]) for s in steps] == [
+        ("solution-brief", "assess"), *((s, "decide") for s in SPECIALISTS), ("solution-blueprint", "plan"),
+        ("arch-review", "check"), ("threat-model", "check"),
+    ]  # fmt: skip
+    assert {s["skill"]: s.get("when") for s in steps if "when" in s} == {
+        "ai-pattern": "ai", "data-platform": "data", "arch-style": "software", "ai-stack": "ai", "cloud-design": "cloud"
+    }  # fmt: skip
+    assert {s["skill"]: s["parallel_group"] for s in steps if "parallel_group" in s} == {
+        "ai-pattern": "areas", "data-platform": "areas", "arch-style": "areas",
+        "arch-review": "reviews", "threat-model": "reviews",
+    }  # fmt: skip
+    by_skill = {s["skill"]: s for s in steps}
+    assert by_skill["ai-stack"]["reads"] == ["solution-brief", "ai-pattern"]
+    assert by_skill["cloud-design"]["reads"] == ["solution-brief", *SPECIALISTS[:4]]
+    assert by_skill["solution-blueprint"]["reads"] == ["solution-brief", *SPECIALISTS]
+    assert (NEW_SOLUTION["family"], NEW_SOLUTION["level"], NEW_SOLUTION["inputs"]) == (
+        "decision-and-plan",
+        "architecture",
+        ["brief"],
+    )
+    assert (NEW_SOLUTION["changes_code"], NEW_SOLUTION["gates"]) == (False, [])
+    assert [(a["point"], a.get("after")) for a in NEW_SOLUTION["approvals"]] == [
+        ("plan", None), ("scope", "solution-brief")
+    ]  # fmt: skip
+    assert NEW_SOLUTION["report"]["base"] == "decision-and-plan"
+    assert problems(NEW_SOLUTION, "new-solution.toml") == []
+
+
 def test_an_unknown_skill_is_refused() -> None:
     data = changed()
     data["phases"]["assess"]["steps"][0]["skill"] = "map-everything"
@@ -305,6 +349,8 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "run-records", "--level", "feature")[1]["rule"] == "none"  # the contract changes: ask
     assert cli("list", "--input", "period", "--level", "architecture")[1]["matched"] == ["platform-month"]  # a month
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"  # a period is not a repo
+    assert cli("list", "--input", "brief", "--level", "architecture")[1]["matched"] == ["new-solution"]  # across areas
+    assert cli("list", "--input", "brief", "--level", "feature")[1]["rule"] == "none"  # one capability: ask
 
 
 # The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
@@ -332,7 +378,16 @@ RULE_EXAMPLES = [
     # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
     ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
     ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
-    ("evo brifa od klijenta, šta dalje", "brief", "architecture", [], "person"),
+    ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"], "name"),
+    (
+        "here is the client brief: an assistant over our documents, reporting and hosting",
+        "brief",
+        "architecture",
+        ["new-solution"],
+        "name",
+    ),
+    # a small brief at the feature level (one capability): no template answers it, so two proposals
+    ("brief: one internal booking page for one team", "brief", "feature", [], "person"),
     ("implement ticket 42", "work-item", "task", [], "person"),
 ]
 
@@ -482,6 +537,19 @@ SELECTION = [
     ("mesečni pregled platforme podataka za oktobar", "period", "architecture", "platform-month"),
     ("We inherited this repository; assess its architecture.", "repository", "architecture", "architecture-assessment"),
     ("do we need a model for churn", "table", "feature", "model-build"),
+    (
+        "Here is the client brief for a claims platform: an assistant that reads claim letters, monthly reporting and"
+        " hosting in the EU.",
+        "brief",
+        "architecture",
+        "new-solution",
+    ),
+    (
+        "evo brifa klijenta: asistent koji čita dokumenta, izveštaji i hosting u EU",
+        "brief",
+        "architecture",
+        "new-solution",
+    ),
 ]
 
 
@@ -699,3 +767,78 @@ def test_copied_into_a_project_the_catalogue_is_the_skills_folder(tmp_path: Path
     code, out = cli("check", script=skills / "plan" / "scripts" / "process_check.py")
     assert code == 1 and out["catalogue"] == {"found": True, "from": str(skills), "skills": 3}
     assert "code-audit is not a skill of the catalogue" in " ".join(out["templates"][0]["problems"])
+
+
+def brief_plan(folder: Path, *extra: str) -> tuple[int, Any]:
+    args = ["plan", "new-solution", str(folder), "--run", "2026-11-30-1000-new-solution", "--ask", "the claims brief"]
+    args += ["--level-rule", "New deployables and choices between technologies (ADR 0011: architecture)."]
+    return cli(*args, "--chosen-by", "rule", "--why", "a brief across areas at the architecture level", *extra)
+
+
+def test_the_new_solution_plan_keeps_every_specialist_until_the_brief_is_framed(tmp_path: Path) -> None:
+    """A script cannot tell from a brief's words which areas it needs, so without solution-brief's record the plan
+    keeps every specialist and the scope approval after the framing settles them; without a brief it keeps none."""
+    folder = tmp_path / "claims"
+    folder.mkdir()
+    (folder / "brief.md").write_text("# Claims platform\n\nNo AI of any kind.\n", encoding="utf-8")
+    code, out = brief_plan(folder)
+    assert code == 0, out
+    plan = out["plan"]
+    steps = plan["steps"]
+    assert [s["skill"] for s in steps] == [
+        "solution-brief", *SPECIALISTS, "solution-blueprint", "arch-review", "threat-model"
+    ]  # fmt: skip
+    assert [s.get("parallel") for s in steps[1:4]] == ["areas"] * 3 and steps[7]["parallel"] == "reviews"
+    assert steps[4]["reads"] == ["00-plan.json", "01-solution-brief.json", "02-ai-pattern.json"]
+    assert steps[5]["reads"][-1] == "05-ai-stack.json" and steps[5]["phase"] == "decide"
+    assert plan["deviations"] == [] and plan["gates"] == []
+    scope = plan["approvals"][1]
+    assert scope["point"] == "scope" and scope["note"].startswith("After step 01 (01-solution-brief.json).")
+    assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "architecture")
+    assert plan["estimate"]["money"] == 18.0
+    empty = tmp_path / "nothing"
+    empty.mkdir()
+    steps = brief_plan(empty)[1]["plan"]["steps"]
+    assert [s["skill"] for s in steps] == ["solution-brief", "solution-blueprint", "arch-review", "threat-model"]
+
+
+def test_the_brief_s_record_decides_the_specialists(tmp_path: Path) -> None:
+    """--record: the planning step's record (solution-brief's facts.areas) decides each condition it names, and a step
+    dropped for it carries the record's reason; an area the template lacks is a warning."""
+    folder = tmp_path / "room-booking"
+    folder.mkdir()
+    (folder / "brief.md").write_text("# Room booking\n", encoding="utf-8")
+    record = json.loads(BRIEF_RECORD.read_text(encoding="utf-8"))
+    record["facts"]["specialists"] = ["arch-style"]
+    record["facts"]["areas"] = [
+        {"area": "ai", "needed": False, "skills": [], "why": "No AI and no model of any kind (line 14)."},
+        {"area": "data", "needed": False, "skills": [], "why": "One database and a monthly CSV export (line 13)."},
+        {"area": "software", "needed": True, "skills": ["arch-style"], "why": "The shape of a small system (line 18)."},
+        {"area": "cloud", "needed": False, "skills": [], "why": "Hosting is decided (line 12)."},
+        {"area": "security", "needed": True, "skills": [], "why": "Not an area of the routing."},
+    ]
+    framed = tmp_path / "01-solution-brief.json"
+    framed.write_text(json.dumps(record), encoding="utf-8")
+    code, out = brief_plan(folder, "--record", str(framed))
+    assert code == 0, out
+    plan = out["plan"]
+    assert [s["skill"] for s in plan["steps"]] == [
+        "solution-brief", "arch-style", "solution-blueprint", "arch-review", "threat-model"
+    ]  # fmt: skip
+    assert plan["steps"][2]["reads"] == ["00-plan.json", "01-solution-brief.json", "02-arch-style.json"]
+    drops = {d["skill"]: d["why"] for d in plan["deviations"]}
+    assert set(drops) == {"ai-pattern", "data-platform", "ai-stack", "cloud-design"}
+    assert (
+        drops["cloud-design"]
+        == "01-solution-brief.json calls the area `cloud` not needed: Hosting is decided (line 12)."
+    )
+    assert out["conditions"]["software"]["decided_by"] == "01-solution-brief.json"
+    assert any("the area security is not a condition" in w for w in out["warnings"])
+    record["facts"]["areas"] = []
+    framed.write_text(json.dumps(record), encoding="utf-8")
+    code, out = brief_plan(folder, "--record", str(framed))
+    assert code == 0 and any("decides no condition" in w for w in out["warnings"])
+    del record["schema"]
+    framed.write_text(json.dumps(record), encoding="utf-8")
+    code, out = brief_plan(folder, "--record", str(framed))
+    assert code == 1 and out["problems"] and all(p.startswith("record: ") for p in out["problems"])

@@ -1,7 +1,8 @@
 # Reading the conflicts
 
-`join_facts.py` lists places to read, not verdicts. Every conflict has `type`, `pages`, `values` and `read`.
-Read the pages it names, and the brief, before you call it real or not.
+`join_facts.py` lists places to read, not verdicts. Every conflict has `type`, `pages`, `values` and `read`; `pages`
+names the specialists' records (`<run-id>/NN-<skill>.json`) or older pages, called pages below. Read the ones it names,
+and the brief, before you call it real or not.
 
 | Type | What it means | Real when | Not real when | Severity |
 |---|---|---|---|---|
@@ -20,15 +21,16 @@ Read the pages it names, and the brief, before you call it real or not.
 
 - Prefer the side that keeps a rule the brief calls not negotiable, then the side with the fewer moving
   parts or lower running cost, then the side that keeps the option to change later.
-- Say what changes and on which page: "cloud-design must change backups to an EU region" is a recommendation
+- Say what changes and in which step: "cloud-design must change backups to an EU region" is a recommendation
   someone can act on; "this conflicts" is not.
-- Never pick a side only because a page is newer. A specialist's reason beats a date.
+- Never pick a side only because a record is newer. A specialist's reason beats a date.
 - When only the client can settle it (a budget, a deadline, whether a rule applies) it is an open question, not a
   recommendation.
 
 ## Findings
 
-One `findings` item per real conflict: severity, a title, `where` naming the pages, `evidence` saying which page
-says what with the numbers, `fix` saying the side recommended and what must change. A conflict that turned out not
-to be real stays on the page as `status: declined` with its `reason`. Keep every number as the page states it; add
-`[high]`, `[med]` or `[guess]` to anything no page or script gave you.
+One item of the record's `findings` per real conflict: severity, a title, `where` the record or page it starts from
+(`{"document": "<file>"}`, the others named in the evidence), `evidence` saying which step says what with the numbers,
+`fix` saying the side recommended and what must change, and `tag` `fact` when you read it in the records, `guess` when
+not. A conflict that turned out not to be real stays in `findings` as `status: declined` with its `reason`. Keep every
+number as the record states it; add `[high]`, `[med]` or `[guess]` to anything no record or script gave you.

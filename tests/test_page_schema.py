@@ -244,6 +244,8 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/security-audit",
         "software-engineering/test-gap",
         "software-engineering/threat-model",
+        "solutions-architect/solution-blueprint",
+        "solutions-architect/solution-brief",
         "workflows/plan",
         "workflows/run",
     ]
@@ -255,7 +257,7 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
         "arch-c4", "arch-evolve", "arch-review", "arch-style", "bug-hunt", "change-review", "code-audit",
         "codebase-map", "dependency-audit", "docs-draft", "impact", "incident-triage", "postmortem",
-        "security-audit", "test-gap", "threat-model",
+        "security-audit", "test-gap", "threat-model", "solution-blueprint", "solution-brief",
     ]  # fmt: skip
 
 

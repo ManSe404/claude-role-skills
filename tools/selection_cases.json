@@ -143,6 +143,8 @@
   {"id": "en-short-stack-trace-prod", "prompt": "here is a stack trace from production, what is wrong", "expect": ["plan"]},
   {"id": "sr-grana-za-spajanje", "prompt": "da li je ova grana spremna za spajanje", "expect": ["plan"]},
   {"id": "sr-okinuo-alarm", "prompt": "okinuo je alarm za API plaćanja", "expect": ["plan"]},
+  {"id": "en-short-brief-across-areas", "prompt": "here is the client brief: an AI assistant, reporting and cloud hosting", "expect": ["plan"]},
+  {"id": "sr-brif-preko-oblasti", "prompt": "brif klijenta: AI asistent, izveštaji i hosting u oblaku", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}
 ]

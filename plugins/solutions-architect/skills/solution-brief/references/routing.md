@@ -20,7 +20,16 @@ question, or when the answer is already fixed and written in the brief.
 4. `ai-stack`, because it needs the pattern and, for hosting, the regions and the data rules.
 5. `cloud-design`, last, because it hosts and costs the output of all the others.
 
-A later step may start before an earlier one finishes only when it does not need that page.
+A later step may start before an earlier one finishes only when it does not need that record. The shared facts
+carry what `data-platform` and `arch-style` would otherwise take from the AI shape (what must be kept, what must be
+hosted), so the first three may start together, as they do in the `new-solution` process; `ai-stack` waits for
+`ai-pattern`, and `cloud-design` for all the others.
+
+## The areas
+
+Each specialist belongs to one area, and the area is needed when one of its specialists is: AI (`ai-pattern`,
+`ai-stack`), data (`data-platform`), software (`arch-style`), cloud (`cloud-design`). The `new-solution` process runs
+the specialists of the areas the record names, so an area not needed carries its reason from the brief.
 
 ## Writing the calls
 
@@ -29,7 +38,7 @@ plugin and skill, the brief, and the shared facts that specialist must use, for 
 
 `/data-architect:data-platform docs/briefs/x.md Use these shared facts: personal data stays in the EU; ...`
 
-A call never asks a specialist to add up other pages' costs or to compare a total with the budget: that is
+A call never asks a specialist to add up the others' costs or to compare a total with the budget: that is
 `solution-blueprint`'s job, and doing it twice is how totals drift apart.
 
 ## Shared facts
@@ -44,4 +53,6 @@ specialists would otherwise each make differently. Use the same wording in every
 - `budget`: `{"monthly": 6000, "currency": "EUR", "source": "docs/briefs/x.md"}`. Leave it out if the brief
   states none, and list it as unknown.
 - `specialists`: the skill names in order, for example `["ai-pattern", "data-platform"]`.
+- `areas`: one item per area, `{"area": "ai", "needed": true, "skills": ["ai-pattern", "ai-stack"], "why": "..."}`,
+  all four always there, an area not needed with its reason.
 - `assumptions`: every shared assumption, each with the same wording used in the calls.
