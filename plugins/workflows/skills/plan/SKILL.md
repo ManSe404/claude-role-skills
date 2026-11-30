@@ -39,10 +39,9 @@ folder.
    - epic: several features, or work across several deployables;
    - feature: one capability a user sees, or a new contract (an API, a message, a schema);
    - task: one pull request in one deployable, with no new contract.
-   Research (a `table` input, step 4) runs beside the level whose decision it feeds (ADR 0011): a prediction or a
-   yes/no question one team acts on is one capability, feature; a model that would be a new deployable or outside
-   system is architecture; a brief across areas is a new solution (new deployables, choices between technologies),
-   architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
+   Research (a `table` input) runs beside the level whose decision it feeds (ADR 0011): a prediction or a yes/no
+   question one team acts on is a feature; a model that would be a new deployable or outside system is architecture;
+   a brief across areas is a new solution (new deployables, choices between technologies), architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace, an error or a
    failing test whose cause reproduces outside production: a test, a script, a local or CI run), `alert` (an alert,
    a live service misbehaving, or a trace from production during an incident), `brief` (a client brief for a solution
@@ -51,10 +50,11 @@ folder.
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
    or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
    scheduled data load: "the nightly load failed"), `period` (a period that closes on a platform: "October has
-   closed"), or `repository` (a repository with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
-   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `request` and
-   `work-item` at epic (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace`
-   (`bugfix`), `alert` (`incident-run`) and `run-records` at task; `list` is the source.
+   closed"), `docs-request` ("dokumentuj repo"; one document is a task), or `repository` (no earlier run:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). Templates answer `repository`,
+   `period`, `brief` and `docs-request` (`document-repo`) at architecture, `request` and `work-item` at epic
+   (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`), `alert`
+   (`incident-run`) and `run-records` at task; `list` is the source.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
    - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, why: kind, level;

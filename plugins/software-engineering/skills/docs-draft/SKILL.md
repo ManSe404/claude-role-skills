@@ -67,7 +67,7 @@ the records it names are sources, cited as such.
     `report.md` is: Markdown only at the feature or task level (ADR 0022), the draft in it.
 11. Then offer to write the draft into the repository at its place in the layout (or the path the person
     names); write it only after the yes, unchanged, and say what it replaced. For a docs set, existing documents
-    are moved into the layout with `git mv`, their links fixed.
+    are moved into the layout with `git mv`, their links fixed. In a process the executor `write-docs` does both.
 
 ## Output
 
@@ -79,7 +79,8 @@ Section template: `report`. `section` holds what only this skill shows: `title` 
 naming the kind, the audience and the commit, `stats` (exposed items, documented before, documented by the draft,
 stale lines, guesses left) and titled `blocks` in this order: The draft (one `code` block per file, `where` its
 place in the layout, `code` the whole Markdown as `doc_check.py --template` passed it when a template applies),
-Drift (table: item, where in the code, where in the documents, status: undocumented, stale, fixed by the draft),
+Moves (a docs set only: table: from, to, for each document that exists and moves into the layout; `write-docs`
+makes them), Drift (table: item, where in the code, where in the documents, status: undocumented, stale, fixed),
 Sources (table: what the draft says, where the code says it). The rest goes in the record's own fields, never in a
 block:
 

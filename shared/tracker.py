@@ -48,11 +48,12 @@ file. `links` fills them in once the file is there: it checks the item file in -
 link into it, from the state file alone, with no profile and no tracker call; write-docs runs it in the run's worktree
 before it commits the file.
 
-Exit 0 when done (plan: the plan is valid; links: the file is filled, or nothing is recorded yet; status: always); 1 when the plan is invalid (schema, keys, parents, a task
-body, the item file), with nothing called; 2 on a usage error or an unreadable file; 3 when the profile gives no
-usable tracker (invalid, kind none, Azure DevOps without a project or types, a state file of another tracker); 4 when
-the write is refused (tracker.write is locked); 5 when a tracker call failed, with what was written before it in the
-state file and the item file. JSON on stdout; standard library only.
+Exit 0 when done (plan: the plan is valid; links: the file is filled, or nothing is recorded yet; status: always);
+1 when the plan is invalid (schema, keys, parents, a task body, the item file), with nothing called; 2 on a usage
+error or an unreadable file; 3 when the profile gives no usable tracker (invalid, kind none, Azure DevOps without a
+project or types, a state file of another tracker); 4 when the write is refused (tracker.write is locked); 5 when a
+tracker call failed, with what was written before it in the state file and the item file. JSON on stdout; standard
+library only.
 """
 
 from __future__ import annotations

@@ -5,11 +5,11 @@ and `scripts/` folder of each `SKILL.md`. Do not edit it by hand: change the man
 regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill writes, in words, is in
 [product/features/](../product/features/).
 
-11 packs, 63 skills.
+11 packs, 65 skills.
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.22 | 17 | nothing |
+| [software-engineering](#software-engineering) | 0.4.23 | 19 | nothing |
 | [ai-architect](#ai-architect) | 0.2.16 | 4 | nothing |
 | [ai-engineering](#ai-engineering) | 0.1.1 | 4 | nothing |
 | [data-architect](#data-architect) | 0.2.15 | 4 | nothing |
@@ -19,13 +19,13 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 | [solutions-architect](#solutions-architect) | 0.2.15 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
 | [data-analyst](#data-analyst) | 0.2.13 | 4 | nothing |
 | [data-scientist](#data-scientist) | 0.2.13 | 5 | nothing |
-| [workflows](#workflows) | 0.1.22 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
+| [workflows](#workflows) | 0.1.23 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/chain_status.py` and `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, lets its changes through only in the run's worktree and refuses a push (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
 ## software-engineering
 
-Seventeen skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, the planning skills feature-spec, ticket-split, estimate and release, and the first executor, fix, which writes a bug's fix on a run's branch in its own worktree and leaves the pull request for the person's merge approval. Each counts with its own scripts and writes a step record that the report of its run draws, alone or as a step of a process.
+Nineteen skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, the planning skills feature-spec, ticket-split, estimate and release, and the executors fix (a bug's fix), write-docs (the documents a step drafted) and upgrade-deps (one upgrade wave), which work on a run's branch in its own worktree and leave the pull request for the person's merge approval. Each counts with its own scripts and writes a step record that the report of its run draws, alone or as a step of a process.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
@@ -46,6 +46,8 @@ Seventeen skills for software engineers: codebase-map, impact, bug-hunt, test-ga
 | [test-gap](../../plugins/software-engineering/skills/test-gap/SKILL.md)<br>`/software-engineering:test-gap [repo, folder or coverage report]` | Ranks code by risk, change rate and missing coverage, names the missing test cases with their expected results written first, and finds tests that assert nothing. | Use when deciding which tests to write first, before a refactor or after an incident. | `record` (`review`) | `gaps.py` | `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [threat-model](../../plugins/software-engineering/skills/threat-model/SKILL.md)<br>`/software-engineering:threat-model [repo or design document] [what worries you]` | Draws a threat model of a system from its design or repository, with assets, trust boundaries, entry points, STRIDE per boundary crossing with reasoned likelihood and impact, controls and gaps, and mitigations to plan. | Use before a design is approved, a system goes live or its security is assessed. Flaws in the code itself go to security-audit, the other weak spots of a design to arch-review. | `record` (`review`) | `threat_surface.py` | `cloud_inventory.py`, `containers.py`, `entry_points.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [ticket-split](../../plugins/software-engineering/skills/ticket-split/SKILL.md)<br>`/software-engineering:ticket-split [feature or epic file] [repository]` | Splits a feature into tasks of one pull request in one deployable, or an epic into features, writes each ticket from the template and the work-item plan the tracker writer reads, and never writes to a tracker. | Use when a feature or epic file is ready and must be cut into tasks or features before it is built or estimated. Writing the file goes to feature-spec, how long tasks take to estimate. | `record` (`report`) | `split_check.py` | `boundary.py`, `doc_check.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `tracker.py` | pre |
+| [upgrade-deps](../../plugins/software-engineering/skills/upgrade-deps/SKILL.md)<br>`/software-engineering:upgrade-deps [dependency-audit record and wave, or a run folder and step]` | Carries out one upgrade wave of a dependency audit on the run's branch, changing the manifests, relocking with the repository's own tool and running the gates, and leaves the pull request for the merge approval. | Use when a dependency-audit record's upgrade wave is accepted and must be made. Finding what to upgrade goes to dependency-audit first. | `record` (`report`) | `upgrade_facts.py` | `gates.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `worktree.py` | pre + executor |
+| [write-docs](../../plugins/software-engineering/skills/write-docs/SKILL.md)<br>`/software-engineering:write-docs [the records that hold the drafts, or a run folder and step]` | Writes the documents a step drafted into the run's worktree at their place in the layout, moves old ones with git mv, checks templates and links, commits, and leaves the pull request for the merge approval. | Use when drafted documents (docs-draft, postmortem, feature-spec, an ADR draft) are accepted and must be written on the run's branch. Drafting goes to docs-draft first. | `record` (`report`) | `doc_links.py` | `doc_check.py`, `gates.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `tracker.py`, `worktree.py` | pre + executor |
 
 ## ai-architect
 
@@ -149,7 +151,7 @@ Five skills for data scientists: ds-frame, ds-explore, ds-dataset, ds-evaluate a
 
 ## workflows
 
-The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature, plan-epic and bugfix, the first whose run changes code, on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
+The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, the first whose run changes code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|

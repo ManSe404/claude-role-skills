@@ -3,7 +3,7 @@
  "run": "2026-11-30-1000-estimate",
  "step": "01",
  "skill": "estimate",
- "version": "0.4.22",
+ "version": "0.4.23",
  "started": "2026-11-30T10:00:00+01:00",
  "ended": "2026-11-30T10:18:00+01:00",
  "input": {

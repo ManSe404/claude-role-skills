@@ -40,7 +40,7 @@ FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 CODE_SPAN = re.compile(r"`+[^`]*`+")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 LOCAL = re.compile(
-    r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|(?<![\w.])/tmp/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)"
+    r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|(?<![\w.])/tmp/[A-Za-z0-9_-][A-Za-z0-9._-]*(?<!\.)|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)"
 )
 MAX_FILES = 5000
 MAX_BYTES = 2_000_000
@@ -191,9 +191,7 @@ def main(argv: list[str] | None = None) -> int:
             if problem:
                 broken.append(problem)
         for number, line in enumerate(lines, 1):
-            found = LOCAL.search(line)
-            if found:
-                local.append({"file": relative(path, root), "line": number, "text": found.group(1)})
+            local += [{"file": relative(path, root), "line": number, "text": m.group(1)} for m in LOCAL.finditer(line)]
     out = {
         "root": str(args.root),
         "files": len(files),

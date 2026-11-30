@@ -249,6 +249,8 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/test-gap",
         "software-engineering/threat-model",
         "software-engineering/ticket-split",
+        "software-engineering/upgrade-deps",
+        "software-engineering/write-docs",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
         "workflows/plan",
@@ -263,7 +265,7 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "arch-c4", "arch-evolve", "arch-review", "arch-style", "bug-hunt", "change-review", "code-audit",
         "codebase-map", "dependency-audit", "docs-draft", "estimate", "feature-spec", "fix", "impact",
         "incident-triage", "postmortem", "release", "security-audit", "test-gap", "threat-model", "ticket-split",
-        "solution-blueprint", "solution-brief",
+        "upgrade-deps", "write-docs", "solution-blueprint", "solution-brief",
     ]  # fmt: skip
 
 

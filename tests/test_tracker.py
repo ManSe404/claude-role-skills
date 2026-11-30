@@ -301,7 +301,7 @@ def test_links_later_writes_the_items_and_links_fills_the_file_on_the_run_branch
     tmp_path: Path, fakes: Fakes, repo: Path
 ) -> None:
     """ADR 0013: the item file reaches the repository through write-docs on the run's branch, after the level yes.
-    apply --links-later runs before it, with no item file in --repo; links fills the file afterwards and calls nothing."""
+    apply --links-later runs first, with no item file in --repo; links fills the file afterwards, calling nothing."""
     text = (repo / ITEM_FILE).read_text(encoding="utf-8")
     (repo / ITEM_FILE).unlink()
     fakes.answer(gh_answers())

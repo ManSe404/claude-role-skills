@@ -1066,7 +1066,9 @@
   "test-gap": "review",
   "threat-model": "review",
   "ticket-split": "report",
-  "trace-review": "review"
+  "trace-review": "review",
+  "upgrade-deps": "report",
+  "write-docs": "report"
  },
  "legend": [
   {
