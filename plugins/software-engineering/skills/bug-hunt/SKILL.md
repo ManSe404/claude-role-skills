@@ -24,10 +24,12 @@ records to read; a triage's first error and what changed before it are the place
 ## Steps
 
 1. Symptom: the exact error, where it surfaced, when it first appeared and how often, in the
-   user's words and in the log's.
-2. Map the trace: `python3 "${CLAUDE_SKILL_DIR}/scripts/suspects.py" TRACE --repo REPO`, output
-   to your scratchpad. It maps each frame to the repo and blames the line. If `code_moved` is
-   true, the running code is not the code you are reading: find the deployed version first.
+   user's words and in the log's. A bug that a review or an audit found has not failed in use: say so (no log,
+   no failed run), take the finding as the symptom, and name the commit that brought the weakness in.
+2. Map the trace: `python3 "${CLAUDE_SKILL_DIR}/scripts/suspects.py" TRACE --repo REPO` (a git working tree; an
+   export without `.git` is refused), output to your scratchpad. It maps each frame to the repo and blames the
+   line. If `code_moved` is true, the running code is not the code you are reading: find the deployed version
+   first.
 3. Reproduce: the smallest command or test that shows the same error, run in a scratch copy or
    with a temporary database, never against shared data. Cannot reproduce? Stop, say what is
    missing (data, environment, timing), and do not guess on.

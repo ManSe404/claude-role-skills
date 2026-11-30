@@ -113,6 +113,7 @@ def test_create_then_status_then_remove(box: Box) -> None:
     assert code == 0, removed
     assert removed["worktree_removed"] and removed["branch_deleted"]
     assert not box.worktree().exists()
+    assert not box.worktree().parent.exists(), "the repository's folder under the root goes when it is left empty"
     assert not box.branch_exists()
     assert (run_folder / "run.json").is_file(), "the run folder and its records stay"
 
@@ -249,6 +250,21 @@ def test_a_base_only_on_origin_is_taken_from_there(box: Box) -> None:
     code, missing = box.run("create", box.repo, OTHER, "--base", "release")
     assert (code, missing["status"]) == (1, "refused")
     assert not box.branch_exists(OTHER)
+
+
+def test_a_local_base_behind_origin_is_taken_from_origin(box: Box) -> None:
+    old = box.git(box.repo, "rev-parse", "HEAD")
+    newer = box.commit(box.repo, "newer.py")  # what the remote holds, fetched but not pulled
+    box.git(box.repo, "update-ref", "refs/remotes/origin/main", newer)
+    box.git(box.repo, "reset", "-q", "--hard", old)
+    code, created = box.run("create", box.repo, RUN)
+    assert code == 0, created
+    assert (created["base"], created["commit"]) == ("origin/main", newer)
+
+    ahead = box.commit(box.repo, "local.py")  # a local commit not on origin: the person's branch wins
+    code, created = box.run("create", box.repo, OTHER)
+    assert code == 0, created
+    assert (created["base"], created["commit"]) == ("main", ahead)
 
 
 @pytest.mark.parametrize("where", ["inside the repository", "inside another working tree", "beside the repository"])

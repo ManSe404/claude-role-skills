@@ -65,8 +65,8 @@ folder, the runner, the gate script and the report renderer, with fourteen templ
 `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`,
 `plan-epic`, `bugfix`, `deliver-feature`, `dependency-upgrade`, `document-repo` and `cloud-fix`, whose steps all write
 records (a step that writes a page instead is stopped with "needs a record"), and the executor skills `fix`,
-`implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`. No template has passed its eval and no run
-has changed a real repository yet ([roadmap.md](../roadmap.md#what-is-left-for-the-owner)).
+`implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`. No template has passed its eval, and one
+run has changed a real repository, a `bugfix` run ([roadmap.md](../roadmap.md#what-is-left-for-the-owner)).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
    Claude to propose it when a request in a git repository reads as work for a process

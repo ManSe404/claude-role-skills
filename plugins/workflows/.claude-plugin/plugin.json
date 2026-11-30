@@ -1,7 +1,7 @@
 {
   "name": "workflows",
   "description": "The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, deliver-feature, dependency-upgrade (one wave of a dependency audit) and cloud-fix (infrastructure code), whose runs change code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "author": {
     "name": "Stefan Seman"
   },

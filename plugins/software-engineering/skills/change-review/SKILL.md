@@ -22,7 +22,8 @@ Input: a git range (`main..feature`, `main...feature`, `HEAD~3..HEAD`; `main..` 
 tree), a patch file, or a PR number when `gh` is available (fetching it goes online, so the guard asks).
 Optional: the PR description or the ticket as a file, and what worries the reviewer ("this handles payments").
 Default: `HEAD~1..HEAD` in the current repository. In a process the runner also gives a run folder, a step number
-and the records to read; an impact's list of what the change reaches is what to check first.
+and the records to read; an impact's list of what the change reaches is what to check first, and an executor's
+`work.publish` (its `title`, a blank line, its `body`, written to your scratchpad) is the PR description.
 
 ## Steps
 

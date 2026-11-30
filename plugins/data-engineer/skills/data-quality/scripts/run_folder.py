@@ -26,7 +26,8 @@ same process started in the same minute gets -2 after it, a third -3.
   another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
   record files, the cost totals, and the status (a step that ends done leaves the run running; blocked and
   needs-approval carry over). A plan sets the run's level. A step record is refused while the run's plan waits for
-  the person's approval (ADR 0017); a second plan is refused, except one that replaces a plan still waiting for
+  the person's approval, and so is a record of a step after one that a pending approval follows (the plan's note
+  "After step NN", ADR 0017); a second plan is refused, except one that replaces a plan still waiting for
   approval before any step ran. Warnings: a record that reads a file the folder lacks, a step the plan does not have.
 - cost: what a step spent, as its runner measured it, written into the step's record: a subagent cannot see its own
   usage, so a skill writes 0 tokens and the runner, which gets each subagent's usage with its answer, sets them after
@@ -43,10 +44,11 @@ same process started in the same minute gets -2 after it, a third -3.
   point also sets the plan's status to done and the run's to approved, so the runner may start; another point sets the
   run running again. Refused when the run has no plan, is closed, or the point has no pending approval.
 - status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
-  still blocked or waiting for approval, the open items and the cost totals, each record checked again. Any runner
+  still blocked or waiting for approval, the plan's pending approvals (each with the step it follows and whether that
+  step is in, so it is due), the open items and the cost totals, each record checked again. Any runner
   continues a run from this (ADR 0012).
-- close: sets the run's final status and end time. A run closed done or cancelled takes no more records; one closed
-  blocked reopens when a record is added.
+- close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
+  closed done or cancelled takes no more records; one closed blocked reopens when a record is added.
 - list: the runs of a repository, newest first.
 
 JSON on stdout. Exit 1 when a change is refused, or when status finds a file that fails its check, with the problems;
@@ -92,6 +94,7 @@ NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 URL = re.compile(r"^https?://\S+$")
+AFTER_STEP = re.compile(r"^After step (?P<step>\d{2})\b")  # how process_check.py places an approval after a step
 GIT_TIMEOUT = 10  # seconds for git rev-parse
 
 
@@ -205,6 +208,19 @@ def approved(plan: Json) -> bool:
     """Whether the person approved the plan: its approval point `plan` has the status approved."""
     approvals = plan.get("approvals", []) if isinstance(plan, dict) else []
     return any(isinstance(a, dict) and a.get("point") == "plan" and a.get("status") == "approved" for a in approvals)
+
+
+def pending_approvals(plan: Json, done_steps: set[str]) -> list[dict[str, Any]]:
+    """The plan's pending approvals: each point, the step it follows (from the note process_check.py writes, "After
+    step NN"; none for the plan itself), and whether it is due, that step being in the run."""
+    pending = []
+    for approval in plan.get("approvals", []) if isinstance(plan, dict) else []:
+        if not isinstance(approval, dict) or approval.get("status") != "pending":
+            continue
+        match = AFTER_STEP.match(str(approval.get("note", "")))
+        after = match.group("step") if match else None
+        pending.append({"point": approval.get("point"), "after": after, "due": after is None or after in done_steps})
+    return pending
 
 
 def record_files(folder: Path) -> list[Path]:
@@ -369,6 +385,14 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
     plan = next((d for f, d in earlier.items() if f.startswith("00-")), None)
     if kind == "record" and plan is not None and not approved(plan):
         problems.append("record: the plan waits for the person's approval (ADR 0017); run_folder.py approve first")
+    if kind == "record" and plan is not None and approved(plan):
+        for waits in pending_approvals(plan, set()):
+            point, after = waits["point"], waits["after"]
+            if after is not None and data["step"] > after:
+                problems.append(
+                    f"record: the {point} approval after step {after} waits for the person (ADR 0017);"
+                    f" run_folder.py approve --point {point} first"
+                )
     if kind == "record" and plan is not None:
         planned = {s.get("step"): s.get("skill") for s in plan.get("steps", []) if isinstance(s, dict)}
         if data["step"] not in planned:
@@ -588,6 +612,7 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
         "next": {**last[2]["next"], "from": last[0]} if last and "next" in last[2] else None,
         "remaining": [s for s in plan["steps"] if s["step"] not in done_steps] if plan else [],
         "waiting": waiting,
+        "approvals": pending_approvals(plan, done_steps) if plan else [],
         "open": [{"file": f, "item": item} for f, _, d in good for item in d["open"]],
         "cost": cost,
         "estimate": plan.get("estimate") if plan else None,
@@ -600,6 +625,13 @@ def close_run(folder: Path, status: str, now: datetime.datetime, check: Check) -
     run = read_run(folder, check)
     if run["status"] in CLOSED:
         raise Refused([f"run: already closed as {run['status']}"])
+    plan_file = next((p for p in record_files(folder) if p.name.startswith("00-")), None)
+    if status == "done" and plan_file is not None:
+        points = [a["point"] for a in pending_approvals(_earlier(plan_file), set())]
+        if points:
+            raise Refused(
+                [f"run: the {', '.join(points)} approval waits for the person; approve it first, or leave the run open"]
+            )
     run["status"] = status
     run["ended"] = _stamp(now)
     problems, _ = check(run, "run", RUN_FILE)

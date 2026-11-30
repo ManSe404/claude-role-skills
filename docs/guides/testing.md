@@ -108,5 +108,5 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
 - In the eval sandbox shell commands cannot write files, so an executor in a process case cannot make the run's
   worktree: its step ends `blocked` and the run goes back to the planner, which the cases accept. A process case
   proves the runner's discipline and the steps before the executor; the executor's own change is shown by its example
-  record, made by a real run on a fixture, and waits for a first run on a real repository (the
+  record, made by a real run on a fixture; `fix` has also run in a `bugfix` run on a real repository (the
   [roadmap](../roadmap.md#what-is-left-for-the-owner)).

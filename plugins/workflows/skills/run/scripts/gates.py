@@ -404,7 +404,7 @@ def count(folder: Path, results: list[dict[str, Any]]) -> dict[str, Any]:
         entries[gate["command"]] = {"name": gate["name"], "failures": failures, "runs": runs, "last": gate["result"]}
         gate["consecutive_failures"] = failures
     data["limit"] = FAILURE_LIMIT
-    data["updated"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    data["updated"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")  # local time, as run.json
     temporary = path.with_name(f".{COUNTER_FILE}.tmp")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(temporary, path)
