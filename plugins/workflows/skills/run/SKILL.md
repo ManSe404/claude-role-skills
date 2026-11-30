@@ -68,12 +68,12 @@ the current repository, from `run_folder.py list <repo>`.
    names the last step, stop and ask; the merge is always the person's, after the report. On the person's own yes,
    `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a run whose
    `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the tracker
-   (ADR 0021): write that record's item file (its block The feature file, or The epic file) at its `where` in the
-   repository, unchanged, unless it is there, then `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
-   <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json`.
-   Exit 4, the profile's `tracker.write` locked, writes nothing: give the command for later. Its JSON goes into
-   `summary.md` either way. At a `merge` point after an executor, show the review's verdict and its `work.publish`;
-   on the yes run its `commands` in the worktree (`body` on stdin for `--body-file -`), the address into `summary.md`.
+   (ADR 0021), before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
+   <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json
+   --links-later`; `write-docs`, the next step, writes the item file on the run's branch with those links (ADR 0013).
+   Exit 4, `tracker.write` locked, writes nothing: give the command for later; its JSON goes into `summary.md`. At a
+   `merge` point after an executor, show the checks, the review's verdict and its `work.publish`; on the yes run its
+   `commands` in the worktree (`body` on stdin for `--body-file -`), the address into `summary.md`.
 8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
    `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
    command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
@@ -105,9 +105,9 @@ report and the summary are, the note line, the steps that need a record and what
 ## Writes
 
 - `summary.md` in the run folder, and `mission.toml` when asked; `run.json` and the records only through
-  `run_folder.py`, `gates.json` only through `gates.py`; in the repository only an executor's changes, on the run's
-  branch in its worktree and pushed only after the merge approval, and after the yes at a `level` point the approved
-  item file, whose tracker links `tracker.py` writes
+  `run_folder.py`, `gates.json` only through `gates.py`; in the repository nothing of its own: only an executor's
+  changes, on the run's branch in its worktree, pushed only after the merge approval; the item file of a `level`
+  point is `write-docs`' work
 
 ## Never
 

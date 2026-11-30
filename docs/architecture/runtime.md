@@ -61,10 +61,11 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (partly built)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
-folder, the runner, the gate script and the report renderer exist, with eleven templates, `architecture-assessment`,
+folder, the runner, the gate script and the report renderer exist, with twelve templates, `architecture-assessment`,
 `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`,
-`plan-epic`, `bugfix` and `deliver-feature`, whose steps all write records (a step that writes a page instead is
-stopped with "needs a record"), and of the executor skills `fix`, `implement` and `write-tests` exist
+`plan-epic`, `bugfix`, `deliver-feature` and `document-repo`, whose steps all write records (a step that writes a page
+instead is stopped with "needs a record"), and of the executor skills `fix`, `implement`, `write-tests`, `write-docs`
+and `upgrade-deps` exist
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
@@ -130,9 +131,11 @@ stopped with "needs a record"), and of the executor skills `fix`, `implement` an
    Mission Control or a person can continue or read the run
    ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches
    the tracker only through the tracker writer ([ADR 0021](../adr/0021-the-tracker-writer.md)): in `plan-feature` and
-   `plan-epic` the last approval is the `level` point, the person's yes to the plan of the children, and after it the
-   runner writes the approved item file into the repository and runs `tracker.py apply` on the split's
-   `work-items.json` with the person's name; the profile's `tracker.write` decides whether anything is written.
+   `plan-epic` the `level` point is the person's yes to the plan of the children; after it the runner runs
+   `tracker.py apply --links-later` on the split's `work-items.json` with the person's name (the profile's
+   `tracker.write` decides whether anything is written), and the executor `write-docs` writes the approved item file on
+   the run's branch with the links tracker.py recorded (`tracker.py links`); the pull request waits for the merge
+   approval, because a document is executor work like code ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 
 ### What moves
 
@@ -141,6 +144,6 @@ stopped with "needs a record"), and of the executor skills `fix`, `implement` an
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
 | `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
-| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with eleven templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run, the new solution, plan a feature, plan an epic, the bug fix and deliver a feature; the chains stay until each template's eval passes) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with twelve templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run, the new solution, plan a feature, plan an epic, the bug fix, deliver a feature and document a repository; the chains stay until each template's eval passes) |
 | The guard on every skill | The guard on analysis skills asks; an executor skill's guard asks nothing and holds it to the run's worktree instead, refusing every change outside it and any push ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |

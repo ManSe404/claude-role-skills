@@ -1,0 +1,94 @@
+# Document a repository: its whole docs/ set, from the code to a reviewed pull request (ADRs 0011, 0013, 0015, 0017,
+# 0020, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: documentation. The run writes documents, not code: codebase-map maps the repository from what the code
+# does, arch-c4 draws it in C4 with the Mermaid diagrams the repository keeps, and docs-draft drafts the whole docs set
+# of the layout (the base set, each templated file from its template and checked by doc_check.py, the moves of the
+# documents that exist). After the person accepts the drafts, the executor write-docs writes them on the run's branch
+# in the run's worktree, moves the old documents with git mv and fixes their links (ADRs 0013, 0019).
+# Level: architecture. The docs set describes the whole system, its deployables and their boundaries, so the run reads
+# the whole system (ADR 0020). One document of one deployable (a README, a runbook) is a task: docs-draft alone, or a
+# docs-draft run that write-docs follows.
+# Input: docs-request, a request to document a repository as a whole or to bring its docs/ set back in line with the
+# code ("document this repository", "dokumentuj repo").
+# Approvals (ADR 0017): the plan; the scope after docs-draft, where the person reads the drafts, the moves and the
+# drift and accepts them or sends them back; and the merge, after which the runner pushes the branch and opens the pull
+# request with the commands in write-docs' record. Merging the pull request stays the person's.
+# Gates: the doc gates run inside write-docs (doc_check.py on every templated file, doc_links.py on every file written
+# or fixed), then the repository's own checks through gates.py, three failures in a row at most (ADR 0017).
+
+name = "document-repo"
+family = "documentation"
+level = "architecture"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Document a whole repository: map its code, draw it in C4 with the Mermaid diagrams it keeps, draft its whole docs set by the layout and its templates, wait for the person to accept the drafts and the moves, then write them on the run's own branch with the old documents moved and every link checked, run the repository's checks, and after the person's merge approval push the branch and open the pull request. Ends in one report."
+inputs = ["docs-request"]
+changes_code = true
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 250000, money = 2.5, currency = "USD", minutes = 18 }
+gates = [
+  { name = "the repository's checks", after = "write-docs", check = "gates" },
+]
+
+[phases.assess]
+steps = [
+  { skill = "codebase-map" },
+  { skill = "arch-c4", reads = ["codebase-map"] },
+]
+
+# docs-draft decides what the documents say: every name from the code, the rest tagged, the drift of the documents
+# that exist, and where each one goes in the layout.
+[phases.decide]
+steps = [
+  { skill = "docs-draft", reads = ["codebase-map", "arch-c4"] },
+]
+
+[phases.plan]
+none = "A docs set has no children: what it leaves open (placeholders for a person, a document no code can answer) is in docs-draft's record, and the report's Next list names it."
+
+# The executor: the drafts and the diagrams written unchanged on run/<run-id> in the run's worktree, the old documents
+# moved with git mv and their links fixed, checked by doc_check.py and doc_links.py; the pull request is written into
+# its record, not opened.
+[phases.do]
+steps = [
+  { skill = "write-docs", reads = ["arch-c4", "docs-draft"] },
+]
+
+[phases.check]
+none = "write-docs checks every templated file with doc_check.py and every link with doc_links.py inside its step, the repository's checks gate it, and the person reads the pull request at the merge approval."
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; write-docs' section is the pull request's description (ADR 0022)."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (the whole system's documents), the template and the repository before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "docs-draft"
+note = "The person reads the drafts, the Mermaid diagrams, the moves and the drift, and accepts them, names the ones to leave out, or sends them back; write-docs writes only what is accepted here."
+
+[[approvals]]
+point = "merge"
+after = "write-docs"
+note = "The person approves the push and the pull request after the checks; the runner then runs the commands in write-docs' record (work.publish). Merging the pull request is the person's."
+
+[report]
+base = "documentation"
+
+[[report.sections]]
+name = "map"
+title = "The repository as the code shows it"
+from = ["codebase-map", "arch-c4"]
+
+[[report.sections]]
+name = "documents"
+title = "The documents"
+from = ["docs-draft", "write-docs"]
+not_covered = [
+  "What only a person knows (owners, contacts, policy, the reason for a rule): placeholders in the drafts, listed in docs-draft's open items.",
+  "A design review of what the documents describe: arch-review, in a run of its own.",
+]

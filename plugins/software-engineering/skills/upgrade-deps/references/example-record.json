@@ -1,0 +1,411 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1001-upgrade-deps",
+  "step": "01",
+  "skill": "upgrade-deps",
+  "version": "0.4.24",
+  "started": "2026-11-30T10:01:00+01:00",
+  "ended": "2026-11-30T10:03:49+01:00",
+  "input": {
+    "ask": "Carry out wave 1 of the dependency audit 2026-11-06-1400-dependency-audit for acme-orders, issue #15: requests to 2.34.2 and PyYAML to 6.0.3 with yaml.safe_load. I accept the wave as written.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders at f36ec1c (main): wave 1 of the dependency-audit run 2026-11-06-1400-dependency-audit, made on run/2026-11-30-1001-upgrade-deps",
+    "record_read": "runs/2026-11-06-1400-dependency-audit/records/01-dependency-audit.json",
+    "wave": "Wave 1: reached vulnerabilities (this week)",
+    "base": "main at f36ec1c",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-orders/2026-11-30-1001-upgrade-deps",
+    "gates_from": "the run's profile: gates.commands of the named profile acme, the test suite alone (acme-orders has no make targets, linter or type checker)",
+    "lock_tool": "none: pyproject.toml is the only manifest and there is no lock file (upgrade_facts.py tool)",
+    "online": {
+      "checked_on": "2026-11-30",
+      "hosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "sent": "package names and versions, to install the pins in a scratch environment outside the worktree"
+    },
+    "declared_changed": 2,
+    "locked_changed": 0,
+    "transitive_resolved": 4,
+    "advisories_closed": 20,
+    "advisories_closed_direct": 6,
+    "advisories_closed_transitive": 14,
+    "files_changed": 2,
+    "lines_added": 3,
+    "lines_removed": 3,
+    "tests": 7,
+    "gate_rounds": 1
+  },
+  "findings": [
+    {
+      "title": "The suite imports neither requests nor yaml, so the gate cannot see this upgrade",
+      "where": {
+        "file": "src/acme_orders/notify.py",
+        "line": 6
+      },
+      "severity": "medium",
+      "evidence": "The 7 tests cover the importer and pricing; `send_receipt` and `load_settings` have none, so the gate passes on the base, where `import requests` fails on Python 3.12, as on the branch. The wave's checks were run in a scratch Python 3.12 environment instead (Tests).",
+      "tag": "fact",
+      "fix": "Commit the three tests the audit asks for first (send_receipt with requests.post mocked, load_settings on acme.yaml.example, a python tag refused).",
+      "status": "open"
+    },
+    {
+      "title": "Without a lock file the transitive versions are whatever the index serves on the day",
+      "where": {
+        "file": "pyproject.toml",
+        "line": 6
+      },
+      "severity": "medium",
+      "evidence": "urllib3 2.8.0, idna 3.20, certifi 2026.11.20 and charset-normalizer 3.5.3 are what a fresh install resolved on 2026-11-30; the image and CI resolve again on every build.",
+      "tag": "fact",
+      "fix": "Wave 3 of the audit: add a lock file and install from it.",
+      "status": "open"
+    },
+    {
+      "title": "Jinja2 2.11.3 resolves next to MarkupSafe 3.0.4",
+      "where": {
+        "file": "pyproject.toml",
+        "line": 8
+      },
+      "severity": "low",
+      "evidence": "The fresh install put them together, as the audit expected; whether `report` still runs was not tried here. Wave 2 moves Jinja2 to 3.1.6.",
+      "tag": "guess",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "The wave",
+      "chosen": "wave 1 as written: requests 2.19.1 → 2.34.2, PyYAML 5.3.1 → 6.0.3 and `yaml.safe_load` in `load_settings`",
+      "because": "the person accepted it in the ask; nothing was narrowed out, the gate passed in the first round"
+    },
+    {
+      "title": "Lock tool",
+      "chosen": "none: the manifest pins only",
+      "because": "acme-orders has no lock file; adding one is wave 3 of the audit, not part of this one"
+    },
+    {
+      "title": "Checking the new versions",
+      "chosen": "install the branch's manifest in a scratch Python 3.12 environment outside the worktree and run the wave's checks there",
+      "because": "the gate's suite imports neither package, and Python 3.12 is what the Dockerfile and CI use"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "The three tests the audit asks for before the upgrade are not in the repository: they ran here as checks; committing them is test work (`write-tests`).",
+    "PyYAML 6.0.3's notes: its CHANGES ends at 6.0.2; read the 6.0.3 release before the merge.",
+    "What the image installs: `docker build` and one `import --notify` against a stub mail API were not run (the audit's open item)."
+  ],
+  "verdict": {
+    "text": "Wave 1 is on `run/2026-11-30-1001-upgrade-deps` in one commit, `3bcfa36`: requests 2.34.2 and PyYAML 6.0.3 with `safe_load`, closing the two reached advisories and 18 more, and `import requests` now works on Python 3.12. The gate passed in its first round; nothing is pushed.",
+    "tone": "ok"
+  },
+  "section": {
+    "title": "Dependency upgrade",
+    "intro": "Wave 1 of the dependency audit `2026-11-06-1400-dependency-audit`: `run/2026-11-30-1001-upgrade-deps`, from `main` at `f36ec1c`.",
+    "stats": [
+      {
+        "label": "Packages upgraded",
+        "value": 2,
+        "note": "4 transitive follow, unlocked",
+        "tone": "info"
+      },
+      {
+        "label": "Advisories closed",
+        "value": 20,
+        "note": "6 direct, 2 of them reached; 14 transitive",
+        "tone": "ok"
+      },
+      {
+        "label": "Held back",
+        "value": 0,
+        "note": "the wave as written",
+        "tone": "ok"
+      },
+      {
+        "label": "Tests",
+        "value": 7,
+        "note": "plus 4 checks on Python 3.12",
+        "tone": "warn"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 1,
+        "note": "passed the first time",
+        "tone": "ok"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "Packages",
+        "columns": [
+          "package",
+          "from",
+          "to",
+          "kind",
+          "why"
+        ],
+        "rows": [
+          [
+            "requests",
+            "2.19.1",
+            "2.34.2",
+            "direct, pinned in pyproject.toml:9",
+            "CVE-2018-18074, reached; lifts the caps on urllib3, idna and chardet"
+          ],
+          [
+            "PyYAML",
+            "5.3.1",
+            "6.0.3",
+            "direct, pinned in pyproject.toml:10",
+            "CVE-2020-14343, reached; 5.4 has no Python 3.12 wheel (the audit)"
+          ],
+          [
+            "urllib3",
+            "1.23",
+            "2.8.0",
+            "transitive, not locked",
+            "follows requests; what a fresh install resolved on 2026-11-30"
+          ],
+          [
+            "idna",
+            "2.7",
+            "3.20",
+            "transitive, not locked",
+            "follows requests"
+          ],
+          [
+            "chardet",
+            "3.0.4",
+            "removed",
+            "transitive, not locked",
+            "requests 2.26.0 uses charset-normalizer 3.5.3 (MIT) instead"
+          ],
+          [
+            "certifi",
+            ">=2017.4.17",
+            "2026.11.20",
+            "transitive, not locked",
+            "follows requests"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Advisories closed",
+        "columns": [
+          "advisory",
+          "package",
+          "fixed in"
+        ],
+        "rows": [
+          [
+            "CVE-2018-18074, Authorization kept on an https→http redirect (reached)",
+            "requests",
+            "2.20.0"
+          ],
+          [
+            "CVE-2023-32681, Proxy-Authorization leak",
+            "requests",
+            "2.31.0"
+          ],
+          [
+            "CVE-2024-35195, Session keeps verify=False",
+            "requests",
+            "2.32.0"
+          ],
+          [
+            "CVE-2024-47081, .netrc credentials leak via crafted URLs",
+            "requests",
+            "2.32.4"
+          ],
+          [
+            "CVE-2026-25645, insecure temp file in extract_zipped_paths",
+            "requests",
+            "2.33.0"
+          ],
+          [
+            "CVE-2020-14343, code execution through FullLoader (reached)",
+            "PyYAML",
+            "5.4"
+          ],
+          [
+            "the 12 urllib3 advisories of the audit's transitive table, CVE-2019-11324 to CVE-2026-97689",
+            "urllib3",
+            "1.24.2 to 2.8.0; 2.8.0 resolved"
+          ],
+          [
+            "CVE-2024-3651 and CVE-2026-45409",
+            "idna",
+            "3.7 and 3.15; 3.20 resolved"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Breaking changes read",
+        "columns": [
+          "release",
+          "note",
+          "what it means here"
+        ],
+        "rows": [
+          [
+            "requests 2.20.0",
+            "strips Authorization on an https→http redirect (CVE-2018-18074)",
+            "the fix this wave is for; the mail API is https"
+          ],
+          [
+            "requests 2.26.0",
+            "charset_normalizer replaces chardet on Python 3",
+            "chardet (LGPL) leaves the install; `send_receipt` reads no response text, only `raise_for_status()`"
+          ],
+          [
+            "requests 2.28.0",
+            "drops Python 2.7 and 3.6",
+            "none: `requires-python = \">=3.11\"`"
+          ],
+          [
+            "requests 2.30.0",
+            "supports urllib3 2.0; pin `urllib3<2` to stay on 1.x",
+            "urllib3 2 needs OpenSSL 1.1.1 or later; python:3.12-slim has it [guess: the image was not built]"
+          ],
+          [
+            "requests 2.32.0",
+            "a Session no longer keeps verify=False; `_get_connection` renamed",
+            "none: the code calls `requests.post` only"
+          ],
+          [
+            "requests 2.34.0",
+            "inline types replace typeshed's",
+            "none: the repository runs no type checker"
+          ],
+          [
+            "PyYAML 5.4",
+            "arbitrary python tags move to UnsafeLoader (the CVE-2020-14343 fix)",
+            "with `safe_load` every python tag is refused; `acme.yaml` holds scalars only"
+          ],
+          [
+            "PyYAML 6.0",
+            "`yaml.load()` always needs a `Loader`; Python 2.7 dropped",
+            "`safe_load` takes none; `load_settings` gives the same values"
+          ]
+        ]
+      },
+      {
+        "type": "code",
+        "title": "Change",
+        "where": "3bcfa36",
+        "code": "diff --git a/pyproject.toml b/pyproject.toml\nindex a8c230c..d9fcde9 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -6,8 +6,8 @@ requires-python = \">=3.11\"\n dependencies = [\n     \"python-dateutil\",\n     \"Jinja2>=2.10,<3\",\n-    \"requests==2.19.1\",\n-    \"PyYAML==5.3.1\",\n+    \"requests==2.34.2\",\n+    \"PyYAML==6.0.3\",\n ]\n \n [project.optional-dependencies]\ndiff --git a/src/acme_orders/config.py b/src/acme_orders/config.py\nindex f010ba0..77efbd4 100644\n--- a/src/acme_orders/config.py\n+++ b/src/acme_orders/config.py\n@@ -20,7 +20,7 @@ def load_settings(path=\"acme.yaml\"):\n         import yaml\n \n         with open(path) as fh:\n-            values = yaml.load(fh, Loader=yaml.FullLoader) or {}\n+            values = yaml.safe_load(fh) or {}\n     return Settings(\n         db_path=os.environ.get(\"ACME_DB_PATH\", values.get(\"db_path\", \"acme.db\")),\n         mail_api_url=os.environ.get(\"ACME_MAIL_API_URL\", values.get(\"mail_api_url\", \"\")),"
+      },
+      {
+        "type": "table",
+        "title": "Tests",
+        "columns": [
+          "test",
+          "on f36ec1c",
+          "on 3bcfa36"
+        ],
+        "rows": [
+          [
+            "The suite, the gate (`unittest`, system Python)",
+            "7 tests pass",
+            "7 tests pass"
+          ],
+          [
+            "`import requests` on Python 3.12, a fresh install of the pins",
+            "ModuleNotFoundError: `urllib3.packages.six.moves` (requests 2.19.1, urllib3 1.23)",
+            "imports (requests 2.34.2, urllib3 2.8.0)"
+          ],
+          [
+            "`load_settings(\"acme.yaml.example\")`",
+            "not run",
+            "vat_rate 0.2, db_path and mail_api_url as in the file"
+          ],
+          [
+            "A config with a `!!python/object/new:` tag",
+            "not run (FullLoader constructs it: the advisory)",
+            "refused: `ConstructorError`"
+          ],
+          [
+            "`send_receipt` with `requests.post` mocked",
+            "not run",
+            "posts to the mail API URL with the Bearer header and the order id"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "Closes #15, the profile's `work_item_ref` with the issue the ask names; the commit's body carries the same line."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-30-1001-upgrade-deps",
+    "commit": "3bcfa36",
+    "files": [
+      "pyproject.toml",
+      "src/acme_orders/config.py"
+    ],
+    "tests": [
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "on f36ec1c, before the change (gates.py, not counted): exit 0, 7 tests OK"
+      },
+      {
+        "command": "python3.12 -c 'import requests'  # scratch venv, requests==2.19.1",
+        "result": "fail",
+        "summary": "on the base pins: ModuleNotFoundError: No module named 'urllib3.packages.six.moves'"
+      },
+      {
+        "command": "uv pip install <worktree>  # scratch venv, Python 3.12.3",
+        "result": "pass",
+        "summary": "on 3bcfa36: requests 2.34.2, PyYAML 6.0.3, urllib3 2.8.0, idna 3.20, certifi 2026.11.20, charset-normalizer 3.5.3, Jinja2 2.11.3, MarkupSafe 3.0.4, python-dateutil 4.0.0"
+      },
+      {
+        "command": "env PYTHONPATH=src python3.12 -c 'load_settings(\"acme.yaml.example\")'",
+        "result": "pass",
+        "summary": "on 3bcfa36: vat_rate 0.2, db_path /data/acme.db, mail_api_url as in the file"
+      },
+      {
+        "command": "env PYTHONPATH=src python3.12 -c 'load_settings(<a file with !!python/object/new:os.system>)'",
+        "result": "pass",
+        "summary": "on 3bcfa36: refused with yaml.constructor.ConstructorError"
+      },
+      {
+        "command": "env PYTHONPATH=src python3.12 -c 'send_receipt(...)'  # requests.post mocked",
+        "result": "pass",
+        "summary": "on 3bcfa36: one POST to the mail API URL, headers {'Authorization': 'Bearer <key>'}, order_id A-1045"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "the gate, round 1 (gates.py --run): exit 0 in 0.06 s, 7 tests OK"
+      }
+    ],
+    "publish": {
+      "title": "fix(deps): upgrade requests to 2.34.2 and PyYAML to 6.0.3, load the config with safe_load",
+      "body": "Wave 1 of the dependency audit `2026-11-06-1400-dependency-audit`: the two vulnerabilities the code reaches. Branch `run/2026-11-30-1001-upgrade-deps` from `main` at `f36ec1c`.\n\n## Packages\n\n| Package | From | To | Kind | Why |\n|---|---|---|---|---|\n| requests | 2.19.1 | 2.34.2 | direct, pinned in pyproject.toml:9 | CVE-2018-18074, reached; lifts the caps on urllib3, idna and chardet |\n| PyYAML | 5.3.1 | 6.0.3 | direct, pinned in pyproject.toml:10 | CVE-2020-14343, reached; 5.4 has no Python 3.12 wheel (the audit) |\n| urllib3 | 1.23 | 2.8.0 | transitive, not locked | follows requests; what a fresh install resolved on 2026-11-30 |\n| idna | 2.7 | 3.20 | transitive, not locked | follows requests |\n| chardet | 3.0.4 | removed | transitive, not locked | requests 2.26.0 uses charset-normalizer 3.5.3 (MIT) instead |\n| certifi | >=2017.4.17 | 2026.11.20 | transitive, not locked | follows requests |\n\nThe repository has no lock file, so the transitive versions are what a fresh install of the branch resolved on 2026-11-30; wave 3 adds the lock.\n\n## Advisories closed\n\n| Advisory | Package | Fixed in |\n|---|---|---|\n| CVE-2018-18074, Authorization kept on an https→http redirect (reached) | requests | 2.20.0 |\n| CVE-2023-32681, Proxy-Authorization leak | requests | 2.31.0 |\n| CVE-2024-35195, Session keeps verify=False | requests | 2.32.0 |\n| CVE-2024-47081, .netrc credentials leak via crafted URLs | requests | 2.32.4 |\n| CVE-2026-25645, insecure temp file in extract_zipped_paths | requests | 2.33.0 |\n| CVE-2020-14343, code execution through FullLoader (reached) | PyYAML | 5.4 |\n| the 12 urllib3 advisories of the audit's transitive table, CVE-2019-11324 to CVE-2026-97689 | urllib3 | 1.24.2 to 2.8.0; 2.8.0 resolved |\n| CVE-2024-3651 and CVE-2026-45409 | idna | 3.7 and 3.15; 3.20 resolved |\n\n## Breaking changes read\n\n| Release | Note | What it means here |\n|---|---|---|\n| requests 2.20.0 | strips Authorization on an https→http redirect (CVE-2018-18074) | the fix this wave is for; the mail API is https |\n| requests 2.26.0 | charset_normalizer replaces chardet on Python 3 | chardet (LGPL) leaves the install; `send_receipt` reads no response text, only `raise_for_status()` |\n| requests 2.28.0 | drops Python 2.7 and 3.6 | none: `requires-python = \">=3.11\"` |\n| requests 2.30.0 | supports urllib3 2.0; pin `urllib3<2` to stay on 1.x | urllib3 2 needs OpenSSL 1.1.1 or later; python:3.12-slim has it [guess: the image was not built] |\n| requests 2.32.0 | a Session no longer keeps verify=False; `_get_connection` renamed | none: the code calls `requests.post` only |\n| requests 2.34.0 | inline types replace typeshed's | none: the repository runs no type checker |\n| PyYAML 5.4 | arbitrary python tags move to UnsafeLoader (the CVE-2020-14343 fix) | with `safe_load` every python tag is refused; `acme.yaml` holds scalars only |\n| PyYAML 6.0 | `yaml.load()` always needs a `Loader`; Python 2.7 dropped | `safe_load` takes none; `load_settings` gives the same values |\n\nFrom the requests release history (2.20.0 to 2.34.2) and PyYAML's CHANGES (5.4 to 6.0.2; 6.0.3 is not listed there).\n\n## Tests\n\n| Test | On `f36ec1c` | On this branch |\n|---|---|---|\n| The suite, the gate (`unittest`, system Python) | 7 tests pass | 7 tests pass |\n| `import requests` on Python 3.12, a fresh install of the pins | ModuleNotFoundError: `urllib3.packages.six.moves` (requests 2.19.1, urllib3 1.23) | imports (requests 2.34.2, urllib3 2.8.0) |\n| `load_settings(\"acme.yaml.example\")` | not run | vat_rate 0.2, db_path and mail_api_url as in the file |\n| A config with a `!!python/object/new:` tag | not run (FullLoader constructs it: the advisory) | refused: `ConstructorError` |\n| `send_receipt` with `requests.post` mocked | not run | posts to the mail API URL with the Bearer header and the order id |\n\nThe gate is the profile's test command; it passed in the first round. The suite imports neither package, so the other rows were run in a scratch Python 3.12 environment with the pins installed. The tests the audit asks for first are not part of this change.\n\nCloses #15",
+      "commands": [
+        "git push -u origin run/2026-11-30-1001-upgrade-deps",
+        "gh pr create --base main --head run/2026-11-30-1001-upgrade-deps --title \"fix(deps): upgrade requests to 2.34.2 and PyYAML to 6.0.3, load the config with safe_load\" --body-file -"
+      ]
+    }
+  },
+  "status": "done",
+  "next": {
+    "skill": "change-review",
+    "why": "Review the diff on run/2026-11-30-1001-upgrade-deps against the audit's wave 1 before the merge approval."
+  },
+  "cost": {
+    "tokens": 0,
+    "money": 0,
+    "currency": "USD",
+    "minutes": 2.8
+  }
+}

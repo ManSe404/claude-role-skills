@@ -1,12 +1,15 @@
 # The repository layout
 
-Every document this skill drafts has a place in one layout, so a person or an agent finds the same thing in
+Single source: `shared/repo-layout.md` in claude-role-skills; never edit a copy under a skill (`tools/sync_shared.py`).
+`docs-draft` drafts into this layout and `write-docs` writes into it.
+
+Every document has a place in one layout, so a person or an agent finds the same thing in
 the same place in every repository. Every repository with a `docs/` folder has the same base set: every folder and
 file below exists, and one that does not apply holds one line saying so and why ("Not applicable: this library runs
 nowhere, so it has no runbook."). A repository that already follows another documented convention (a company
 standard, a docs site) keeps it; the fixed paths below (`docs/adr/`, `docs/diagrams/`) match the common ADR and
 C4-as-code conventions. The kinds that have a template in `templates/` start from its skeleton and pass
-`doc_check.py` ([doc-kinds.md](doc-kinds.md)).
+`doc_check.py` (docs-draft's `doc-kinds.md` says what each kind answers).
 
 ```
 README.md              what it is and who it is for, run in five minutes, link to docs/README.md

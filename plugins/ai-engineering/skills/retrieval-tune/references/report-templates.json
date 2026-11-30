@@ -1068,6 +1068,8 @@
   "threat-model": "review",
   "ticket-split": "report",
   "trace-review": "review",
+  "upgrade-deps": "report",
+  "write-docs": "report",
   "write-tests": "report"
  },
  "legend": [

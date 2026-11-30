@@ -12,21 +12,26 @@
 # by then, so that run links its tasks to it.
 # Level: epic, several features or work across several deployables (ADR 0020). A request feature-spec finds to be an
 # architecture decision, or one feature, goes back to the planner at the scope approval.
-# The tracker: as in plan-feature, the runner writes the epic file the person approved into the repository and runs
-# tracker.py apply after the level approval, and tracker.py writes only when the profile allows it (ADR 0021).
+# The tracker and the epic file: as in plan-feature, after the level approval the runner runs tracker.py apply
+# --links-later, which writes only when the profile allows it (ADR 0021), and write-docs writes the epic file the
+# person approved on the run's branch with the links tracker.py recorded (ADR 0013); the repository's checks gate it,
+# and the pull request waits for the person's merge approval.
 
 name = "plan-epic"
 family = "decision-and-plan"
 level = "epic"
 status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
-summary = "Plan one epic from a request or an epic-level work item: find what it touches across the deployables, write its epic file with the criteria and their tests, and cut it into features, each one capability or one new contract in one deployable, with the work-item plan of the epic and its features. The person approves the scope after the spec and the features at the end; each feature is then planned in a plan-feature run of its own. Changes no code; ends in one report."
+summary = "Plan one epic from a request or an epic-level work item: find what it touches across the deployables, write its epic file with the criteria and their tests, and cut it into features, each one capability or one new contract in one deployable, with the work-item plan of the epic and its features. The person approves the scope after the spec and the features after the cut; the epic file then reaches the run's own branch, whose pull request waits for the merge approval, and each feature is planned in a plan-feature run of its own. Changes no code but the epic file; ends in one report."
 inputs = ["request", "work-item"]
-changes_code = false
+changes_code = true
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
-# No code, so no code gate (ADR 0017): spec_check.py and split_check.py check the epic file and the cut inside their
-# steps, and the person checks both at the scope and level approvals.
-gates = []
+# spec_check.py and split_check.py check the epic file and the cut inside their steps, and the person checks both at
+# the scope and level approvals; write-docs checks the file with doc_check.py and doc_links.py, then the repository's
+# own checks gate it (ADR 0017).
+gates = [
+  { name = "the repository's checks", after = "write-docs", check = "gates" },
+]
 
 # The same condition as plan-feature: the repository has no map of its code, so codebase-map draws it first.
 [conditions.unmapped]
@@ -52,11 +57,14 @@ steps = [
   { skill = "ticket-split", reads = ["codebase-map", "impact", "feature-spec"] },
 ]
 
+# The executor: the epic file of the level approval, written unchanged on run/<run-id> with its tracker links.
 [phases.do]
-none = "A decision and plan changes no code: the epic file and the work-item plan stay in the records until the level approval, and each feature is planned in a plan-feature run of its own."
+steps = [
+  { skill = "write-docs", reads = ["feature-spec", "ticket-split"] },
+]
 
 [phases.check]
-none = "No code to review: spec_check.py and split_check.py check the epic file and the cut inside their steps, and the person checks both at the scope and the level approvals."
+none = "No code to review: spec_check.py and split_check.py check the epic file and the cut inside their steps, write-docs checks the file with doc_check.py and doc_links.py, and the person checks it at the scope, level and merge approvals."
 
 [phases.report]
 none = "The runner renders the report from the records with report.py; no skill writes it."
@@ -73,7 +81,12 @@ note = "The person reads the epic file: its level and the rule that set it, the 
 [[approvals]]
 point = "level"
 after = "ticket-split"
-note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner writes the epic file into the repository unchanged and runs tracker.py apply on work-items.json with that name; the profile's tracker.write decides whether anything reaches the tracker (ADR 0021). Each feature is then planned with plan-feature."
+note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the epic file on the run's branch with the links tracker.py recorded (ADR 0013). Each feature is then planned with plan-feature."
+
+[[approvals]]
+point = "merge"
+after = "write-docs"
+note = "The person approves the push and the pull request of the epic file after the checks; the runner then runs the commands in write-docs' record (work.publish). Merging the pull request is the person's."
 
 [report]
 base = "decision-and-plan"
@@ -96,3 +109,8 @@ from = ["codebase-map", "impact", "ticket-split"]
 name = "criteria"
 title = "Acceptance criteria"
 from = ["feature-spec"]
+
+[[report.sections]]
+name = "item-file"
+title = "The epic file"
+from = ["write-docs"]

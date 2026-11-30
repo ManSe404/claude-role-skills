@@ -20,7 +20,7 @@ During the turn in which the skill was invoked:
     `awk` and the like. The skill's scripts print counts instead.
   - E-mail addresses, IBANs and JMBGs are removed from shell and Read output before Claude sees them.
   - A Write or Edit that would put one on a page is refused.
-- **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix` so far).**
+- **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix`, `write-docs` and `upgrade-deps` so far).**
   An executor asks nothing per change ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)),
   so its guard decides by place instead of asking:
   - a Write or Edit, and a shell command that changes files, git or the installed packages, pass inside a run's
@@ -31,6 +31,9 @@ During the turn in which the skill was invoked:
     (merge, rebase, pull, switch, branch, tag, worktree, `checkout -b`) are refused wherever they run: the runner
     pushes and opens the pull request after your merge approval
     ([ADR 0017](../adr/0017-gates-approvals-and-evals.md));
+  - a lock or install command that reaches a package index (`uv lock`, `uv sync`, `npm install`, `poetry lock`, `pip
+    install` and the like) asks, in the worktree too, unless it carries `--offline`: the network of `upgrade-deps`'
+    lock tool is opt-in, and a change outside the worktree is refused before anything is asked;
   - going online otherwise asks, as for every skill.
 
 After your next message the guard steps aside, so what a skill does "after the yes" runs under your normal

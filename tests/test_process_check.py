@@ -28,9 +28,10 @@ INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encodin
 BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
 DELIVER_FEATURE = tomllib.loads((PROCESSES / "deliver-feature.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "bugfix", "data-incident", "deliver-feature", "incident-run", "model-build",
-    "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "data-incident", "deliver-feature", "document-repo", "incident-run",
+    "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
+DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
 PLAN_FEATURE = tomllib.loads((PROCESSES / "plan-feature.toml").read_text(encoding="utf-8"))
 PLAN_EPIC = tomllib.loads((PROCESSES / "plan-epic.toml").read_text(encoding="utf-8"))
@@ -251,8 +252,10 @@ def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() ->
         ("feature-spec", "decide", None),
         ("ticket-split", "plan", None),
         ("estimate", "plan", None),
+        ("write-docs", "do", None),
     ]
-    assert steps[-1]["reads"] == ["ticket-split"] and "feature-spec" in steps[3]["reads"]
+    assert steps[4]["reads"] == ["ticket-split"] and "feature-spec" in steps[3]["reads"]
+    assert steps[-1]["reads"] == ["feature-spec", "ticket-split", "estimate"]
     assert (PLAN_FEATURE["family"], PLAN_FEATURE["level"], PLAN_FEATURE["inputs"]) == (
         "decision-and-plan",
         "feature",
@@ -263,14 +266,16 @@ def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() ->
         ("plan", None),
         ("scope", "feature-spec"),
         ("level", "estimate"),
+        ("merge", "write-docs"),
     ]
-    assert "tracker.py apply" in PLAN_FEATURE["approvals"][2]["note"]
+    assert "tracker.py apply --links-later" in PLAN_FEATURE["approvals"][2]["note"]
+    assert "write-docs" in PLAN_FEATURE["approvals"][2]["note"], "the feature file is executor work (ADR 0013)"
     assert (PLAN_FEATURE["changes_code"], PLAN_FEATURE["gates"], PLAN_FEATURE["report"]["base"]) == (
-        False,
-        [],
+        True,
+        [{"name": "the repository's checks", "after": "write-docs", "check": "gates"}],
         "decision-and-plan",
     )
-    assert [s["name"] for s in PLAN_FEATURE["report"]["sections"]] == ["criteria", "contracts", "tasks"]
+    assert [s["name"] for s in PLAN_FEATURE["report"]["sections"]] == ["criteria", "contracts", "tasks", "item-file"]
     assert problems(PLAN_FEATURE, "plan-feature.toml") == []
 
 
@@ -283,7 +288,9 @@ def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() ->
         ("impact", "assess"),
         ("feature-spec", "decide"),
         ("ticket-split", "plan"),
+        ("write-docs", "do"),
     ]
+    assert PLAN_EPIC["changes_code"] is True and PLAN_EPIC["gates"][0]["after"] == "write-docs"
     assert (PLAN_EPIC["family"], PLAN_EPIC["level"], PLAN_EPIC["inputs"]) == (
         "decision-and-plan",
         "epic",
@@ -293,8 +300,9 @@ def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() ->
         ("plan", None),
         ("scope", "feature-spec"),
         ("level", "ticket-split"),
+        ("merge", "write-docs"),
     ]
-    assert [s["name"] for s in PLAN_EPIC["report"]["sections"]] == ["features", "dependencies", "criteria"]
+    assert [s["name"] for s in PLAN_EPIC["report"]["sections"]] == ["features", "dependencies", "criteria", "item-file"]
     assert problems(PLAN_EPIC, "plan-epic.toml") == []
 
 
@@ -358,6 +366,55 @@ def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
     assert "deliver-feature run of its own" in not_covered
     assert DELIVER_FEATURE["report"]["base"] == "execution" and DELIVER_FEATURE["status"] == "draft"
     assert problems(DELIVER_FEATURE, "deliver-feature.toml") == []
+
+
+def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its_branch() -> None:
+    """D38 of the process system: codebase-map, arch-c4 with the Mermaid diagrams, docs-draft of the whole docs set,
+    the scope approval, write-docs on the run's branch with the doc gates (ADR 0013), the merge approval."""
+    steps = pc.steps_of(DOCUMENT_REPO)
+    assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
+        ("codebase-map", "assess", None),
+        ("arch-c4", "assess", ["codebase-map"]),
+        ("docs-draft", "decide", ["codebase-map", "arch-c4"]),
+        ("write-docs", "do", ["arch-c4", "docs-draft"]),
+    ]
+    assert (DOCUMENT_REPO["family"], DOCUMENT_REPO["level"], DOCUMENT_REPO["inputs"]) == (
+        "documentation",
+        "architecture",
+        ["docs-request"],
+    )
+    assert DOCUMENT_REPO["changes_code"] is True and DOCUMENT_REPO["status"] == "draft"
+    assert DOCUMENT_REPO["gates"] == [{"name": "the repository's checks", "after": "write-docs", "check": "gates"}]
+    assert [(a["point"], a.get("after")) for a in DOCUMENT_REPO["approvals"]] == [
+        ("plan", None),
+        ("scope", "docs-draft"),
+        ("merge", "write-docs"),
+    ]
+    assert "work.publish" in DOCUMENT_REPO["approvals"][2]["note"]
+    assert DOCUMENT_REPO["report"]["base"] == "documentation"
+    assert problems(DOCUMENT_REPO, "document-repo.toml") == []
+
+
+def test_the_document_repo_plan_numbers_its_steps_and_ends_at_the_merge(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "README.md": "# App\n"})
+    args = ["plan", "document-repo", str(repo), "--run", "2026-11-30-1100-document-repo", "--ask", "dokumentuj repo"]
+    args += ["--level-rule", "The docs set describes the whole system (ADR 0020: architecture).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "The rule (docs-request, architecture) points to document-repo, a draft.")
+    assert code == 0, out
+    plan = out["plan"]
+    assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
+        ("01", "codebase-map", "assess"),
+        ("02", "arch-c4", "assess"),
+        ("03", "docs-draft", "decide"),
+        ("04", "write-docs", "do"),
+    ]
+    assert plan["steps"][3]["reads"] == ["00-plan.json", "02-arch-c4.json", "03-docs-draft.json"]
+    assert plan["gates"] == [
+        {"name": "the repository's checks", "after": "04", "check": "gates.py run: the profile's gates.commands"}
+    ]
+    notes = [(a["point"], a["note"].split(").", 1)[0]) for a in plan["approvals"][1:]]
+    assert notes == [("scope", "After step 03 (03-docs-draft.json"), ("merge", "After step 04 (04-write-docs.json")]
+    assert (plan["family"], plan["level"]["name"], plan["deviations"]) == ("documentation", "architecture", [])
 
 
 SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"]
@@ -506,6 +563,8 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "request", "--level", "epic")[1]["matched"] == ["plan-epic"]  # several features
     assert cli("list", "--input", "work-item", "--level", "epic")[1]["matched"] == ["plan-epic"]
     assert cli("list", "--input", "request", "--level", "task")[1]["rule"] == "none"  # one pull request: ask
+    assert cli("list", "--input", "docs-request", "--level", "architecture")[1]["matched"] == ["document-repo"]
+    assert cli("list", "--input", "docs-request", "--level", "task")[1]["rule"] == "none"  # one document: ask
     assert cli("list", "--input", "work-item", "--level", "task")[1]["matched"] == ["deliver-feature"]  # a ticket
 
 
@@ -565,6 +624,18 @@ RULE_EXAMPLES = [
     ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "name"),
     # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
     ("add a log line when the import starts", "request", "task", [], "person"),
+    # the whole docs set describes the whole system (ADR 0020: architecture); one document is a task
+    ("document this repository", "docs-request", "architecture", ["document-repo"], "name"),
+    ("dokumentuj repo", "docs-request", "architecture", ["document-repo"], "name"),
+    (
+        "bring the docs of this repo back in line with the code",
+        "docs-request",
+        "architecture",
+        ["document-repo"],
+        "name",
+    ),
+    ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "name"),
+    ("update the README's Run section", "docs-request", "task", [], "person"),
 ]
 
 
@@ -773,6 +844,8 @@ SELECTION = [
         "task",
         "deliver-feature",
     ),
+    ("Document this repository: the whole docs set, from the code.", "docs-request", "architecture", "document-repo"),
+    ("dokumentuj repo", "docs-request", "architecture", "document-repo"),
 ]
 
 
@@ -945,18 +1018,28 @@ def test_the_plan_feature_plan_maps_the_code_only_when_the_repository_has_no_map
     plan = out["plan"]
     assert out["conditions"]["unmapped"]["holds"] is (not mapped) and out["conditions"]["unmapped"]["absent"] is True
     skills = [s["skill"] for s in plan["steps"]]
-    assert skills == [*([] if mapped else ["codebase-map"]), "impact", "feature-spec", "ticket-split", "estimate"]
+    assert skills == [
+        *([] if mapped else ["codebase-map"]), "impact", "feature-spec", "ticket-split", "estimate", "write-docs"
+    ]  # fmt: skip
     if mapped:
         why = plan["deviations"][0]["why"]
         assert plan["deviations"][0]["skill"] == "codebase-map" and "`unmapped` holds only without it" in why
         assert next(iter(files.keys() - {"src/app.py"})) in why
     else:
         assert plan["deviations"] == []
-    estimate = plan["steps"][-1]
+    estimate, write = plan["steps"][-2:]
     assert estimate["reads"] == ["00-plan.json", f"{int(estimate['step']) - 1:02d}-ticket-split.json"]
     notes = {a["point"]: a.get("note", "") for a in plan["approvals"]}
-    assert list(notes) == ["plan", "scope", "level"]
+    assert list(notes) == ["plan", "scope", "level", "merge"]
     assert notes["level"].startswith(f"After step {estimate['step']} ({estimate['step']}-estimate.json).")
+    assert notes["merge"].startswith(f"After step {write['step']} ({write['step']}-write-docs.json).")
+    assert write["phase"] == "do" and plan["gates"] == [
+        {
+            "name": "the repository's checks",
+            "after": write["step"],
+            "check": "gates.py run: the profile's gates.commands",
+        }
+    ]
     assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "feature")
 
 
@@ -964,10 +1047,14 @@ def test_the_plan_epic_plan_ends_at_the_cut_into_features(tmp_path: Path) -> Non
     code, out = feature_plan(make_repo(tmp_path / "repo", {"api/app.py": "x = 1\n"}), "plan-epic")
     assert code == 0, out
     plan = out["plan"]
-    assert [s["skill"] for s in plan["steps"]] == ["codebase-map", "impact", "feature-spec", "ticket-split"]
-    assert plan["steps"][-1]["reads"] == ["00-plan.json", "01-codebase-map.json", "02-impact.json",
-                                          "03-feature-spec.json"]  # fmt: skip
-    assert plan["approvals"][-1]["point"] == "level" and plan["approvals"][-1]["note"].startswith("After step 04")
+    skills = [s["skill"] for s in plan["steps"]]
+    assert skills == ["codebase-map", "impact", "feature-spec", "ticket-split", "write-docs"]
+    assert plan["steps"][3]["reads"] == ["00-plan.json", "01-codebase-map.json", "02-impact.json",
+                                         "03-feature-spec.json"]  # fmt: skip
+    assert plan["steps"][4]["reads"] == ["00-plan.json", "03-feature-spec.json", "04-ticket-split.json"]
+    level, merge = plan["approvals"][-2:]
+    assert level["point"] == "level" and level["note"].startswith("After step 04")
+    assert merge["point"] == "merge" and merge["note"].startswith("After step 05")
     assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "epic")
 
 

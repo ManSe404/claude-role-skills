@@ -1,0 +1,224 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1004-write-docs",
+  "step": "01",
+  "skill": "write-docs",
+  "version": "0.4.24",
+  "started": "2026-11-30T10:04:17+01:00",
+  "ended": "2026-11-30T10:05:13+01:00",
+  "input": {
+    "ask": "Write the runbook of the docs-draft run 2026-11-10-1000-docs-draft and the postmortem of the run 2026-10-04-1000-postmortem into acme-orders, issue #16. I accept both drafts as they are.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders at f36ec1c (main): two accepted drafts, written on run/2026-11-30-1004-write-docs",
+    "records_read": [
+      "runs/2026-11-10-1000-docs-draft/records/01-docs-draft.json",
+      "runs/2026-10-04-1000-postmortem/records/01-postmortem.json"
+    ],
+    "base": "main at f36ec1c",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-orders/2026-11-30-1004-write-docs",
+    "gates_from": "the run's profile: gates.commands of the named profile acme, the test suite alone",
+    "documents": [
+      "docs/operations/nightly-import.md",
+      "docs/operations/postmortems/2026-10-02-nightly-import.md"
+    ],
+    "documents_written": 2,
+    "moved": 0,
+    "links_checked": 0,
+    "links_fixed": 0,
+    "templated": 1,
+    "placeholders_left": 8,
+    "files_changed": 2,
+    "lines_added": 167,
+    "lines_removed": 0,
+    "gate_rounds": 1
+  },
+  "findings": [
+    {
+      "title": "Two documents sit outside the layout",
+      "where": {
+        "document": "docs/api.md"
+      },
+      "severity": "low",
+      "evidence": "The layout puts the API reference at docs/reference/api.md; docs/api.md and docs/finance-export.md stay where they are, because no record named a move and this step moves only what a record names.",
+      "tag": "fact",
+      "fix": "A docs-draft run of the docs set lists the moves; write-docs then makes them with git mv and fixes the links.",
+      "status": "open"
+    },
+    {
+      "title": "The runbook carries eight placeholders for a person",
+      "where": {
+        "document": "docs/operations/nightly-import.md",
+        "line": 11
+      },
+      "severity": "info",
+      "evidence": "`[guess: host name, who grants access]`, the log path, the export folder, the deploy step and the contacts: what the repository cannot say (the docs-draft record's open items). The file is written as accepted, with them.",
+      "tag": "fact",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Places",
+      "chosen": "docs/operations/nightly-import.md and docs/operations/postmortems/2026-10-02-nightly-import.md, as the records' `where` give them",
+      "because": "both are places of the layout: a runbook under docs/operations/, a postmortem under docs/operations/postmortems/"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "The runbook's placeholders (server, log path, export folder, deploy step, contacts): whoever runs the cron job fills them in.",
+    "The postmortem's open items: why the test was deleted, and the pull request and commit of the lasting change."
+  ],
+  "verdict": {
+    "text": "Both documents are on `run/2026-11-30-1004-write-docs` in one commit, `381fa77`, unchanged at their places in the layout; the postmortem passes its template, no link is broken, and the gate passed in its first round. Nothing is pushed.",
+    "tone": "ok"
+  },
+  "section": {
+    "title": "Documents",
+    "intro": "The pull request of two accepted drafts, the runbook of the docs-draft run `2026-11-10-1000-docs-draft` and the postmortem of the run `2026-10-04-1000-postmortem`: `run/2026-11-30-1004-write-docs`, from `main` at `f36ec1c`.",
+    "stats": [
+      {
+        "label": "Documents written",
+        "value": 2,
+        "note": "+167 lines",
+        "tone": "info"
+      },
+      {
+        "label": "Moved",
+        "value": 0,
+        "note": "no record named a move",
+        "tone": "info"
+      },
+      {
+        "label": "Links fixed",
+        "value": 0,
+        "note": "none broken, before or after",
+        "tone": "ok"
+      },
+      {
+        "label": "Checks",
+        "value": 3,
+        "note": "the template, the links, the gate",
+        "tone": "ok"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 1,
+        "note": "passed the first time",
+        "tone": "ok"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "Documents",
+        "columns": [
+          "file",
+          "kind",
+          "from",
+          "template"
+        ],
+        "rows": [
+          [
+            "`docs/operations/nightly-import.md`",
+            "runbook",
+            "docs-draft run 2026-11-10-1000-docs-draft, The draft",
+            "none (a runbook has no template)"
+          ],
+          [
+            "`docs/operations/postmortems/2026-10-02-nightly-import.md`",
+            "postmortem",
+            "postmortem run 2026-10-04-1000-postmortem, The document",
+            "`postmortem`"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Checks",
+        "columns": [
+          "check",
+          "on f36ec1c",
+          "on 381fa77"
+        ],
+        "rows": [
+          [
+            "The repository's checks (the gate)",
+            "7 tests pass",
+            "7 tests pass"
+          ],
+          [
+            "`doc_check.py --template postmortem` on the postmortem",
+            "no file",
+            "passes, English headings, no problem or warning"
+          ],
+          [
+            "`doc_links.py` on every Markdown file",
+            "3 files, 0 links, nothing broken",
+            "5 files, 0 links, nothing broken, no path of one machine"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "Closes #16, the profile's `work_item_ref` with the issue the ask names; the commit's body carries the same line."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-30-1004-write-docs",
+    "commit": "381fa77",
+    "files": [
+      "docs/operations/nightly-import.md",
+      "docs/operations/postmortems/2026-10-02-nightly-import.md"
+    ],
+    "tests": [
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "on f36ec1c, before the change (gates.py, not counted): exit 0, 7 tests OK"
+      },
+      {
+        "command": "python3 doc_links.py WORKTREE",
+        "result": "pass",
+        "summary": "on f36ec1c: 3 Markdown files, 0 relative links, nothing broken"
+      },
+      {
+        "command": "python3 doc_check.py docs/operations/postmortems/2026-10-02-nightly-import.md --template postmortem",
+        "result": "pass",
+        "summary": "on 381fa77: ok, English, no problem or warning"
+      },
+      {
+        "command": "python3 doc_links.py WORKTREE",
+        "result": "pass",
+        "summary": "on 381fa77: 5 Markdown files, 0 relative links, nothing broken, no path of one machine"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "the gate, round 1 (gates.py --run): exit 0, 7 tests OK"
+      }
+    ],
+    "publish": {
+      "title": "docs: add the nightly import runbook and the postmortem of 2 October",
+      "body": "Two documents the person accepted, written unchanged at their places in the layout. Branch `run/2026-11-30-1004-write-docs` from `main` at `f36ec1c`.\n\n## Documents\n\n| File | Kind | From | Template |\n|---|---|---|---|\n| `docs/operations/nightly-import.md` | runbook | docs-draft run 2026-11-10-1000-docs-draft, The draft | none (a runbook has no template) |\n| `docs/operations/postmortems/2026-10-02-nightly-import.md` | postmortem | postmortem run 2026-10-04-1000-postmortem, The document | `postmortem` |\n\nNothing moved: no record named a move.\n\n## Checks\n\n| Check | On `f36ec1c` | On this branch |\n|---|---|---|\n| The repository's checks (the gate) | 7 tests pass | 7 tests pass |\n| `doc_check.py --template postmortem` on the postmortem | no file | passes, English headings, no problem or warning |\n| `doc_links.py` on every Markdown file | 3 files, 0 links, nothing broken | 5 files, 0 links, nothing broken, no path of one machine |\n\nThe gate is the profile's test command; it passed in the first round.\n\nThe runbook keeps eight `[guess: ...]` placeholders (the server, the log path, the export folder, the deploy step, the contacts) for whoever runs the cron job to fill.\n\nCloses #16",
+      "commands": [
+        "git push -u origin run/2026-11-30-1004-write-docs",
+        "gh pr create --base main --head run/2026-11-30-1004-write-docs --title \"docs: add the nightly import runbook and the postmortem of 2 October\" --body-file -"
+      ]
+    }
+  },
+  "status": "done",
+  "next": {
+    "skill": "change-review",
+    "why": "Review the two documents on run/2026-11-30-1004-write-docs against their records before the merge approval."
+  },
+  "cost": {
+    "tokens": 0,
+    "money": 0,
+    "currency": "USD",
+    "minutes": 0.9
+  }
+}

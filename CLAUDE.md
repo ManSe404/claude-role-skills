@@ -19,7 +19,7 @@ written before each pack was built are no longer in the repository; they are rea
   `ai_inventory.py`, `data_profile.py`, `sql_inventory.py`, `measure.py`, `model_stats.py`, `guard.py`, `code_graph.py` (copied
   with `js_aliases.py`, the JavaScript path aliases it and `codebase-map`'s `imports.py` follow), `containers.py`,
   `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
-  `audit_scan.py`, `entry_points.py` (the routes with their authentication, listeners, queues, ports and command lines;
+  `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
 `chain_status.py`, `doc_check.py`,
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
