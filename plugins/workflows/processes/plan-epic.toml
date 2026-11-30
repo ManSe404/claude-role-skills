@@ -81,7 +81,7 @@ note = "The person reads the epic file: its level and the rule that set it, the 
 [[approvals]]
 point = "level"
 after = "ticket-split"
-note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the epic file on the run's branch with the links tracker.py recorded (ADR 0013). Each feature is then planned with plan-feature."
+note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. In the approval reply, name the deployables reached by impact and link the feature-spec record that holds the epic draft. Show the proposed features in dependency order, with the one deployable each changes and the contract or result its dependants need. Ask for the level decision on this cut and explain that each approved feature gets a separate plan-feature run. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the epic file on the run's branch with the links tracker.py recorded (ADR 0013)."
 
 [[approvals]]
 point = "merge"

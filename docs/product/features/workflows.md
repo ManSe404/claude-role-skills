@@ -129,7 +129,7 @@ level approval with the tracker after it; then `write-docs` writes the epic file
 request waits for the merge approval, as in `plan-feature`. It specifies no feature and estimates nothing: a template's steps are a
 fixed list, so one step per feature cannot be written into it, and specifying the features before the person approved
 the cut would plan two levels under one approval. Each feature is then planned in a `plan-feature` run of its own,
-whose feature already has its work item. Its report has a page beside the Markdown.
+whose feature already has its work item. At level approval the reply names the deployables found by impact, links the epic draft in the feature-spec record, and shows which feature supplies the contract each dependent feature needs. It asks for a decision on that cut and identifies the follow-up template. Its report has a page beside the Markdown.
 
 The tenth template is `bugfix`, execution at the task level, the first that changes code: a stack trace, an error or
 a failing test whose cause reproduces outside production takes `bug-hunt`, which finds the root cause and a failing
