@@ -31,7 +31,9 @@ Input: a repository. Default: the repository of the current folder.
 2. Start the planner with the Skill tool: `plan` (`/workflows:plan architecture-assessment <repo path>`), with the
    person's words as the task. The person chose the process by calling take-over, so the plan names it
    (`--chosen-by name`, why "started through take-over"). The planner sets the level, checks the template's
-   conditions on the repository, drafts and checks the plan, shows it with its cost and waits. Follow its steps from
+   conditions on the repository, drafts and checks the plan, shows it with its cost and waits. When relaying the approval
+   request, retain the planner’s heading: `Process <template.name> · Level <level.name>`, filled from
+   `records/00-plan.json`. These are separate fields. Keep the level rule and the planner’s step IDs with their descriptions. Follow its steps from
    there; take-over adds no step, drops none and changes nothing in the plan.
 3. On the person's yes, in their own message, the planner records it and `run` carries the plan out
    (`/workflows:run <run folder>`), each step in its own subagent, and ends in the report. A step blocked or a run

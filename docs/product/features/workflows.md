@@ -231,7 +231,7 @@ proposes a new run instead; one `bugfix` run has changed a real repository, no o
 |---|---|---|
 | [take-over](../../../plugins/workflows/skills/take-over/SKILL.md) | a repository arrives that the team must own | starts the planner, `/workflows:plan architecture-assessment <repo>`, which shows the plan with its cost and waits for the yes; `run` carries the plan out and ends in one report; after the report, take-over names the onboarding guide, which the template does not write, as a `docs-draft` run of its own and starts it only on the person's yes |
 
-It is a wrapper skill: it writes no page and no record of its own. Until the architecture assessment passed its eval
+The take-over approval request shows the template name and the level saved in the planner's record, followed by the step IDs and their purpose. It is a wrapper skill: it writes no page and no record of its own. Until the architecture assessment passed its eval
 it was a chain of five steps (codebase-map, code-audit, dependency-audit, test-gap, docs-draft) that ended in a chain
 page. Its eval case, `take-over-starts-the-plan`, checks that it starts the planner, that the plan is drafted and
 shown and that no step runs before the yes; it has not run yet.
