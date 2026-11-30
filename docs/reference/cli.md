@@ -245,7 +245,7 @@ worktree.py list REPO
 
 | Command or flag | What it does |
 |---|---|
-| `create` | make the worktree on a new branch `run/<run-id>`; `--base` defaults to the profile's `git.target`, else `main` |
+| `create` | make the worktree on a new branch `run/<run-id>`; `--base` defaults to the profile's `git.target`, else `main`; a base found only as `origin/<base>`, or whose local branch is behind `origin/<base>`, is taken from `origin/<base>` (as fresh as the last fetch: the runner fetches the target first) |
 | `status` | whether the worktree and the branch exist, commits ahead and behind, merged or not, files not committed |
 | `remove` | remove the worktree, and the branch when it is merged into the base |
 | `list` | the run worktrees of a repository and the run branches left without one |
@@ -278,12 +278,12 @@ run_folder.py list REPO
 | Command or flag | What it does |
 |---|---|
 | `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
-| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval, the run is closed or its currency differs |
+| `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval or while an approval after an earlier step (the note "After step NN") is pending, the run is closed or its currency differs |
 | `cost` | what step `STEP` (two digits) spent, as the runner measured it, written into its record: `--tokens` replaces the tokens (a subagent cannot see its own usage, so its record says 0, while the Agent tool gives the runner each subagent's usage), `--money` and `--minutes` replace theirs only when given; the record is checked again and `run.json`'s totals summed again; refused for a closed run, the plan (`00`) or a step with no record |
 | `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
-| `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
-| `close` | set the final status and end time; a run closed `done` or `cancelled` takes no more records |
+| `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the plan's pending approvals (`approvals`: the point, the step it follows, `due` once that step is in), the open items and the cost, each record checked again |
+| `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records |
 | `list` | the runs of a repository, newest first |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
 | `PROCESS` | the process template, or the skill for a run of one skill |

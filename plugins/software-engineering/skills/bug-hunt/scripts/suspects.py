@@ -8,7 +8,9 @@ Understands Python tracebacks, Node/JavaScript, Java, .NET and Go stack frames, 
 `path:line` mentions. Deployment paths such as /srv/app/src/x.py are matched to the repo by
 their longest common path suffix. For each frame in the repo: the code line as it is now, the
 commit that last changed that line (git blame) and the latest commits to the file. When the
-trace holds several tracebacks, the last one is used. Read-only; standard library only.
+trace holds several tracebacks, the last one is used. --repo must be a git working tree (a clone
+or a worktree, not an export without .git): otherwise it exits 2 with an error, because without
+git no frame could be matched. Read-only; standard library only.
 """
 
 from __future__ import annotations
@@ -142,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commits", type=int, default=5, help="latest commits listed per file")
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
+    if (git(repo, "rev-parse", "--is-inside-work-tree") or "").strip() != "true":
+        json.dump({"error": f"{repo} is not a git working tree; pass the repository or a clone of it"}, sys.stdout)
+        print()
+        return 2
     text = sys.stdin.read() if args.trace == "-" else Path(args.trace).read_text(encoding="utf-8", errors="replace")
     count = len(re.findall(r"^Traceback \(most recent call last\):", text, re.M))
     frames, error = parse_frames(last_trace(text))

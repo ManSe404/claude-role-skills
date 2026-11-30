@@ -454,6 +454,39 @@ def test_approve_at_a_later_point_and_its_refusals(tmp_path: Path) -> None:
     assert code == 1 and out["problems"] == ["run: closed as done; nothing to approve"]
 
 
+def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    run_id = folder.name
+    approvals = [
+        {"point": "plan", "status": "approved"},
+        {"point": "scope", "status": "pending", "note": "After step 01 (01-codebase-map.json). The person accepts."},
+        {"point": "merge", "status": "pending", "note": "After step 02 (02-code-audit.json). The merge is theirs."},
+    ]
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", plan(run_id, approvals=approvals))))[0] == 0
+    assert (
+        cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))))[0] == 0
+    )
+    assert cli(tmp_path, "status", str(folder))[1]["approvals"] == [
+        {"point": "scope", "after": "01", "due": True},
+        {"point": "merge", "after": "02", "due": False},
+    ]
+    step = write(tmp_path / "b.json", record(run_id, "02", "code-audit"))
+    code, out = cli(tmp_path, "add", str(folder), str(step))
+    assert code == 1 and out["problems"] == [
+        "record: the scope approval after step 01 waits for the person (ADR 0017);"
+        " run_folder.py approve --point scope first"
+    ]
+    assert cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "scope")[0] == 0
+    assert cli(tmp_path, "add", str(folder), str(step))[0] == 0
+    code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+    assert code == 1 and out["problems"] == [
+        "run: the merge approval waits for the person; approve it first, or leave the run open"
+    ]
+    assert cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "merge")[0] == 0
+    assert cli(tmp_path, "status", str(folder))[1]["approvals"] == []
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+
+
 def test_a_plan_waiting_for_approval_is_replaced_until_it_is_approved(tmp_path: Path) -> None:
     folder = new(tmp_path)
     run_id = folder.name

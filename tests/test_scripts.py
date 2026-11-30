@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -224,6 +226,23 @@ def test_suspects_reads_other_trace_styles(tmp_path: Path) -> None:
     assert by_style["python"]["repo_path"] is None
     assert sorted(by_style["python"]["ambiguous"]) == ["a/util.py", "b/util.py"]
     assert "dotnet" in by_style
+
+
+def test_suspects_refuses_a_folder_that_is_not_a_git_working_tree(tmp_path: Path) -> None:
+    export = tmp_path / "export"  # a copy without .git, as git archive makes it: no frame could be matched
+    (export / "src").mkdir(parents=True)
+    (export / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+    trace = 'Traceback (most recent call last):\n  File "src/app.py", line 1, in <module>\nValueError: x\n'
+    done = subprocess.run(
+        [sys.executable, str(script("bug-hunt", "suspects.py")), "-", "--repo", str(export)],
+        input=trace,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 2
+    assert "is not a git working tree" in json.loads(done.stdout)["error"]
 
 
 # ---------------------------------------------------------------------------- test-gap

@@ -251,6 +251,21 @@ def test_a_base_only_on_origin_is_taken_from_there(box: Box) -> None:
     assert not box.branch_exists(OTHER)
 
 
+def test_a_local_base_behind_origin_is_taken_from_origin(box: Box) -> None:
+    old = box.git(box.repo, "rev-parse", "HEAD")
+    newer = box.commit(box.repo, "newer.py")  # what the remote holds, fetched but not pulled
+    box.git(box.repo, "update-ref", "refs/remotes/origin/main", newer)
+    box.git(box.repo, "reset", "-q", "--hard", old)
+    code, created = box.run("create", box.repo, RUN)
+    assert code == 0, created
+    assert (created["base"], created["commit"]) == ("origin/main", newer)
+
+    ahead = box.commit(box.repo, "local.py")  # a local commit not on origin: the person's branch wins
+    code, created = box.run("create", box.repo, OTHER)
+    assert code == 0, created
+    assert (created["base"], created["commit"]) == ("main", ahead)
+
+
 @pytest.mark.parametrize("where", ["inside the repository", "inside another working tree", "beside the repository"])
 def test_a_root_inside_the_projects_is_refused(box: Box, where: str) -> None:
     other = box.tmp / "elsewhere" / "notes"

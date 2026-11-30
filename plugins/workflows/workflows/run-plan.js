@@ -255,7 +255,7 @@ function preparePrompt() {
 function worktreePrompt(prep) {
   return [
     `The plan of run ${prep.run} changes code, so its steps work in the run's worktree on the branch run/${prep.run} (ADR 0013).`,
-    `Run \`python3 ${prep.scripts}/worktree.py status ${prep.repo} ${prep.run}\`; when the worktree does not exist yet, \`python3 ${prep.scripts}/worktree.py create ${prep.repo} ${prep.run}\`.`,
+    `Run \`python3 ${prep.scripts}/worktree.py status ${prep.repo} ${prep.run}\`; when the worktree does not exist yet, first bring the target up to date as the remote holds it, \`git -C ${prep.repo} fetch origin <target>\` with the profile's git.target from ${prep.folder}/run.json (when the fetch fails, go on and name it in problems), then \`python3 ${prep.scripts}/worktree.py create ${prep.repo} ${prep.run}\`, which takes origin/<target> when the local branch is behind it.`,
     'Answer with ok, the worktree path, its branch and its base as worktree.py printed them, and the problems when it was refused. Change nothing else.',
   ].join('\n')
 }

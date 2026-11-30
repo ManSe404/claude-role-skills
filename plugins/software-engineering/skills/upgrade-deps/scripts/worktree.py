@@ -21,7 +21,9 @@ working tree and the root defaults to ~/.local/share/claude-worktrees. A run id 
 - create refuses when the folder or the branch exists, and refuses a target inside the repository, inside any other
   git working tree, or inside the folder that holds the repository (its parent, unless that is the home folder). The
   base defaults to the repository profile's git.target when profile.py sits beside this script, else main; a base
-  that exists only as origin/<base> is taken from there. Prints the path, branch, base and commit.
+  that exists only as origin/<base>, or whose local branch is behind origin/<base> (an ancestor of it, so the person
+  has fetched but not pulled), is taken from origin/<base>, which is only as fresh as the last fetch. Prints the
+  path, branch, base and commit.
 - status says whether the worktree and the branch exist, the commits ahead of and behind the base, whether the branch
   is merged into the base, and the files not committed in the worktree.
 - remove refuses a worktree with uncommitted changes unless --force. It deletes the branch when the branch is merged
@@ -246,11 +248,16 @@ def run_base(repo: Repo, branch: str, chosen: str | None) -> tuple[str, str]:
 
 
 def resolve_base(repo: Repo, base: str) -> tuple[str, str]:
-    """The base as given, or origin/<base> when only that exists, with its commit."""
-    for name in (base, f"origin/{base}"):
-        commit = git_line(repo.main, "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}")
-        if commit:
-            return name, commit
+    """The base as given, or origin/<base> when only that exists or the local branch is behind it, with its commit."""
+    local = git_line(repo.main, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    remote = git_line(repo.main, "rev-parse", "--verify", "--quiet", f"origin/{base}^{{commit}}")
+    if local and remote and local != remote:
+        behind = git(repo.main, "merge-base", "--is-ancestor", local, remote).returncode == 0
+        return (f"origin/{base}", remote) if behind else (base, local)
+    if local:
+        return base, local
+    if remote:
+        return f"origin/{base}", remote
     raise Refused("refused", f"no branch or commit {base!r} in the repository, nor origin/{base}; pass --base BRANCH")
 
 
