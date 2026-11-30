@@ -80,7 +80,8 @@ covered (list), What to do first (ordered list). The rest goes in the record's o
 - `open`: the open questions, from the records and raised by joining them, each with who can answer it;
 - `verdict`: whether the specialists' work can be built together as it stands, in two sentences;
 - `facts`: `scope`, `regions`, `data`, `components` (with the drawing's ids), `costs` (each group with `cloud`,
-  `as_of` and `source`), `budget` and `assumptions`, which the report's level sections read;
+  `as_of` and `source`), `budget` and `assumptions`. In `mandatory_requirements`, retain each binding requirement of
+  the original brief, the decision or unresolved issue, its supporting record and the owner of any open decision;
 - `next`: the step to run again first, such as the specialist whose conflict blocks the most;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.

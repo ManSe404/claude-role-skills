@@ -85,6 +85,25 @@ def handoff(run: Run, lang: str) -> str:
     return " ".join(parts)
 
 
+def design_evidence(run: Run) -> dict[str, object]:
+    """The brief and the blueprint retain the source evidence for a design decision."""
+    result: dict[str, object] = {}
+    if not run.plan or run.plan["template"]["name"] != "new-solution":
+        return result
+    for name, record in run.records:
+        facts = record.get("facts") or {}
+        if record["skill"] == "solution-brief":
+            result["brief"] = {"record": name, "constraints": facts.get("shared", []), "data": facts.get("data", [])}
+        if record["skill"] == "solution-blueprint":
+            result["blueprint"] = {
+                "record": name,
+                "requirements": facts.get("mandatory_requirements", []),
+                "findings": record["findings"],
+                "decisions": record["decisions"],
+            }
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -92,7 +111,12 @@ def main() -> int:
     args = parser.parse_args()
     try:
         run = Run(args.folder, render_page)
-        result = {"handoff": handoff(run, language(run.data, args.lang)), "records": [name for name, _ in run.records]}
+        result: dict[str, object] = {
+            "handoff": handoff(run, language(run.data, args.lang)),
+            "records": [name for name, _ in run.records],
+        }
+        if design := design_evidence(run):
+            result["design"] = design
         print(json.dumps(result, ensure_ascii=False))
     except Refused as exc:
         print(json.dumps({"problems": exc.problems}, ensure_ascii=False))

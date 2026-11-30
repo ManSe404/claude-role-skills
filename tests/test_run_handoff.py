@@ -28,6 +28,7 @@ def read_handoff(folder: Path, *args: str) -> str:
     assert result.returncode == 0, result.stderr or result.stdout
     assert before == {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
     payload = json.loads(result.stdout)
+    assert "design" not in payload
     assert payload["records"] == ["02-code-audit.json"]
     return str(payload["handoff"])
 
@@ -143,3 +144,29 @@ def test_invalid_record_refuses_to_infer_a_handoff(folder: Path) -> None:
     assert result.returncode == 1
     assert "handoff" not in json.loads(result.stdout)
     assert any(path.name in problem for problem in json.loads(result.stdout)["problems"])
+
+
+def test_solution_handoff_preserves_decisions_and_requirements_from_the_validated_records(folder: Path) -> None:
+    plan_path = folder / "records/00-plan.json"
+    plan = json.loads(plan_path.read_text())
+    plan["template"]["name"] = "new-solution"
+    plan_path.write_text(json.dumps(plan))
+    skills = ROOT / "plugins/solutions-architect/skills"
+    for step, skill in (("01", "solution-brief"), ("03", "solution-blueprint")):
+        data = json.loads((skills / skill / "references/example-record.json").read_text())
+        data.update(run=plan["run"], step=step)
+        if skill == "solution-brief":
+            data["facts"]["shared"] = ["Keep signed receipts for five years."]
+        else:
+            data["facts"]["mandatory_requirements"] = [
+                {"requirement": "Signed receipts", "decision": "Archive review pending", "owner": "Operations"}
+            ]
+        (folder / "records" / f"{step}-{skill}.json").write_text(json.dumps(data))
+    done = subprocess.run([sys.executable, str(SCRIPT), str(folder)], capture_output=True, text=True, timeout=10)
+    assert done.returncode == 0, done.stdout
+    evidence = json.loads(done.stdout)["design"]
+    assert evidence["brief"]["constraints"] == ["Keep signed receipts for five years."]
+    assert evidence["blueprint"]["record"] == "03-solution-blueprint.json"
+    assert evidence["blueprint"]["requirements"] == data["facts"]["mandatory_requirements"]
+    assert evidence["blueprint"]["findings"] == data["findings"]
+    assert evidence["blueprint"]["decisions"] == data["decisions"]
