@@ -7,7 +7,8 @@ each edit, to recover the state after every commit, then replays it forwards wit
 The story: the importer used to accept decimal commas ("12,50"). On 2026-09-30 a commit
 "simplified" amount parsing and dropped the test that covered commas. The import of 2026-10-02
 then failed on an order from the Croatian store. The report's adjustments parser has the same
-weakness. Everything here is fictional.
+weakness. The last release, v0.4.0, was tagged at the STAFF25 commit; nothing has been tagged
+since. Everything here is fictional.
 """
 
 MIA = ("Mia Novak", "mia.novak@example.com")
@@ -219,6 +220,7 @@ COMMITS = [
         "date": "2026-09-10T11:11:00+02:00",
         "author": MIA,
         "message": "pricing: STAFF25 code for staff orders",
+        "tag": "v0.4.0",
         "edit": [
             (
                 "src/acme_orders/pricing.py",

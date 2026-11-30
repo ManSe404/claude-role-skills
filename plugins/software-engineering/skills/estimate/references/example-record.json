@@ -1,0 +1,270 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-30-1000-estimate",
+ "step": "01",
+ "skill": "estimate",
+ "version": "0.4.19",
+ "started": "2026-11-30T10:00:00+01:00",
+ "ended": "2026-11-30T10:18:00+01:00",
+ "input": {
+  "ask": "How long will the three tasks of the day-totals feature of acme-orders take? The work-item plan is work-items.json.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "acme-orders at f36ec1c; the three tasks of *Finance reads a day's totals over the API*",
+  "history": {
+   "source": "git alone (no pull requests read)",
+   "months": 24,
+   "changes": 13,
+   "merges": 0,
+   "known_durations": 0
+  },
+  "ranges": [
+   {
+    "task": "Cover storage.totals_by_day with tests",
+    "low": 0.5,
+    "high": 1.0,
+    "basis": "the size table, tests only; no unknown"
+   },
+   {
+    "task": "Add GET /totals/<day> to the read-only API",
+    "low": 1.0,
+    "high": 4.0,
+    "basis": "the size table, one or two code files; widened by half for each of two unknowns: no test names server.py, and it holds the routes"
+   },
+   {
+    "task": "Describe the totals route in the finance export document",
+    "low": 0.25,
+    "high": 0.5,
+    "basis": "the size table, documents only; no unknown"
+   }
+  ],
+  "total": {
+   "low": 1.75,
+   "high": 5.5,
+   "unit": "days"
+  },
+  "unknowns": 2
+ },
+ "findings": [
+  {
+   "title": "No test names server.py, the file the route changes",
+   "where": {
+    "file": "src/acme_orders/server.py",
+    "line": 12
+   },
+   "severity": "low",
+   "evidence": "estimate_facts.py finds no test file that names `acme_orders.server`; the route's task builds the harness that drives `Handler` against a temporary database before it can prove the route, which is most of its spread.",
+   "tag": "fact",
+   "fix": "Keep the harness in the route's pull request, as the ticket says, and count it in the range.",
+   "status": "open"
+  },
+  {
+   "title": "The route joins two routes in one handler method",
+   "where": {
+    "file": "src/acme_orders/server.py",
+    "line": 13
+   },
+   "severity": "info",
+   "evidence": "`do_GET` dispatches on `self.path` (lines 13 and 15); a third prefix goes in the same method, and the `/orders/` prefix must not swallow it.",
+   "tag": "fact",
+   "status": "open"
+  }
+ ],
+ "decisions": [],
+ "open": [
+  "how long any change took: no merge, no saved pull request and no commit whose author date differs from its commit date, so git cannot say when work on a change began",
+  "who does the work, and how well they know this code",
+  "time spent waiting for a review, a decision or another team",
+  "pull requests: none were read; a saved `gh pr list` export goes in with --prs"
+ ],
+ "verdict": {
+  "text": "The three tasks take 1.75 to 5.5 days of one person's work, one after the other, every range from the size table because git cannot say how long any earlier change took. The route is the widest, 1 to 4 days: no test drives the HTTP handler yet, and it holds the routes the new one joins.",
+  "tone": "info"
+ },
+ "section": {
+  "title": "Estimate",
+  "intro": "Ranges for the three tasks of `work-items.json`, counted on acme-orders at f36ec1c from git alone: no pull requests were read.",
+  "stats": [
+   {
+    "label": "Tasks",
+    "value": 3,
+    "tone": "info"
+   },
+   {
+    "label": "Total",
+    "value": "1.75 to 5.5 days",
+    "note": "one after the other",
+    "tone": "info"
+   },
+   {
+    "label": "Ranges from history",
+    "value": 0,
+    "note": "no known duration",
+    "tone": "warn"
+   },
+   {
+    "label": "Ranges from the size table",
+    "value": 3,
+    "tone": "info"
+   },
+   {
+    "label": "Unknowns",
+    "value": 2,
+    "note": "both in the route's task",
+    "tone": "warn"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "table",
+    "title": "Ranges",
+    "columns": [
+     "Task",
+     "Range in days",
+     "Basis",
+     "Unknowns"
+    ],
+    "rows": [
+     [
+      "Cover storage.totals_by_day with tests",
+      "0.5 to 1",
+      "the size table, tests only: a rule of thumb, not measured in this repository",
+      "none"
+     ],
+     [
+      "Add GET /totals/<day> to the read-only API",
+      "1 to 4",
+      "the size table, one or two code files: a rule of thumb; the high end 2 widened by half for each unknown",
+      "no test names server.py (the task builds the harness); server.py holds the routes (lines 12, 13, 15)"
+     ],
+     [
+      "Describe the totals route in the finance export document",
+      "0.25 to 0.5",
+      "the size table, documents only: a rule of thumb",
+      "none; waiting for finance-ops is not in the range"
+     ]
+    ]
+   },
+   {
+    "type": "chart",
+    "title": "Ranges in days",
+    "kind": "bar",
+    "unit": "days",
+    "categories": [
+     "Storage tests",
+     "Totals route",
+     "Finance document"
+    ],
+    "series": [
+     {
+      "name": "Low",
+      "values": [
+       0.5,
+       1.0,
+       0.25
+      ]
+     },
+     {
+      "name": "High",
+      "values": [
+       1.0,
+       4.0,
+       0.5
+      ]
+     }
+    ],
+    "zero": true
+   },
+   {
+    "type": "table",
+    "title": "Size",
+    "columns": [
+     "Task",
+     "Files changed",
+     "Code files",
+     "New files",
+     "Lines now",
+     "Contract surfaces"
+    ],
+    "rows": [
+     [
+      "Cover storage.totals_by_day with tests",
+      1,
+      0,
+      1,
+      0,
+      0
+     ],
+     [
+      "Add GET /totals/<day> to the read-only API",
+      3,
+      1,
+      1,
+      53,
+      3
+     ],
+     [
+      "Describe the totals route in the finance export document",
+      1,
+      0,
+      0,
+      7,
+      0
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "History",
+    "columns": [
+     "Task",
+     "Similar changes",
+     "With a known duration",
+     "Middle half in days",
+     "What they were"
+    ],
+    "rows": [
+     [
+      "Cover storage.totals_by_day with tests",
+      "1 on the same file, 10 in the same folders",
+      0,
+      "unknown",
+      "0b4eca9 created storage.py (12 files, 300 lines)"
+     ],
+     [
+      "Add GET /totals/<day> to the read-only API",
+      "1 on the same files, 11 in the same folders",
+      0,
+      "unknown",
+      "f765014 added the API and docs/api.md (3 files, 59 lines)"
+     ],
+     [
+      "Describe the totals route in the finance export document",
+      "1 on the same file, 1 in the same folder",
+      0,
+      "unknown",
+      "f36ec1c wrote the document (1 file, 7 lines)"
+     ]
+    ]
+   },
+   {
+    "type": "list",
+    "title": "What the data cannot say",
+    "items": [
+     "how long any change took: no merge, no saved pull request and no commit whose author date differs from its commit date, so git cannot say when work on a change began",
+     "who does the work, and how well they know this code",
+     "time spent waiting for a review, a decision or another team",
+     "pull requests: none were read; a saved `gh pr list` export goes in with --prs"
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "cost": {
+  "tokens": 0,
+  "money": 0,
+  "currency": "USD",
+  "minutes": 18
+ }
+}

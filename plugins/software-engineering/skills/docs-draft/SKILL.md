@@ -1,7 +1,7 @@
 ---
 name: docs-draft
-description: Drafts a README, runbook, API reference, onboarding guide, architecture document, ADR, planned item, ticket, diagram or whole docs/ set by the standard, names from the code, the rest tagged, and lists where documents drifted.
-when_to_use: Use when a technical document must be written or brought back in line with the code. Not for mapping an unknown repository (codebase-map) or reviewing a design (arch-review).
+description: Drafts a README, runbook, API reference, onboarding guide, architecture document, ADR, diagram or whole docs/ set by the standard, names from the code, the rest tagged, and lists drifted documents.
+when_to_use: Use when a technical document must be written or brought back in line with the code. Not for mapping an unknown repository (codebase-map), reviewing a design (arch-review) or planned work (feature-spec).
 argument-hint: "[repository or folder] [kind of document] [who reads it]"
 hooks:
   PreToolUse:
@@ -17,7 +17,8 @@ The job: a document the reader can act on, where every command, flag, route, set
 the code and everything else is tagged, and a list of where the documents that exist already disagree with
 the code. It writes one step record holding the draft, and writes the draft into the repository only after the
 yes. A map of a repository nobody knows
-goes to `codebase-map`; a design that is not built yet to `arch-review`; a drawing to `arch-c4`.
+goes to `codebase-map`; a design that is not built yet to `arch-review`; a drawing to `arch-c4`; the file of new
+planned work to `feature-spec`, and its task tickets to `ticket-split`.
 
 Input: a repository or a folder in it, the kind of document (README, runbook, API reference, onboarding,
 architecture, ADR, epic or feature file, task ticket, diagram, or the docs set: the whole layout) and the audience. Default: the current repository; ask for the kind and the audience when they

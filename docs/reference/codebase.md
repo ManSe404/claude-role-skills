@@ -66,6 +66,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `code_graph.py` | measures the structure of a repository: the module graph, its cycles and layer breaks, and what git says |
 | `containers.py` | finds what runs in a repository, what it talks to, and what deployables share |
 | `entry_points.py` | lists the ways into a repository's code: HTTP routes (Python, JavaScript and TypeScript, C#) with the authentication each declares (`declared`, `global`, `anonymous` or `none`), where authentication is set up app-wide, servers that listen, queue consumers and publishers, published ports and command lines, each with its deployable; `security-audit` and `threat-model` take it, with `containers.py`, by naming `scripts/entry_points.py` |
+| `boundary.py` | the boundary a change crosses (ADR 0020): the deployable each path belongs to (a manifest folder or a Compose build context), its contract surfaces (routes, command lines, messages, schemas and migrations), the tests that name it, the paths a task ticket's "What it touches" names, and the four level rules as one text; `feature-spec`, `ticket-split` and `estimate` take it by naming `scripts/boundary.py` |
 | `data_profile.py` | profiles sample data files: shape, keys, overlaps between files and personal data |
 | `doc_check.py` | checks a document against a template of the repository standard (headings in order, placeholders and guide comments left, the Mermaid conventions) and prints a template as a skeleton in English or Serbian |
 | `templates/` | the templates of the repository standard: `adr`, `item` (epic or feature), `task-ticket`, `postmortem` and `diagram-context`, `diagram-container`, `diagram-flow`; copied with `doc_check.py` |
@@ -98,13 +99,14 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 ## `fixtures/`
 
 `build_fixture.py NAME TARGET_DIR` builds a fixture with its git history into an empty folder. A fixture is
-`files/` (the state after the last commit; a `.fixture` suffix is dropped on build), `history.py` (the commits) and
+`files/` (the state after the last commit; a `.fixture` suffix is dropped on build), `history.py` (the commits; a
+commit with a `tag` gets that lightweight tag) and
 optional `extras/` (files on disk but not committed, such as logs and data exports). The build is deterministic and
 ignores the machine's global git config.
 
 | Fixture | What it is (all fictional) |
 |---|---|
-| `acme-orders` | an order service with a git history, a real bug, untested modules, old pins and a production log |
+| `acme-orders` | an order service with a git history, its last release tagged `v0.4.0`, a real bug, untested modules, old pins and a production log |
 | `acme-assist` | an AI support prototype with two client briefs, a corpus in English and Serbian (Latin and Cyrillic, with PDFs and a duplicate) and eight planted design flaws |
 | `acme-data` | a data platform with two briefs, sample data and eight planted problems |
 | `acme-logistics` | a .NET, TypeScript and Python system with eight structural problems |
@@ -142,7 +144,7 @@ price answers in `acme-cloud-gcp` have the API's shape but made-up ids and price
 | `test_mission_from_plan.py` | `mission_from_plan.py`: the example run as a mission, a plan that changes code (its branch and the profile's gates, one criterion per command), the default gates, the report's HTML by level, the refusals (an unapproved plan, an existing file, a protect path outside the repository), an ask that stays valid TOML, the rules of Mission Control's parser, both checks, the criteria run with bash from an export folder as Mission Control runs them, and the `run` skill's copy |
 | `test_run_plan_workflow.py`, `workflow_harness.mjs` | the workflow script `run-plan.js`, run offline by a node harness that answers every agent from a scenario: the agents it starts and their order, the parallel group, recorded steps not run again, the stops (an unapproved plan, a closed or blocked run, an approval point, a blocked step, a step with no record), a step that needs a record, the gates on read-only and code-changing plans, the input, and that it never plans or approves; skipped without node |
 | `data/runs/` | an example run folder (`run.json`, `records/00-plan.json`, `records/02-code-audit.json`), fictional, that the record, run-folder, chain-status and report tests read |
-| `test_scripts*.py` | the skills' scripts, grouped by pack or theme; `test_scripts_security.py` holds `entry_points.py`, `security_scan.py` and `threat_surface.py` to the fixtures and to a planted repository in three languages, and checks that no secret value is printed |
+| `test_scripts*.py` | the skills' scripts, grouped by pack or theme; `test_scripts_security.py` holds `entry_points.py`, `security_scan.py` and `threat_surface.py` to the fixtures and to a planted repository in three languages, and checks that no secret value is printed; `test_scripts_planning.py` holds `boundary.py`, `spec_check.py`, `split_check.py` (and that `tracker.py plan` accepts its plan), `estimate_facts.py` (merges, pull requests and rebased commits as durations) and `release_facts.py` (bumps, changelog formats, rollback facts) to `acme-orders`, to small repositories made in the test, and to their example records |
 | `test_fixture*.py` | each fixture builds as described and holds its planted problems |
 | `test_scripts_cloud_gcp.py` | the cloud scripts on Google Cloud: the inventory on `acme-cloud-gcp` (nesting, global types, exposure, reach through the load balancer, the planted hits, drift, the asset export) and small Terraform cases; `cloud_prices.py` against recorded catalog answers (pages, the key in a header and never in the output, no key means no price and no call, a refused key, a list too long, the dated table it returns) |
 | `test_selection_check.py` | the selection check: its cases name real skills and the judging is right; it calls no model |

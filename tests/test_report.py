@@ -523,7 +523,7 @@ def test_the_epic_sections_read_the_features_and_dependencies_the_records_hold(t
     _, markdown = rendered(folder)
     features = markdown.split(". Features planned\n", 1)[1].split("\n## ", 1)[0]
     assert "> **watch:** No record of this run holds `facts.features`." in features
-    assert "- Splitting an epic into features: `feature-spec` and `ticket-split` are planned" in features
+    assert "- Splitting an epic into features: `feature-spec` writes one feature file at a time" in features
     facts = {
         "features": [
             {"name": "Re-index without losing documents", "status": "planned", "tracker": "#12"},

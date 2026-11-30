@@ -36,7 +36,7 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 
 | Pack | Status | Plan |
 |---|---|---|
-| [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), and security-audit and threat-model (phase 5, item 1); every skill writes a step record (phase 2, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
+| [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), security-audit and threat-model, and the planning skills feature-spec, ticket-split, estimate and release (phase 5, item 1); every skill writes a step record (phase 2, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
 | [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
 | [ai-engineering](product/features/ai-engineering.md) | built (phase 5, item 3); every skill writes a step record | named in [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md), not planned in detail |
 | [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
@@ -289,11 +289,14 @@ that starts the planner with `architecture-assessment`, the guide following as a
 
 ### Phase 5: the rest of the catalogue
 
-1. **Assessment and planning skills.** Partial: `security-audit` (a security review of the code, with
+1. **Assessment and planning skills.** Done: `security-audit` (a security review of the code, with
    `security_scan.py`, which shares `code-audit`'s rules through `audit_scan.py`) and `threat-model` (STRIDE per
    boundary crossing, with `threat_surface.py`) write step records, take their entry points from the new
    `shared/entry_points.py`, and run in `architecture-assessment` when the repository takes outside input.
-   `feature-spec`, `ticket-split`, `estimate` and `release` are planned.
+   `feature-spec` (the epic or feature file, `spec_check.py`), `ticket-split` (tasks and the work-item plan
+   `tracker.py` reads, `split_check.py`), `estimate` (ranges with their basis, `estimate_facts.py`) and `release`
+   (changelog, bump, checks and rollback, `release_facts.py`) write step records, with the boundary rule of ADR 0020
+   in the new `shared/boundary.py`; no process template uses them yet.
 2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Planned
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 3. **ai-engineering.** Done: the pack `plugins/ai-engineering/` with `llm-eval`, `error-analysis`, `retrieval-tune`

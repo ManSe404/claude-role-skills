@@ -509,8 +509,8 @@
     ],
     "not_covered": [
      {
-      "en": "Splitting an epic into features: `feature-spec` and `ticket-split` are planned (roadmap phase 5).",
-      "sr": "Podela epika na funkcionalnosti: `feature-spec` i `ticket-split` su planirani (roadmap, faza 5)."
+      "en": "Splitting an epic into features: `feature-spec` writes one feature file at a time and `ticket-split` splits a feature into tasks; no skill fills an epic's Plan with its features yet.",
+      "sr": "Podela epika na funkcionalnosti: `feature-spec` piše jednu datoteku funkcionalnosti, a `ticket-split` deli funkcionalnost na zadatke; nijedna veština još ne puni Plan epika njegovim funkcionalnostima."
      }
     ]
    },
@@ -561,16 +561,13 @@
      "sr": "Svaki kriterijum sa testom koji ga dokazuje i poslednjim rezultatom tog testa u zapisima."
     },
     "covered_by": "data",
-    "skills": [],
+    "skills": [
+     "feature-spec"
+    ],
     "reads": [
      "facts.criteria"
     ],
-    "not_covered": [
-     {
-      "en": "Writing a feature's acceptance criteria: `feature-spec` is planned (roadmap phase 5).",
-      "sr": "Pisanje kriterijuma prihvatanja funkcionalnosti: `feature-spec` je planiran (roadmap, faza 5)."
-     }
-    ]
+    "not_covered": []
    },
    {
     "id": "contracts",
@@ -590,6 +587,7 @@
     },
     "covered_by": "data",
     "skills": [
+     "feature-spec",
      "impact",
      "change-review"
     ],
@@ -1037,6 +1035,8 @@
   "ds-explore": "review",
   "ds-frame": "decision",
   "error-analysis": "review",
+  "estimate": "report",
+  "feature-spec": "decision",
   "impact": "review",
   "incident-run": "chain",
   "incident-triage": "incident",
@@ -1049,6 +1049,7 @@
   "pipeline-incident": "incident",
   "platform-month": "chain",
   "postmortem": "incident",
+  "release": "report",
   "report-review": "review",
   "retrieval-tune": "decision",
   "security-audit": "review",
@@ -1060,6 +1061,7 @@
   "take-over": "chain",
   "test-gap": "review",
   "threat-model": "review",
+  "ticket-split": "report",
   "trace-review": "review"
  },
  "legend": [

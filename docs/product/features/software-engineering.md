@@ -1,6 +1,6 @@
 # Software engineering
 
-The daily work on code: map a repository you do not know, find what a change reaches, trace a failure to its cause, pick the tests to write first, audit dependencies and code, review the code's security and model its threats, review a change, write documents from the code, and handle an incident from triage to the write-up. Install it as `software-engineering@claude-role-skills`; the skills are called as `/software-engineering:<skill>`.
+The daily work on code: map a repository you do not know, find what a change reaches, trace a failure to its cause, pick the tests to write first, audit dependencies and code, review the code's security and model its threats, review a change, write documents from the code, handle an incident from triage to the write-up, and plan new work: specify it, split it into tasks, give each a range of days and prepare the release. Install it as `software-engineering@claude-role-skills`; the skills are called as `/software-engineering:<skill>`.
 
 | Skill | Use it when | It writes |
 |---|---|---|
@@ -16,12 +16,21 @@ The daily work on code: map a repository you do not know, find what a change rea
 | [docs-draft](../../../plugins/software-engineering/skills/docs-draft/SKILL.md) | a README, runbook, API reference, onboarding guide, architecture document, ADR, epic or feature file, task ticket, diagram or a whole `docs/` set must be written or brought back in line with the code | a step record, not a page: the draft in the record, placed in the same base set of documents every repository has, the kinds with a template started from its skeleton and checked by `doc_check.py`, with every command, flag, route, setting and scheduled job from the code and the rest tagged; where the existing documents drifted (a renamed job, a target, a setting, a time that disagrees with the schedule) as a table and findings; what only a person can fill in as open items; a short report around the document; written into the repository after the yes |
 | [incident-triage](../../../plugins/software-engineering/skills/incident-triage/SKILL.md) | an alert fires or production misbehaves and the team needs the picture now | a step record, not a page: one timeline from the logs and git, what to do now as a flowchart, the first error and the candidate change as findings, the severity with the facts that set it as a decision, mitigation options with evidence, a status update draft, the next call |
 | [postmortem](../../../plugins/software-engineering/skills/postmortem/SKILL.md) | an incident is resolved and the team needs the write-up | a step record, not a page: the postmortem from the triage and bug-hunt records in the nine sections of the standard (incident, problem and approach, timeline with a source for every entry, impact, cause with factors and a why chain that stops at the first guess, how it was fixed, what changes so it does not recur, the same weakness elsewhere, records), checked by `doc_check.py`, in the record with a short report, and written to `docs/operations/postmortems/` after the yes; the contributing factors as findings; roles, not names |
+| [feature-spec](../../../plugins/software-engineering/skills/feature-spec/SKILL.md) | new work must be specified as an epic or feature before it is split or built | a step record, not a page: the epic or feature file for `docs/product/features/<item>.md` from the item template, its level set by the boundary rule of ADR 0020 and quoted (`boundary.py` names the deployable of each path the work reaches, its contract surfaces and its tests), each acceptance criterion with the test that proves it, the contract named exactly, decisions, status and open questions with who answers them, and the Plan table left empty; checked by `spec_check.py`, the level and the approach as decisions, the criteria and contracts in its facts for the feature level of a report; written into the repository, with its roadmap line, after the yes |
+| [ticket-split](../../../plugins/software-engineering/skills/ticket-split/SKILL.md) | a feature file is ready and its work must be cut into tasks | a step record, not a page: the tasks in build order, each one pull request in one deployable with no contract beyond the feature's, every criterion proved by a task, each ticket from the task-ticket template, and the work-item plan `tracker.py` reads (parents first, each level with its rule) as `work-items.json` in the run folder; `split_check.py` runs the tracker writer's own checks and the task rule; the feature file's Plan table filled after the yes, and the command that writes the plan to the tracker given to the person, never run |
+| [estimate](../../../plugins/software-engineering/skills/estimate/SKILL.md) | the tasks of a feature are cut and someone asks how long they take | a step record, not a page: a range of days for each task, never a point, with its basis: the middle half of earlier changes to the same files or folders when git or a saved pull-request export knows how long they took, else a size table, widened by each unknown (a code file no test names, a new file, a contract surface, a module many import); `estimate_facts.py` counts with `boundary.py` and `code_graph.py`, and what the data cannot say goes to the open items |
+| [release](../../../plugins/software-engineering/skills/release/SKILL.md) | a release is about to be cut or a version tagged | a step record, not a page: the commits since the last tag with their type (Conventional Commits, or read from the diff and tagged), the merged pull requests, the version bump by semver, the changelog entry in the repository's format, the checks to run before (the repository's own and one per risk, such as a test removed in the range) and the rollback steps (the previous release, what a redeploy does not undo); `release_facts.py` gathers them offline; the changelog and the version written after the yes, never a commit, tag or push |
 
 `code-audit` reviews code that exists and `change-review` a change to it; a design that is not built yet goes to
 `arch-review`. `security-audit` reads the code for what an attacker gains, with the security rules it shares with
 `code-audit`, and `threat-model` draws the attack surface as a whole, from code or from a design. `incident-triage` runs while it burns, `bug-hunt` finds the cause, `postmortem` writes it up after.
 `change-review`, `incident-triage` and `postmortem` post nothing: the review comment and the status update are in the
 record, and the user sends them.
+`feature-spec`, `ticket-split`, `estimate` and `release` plan work and change no code: `feature-spec` writes the
+lasting description of an epic or feature, `ticket-split` cuts a feature into tasks and the work-item plan that the
+tracker writer writes once the person approves it, `estimate` gives each task a range with its basis, and `release`
+prepares the next version for the person to cut. The level rules they apply live in one shared script,
+`boundary.py`.
 
 Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
 in a process it adds it to the runner's run, and run alone it makes a run of one step (with the repository's commit in
@@ -30,11 +39,12 @@ in a process it adds it to the runner's run, and run alone it makes a run of one
 (`codebase-map`, `code-audit`, `dependency-audit`, `test-gap`, `security-audit`, `threat-model`) run at the
 architecture level, with the HTML report beside the Markdown; the skills of one change, one failure, one document or
 one incident (`impact`, `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`) run at the task
-level, Markdown only ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
+level, Markdown only, and so does `release`; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
 give their document in the record and a short report around it. The first six are the steps of the architecture
 assessment; `impact`, `change-review`, `bug-hunt` and `docs-draft` are the steps of `ship-change`, and
 `incident-triage`, `bug-hunt`, `change-review` and `postmortem` those of `incident-run`
-([workflows.md](workflows.md#the-process-system)).
+([workflows.md](workflows.md#the-process-system)). The four planning skills are in no template yet: `feature-spec` and
+`ticket-split` fit the decide and plan phases of a feature-level process.
 
 ## More
 

@@ -27,8 +27,9 @@ def test_every_skill_has_a_case() -> None:
     assert covered == OURS
 
 
-# `plan` and `run` are ordinary words, in prompts as everywhere; a prompt names them only as the command.
-WORD_NAMED = {"plan", "run"}
+# `plan`, `run`, `estimate` and `release` are ordinary words, in prompts as everywhere; a prompt names them only as the
+# command.
+WORD_NAMED = {"plan", "run", "estimate", "release"}
 
 
 def test_no_prompt_names_a_skill() -> None:

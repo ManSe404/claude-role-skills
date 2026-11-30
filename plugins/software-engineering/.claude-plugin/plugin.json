@@ -1,7 +1,7 @@
 {
   "name": "software-engineering",
-  "description": "Twelve skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage and postmortem. Each counts with its own scripts and writes a step record that the report of its run draws, alone or as a step of a process.",
-  "version": "0.4.18",
+  "description": "Sixteen skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, and the planning skills feature-spec, ticket-split, estimate and release. Each counts with its own scripts and writes a step record that the report of its run draws, alone or as a step of a process.",
+  "version": "0.4.19",
   "author": {
     "name": "Stefan Seman"
   },
@@ -19,6 +19,9 @@
     "documentation",
     "incident-response",
     "postmortem",
+    "planning",
+    "estimation",
+    "release",
     "skills"
   ]
 }

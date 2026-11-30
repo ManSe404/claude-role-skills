@@ -67,9 +67,10 @@ The evals load one pack at a time, so they cannot show whether Claude picks the 
 selection check does: it loads every pack from this repository and makes one model call per prompt in
 `tools/selection_cases.json`, about 15 cents each. The cases whose id starts with `sr-` or `en-short-` are Serbian
 and short requests with the planner as the expected skill, so how often plain work reaches the process system is a
-number ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)). The skills `plan` and `run` are ordinary
-words: a case names them only as the command, and the check judges a pick by its bare name, so a pick of another
-plugin's `run` skill counts as ours.
+number ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)); a Serbian case that asks for one skill by what
+it makes ends in `-sr` instead. The skills `plan`, `run`, `estimate` and `release` are ordinary words: a case names
+them only as the command, and the check judges a pick by its bare name, so a pick of another plugin's `run` skill
+counts as ours.
 
 ```bash
 uv run python tools/selection_check.py
