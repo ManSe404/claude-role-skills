@@ -19,6 +19,7 @@ pc = load(SCRIPT)
 record_check = load(ROOT / "shared" / "record_check.py")
 PROCESSES = ROOT / "plugins" / "workflows" / "processes"
 TEMPLATE = tomllib.loads((PROCESSES / "architecture-assessment.toml").read_text(encoding="utf-8"))
+MODEL_BUILD = tomllib.loads((PROCESSES / "model-build.toml").read_text(encoding="utf-8"))
 SCHEMAS = record_check.Schemas(ROOT / "shared")
 SKILLS = {p.parent.name for p in ROOT.glob("plugins/*/skills/*/SKILL.md")}
 RUN = "2026-11-29-2200-architecture-assessment"
@@ -55,8 +56,8 @@ def test_every_template_passes_and_names_its_file() -> None:
     code, out = cli("check")
     assert code == 0, out
     assert out["catalogue"]["found"] and out["catalogue"]["skills"] == len(SKILLS)
-    assert [Path(t["file"]).name for t in out["templates"]] == ["architecture-assessment.toml"]
-    assert out["templates"][0]["warnings"] == []
+    assert [Path(t["file"]).name for t in out["templates"]] == ["architecture-assessment.toml", "model-build.toml"]
+    assert all(t["warnings"] == [] for t in out["templates"])
 
 
 def test_the_first_template_is_the_pilot_as_the_roadmap_says() -> None:
@@ -81,6 +82,30 @@ def test_the_first_template_is_the_pilot_as_the_roadmap_says() -> None:
     assert list(sections) == ["services", "development", "security", "data", "cloud", "ai"]
     not_covered = " ".join(sections["security"]["not_covered"])
     assert "security review of the code" in not_covered and "threat model" in not_covered
+
+
+def test_the_model_build_template_is_research_beside_the_feature_level() -> None:
+    """ADR 0011: research is assessment work that feeds the decision of the level that asked; a prediction one team
+    acts on is a feature (ADR 0020). The steps keep the model-build chain's order (ADR 0022)."""
+    steps = pc.steps_of(MODEL_BUILD)
+    assert [s["skill"] for s in steps] == ["ds-frame", "ds-explore", "ds-dataset", "ds-evaluate", "ds-experiment"]
+    assert {s["phase"] for s in steps} == {"assess"}
+    assert {s["skill"]: s.get("parallel_group") for s in steps if "parallel_group" in s} == {
+        "ds-dataset": "checks",
+        "ds-evaluate": "checks",
+    }
+    assert {s["skill"]: s.get("when") for s in steps if "when" in s} == {
+        "ds-dataset": "split",
+        "ds-evaluate": "predictions",
+        "ds-experiment": "experiment",
+    }
+    assert (MODEL_BUILD["family"], MODEL_BUILD["level"], MODEL_BUILD["inputs"]) == ("assessment", "feature", ["table"])
+    assert (MODEL_BUILD["changes_code"], MODEL_BUILD["gates"], MODEL_BUILD["report"]["base"]) == (
+        False,
+        [],
+        "assessment",
+    )
+    assert problems(MODEL_BUILD, "model-build.toml") == []
 
 
 def test_an_unknown_skill_is_refused() -> None:
@@ -163,10 +188,12 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
-    assert code == 0 and [p["name"] for p in out["processes"]] == ["architecture-assessment"]
+    assert code == 0 and [p["name"] for p in out["processes"]] == ["architecture-assessment", "model-build"]
     assert out["start_by_name"] is True and out["catalogue_size"] == 0
     assert out["processes"][0]["steps"][-1] == "ai-review (when ai)"
-    assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"
+    assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
+    assert cli("list", "--input", "table", "--level", "feature")[1]["matched"] == ["model-build"]  # research input
+    assert cli("list", "--input", "table", "--level", "architecture")[1]["rule"] == "none"  # a model service: ask
     out = cli("list", "--input", "stack-trace", "--level", "task")[1]
     assert (out["rule"], out["matched"]) == ("none", [])
 
@@ -218,6 +245,46 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     }
     assert plan["estimate"]["tokens"] == 200000 * len(skills)
     assert record_check.check(plan, "plan", "00-plan.json", SCHEMAS, None)[0] == []
+
+
+@pytest.mark.parametrize(
+    ("files", "kept"),
+    [
+        (["snapshots.csv"], []),
+        (["data/train.csv", "data/test.csv"], ["ds-dataset"]),
+        (["data/predictions.csv"], ["ds-evaluate", "ds-experiment"]),
+        (["data/experiment_clean.csv"], ["ds-experiment"]),
+        (
+            ["churn_train_2025.csv", "scored_holdout.jsonl", "ab_test_result.csv"],
+            ["ds-dataset", "ds-evaluate", "ds-experiment"],
+        ),
+        (["constraints.csv", "nps_scores.csv", "model/train.py"], []),
+    ],
+)
+def test_the_model_build_plan_keeps_the_steps_whose_data_exists(
+    tmp_path: Path, files: list[str], kept: list[str]
+) -> None:
+    """A step whose input file is not in the folder is dropped with the reason; frame and explore always run."""
+    repo = make_repo(tmp_path / "repo", {name: "id,y\n1,0\n" for name in files})
+    args = [
+        "plan",
+        "model-build",
+        str(repo),
+        "--run",
+        "2026-11-30-0900-model-build",
+        "--ask",
+        "napravi EDA za ovu tabelu",
+    ]
+    args += ["--level-rule", "Research beside a feature (ADRs 0011, 0020).", "--chosen-by", "rule", "--why", "table"]
+    code, out = cli(*args)
+    assert code == 0, out
+    steps = out["plan"]["steps"]
+    assert [s["skill"] for s in steps] == ["ds-frame", "ds-explore", *kept]
+    assert {d["skill"] for d in out["plan"]["deviations"]} == {"ds-dataset", "ds-evaluate", "ds-experiment"} - set(kept)
+    assert out["plan"]["family"] == "assessment" and out["plan"]["level"]["name"] == "feature"
+    if kept == ["ds-dataset", "ds-evaluate", "ds-experiment"]:
+        assert steps[2]["parallel"] == steps[3]["parallel"] == "checks"
+        assert steps[4]["reads"] == ["00-plan.json", "01-ds-frame.json", "03-ds-dataset.json", "04-ds-evaluate.json"]
 
 
 def test_the_plan_numbers_the_steps_and_their_reads(tmp_path: Path) -> None:

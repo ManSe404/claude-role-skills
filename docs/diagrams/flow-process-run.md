@@ -8,7 +8,8 @@ from the task to the report?
 ## Diagram
 
 Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, and the first process
-template is the architecture assessment, whose eight steps all write records ([flow-skill-run.md](flow-skill-run.md)), the
+template is the architecture assessment, the second the model build; the steps of both write records
+([flow-skill-run.md](flow-skill-run.md)), the
 executor skills are planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).

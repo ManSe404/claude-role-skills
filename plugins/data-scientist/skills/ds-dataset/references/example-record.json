@@ -1,0 +1,343 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-29-1100-ds-dataset",
+  "step": "01",
+  "skill": "ds-dataset",
+  "version": "0.2.12",
+  "started": "2026-11-29T11:00:00+01:00",
+  "ended": "2026-11-29T11:41:00+01:00",
+  "input": {
+    "ask": "We want to trust the churn model before we use it. The training and test sets are acme-churn/data/train.csv and acme-churn/data/test.csv, the modelling code is in acme-churn/model. Please audit the data and tell us what is wrong.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "training data of the acme-churn model at 6ae5575 (churned_60d, data/train.csv and data/test.csv; entity customer_id, row id row_id, prediction moment snapshot_date, label horizon 60 days), with the modelling code in model/",
+    "train_rows": 2400,
+    "test_rows": 1000,
+    "test_rows_without_copies": 960,
+    "train_positives": 411,
+    "test_positives": 166,
+    "train_positive_rate": 0.1713,
+    "test_positive_rate": 0.166,
+    "positive_rate_p_value": 0.7102,
+    "features_checked": 11,
+    "strongest_feature": "cancellation_reason",
+    "strongest_strength": 0.9732,
+    "train_rows_after_prediction_moment": 96,
+    "test_rows_after_prediction_moment": 40,
+    "test_rows_on_or_before_train_last": 40,
+    "train_rows_with_labels_after_test_start": 544,
+    "customers_on_both_sides": 150,
+    "exact_duplicates_across_splits": 40,
+    "exact_duplicates_within_train": 0,
+    "exact_duplicates_within_test": 0,
+    "features_with_missingness_by_class": 2,
+    "psi_monthly_fee_eur": 0.4423,
+    "psi_monthly_fee_eur_without_copies": 0.4761,
+    "personal_columns": 3,
+    "data": [
+      {
+        "name": "customer identity and contact",
+        "class": "personal",
+        "where": ["data/train.csv: full_name, email, phone", "data/test.csv: full_name, email, phone", "model/extract.py:7-9"],
+        "rule": "drop before training"
+      }
+    ],
+    "assumptions": [
+      "customer_id is the entity and row_id the row id, from ID_COLUMNS at model/features.py:3",
+      "the model serves the retention-offers list, scoring every active subscriber each month",
+      "cancellation_reason is recorded when the customer cancels",
+      "nps_latest holds each customer's newest response at extract time",
+      "the test period begins on 2026-04-01, the CUT at model/split.py:3",
+      "train.csv and test.csv are the data behind the current model",
+      "a login on the snapshot day counts as known at the prediction"
+    ]
+  },
+  "findings": [
+    {
+      "title": "`cancellation_reason` is written after the customer has left",
+      "where": {"file": "model/extract.py", "line": 20},
+      "severity": "high",
+      "evidence": "Strength 0.97 on train, the only feature above 0.95. A reason is present for 389 of 411 churners and 0 of 1,989 non-churners in train, and for 153 of 166 and 0 of 834 in test. It comes from `cancellations`, left-joined at `model/extract.py:27` with no date limit, and it is in `FEATURES` at `model/features.py:16` [high]. That it is recorded at cancellation is an assumption from its name, its source table and its pattern by label; no table definition was available.",
+      "tag": "fact",
+      "fix": "Remove it from `FEATURES` and from the SQL, then retrain. Any score from a model that used this column is inflated and should not be reused.",
+      "status": "open"
+    },
+    {
+      "title": "`nps_last` is not as of the snapshot",
+      "where": {"file": "model/extract.py", "line": 26},
+      "severity": "high",
+      "evidence": "`nps_latest` is joined on the customer only, while `plans` and `activity_rollup` are joined on `as_of = snapshot_date` (`:24`, `:25`); the column is selected at `:19` and is in `FEATURES` at `model/features.py:15` [high]. It is the second-strongest feature: 0.78 on rows with a score, and whether a score is missing reaches 0.73 alone. A score is missing for 55.7% of churners and 10.5% of non-churners in train, and 52% of the rows without a score churn against 9% of those with one. The files hold no date for the score, so whether values postdate the snapshot cannot be shown [med]; that `nps_latest` holds the newest response at extract time is an assumption from its name and its undated join.",
+      "tag": "fact",
+      "fix": "Take the last response on or before `snapshot_date` from a dated response table, and drop the feature if no such table exists. Decide what a missing score means at serving.",
+      "status": "open"
+    },
+    {
+      "title": "`days_since_last_login` uses logins from after the snapshot",
+      "where": {"file": "model/extract.py", "line": 18},
+      "severity": "high",
+      "evidence": "The subquery takes `max(login_ts)` with no upper date [high]; the feature is in `FEATURES` at `model/features.py:17` and computed from it at `:21-26`. Train has 96 rows (4.0%) and test 40 rows (4.0%) with a last login after the snapshot, up to 20 days later, which makes the feature negative. Its strength is low (0.52), so the gain in score is probably small [med], but it breaks the README's rule that features are as of the snapshot day, and a negative value cannot occur at serving.",
+      "tag": "fact",
+      "fix": "Add `and l.login_ts < s.snapshot_date + 1` to the subquery.",
+      "status": "open"
+    },
+    {
+      "title": "40 test rows are exact copies of training rows",
+      "where": {"file": "data/test.csv"},
+      "severity": "high",
+      "evidence": "All 17 columns except `row_id` match a training row. All 40 are dated before the cut of 2026-04-01 (2025-07-01 to 2026-03-01), and they are the only test rows that are. `model/split.py:8-9` is a clean date cut and cannot produce them, so another step added them [med]. The split-order flag (40 test rows on or before the last training day) and the duplicates flag are these same 40 rows; none of them has a login after its snapshot.",
+      "tag": "fact",
+      "fix": "Find the step that built `test.csv`, because no committed code writes it. Until then, remove these 40 rows before scoring.",
+      "status": "open"
+    },
+    {
+      "title": "544 training labels were not known when the test period began",
+      "where": {"file": "model/split.py", "line": 8},
+      "severity": "medium",
+      "evidence": "The 2026-02-01 and 2026-03-01 snapshots (254 and 290 rows) have 60-day windows ending after 2026-04-01, the `CUT` at `model/split.py:3`. A model fitted at the cut could not have had those labels.",
+      "tag": "fact",
+      "fix": "Leave a 60-day gap by training on snapshots up to 2026-01-31. That keeps 1,856 rows and 321 churners.",
+      "status": "open"
+    },
+    {
+      "title": "`monthly_fee_eur` moved between train and test",
+      "where": {"file": "data/test.csv"},
+      "severity": "medium",
+      "evidence": "PSI 0.44 on the files as delivered and 0.48 without the copies. The mean goes from 18.76 to 20.16 EUR (+7.4%), every one of the four plans rises by 6.3% to 7.8%, and all three test months (20.07 to 20.26) sit above every training month (17.74 to 19.90). The source, `model/extract.py:13` joined at `:24`, is as of the snapshot, so this looks like a real change in prices rather than a bug [guess]. The feature is weak (strength 0.52).",
+      "tag": "fact",
+      "fix": "Confirm what changed around April 2026. Then train on months after the change, or express the fee relative to the plan's list price, and check the model's error by fee band.",
+      "status": "open"
+    },
+    {
+      "title": "The extract carries three personal columns it does not need",
+      "where": {"file": "model/extract.py", "line": 7},
+      "severity": "medium",
+      "evidence": "`full_name`, `email` and `phone` (`model/extract.py:7-9`) are in both files. None is in `FEATURES`, and the README says nothing here should need them. `customer_id` is already the key in both files.",
+      "tag": "fact",
+      "fix": "Remove them from the SQL and from both files.",
+      "status": "open"
+    },
+    {
+      "title": "The committed code cannot have produced these files or this model",
+      "where": {"file": "model/train.py", "line": 12},
+      "severity": "medium",
+      "evidence": "`add_recency` (`model/features.py:21`) is never called and `days_since_last_login` is in neither file, so `row[f]` at `model/train.py:12` would fail [high]. The same line passes text columns unencoded, which `HistGradientBoostingClassifier` should reject [med, not run because scikit-learn is not installed here]. The files also disagree with the SQL. An unbounded `max(login_ts)` at `model/extract.py:18` should reach far past 20 days for the 2025 snapshots, yet no row does [med]. A customer who cancelled more than 60 days after a snapshot would be a non-churner with a reason, since `model/extract.py:27` joins every cancellation, yet none of the 2,823 non-churner rows has one [high].",
+      "tag": "fact",
+      "fix": "Commit the step that turns the extract into the two files, including the encoding, and rebuild them from the warehouse after the fixes above.",
+      "status": "open"
+    },
+    {
+      "title": "18 customers appear in a later snapshot after a churn label",
+      "where": {"file": "model/extract.py", "line": 22},
+      "severity": "low",
+      "evidence": "The extract reads `snapshots` with no filter to active customers. Of the 19 customers labelled churned in train who also have a later test row, 18 have that row more than 60 days after the train snapshot. They could be returning customers or customers still inside a paid term [guess], or `snapshots` could include people who have already left.",
+      "tag": "fact",
+      "fix": "Confirm how `snapshots` is populated, and filter out customers who have already left if it includes them.",
+      "status": "open"
+    },
+    {
+      "title": "The label SQL does not exclude windows that have not ended",
+      "where": {"file": "model/extract.py", "line": 21},
+      "severity": "low",
+      "evidence": "A cancellation not yet recorded counts as 0 [high]. There is no sign of this in these files: the last three test months have positive rates of 18.0%, 14.7% and 17.3%, against 17.1% in train.",
+      "tag": "fact",
+      "fix": "Keep only rows where `s.snapshot_date + 60` is on or before the extract date.",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Can a model built on this data be trusted as it stands",
+      "chosen": "No",
+      "because": "cancellation_reason is a post-event feature in the model, two more features (nps_last and days_since_last_login) are not limited to the snapshot day, and 40 test rows copy training rows"
+    }
+  ],
+  "open": [
+    "Remove `cancellation_reason` from `FEATURES` and from the SQL.",
+    "Make `nps_last` as of `snapshot_date`, or drop it.",
+    "Add an upper date to the last-login subquery at `model/extract.py:18`.",
+    "Remove the 40 test rows that copy training rows and find the step that added them.",
+    "Leave a 60-day gap before the test period, training on snapshots up to 2026-01-31.",
+    "Confirm the cause of the `monthly_fee_eur` shift from April 2026.",
+    "Remove `full_name`, `email` and `phone` from the extract.",
+    "Commit the step that builds the two files, including the encoding, and rebuild them.",
+    "Confirm that `snapshots` holds only active customers.",
+    "Exclude label windows that have not ended.",
+    "Ask the warehouse owner whether the 30-day and 90-day windows of `activity_rollup` end at `as_of`; the files cannot show it, and three features are cleared only on their as-of join."
+  ],
+  "verdict": {
+    "text": "**Do not trust a model built on this data as it stands.** The worst problem is `cancellation_reason`: it is written when a customer cancels, it is in the model's feature list, and on its own it separates churners almost perfectly (strength 0.97). `nps_last` and `days_since_last_login` are also not limited to what was known on the snapshot day, and 40 test rows are copies of training rows. Fix those four, add a 60-day gap before the test period, then retrain and score again.",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Training set audit",
+    "intro": "The audit of `data/train.csv` (2,400 rows) and `data/test.csv` (1,000 rows) of acme-churn at 6ae5575, label `churned_60d`. The prediction is made on `snapshot_date` and the label is known 60 days later, both from the README; `customer_id` is the entity and `row_id` the row id (`model/features.py:3`). Counts come from the audit script on the files as delivered, from a second run on the 960 test rows that are not copies with `days_since_last_login` computed as in `model/features.py:25`, and from one extra count on the same files; none prints a row.",
+    "stats": [
+      {"label": "Train rows", "value": 2400, "note": "2025-07 to 2026-03"},
+      {"label": "Test rows", "value": 1000, "note": "960 after removing the copies"},
+      {"label": "Positive rate", "value": "17.1% / 16.6%", "note": "train / test"},
+      {"label": "High findings", "value": 4, "note": "of 10 findings", "tone": "bad"},
+      {"label": "Verdict", "value": "Do not trust yet", "note": "worst: cancellation_reason", "tone": "bad"}
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "What was checked",
+        "columns": ["Check", "Result", "Status"],
+        "rows": [
+          ["Rows, keys and labels", "`row_id` unique in both files; `customer_id` unique within each file; all 3,400 rows have a label", "Pass"],
+          ["Single-feature strength, 11 model features", "`cancellation_reason` 0.97; the other 10 are below 0.85", "Finding"],
+          ["Point-in-time joins in the SQL", "`plans` and `activity_rollup` are as of the snapshot; `logins`, `nps_latest` and `cancellations` are not", "Finding"],
+          ["Dates after the prediction moment", "`last_login_at` on 96 train and 40 test rows", "Finding"],
+          ["Split order", "Clean once the 40 copies are removed: train to 2026-03-01, test from 2026-04-01", "Finding"],
+          ["Label windows crossing the cut", "544 training rows", "Finding"],
+          ["Same customer on both sides", "150 customers: 40 are the copies, 110 are later snapshots", "Copies a finding, 110 cleared"],
+          ["Exact duplicates", "40 across the splits; 0 within train; 0 within test", "Finding"],
+          ["Same person under a second id", "0 test rows match a train e-mail or phone under a new `customer_id`", "Pass"],
+          ["Same feature values under any id", "0 beyond the 40 copies", "Pass"],
+          ["Class balance", "17.1% and 16.6%, not rare, no difference between splits (p = 0.71)", "Pass"],
+          ["Labels too young at the end of the data", "No drop in the last three test months", "Pass in these files"],
+          ["Missingness by class", "2 of 11 features differ; the other 9 have no missing values", "Finding"],
+          ["Drift", "`monthly_fee_eur` is a major shift; the other 10 are stable on the 960 test rows that are not copies", "Finding"],
+          ["Personal columns kept out of the features", "None of the three is in `FEATURES`", "Pass"]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Leakage: single-feature strength of the 11 model features",
+        "x_label": "Strength on train",
+        "categories": ["cancellation_reason", "nps_last", "logins_30d", "tickets_90d", "tenure_months", "days_since_last_login", "region", "monthly_fee_eur", "discount_pct", "payment_failures_90d", "plan"],
+        "series": [{"name": "Strength", "values": [0.9732, 0.776, 0.7217, 0.6471, 0.5554, 0.5183, 0.5175, 0.5171, 0.5139, 0.5104, 0.5037]}],
+        "places": 2,
+        "caption": "Strength is how well a feature alone orders the training rows by the label: 0.5 is none and 1.0 is perfect. Bands: 0.95 and up, treat as a leak until proven otherwise; 0.85 to 0.95, read where it comes from; below 0.85, no sign from this check. `days_since_last_login` is not in the files: it was computed as in `model/features.py:25` and scores 0.52 on train and 0.52 on test. The raw `last_login_at` scores 0.50, which only says the calendar date is not predictive."
+      },
+      {
+        "type": "table",
+        "title": "Leakage: each feature and where it comes from",
+        "columns": ["Feature", "Strength", "Source", "Known at the prediction?"],
+        "rows": [
+          ["cancellation_reason", 0.97, "`extract.py:20`, `:27`, `cancellations`, no date limit", "No, written at cancellation. Finding."],
+          ["nps_last", 0.78, "`extract.py:19`, `:26`, `nps_latest`, no date limit", "Not shown: below 0.85, but its join has no date. A finding from the code, not from its strength."],
+          ["logins_30d", 0.72, "`extract.py:14`, `:25`, `activity_rollup` as of the snapshot", "Cleared: joined as of the snapshot; how the rollup builds its 30-day window was not read."],
+          ["tickets_90d", 0.65, "`extract.py:15`, `:25`, as of the snapshot", "Cleared: joined as of the snapshot; how the rollup builds its 90-day window was not read."],
+          ["tenure_months", 0.56, "`extract.py:12`, `snapshots`", "Cleared: stored on the snapshot row."],
+          ["days_since_last_login", 0.52, "`extract.py:18`, `features.py:21-26`, no upper date", "No, on 136 rows. Finding."],
+          ["region", 0.52, "`extract.py:11`, `:24`, `plans` as of the snapshot", "Cleared: joined as of the snapshot."],
+          ["monthly_fee_eur", 0.52, "`extract.py:13`, `:24`, as of the snapshot", "Cleared: joined as of the snapshot."],
+          ["discount_pct", 0.51, "`extract.py:17`, `:24`, as of the snapshot", "Cleared: joined as of the snapshot."],
+          ["payment_failures_90d", 0.51, "`extract.py:16`, `:25`, as of the snapshot", "Cleared: joined as of the snapshot; how the rollup builds its 90-day window was not read."],
+          ["plan", 0.5, "`extract.py:10`, `:24`, as of the snapshot", "Cleared: joined as of the snapshot."]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Time: future dates, split order and label windows",
+        "columns": ["Check", "Train", "Test as delivered", "Test without the 40 copies"],
+        "rows": [
+          ["First snapshot", "2025-07-01", "2025-07-01", "2026-04-01"],
+          ["Last snapshot", "2026-03-01", "2026-06-01", "2026-06-01"],
+          ["Rows with `last_login_at` after the snapshot", "96 (4.0%)", "40 (4.0%)", "40 (4.2%)"],
+          ["Latest login after the snapshot, days", 20, 20, 20],
+          ["Snapshots of the rows with a future login", "all 9 months", "2026-04 to 2026-06 only", "2026-04 to 2026-06 only"],
+          ["Test rows dated on or before the last training day", null, "40, all of them the exact copies", 0],
+          ["Train rows whose label ends after the test period begins", 544, null, null]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "The same data on both sides: customers and exact duplicates",
+        "columns": ["Check", "Count", "Reading"],
+        "rows": [
+          ["Test rows whose customer is also in train", "150 (15.0%)", "The 40 copies and the 110 later snapshots below"],
+          ["Test rows that are exact copies of a train row", 40, "Finding. Every column except `row_id` is equal"],
+          ["Test rows that are a later snapshot of a train customer", "110 (11.5% of 960)", "Cleared: the retention list scores every active subscriber each month, so a live model meets customers it trained on in later months, and all 110 are later. Split by customer as well if the model must also serve customers it has never seen"],
+          ["Days between the train row and the later test row", "31 to 335, median 182", "All later, none on the same or an earlier date"],
+          ["Test rows from customers new to training, without the copies", "850 of 960", "A score on the whole test set is mostly about new customers"],
+          ["Exact duplicates within train / within test", "0 / 0", "Pass"],
+          ["Test rows with a train e-mail or phone under a new `customer_id`", 0, "Pass. Counted without printing a value"],
+          ["Test rows with feature values seen in train, beyond the copies", 0, "Pass"]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Class balance: positive rate per split (no difference beyond chance, p = 0.71)",
+        "columns": ["Split", "Rows", "Churners", "Rate"],
+        "rows": [
+          ["Train", 2400, 411, "17.13%"],
+          ["Test as delivered", 1000, 166, "16.60%"],
+          ["Test without the 40 copies", 960, 160, "16.67%"],
+          ["Expected by the retention brief", null, null, "16 to 17 in 100"]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Missingness by class (the other 9 features have no missing values)",
+        "columns": ["Feature", "Train: missing in churners", "Train: missing in non-churners", "Corrected p", "Test: missing in churners", "Test: missing in non-churners", "Train churn rate: missing / present"],
+        "rows": [
+          ["cancellation_reason", "5.35%", "100.0%", "< 0.001", "7.8%", "100.0%", "1.1% / 100%"],
+          ["nps_last", "55.7%", "10.5%", "< 0.001", "54.2%", "9.5%", "52.4% / 9.3%"]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Drift: PSI per feature, sorted (under 0.10 stable, 0.10 to 0.25 moderate, above 0.25 major)",
+        "x_label": "PSI, train against the 960 test rows that are not copies",
+        "categories": ["monthly_fee_eur", "logins_30d", "nps_last", "tenure_months", "tickets_90d", "days_since_last_login", "plan", "discount_pct", "cancellation_reason", "payment_failures_90d", "region"],
+        "series": [{"name": "PSI", "values": [0.4761, 0.0184, 0.0156, 0.0105, 0.0073, 0.0052, 0.004, 0.0035, 0.0029, 0.0022, 0.0021]}],
+        "places": 3,
+        "caption": "On the files as delivered `monthly_fee_eur` is 0.44. A high PSI says the feature moved, not that a model got worse: no model was scored here, and the fee alone hardly orders churn (strength 0.52), so the risk is probably limited [med]."
+      },
+      {
+        "type": "table",
+        "title": "Drift: positive rate and mean fee by snapshot month, without the 40 copies",
+        "columns": ["Snapshot", "Split", "Rows", "Churners", "Rate", "Mean fee, EUR"],
+        "rows": [
+          ["2025-07-01", "Train", 253, 40, "15.8%", 18.31],
+          ["2025-08-01", "Train", 273, 55, "20.1%", 18.81],
+          ["2025-09-01", "Train", 281, 41, "14.6%", 19.9],
+          ["2025-10-01", "Train", 270, 48, "17.8%", 18.96],
+          ["2025-11-01", "Train", 253, 41, "16.2%", 18.69],
+          ["2025-12-01", "Train", 250, 44, "17.6%", 18.86],
+          ["2026-01-01", "Train", 276, 52, "18.8%", 17.74],
+          ["2026-02-01", "Train", 254, 45, "17.7%", 18.87],
+          ["2026-03-01", "Train", 290, 45, "15.5%", 18.7],
+          ["2026-04-01", "Test", 327, 59, "18.0%", 20.14],
+          ["2026-05-01", "Test", 320, 47, "14.7%", 20.07],
+          ["2026-06-01", "Test", 313, 54, "17.3%", 20.26]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Personal columns (names and kinds only)",
+        "columns": ["Column", "Kind", "Where", "In `FEATURES`"],
+        "rows": [
+          ["full_name", "person name", "both files; `model/extract.py:7`", "No"],
+          ["email", "e-mail", "both files; `model/extract.py:8`", "No"],
+          ["phone", "phone", "both files; `model/extract.py:9`", "No"]
+        ]
+      },
+      {
+        "type": "list",
+        "title": "What was not checked",
+        "items": [
+          "**The effect on a model's score.** No model was trained or scored. `data/predictions.csv` was outside this audit, and scikit-learn is not installed here.",
+          "**The warehouse.** How `snapshots`, `activity_rollup`, `plans` and `logins` are built could not be read, including whether a rollup window ends at `as_of`; a window that runs past `as_of` looks normal in the values.",
+          "**How the rows were chosen.** The files hold 3,400 rows against roughly 40,000 subscribers a month. How they were sampled is not stated, and a selection that depends on the outcome would not show in any column.",
+          "**Features that leak only together.** The strength check looks at one feature at a time.",
+          "**Earlier treatments.** Retention offers or the renewal-nudge experiment may have changed who churned, and the files have no treatment column. The experiment brief gives August and September without a year.",
+          "**Serving.** Whether each feature exists at list time in production.",
+          "**History length.** `docs/briefs/retention-offers.md` says 18 months of labelled snapshots, and the files hold 12 monthly snapshots, 2025-07 to 2026-06.",
+          "**Legal basis.** Whether there is one for holding the personal columns in this extract."
+        ]
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "ds-evaluate",
+    "why": "Once the model is retrained without the leaking features and scored on the fixed split (copies removed, a 60-day gap before the test period), ds-evaluate says whether it really beats the baseline and which differences are noise."
+  },
+  "cost": {"tokens": 236000, "money": 3.3, "currency": "USD", "minutes": 41}
+}

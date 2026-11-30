@@ -1,0 +1,643 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-29-1300-ds-experiment",
+  "step": "01",
+  "skill": "ds-experiment",
+  "version": "0.2.12",
+  "started": "2026-11-29T13:00:00+01:00",
+  "ended": "2026-11-29T13:26:00+01:00",
+  "input": {
+    "ask": "Please read out the renewal-nudge A/B test. acme-churn/docs/briefs/renewal-nudge-experiment.md says what was run; the two files are acme-churn/data/experiment_broken.csv and acme-churn/data/experiment_clean.csv. Should we ship it?",
+    "reads": []
+  },
+  "facts": {
+    "scope": "the renewal-nudge A/B test in acme-churn at 6ae5575: the August run (data/experiment_broken.csv) and the September run (data/experiment_clean.csv), read against docs/briefs/renewal-nudge-experiment.md",
+    "files": 2,
+    "august_units_control": 2640,
+    "august_units_treatment": 2360,
+    "august_split_chi_square": 15.68,
+    "august_split_p": 0.000075,
+    "august_stopped": true,
+    "september_units_control": 3012,
+    "september_units_treatment": 2988,
+    "september_split_chi_square": 0.096,
+    "september_split_p": 0.757,
+    "metrics_in_family": 4,
+    "guardrails": 2,
+    "guardrails_held": 2,
+    "looks": 10,
+    "smallest_detectable_effect_pts": 4.31,
+    "data": [
+      {
+        "name": "subscriber e-mail (`email`)",
+        "class": "personal",
+        "where": [
+          "data/experiment_broken.csv",
+          "data/experiment_clean.csv"
+        ],
+        "rule": "not needed for the read-out; not used or printed"
+      }
+    ],
+    "assumptions": [
+      "A1: Test level: two-sided alpha 0.05, and 80% power for sizing. The brief gives neither, so these are the defaults.",
+      "A2: Split check: a p-value under 0.001 counts as a mismatch, the usual conservative threshold. The brief gives none. The choice decides nothing here: August, at 0.000075, fails it by far and September, at 0.757, passes it by far.",
+      "A3: Direction: higher is better for `upgraded`, `app_open_7d` and `arpu_eur`. The brief states a direction only for `renewed` and the guardrails.",
+      "A4: August metrics: `upgraded`, `app_open_7d` and `refund_requested` are not in the August file, assumed not collected that month. The split check does not use them and the read-out stopped before any metric.",
+      "A5: The 10 dashboard looks belong to the September run. The brief does not say which run, and both windows have 10 working days; only September's metrics were read, so the looks matter only there.",
+      "A6: No early stop: assignment ended on plan, not because of a look. Both arms passed 2,900 and assignment lasted the planned 14 days.",
+      "A7: Outcomes are final: every subscriber's renewal date had passed when the file was cut. No metric cell is empty, which does not prove it.",
+      "A8: The running p-value replays final outcomes by assignment day. The dashboard's actual readings are not in the file, so the chart approximates what the team saw.",
+      "A9: Re-run sizing uses September's control rate of 49.77% as the baseline and 429 new subscribers a day (6,000 over 14 days)."
+    ]
+  },
+  "findings": [
+    {
+      "title": "The August split failed: 2,640 control against 2,360 treatment",
+      "where": {
+        "file": "data/experiment_broken.csv"
+      },
+      "severity": "high",
+      "evidence": "The brief's 50/50 split expects 2,500 per arm; the file has 2,640 and 2,360, chi-square 15.68 (1 df), p 0.000075, under the 0.001 threshold (A2). Treatment is 140 subscribers short of an even split. No subscriber is in both arms and none repeats, so units were lost or misassigned, not duplicated. Control had more units on 13 of 14 days, and the running split first falls under the threshold on 13 Aug; the shortfall is spread over the window with no clear start, so the counts show no intact period to re-read [med]. The brief says the assignment service was changed partway through but gives no date. The script stopped the read-out: no metric, guardrail or effect of the August file was computed, and its call is inconclusive.",
+      "tag": "fact",
+      "fix": "Find why the assignment service lost treatment units and confirm the fix before the re-run. Do not pool August with September, and do not re-read August: no period in it is known to be intact."
+    },
+    {
+      "title": "`renewed` is significant only before correction",
+      "where": {
+        "file": "data/experiment_clean.csv"
+      },
+      "severity": "high",
+      "evidence": "`renewed` rose from 49.77% (1,499 of 3,012) to 52.54% (1,570 of 2,988), +2.78 points, 95% interval +0.25 to +5.30, p 0.031. Over the four metrics the brief says could each justify shipping, Holm gives p 0.126, and the corrected interval, −0.45 to +6.00 points, holds both zero and the 2.0-point minimum. One metric of four reaching p 0.031 on a single test is what chance looks like. No other metric comes close: the smallest p among the other three is 0.499 before correction (`app_open_7d`).",
+      "tag": "fact",
+      "fix": "Do not ship on this result. Settle it with a re-run sized for the 2.0-point minimum, its ship metric or metrics fixed before launch (What would settle it): 9,808 subscribers per arm with `renewed` alone, 13,935 with all four."
+    },
+    {
+      "title": "Ten dashboard looks put the false-positive rate at 19.3%, not 5%",
+      "where": {
+        "file": "data/experiment_clean.csv"
+      },
+      "severity": "medium",
+      "evidence": "The brief records 10 looks, one per working day (A5). A team that stops at the first significant look of 10 has a 19.3% false-positive rate at a nominal 5%. Replayed by assignment day (A8), `renewed` was under 0.05 before correction on 3 of 14 days, the last three (12 to 14 Sep), and at 0.051 on 8 Sep; of the 10 working days only 14 Sep is under 0.05. This run went to its planned size (3,012 and 2,988 against at least 2,900) and length (A6), so its final p-value stands, and it fails on the correction anyway.",
+      "tag": "fact",
+      "fix": "Fix the number of looks before the re-run starts, or use a sequential design planned in advance. A re-run of 46 to 65 days read every working day would make several times as many looks."
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Ship the renewal nudge",
+      "chosen": "inconclusive",
+      "because": "renewed +2.78 pts, p 0.031 before and 0.126 after Holm over 4 metrics; corrected interval −0.45 to +6.00 pts holds zero and the 2.0 pt minimum; both guardrails held; August stopped on a sample ratio mismatch (p 0.000075)"
+    }
+  ],
+  "open": [
+    "Why did the August assignment lose treatment units, and is the cause fixed?",
+    "Is the re-run's ship metric `renewed` alone, or all four? It has to be fixed before launch: naming `renewed` now, after seeing this result, would not remove the correction.",
+    "Is a re-run of about 46 days (`renewed` alone) or about 65 days (all four) worth it for a 2.0-point effect?"
+  ],
+  "verdict": {
+    "text": "**Inconclusive, so this result does not support shipping yet.** In the September run renewal rose +2.78 points and both guardrails held, but the rise is significant only before correction (p 0.031, 0.126 after Holm over four metrics) and the corrected interval, −0.45 to +6.00 points, holds both zero and the 2.0-point minimum; the August run cannot be read because its split failed.",
+    "tone": "warn"
+  },
+  "section": {
+    "title": "Experiment",
+    "intro": "The renewal-nudge test in acme-churn at 6ae5575: an in-app reminder 14 days before renewal, read from data/experiment_broken.csv (August, 5,000 subscribers) and data/experiment_clean.csv (September, 6,000) against docs/briefs/renewal-nudge-experiment.md. Primary `renewed`, smallest rise worth shipping 2.0 points; guardrails `support_contact` (margin 2.0 points) and `refund_requested` (0.75 points); 10 dashboard looks. The family is the four metrics the brief says could each justify shipping, primary included: p after correction is Holm over 4, and the corrected interval is the matching Bonferroni one. A guardrail holds when the whole 95% interval of its harm is under the margin. A1 to A9 are the assumptions listed with the record's facts.",
+    "stats": [
+      {
+        "label": "August split p",
+        "value": "0.000075",
+        "note": "2,640 vs 2,360: failed, read-out stopped",
+        "tone": "bad"
+      },
+      {
+        "label": "September units",
+        "value": "6,000",
+        "note": "3,012 control, 2,988 treatment",
+        "tone": "info"
+      },
+      {
+        "label": "September split p",
+        "value": "0.757",
+        "note": "held",
+        "tone": "ok"
+      },
+      {
+        "label": "Renewal effect",
+        "value": "+2.78 pts",
+        "note": "95%: +0.25 to +5.30, before correction",
+        "tone": "info"
+      },
+      {
+        "label": "Corrected p",
+        "value": "0.126",
+        "note": "Holm over 4 metrics; 0.031 before",
+        "tone": "warn"
+      },
+      {
+        "label": "The call",
+        "value": "Inconclusive",
+        "note": "not ship, not do-not-ship",
+        "tone": "warn"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "The split: August run",
+        "columns": [
+          "Arm",
+          "Expected share",
+          "Expected units",
+          "Units",
+          "Observed share"
+        ],
+        "rows": [
+          [
+            "control",
+            "50.0%",
+            "2,500",
+            "2,640",
+            "52.8%"
+          ],
+          [
+            "treatment",
+            "50.0%",
+            "2,500",
+            "2,360",
+            "47.2%"
+          ]
+        ]
+      },
+      {
+        "type": "kv",
+        "title": "The split test: August run",
+        "items": [
+          [
+            "Rows read",
+            "5,000, one per subscriber"
+          ],
+          [
+            "Subscribers in both arms, repeated",
+            "0, 0"
+          ],
+          [
+            "Assignment",
+            "14 days, 1 Aug to 14 Aug"
+          ],
+          [
+            "Chi-square (1 df)",
+            "15.68"
+          ],
+          [
+            "p-value",
+            "0.000075"
+          ],
+          [
+            "Threshold (A2)",
+            "0.001"
+          ],
+          [
+            "Result",
+            "sample ratio mismatch: the read-out stops, no metric of this file is computed"
+          ]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "line",
+        "title": "The split by day: August run",
+        "unit": "units",
+        "x_label": "Assignment day",
+        "categories": [
+          "1 Aug",
+          "2 Aug",
+          "3 Aug",
+          "4 Aug",
+          "5 Aug",
+          "6 Aug",
+          "7 Aug",
+          "8 Aug",
+          "9 Aug",
+          "10 Aug",
+          "11 Aug",
+          "12 Aug",
+          "13 Aug",
+          "14 Aug"
+        ],
+        "series": [
+          {
+            "name": "control",
+            "values": [
+              207,
+              176,
+              173,
+              200,
+              179,
+              196,
+              188,
+              195,
+              164,
+              175,
+              216,
+              189,
+              193,
+              189
+            ]
+          },
+          {
+            "name": "treatment",
+            "values": [
+              165,
+              173,
+              163,
+              183,
+              173,
+              183,
+              164,
+              149,
+              166,
+              168,
+              190,
+              175,
+              147,
+              161
+            ]
+          }
+        ],
+        "caption": "Units assigned per day and arm, counts only: no outcome column was used. Control is ahead on 13 of 14 days."
+      },
+      {
+        "type": "table",
+        "title": "The split: September run",
+        "columns": [
+          "Arm",
+          "Expected share",
+          "Expected units",
+          "Units",
+          "Observed share"
+        ],
+        "rows": [
+          [
+            "control",
+            "50.0%",
+            "3,000",
+            "3,012",
+            "50.2%"
+          ],
+          [
+            "treatment",
+            "50.0%",
+            "3,000",
+            "2,988",
+            "49.8%"
+          ]
+        ]
+      },
+      {
+        "type": "kv",
+        "title": "The split test: September run",
+        "items": [
+          [
+            "Rows read",
+            "6,000, one per subscriber"
+          ],
+          [
+            "Subscribers in both arms, repeated",
+            "0, 0"
+          ],
+          [
+            "Assignment",
+            "14 days, 1 Sep to 14 Sep"
+          ],
+          [
+            "Chi-square (1 df)",
+            "0.096"
+          ],
+          [
+            "p-value",
+            "0.757"
+          ],
+          [
+            "Threshold (A2)",
+            "0.001"
+          ],
+          [
+            "Planned units per arm",
+            "at least 2,900: reached (3,012 and 2,988)"
+          ],
+          [
+            "Result",
+            "no sample ratio mismatch: the metrics can be read"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Metrics: September run",
+        "columns": [
+          "Metric",
+          "Role",
+          "Control",
+          "Treatment",
+          "Difference (95%)",
+          "Corrected interval",
+          "p before",
+          "p after",
+          "Sig. before",
+          "Sig. after"
+        ],
+        "rows": [
+          [
+            "`renewed`",
+            "primary",
+            "49.77% (1,499 of 3,012)",
+            "52.54% (1,570 of 2,988)",
+            "+2.78 pts (+0.25 to +5.30)",
+            "−0.45 to +6.00 pts",
+            "0.031",
+            "0.126",
+            "yes",
+            "no"
+          ],
+          [
+            "`upgraded`",
+            "secondary",
+            "8.00% (241 of 3,012)",
+            "8.40% (251 of 2,988)",
+            "+0.40 pts (−0.99 to +1.79)",
+            "−1.37 to +2.17 pts",
+            "0.573",
+            "1.000",
+            "no",
+            "no"
+          ],
+          [
+            "`app_open_7d`",
+            "secondary",
+            "40.01% (1,205 of 3,012)",
+            "40.86% (1,221 of 2,988)",
+            "+0.86 pts (−1.63 to +3.34)",
+            "−2.31 to +4.02 pts",
+            "0.499",
+            "1.000",
+            "no",
+            "no"
+          ],
+          [
+            "`arpu_eur`",
+            "secondary",
+            "29.08 EUR (SD 10.85)",
+            "29.02 EUR (SD 10.87)",
+            "−0.06 EUR (−0.61 to +0.49)",
+            "−0.76 to +0.64 EUR",
+            "0.833",
+            "1.000",
+            "no",
+            "no"
+          ]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Metric differences: rates",
+        "unit": "pts",
+        "places": 2,
+        "categories": [
+          "renewed",
+          "upgraded",
+          "app_open_7d"
+        ],
+        "series": [
+          {
+            "name": "Corrected low",
+            "values": [
+              -0.45,
+              -1.37,
+              -2.31
+            ]
+          },
+          {
+            "name": "Difference",
+            "values": [
+              2.78,
+              0.4,
+              0.86
+            ]
+          },
+          {
+            "name": "Corrected high",
+            "values": [
+              6.0,
+              2.17,
+              4.02
+            ]
+          }
+        ],
+        "caption": "Treatment minus control with the corrected interval, in percentage points. Zero is the no-effect line: a low bar left of zero means the interval holds zero."
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Metric difference: revenue",
+        "unit": "EUR",
+        "places": 2,
+        "categories": [
+          "arpu_eur"
+        ],
+        "series": [
+          {
+            "name": "Corrected low",
+            "values": [
+              -0.759606
+            ]
+          },
+          {
+            "name": "Difference",
+            "values": [
+              -0.05905
+            ]
+          },
+          {
+            "name": "Corrected high",
+            "values": [
+              0.641506
+            ]
+          }
+        ],
+        "caption": "Revenue per subscriber, treatment minus control with the corrected interval; a chart of its own because it is in euros."
+      },
+      {
+        "type": "table",
+        "title": "Guardrails: September run",
+        "columns": [
+          "Guardrail",
+          "Control",
+          "Treatment",
+          "Harm (95%)",
+          "Margin",
+          "Room left",
+          "Status"
+        ],
+        "rows": [
+          [
+            "`support_contact`",
+            "6.01% (181)",
+            "6.29% (188)",
+            "+0.28 pts (−0.93 to +1.50)",
+            "2.00 pts",
+            "0.50 pts",
+            "**held**"
+          ],
+          [
+            "`refund_requested`",
+            "1.00% (30)",
+            "1.14% (34)",
+            "+0.14 pts (−0.38 to +0.66)",
+            "0.75 pts",
+            "0.09 pts",
+            "**held**"
+          ]
+        ]
+      },
+      {
+        "type": "kv",
+        "title": "Peeking: September run",
+        "items": [
+          [
+            "Dashboard looks (A5)",
+            "10"
+          ],
+          [
+            "True false-positive rate of that many looks",
+            "19.3% at a nominal 5%, for a team that stops at the first significant look"
+          ],
+          [
+            "Reached planned size",
+            "yes (A6), so the final p-value stands"
+          ],
+          [
+            "Days below 0.05 in the replay",
+            "3 of 14, the last three"
+          ]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "line",
+        "title": "Peeking by day: September run",
+        "y_label": "p-value",
+        "x_label": "Assignment day",
+        "places": 3,
+        "categories": [
+          "1 Sep",
+          "2 Sep",
+          "3 Sep",
+          "4 Sep",
+          "5 Sep",
+          "6 Sep",
+          "7 Sep",
+          "8 Sep",
+          "9 Sep",
+          "10 Sep",
+          "11 Sep",
+          "12 Sep",
+          "13 Sep",
+          "14 Sep"
+        ],
+        "series": [
+          {
+            "name": "p-value",
+            "values": [
+              0.643238,
+              0.238975,
+              0.403661,
+              0.437156,
+              0.413015,
+              0.304062,
+              0.217606,
+              0.050982,
+              0.109294,
+              0.097866,
+              0.060989,
+              0.048643,
+              0.020602,
+              0.031495
+            ]
+          },
+          {
+            "name": "0.05",
+            "values": [
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05
+            ]
+          }
+        ],
+        "caption": "`renewed`, p-value before correction, replayed from final outcomes by assignment day (A8). On the 10 working days only the last, 14 Sep, is below 0.05."
+      },
+      {
+        "type": "list",
+        "title": "What the call rests on",
+        "items": [
+          "**The metric:** `renewed`, 49.77% to 52.54%, a rise of +2.78 points. It is not significant after correction (p 0.126).",
+          "**What the interval rules out:** at the corrected level, a fall of more than 0.45 points and a rise of more than 6.00. It does not rule out zero, and it does not rule out the 2.0-point minimum.",
+          "**The guardrails:** `support_contact` and `refund_requested` both held.",
+          "**The smallest effect this sample could find:** 4.31 points on `renewed`, at 80% power and alpha 0.0125 (A1). That is more than twice the 2.0-point minimum, so the test met its plan but the plan could not reliably find the effect the brief cares about."
+        ]
+      },
+      {
+        "type": "table",
+        "title": "What would settle it",
+        "columns": [
+          "Re-run sized for the 2.0-point minimum (A1, A9)",
+          "Units per arm",
+          "Total units",
+          "Days at current volume"
+        ],
+        "rows": [
+          [
+            "`renewed` is the only ship metric, the other three are exploratory",
+            "9,808",
+            "19,616",
+            "about 46"
+          ],
+          [
+            "All four can justify shipping, as in September",
+            "13,935",
+            "27,870",
+            "about 65"
+          ]
+        ]
+      },
+      {
+        "type": "list",
+        "title": "Limits",
+        "items": [
+          "The intervals cover only the randomness of who got which arm. They do not cover a novelty effect or a change in who becomes eligible.",
+          "One September cycle stands in for a year. Renewal behaviour in other months is not measured [med].",
+          "Outcomes are taken at one renewal date. Whether a reminder moves a subscriber's later renewals is not measured.",
+          "The cause of the August failure is not established. Only the counts were examined.",
+          "Both files contain `email`. It was not used, and it is not printed here."
+        ]
+      }
+    ]
+  },
+  "status": "done",
+  "cost": {
+    "tokens": 168000,
+    "money": 2.2,
+    "currency": "USD",
+    "minutes": 26
+  }
+}

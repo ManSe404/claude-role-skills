@@ -200,6 +200,11 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "ai-architect/ai-review",
         "cloud-architect/cloud-review",
         "data-architect/data-review",
+        "data-scientist/ds-dataset",
+        "data-scientist/ds-evaluate",
+        "data-scientist/ds-experiment",
+        "data-scientist/ds-explore",
+        "data-scientist/ds-frame",
         "software-architect/arch-c4",
         "software-engineering/code-audit",
         "software-engineering/codebase-map",
@@ -209,15 +214,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-review",
-        "cloud-review",
-        "data-review",
-        "arch-c4",
-        "code-audit",
-        "codebase-map",
-        "dependency-audit",
-        "test-gap",
-    ]
+        "ai-review", "cloud-review", "data-review", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore",
+        "ds-frame", "arch-c4", "code-audit", "codebase-map", "dependency-audit", "test-gap",
+    ]  # fmt: skip
 
 
 @pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])
@@ -230,7 +229,12 @@ def test_a_step_skill_on_records_names_its_section_template_and_both_ways_to_run
     for script in ("record_check.py", "run_folder.py", "report.py"):
         assert f'"${{CLAUDE_SKILL_DIR}}/scripts/{script}"' in text, script
         assert (skill / "scripts" / script).is_file(), script
-    assert re.search(rf'run_folder\.py"? new <repo> {skill.name} --level architecture', text)
+    # The level of its work: architecture for a skill that reads a whole system, the level of the decision a research
+    # skill feeds (ADR 0011), and at the feature or task level the report is Markdown only (ADR 0022).
+    level = re.search(rf'run_folder\.py"? new <repo> {skill.name} --level (architecture|epic|feature|task)', text)
+    assert level, "the run of one step names its level"
+    if level.group(1) in ("feature", "task"):
+        assert "`report.md` is" in text and "Markdown only" in text
     assert "run_folder.py add RUN_FOLDER RECORD.json" in text
     assert "--summary RUN_FOLDER/summary.md" in text and "run_folder.py close RUN_FOLDER --status done" in text
     assert "references/example-record.json" in text

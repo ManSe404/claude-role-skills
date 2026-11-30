@@ -282,7 +282,8 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    `decisions`; the section never repeats them.
 2. **Two ways to run.** `Input` ends with "In a process the runner also gives a run folder, a step number and the
    records to read." The last steps read, with the skill's name and its level (`architecture` for a skill that reads
-   a whole system or service, otherwise the level of its work):
+   a whole system or service, otherwise the level of its work; for research, such as the `ds-` skills, the level of
+   the decision it feeds, ADR 0011):
 
    ```
    N. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:

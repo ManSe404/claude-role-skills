@@ -11,7 +11,7 @@ template; a run of it goes from a plan the person approves to one report.
 
 | Part | What it does | Where |
 |---|---|---|
-| [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses, picks the template by the kind of input and the level (or proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
+| [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses (research, such as an EDA or a model request on a table, beside the level whose decision it feeds), picks the template by the kind of input (a repository, a diff, a stack trace, an alert, a brief, a work item, or a table with a yes/no question or a target) and the level (or proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
 | [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a `summary.md` and the report (`report.py`, in the profile's report language); it never plans | `plugins/workflows/skills/run/` |
 | Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps depend on, the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
 | [run-plan](../../../plugins/workflows/workflows/run-plan.js) | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan <run folder>`, for long runs with parallel steps: one agent per step, a parallel group at once, `run_folder.py status` after each group, the gates, a stop at every approval point (run it again after the person's yes; recorded steps are skipped), `report.py` at the end; it never plans or approves | `plugins/workflows/workflows/` |
@@ -26,13 +26,25 @@ It is read-only, so it has no gates, and its one approval is the plan. Its repor
 services, development and security sections, and data, cloud or AI when the repository has them; the security section
 says what the steps do not cover: a security review of the code and a threat model.
 
+The second template is `model-build`, research at the feature level: a table with a yes/no question or a target
+(an EDA, "do we need a model for churn") takes `ds-frame`, then `ds-explore`, then `ds-dataset` and `ds-evaluate`
+together, then `ds-experiment`. `ds-dataset` runs when the folder holds a training file, `ds-evaluate` when it holds
+model predictions, `ds-experiment` when it holds predictions to size a test for or an experiment's result; the
+planner checks those files on disk, since data is rarely committed. Its family is assessment, research included
+([ADR 0011](../../adr/0011-two-axes-family-and-level.md)): every step measures and none plans children or changes
+anything, and the rung, the model and the call it ends in feed the decision of the level that asked
+([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)). It is read-only, without gates; its report is
+Markdown only, at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). All five steps
+write records.
+
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
 approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: every step of the pilot writes a record and adds it to the run (`codebase-map`, `arch-c4`, `code-audit`,
+What waits: every step of both templates writes a record and adds it to the run (`model-build`'s five, and the
+pilot's `codebase-map`, `arch-c4`, `code-audit`,
 `dependency-audit`, `test-gap` and the three conditional reviews, `data-review`, `cloud-review`, `ai-review`); a step
 whose skill writes a page instead is stopped with "needs a record" and listed in `summary.md`, and the report
 `report.py` renders at the end holds the plan and the steps that wrote records; a step cannot yet be inserted into a
@@ -53,13 +65,14 @@ says what was found and whether the chain is done.
 | [data-incident](../../../plugins/workflows/skills/data-incident/SKILL.md) | a scheduled load failed | pipeline-incident, source-contract when the source changed, data-quality after the rerun |
 | [new-solution](../../../plugins/workflows/skills/new-solution/SKILL.md) | a brief spans several areas and must end in one reviewed solution | solution-brief, the specialists it names, solution-blueprint, the reviews |
 | [platform-month](../../../plugins/workflows/skills/platform-month/SKILL.md) | a month closes on a data platform | data-quality, data-cost, data-product |
-| [model-build](../../../plugins/workflows/skills/model-build/SKILL.md) | someone asks for a prediction | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment |
+| [model-build](../../../plugins/workflows/skills/model-build/SKILL.md) | someone asks for a prediction; its template now exists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment, each on records |
 
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
 for the processes to come). A step whose skill writes records, `codebase-map`, `code-audit`, `dependency-audit` and
-`test-gap` in `take-over` and `arch-c4`, `data-review`, `cloud-review` and `ai-review` in `new-solution`, has no page:
+`test-gap` in `take-over`, `arch-c4`, `data-review`, `cloud-review` and `ai-review` in `new-solution`, and all five
+steps of `model-build`, has no page:
 `chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
 two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
 `solution-blueprint` joins pages only, so it does not see the records of `arch-c4` and the reviews yet. The chain ends
@@ -74,7 +87,8 @@ above), not the chains.
 
 Each chain becomes a template as its process is rebuilt, and stays a skill until then
 ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); `take-over` gives way to the architecture
-assessment once its eval passes. The steps move from pages to records, and the report renderer draws one report per
+assessment once its eval passes, and the `model-build` chain gives way to its template, which exists, once the
+template's eval passes. The steps move from pages to records, and the report renderer draws one report per
 run. See the [roadmap](../../roadmap.md#phases) and the [glossary](../glossary.md).
 
 ## More
