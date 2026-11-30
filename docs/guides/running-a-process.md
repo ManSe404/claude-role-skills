@@ -52,7 +52,7 @@ progress. It does what the runner does, with the steps of a parallel group runni
    adds with `run_folder.py add`;
 3. after each group, `run_folder.py status` checks that every step's record was added;
 4. the gates the plan names, after their step: `gates.py`, or a step's verdict;
-5. at the end, `summary.md` from the records, `report.py`, and the run closed when every step has its record.
+5. at the end, `summary.md` from the records, the run closed when every step has its record, then `report.py`.
 
 A workflow takes no input once it runs, so the script stops where the runner would ask: at an approval point, a
 blocked step, a step that left no record, or a gate that failed three times or cannot run. It returns a status and

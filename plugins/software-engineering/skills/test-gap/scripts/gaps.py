@@ -261,6 +261,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "path": rel,
                 "score": round(score, 1),
+                "gap": round(gap, 2),
                 "code_lines": loc,
                 "commits": churn,
                 "lines_changed": changed.get(rel, 0),

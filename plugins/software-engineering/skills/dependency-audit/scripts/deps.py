@@ -323,6 +323,7 @@ def inventory(repo: Path) -> dict[str, Any]:
                 "locked": None,
             },
         )
+        entry["direct"] = True  # a manifest names it, even when its lock file was read first
         if scope not in entry["scopes"]:
             entry["scopes"].append(scope)
         entry["declared"][manifest] = spec

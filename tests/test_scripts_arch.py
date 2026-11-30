@@ -222,6 +222,20 @@ def test_settings_are_named_and_never_valued(tmp_path: Path) -> None:
     assert sorted(result["settings_read"]) == ["API_KEY", "DB_URL"]
 
 
+def test_framework_build_output_is_not_scanned(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path / "r",
+        {
+            "web/src/api.ts": 'export const BASE = "https://api.example.org";\n',
+            "web/.svelte-kit/output/client/vendor.js": 'fetch("https://cdn.example.net/x");\n',
+            "web/.next/server/chunk.js": 'fetch("https://other.example.net/y");\n',
+        },
+    )
+    hosts = json.dumps(run_json(CONTAINERS, str(tmp_path / "r"))["outside_hosts"])
+    assert "api.example.org" in hosts
+    assert "cdn.example.net" not in hosts and "other.example.net" not in hosts
+
+
 def test_compose_maps_and_build_contexts_are_read() -> None:
     from conftest import load
 

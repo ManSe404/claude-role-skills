@@ -9,13 +9,13 @@
       "name": "software-engineering",
       "source": "./plugins/software-engineering",
       "description": "Twelve skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage and postmortem.",
-      "version": "0.4.17"
+      "version": "0.4.18"
     },
     {
       "name": "ai-architect",
       "source": "./plugins/ai-architect",
       "description": "Four skills for AI solutions architects: ai-pattern, ai-stack, ai-architecture and ai-review.",
-      "version": "0.2.14"
+      "version": "0.2.15"
     },
     {
       "name": "ai-engineering",
@@ -39,7 +39,7 @@
       "name": "software-architect",
       "source": "./plugins/software-architect",
       "description": "Four skills for software architects: arch-style, arch-c4, arch-review and arch-evolve.",
-      "version": "0.3.14"
+      "version": "0.3.15"
     },
     {
       "name": "cloud-architect",
@@ -69,7 +69,7 @@
       "name": "workflows",
       "source": "./plugins/workflows",
       "description": "The process system: plan (the planner), run (the runner) and six process templates, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.17"
+      "version": "0.1.18"
     }
   ]
 }

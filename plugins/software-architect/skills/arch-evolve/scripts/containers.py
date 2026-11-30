@@ -27,6 +27,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "bin", "obj"}
+# Build output of web frameworks and tool caches: generated, often git-ignored, never the project's own code.
+SKIP_DIRS |= {".svelte-kit", ".next", ".nuxt", ".output", ".turbo", "coverage", ".mypy_cache", ".pytest_cache", ".tox"}
 CODE = {".cs", ".py", ".ts", ".tsx", ".js", ".jsx", ".java", ".go", ".sql"}
 STORES = {
     "postgres": "database",

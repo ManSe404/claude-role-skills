@@ -32,6 +32,22 @@ def test_inventory_counts_the_fixture(acme: Path) -> None:
     assert ".github/workflows/ci.yml" in out["ci"]
 
 
+def test_inventory_entry_points_have_lines_and_skip_test_guards(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "pyproject.toml": '[project]\nname = "w"\n[project.scripts]\nw = "w.cli:main"\n',
+            "src/w/__init__.py": "",
+            "src/w/cli.py": "import sys\n\n\n"
+            "def main() -> int:\n    return 0\n\n\nif __name__ == '__main__':\n    main()\n",
+            "tests/test_cli.py": "def test_x() -> None:\n    pass\n\n\nif __name__ == '__main__':\n    test_x()\n",
+        },
+    )
+    out = run_json(script("codebase-map", "inventory.py"), str(repo))
+    points = {(e["kind"], e["path"], e["line"]) for e in out["entry_points"]}
+    assert points == {("console script", "src/w/cli.py", 4), ("python __main__ guard", "src/w/cli.py", 8)}
+
+
 def test_inventory_never_reads_env_files(tmp_path: Path) -> None:
     repo = make_repo(
         tmp_path / "r",
@@ -145,6 +161,7 @@ def test_gaps_ranks_the_fixture(acme: Path) -> None:
     by_path = {r["path"]: r for r in out["ranked"]}
     assert by_path["src/acme_orders/storage.py"]["named_by_tests"] == []
     assert "tests/test_importer.py" in by_path["src/acme_orders/importer.py"]["named_by_tests"]
+    assert by_path["src/acme_orders/storage.py"]["gap"] == 1.0 and by_path["src/acme_orders/importer.py"]["gap"] == 0.4
     assert "sql" in by_path["src/acme_orders/storage.py"]["risk_families"]
     assert "parsing" not in by_path["src/acme_orders/cli.py"]["risk_families"]  # parse_args is not parsing
     assert out["tests"] == {"tests": 7, "no_assert": [], "skipped": []}
@@ -167,12 +184,34 @@ def test_gaps_reads_coverage_and_judges_tests(tmp_path: Path) -> None:
     out = run_json(script("test-gap", "gaps.py"), str(repo))
     by_path = {r["path"]: r for r in out["ranked"]}
     assert out["coverage_source"] == "lcov.info"
-    assert by_path["src/app/money.py"]["covered"] == 0.4
+    assert by_path["src/app/money.py"]["covered"] == 0.4 and by_path["src/app/money.py"]["gap"] == 0.6
     assert out["tests"]["no_assert"] == ["tests/test_money.py:4 test_nothing"]
     assert out["tests"]["skipped"] == ["tests/test_money.py:8 test_later"]
 
 
 # ---------------------------------------------------------------------------- dependency-audit
+
+
+def test_deps_direct_npm_packages_stay_direct_when_the_lock_sorts_first(tmp_path: Path) -> None:
+    lock = {
+        "lockfileVersion": 3,
+        "packages": {
+            "": {"dependencies": {"left-pad": "^1.3.0"}},
+            "node_modules/left-pad": {"version": "1.3.0"},
+            "node_modules/tiny-dep": {"version": "2.0.0"},
+        },
+    }
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "web/package.json": json.dumps({"name": "w", "devDependencies": {"left-pad": "^1.3.0"}}),
+            "web/package-lock.json": json.dumps(lock),
+            "web/src/a.ts": "import pad from 'left-pad';\n",
+        },
+    )
+    deps = {d["name"]: d for d in run_json(script("dependency-audit", "deps.py"), str(repo))["dependencies"]}
+    assert deps["left-pad"]["direct"] is True and deps["left-pad"]["imported_in"] == ["web/src/a.ts"]
+    assert deps["tiny-dep"]["direct"] is False
 
 
 def test_deps_offline_on_the_fixture(acme: Path) -> None:

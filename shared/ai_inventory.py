@@ -31,6 +31,7 @@ from typing import Any
 
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "env", "__pycache__", "dist", "build", "bin", "obj", ".next",
+    ".svelte-kit", ".nuxt", ".output", ".turbo",
     ".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox", "coverage", ".idea", ".vscode", "vendor",
 }  # fmt: skip
 CODE = {

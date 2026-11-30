@@ -6,7 +6,7 @@ export const meta = {
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan that changes code' },
     { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group' },
     { title: 'Gates', detail: 'the gates the plan names: gates.py, or a step verdict' },
-    { title: 'Report', detail: 'summary.md from the records, report.py, the run closed' },
+    { title: 'Report', detail: 'summary.md from the records, the run closed, report.py' },
   ],
 }
 
@@ -273,8 +273,8 @@ function reportPrompt(prep, needsRecord, waiting) {
     `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
     `1. \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; read the step records in ${prep.folder}/records/.`,
     `2. Write ${prep.folder}/summary.md: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
-    `3. \`python3 ${prep.scripts}/report.py ${prep.folder} --summary ${prep.folder}/summary.md\` writes report.md, and report.html at the architecture and epic level.`,
-    `4. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
+    `3. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
+    `4. \`python3 ${prep.scripts}/report.py ${prep.folder} --summary ${prep.folder}/summary.md\` writes report.md, and report.html at the architecture and epic level.`,
     'Answer with the paths of report.md and report.html (empty when none), the note line report.py printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
     EVIDENCE,
   ].join('\n')
