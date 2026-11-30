@@ -128,10 +128,11 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    the background, one agent per step and a parallel group at once, stopping at each approval point because a workflow
    takes no input mid-run, and continuing from the run folder when run again; or under a Mission Control mission
    (way 3): `mission_from_plan.py write` turns the approved plan into `mission.toml` in the run folder, whose criteria
-   (each step's record, each gate command, each verdict gate, the report) Mission Control runs on the commits of the
-   mission's branch, outside the session, while way 1 or 2 does the work. Mission Control sees a commit, not the run
-   folder: a read-only run makes no commit, so its mission is started when the run has ended and the check at its
-   starting point is the verdict.
+   (each step's record, each gate command, each verdict gate, the report) Mission Control runs outside the session once
+   way 1 or 2 has ended the run. Mission Control checks a commit once and sees a commit, not the run folder, so a
+   mission starts when the run has ended: for a plan that changes code, in a clone at the commit the run's branch
+   started from, into which the branch is fetched after the start, so its newest commit is checked as work; for a
+   read-only run, which makes no commit, the check at its starting point is the verdict.
 8. **Close.** The worktree is removed when the run closes; the run folder and its records stay, so another session,
    Mission Control or a person can continue or read the run
    ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)). An approved plan of work items reaches

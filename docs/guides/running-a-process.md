@@ -30,9 +30,9 @@ planner drafts the plan again; on a no, it cancels the run.
 |---|---|---|---|
 | 1. The `run` skill | `/workflows:run <run folder>` | a short run, a few steps, when you want to watch and answer in the session | the runner, from the records, the gates and the report |
 | 2. The workflow script | `/workflows:run-plan <run folder>` | a long run with parallel steps; your session stays free while it works | the same checks, run by the agents the script starts |
-| 3. A Mission Control mission | the mission written from the plan, then `mission-control start` | an unattended run, across sessions or days, or whenever the session's own word is not enough | Mission Control, by checks it runs outside the session |
+| 3. A Mission Control mission | the mission written from the plan, then `mission-control start` once the run has ended | an unattended run, across sessions or days, or whenever the session's own word is not enough | Mission Control, by checks it runs outside the session |
 
-Way 3 does not carry the steps out itself: it decides "done", while way 1 or way 2 does the work, in this session, a
+Way 3 does not carry the steps out itself: it decides "done" once way 1 or way 2 has done the work, in this session, a
 later one or a session left running on its own.
 
 ### Way 1: the run skill
@@ -91,15 +91,16 @@ scripts, the Skill tool) before a long run, or it pauses on each prompt.
 
 ### Way 3: a Mission Control mission
 
-Mission Control runs a mission's shell checks itself, on each commit of the mission's branch, in its own export of the
-commit, and shows the verdict next to what the session says. A run's mission is written from its approved plan:
+Mission Control runs a mission's shell checks itself, on the newest commit of the mission's branch each time it moves,
+in its own export of that commit, once per commit, and shows the verdict next to what the session says. A run's
+mission is written from its approved plan:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/mission_from_plan.py" write <run folder>
 ```
 
 Ask the `run` skill to write it (in this repository, `python3 shared/mission_from_plan.py`). It writes
-`<run folder>/mission.toml` and prints the start command and when to start it:
+`<run folder>/mission.toml` and prints when to start it and the commands that start it (`steps`):
 
 | In the mission | From the plan |
 |---|---|
@@ -112,15 +113,32 @@ Ask the `run` skill to write it (in this repository, `python3 shared/mission_fro
 | a criterion for the report | `report.md` exists, and `report.html` at the architecture and epic level |
 | `protect` | repository paths you name with `--protect`; never the records, which live outside the repository |
 
-Then, with Mission Control running on your machine (checks run only while it is up), start the mission and read its
-verdict. Mission Control is not installed as a command: run it from its own checkout, `<mission-control>` below, as
-its README and command-line reference say:
+Then, once the run has ended and with Mission Control running on your machine (checks run only while it is up),
+start the mission and read its verdict. Mission Control is not installed as a command: run it from its own checkout,
+`<mission-control>` below, as its README and command-line reference say. For a read-only plan:
 
 ```bash
 make -C <mission-control> run    # the server on 127.0.0.1:8070; its checker runs the mission's checks
 uv run -q --project <mission-control> mission-control start --repo <repository> --spec <run folder>/mission.toml
 uv run -q --project <mission-control> mission-control status <mission id> --wait 600   # exit 0: every check passes
 ```
+
+For a plan that changes code, start it in a clone of the repository at the commit `run/<run-id>` started from, which
+does not have that branch yet, and fetch the branch into the clone once the mission has started (`<target>` is the
+profile's `git.target`, the branch the run's branch was made from; `<clone>` any new folder outside the repository):
+
+```bash
+git clone -q --single-branch --branch <target> <repository> <clone>
+git -C <clone> checkout -q --detach "$(git -C <repository> merge-base <target> run/<run-id>)"
+uv run -q --project <mission-control> mission-control start --repo <clone> --spec <run folder>/mission.toml
+git -C <clone> fetch -q <repository> run/<run-id>:run/<run-id>
+uv run -q --project <mission-control> mission-control status <mission id> --wait 900
+```
+
+The clone is needed because Mission Control takes a branch that exists when the mission starts as its starting point:
+started in the repository, where `run/<run-id>` already holds the work, the mission would check none of it. In the
+clone the branch arrives after the start, and its newest commit is checked as work. Neither command changes the
+repository. If the branch is gone from your machine, fetch it from the remote instead.
 
 `start` prints the mission id, and the page's address on stderr, always on port 8070. The command line writes
 Mission Control's missions database directly, so it gives the same verdict whether or not the page is open; the
@@ -140,28 +158,35 @@ make -C <mission-control> run
 
 The checks run `python3` from the server's `PATH`, which must be 3.11 or later.
 
-When to start it:
+When to start it: when the run has ended, for both kinds of plan.
 
-- **A plan that changes code:** before the first commit on `run/<run-id>`, then carry the plan out by way 1 or 2.
-  Every commit on the run's branch is checked: the gates on the code, the records and the report as they stand.
-- **A read-only plan:** when the run has ended. Mission Control checks commits, and a read-only run makes none, so the
-  check at the mission's starting point is the verdict, run outside the session. Mission Control marks a check that
-  passes at the starting point as proving nothing about work on the branch; here the work is the run folder, outside
-  the repository.
+- **A plan that changes code:** Mission Control checks a commit once, with the run folder as it is at that moment. The
+  executor's last commit comes before its own record is added and before the review, the merge approval and the
+  report, so a mission started before the run's first commit keeps a failing verdict for that commit, and nothing
+  checks it again. Started when the run has ended, from the clone above, it checks the branch's newest commit with
+  every record in place: the gates on the code as it will be merged, the records and the report.
+- **A read-only plan:** Mission Control checks commits, and a read-only run makes none, so the check at the mission's
+  starting point is the verdict, run outside the session. Mission Control marks a check that passes at the starting
+  point as proving nothing about work on the branch; here the work is the run folder, outside the repository.
 
-The run is done when `mission-control status` exits 0 with no warning lines. For a read-only plan it also prints
+The run is done when `mission-control status` exits 0 with no warning lines. For a plan that changes code it names
+`run/<run-id>` at its newest commit. For a read-only plan it also prints
 "This is the starting commit: no work has been checked yet.", which is expected there and not a warning, and the page
 shows "No commits to check yet", because it counts only commits after the start: read the verdict from `status`.
 Finishing the mission is yours, after you have looked.
 
-A run that stops for you in the middle stays one mission: its approval criterion fails until you give the yes, and
-the steps after it fail until they have run. A second mission file is not needed, because the criteria read the run
-folder, which changes as the run goes on.
+A run that stops for you in the middle has not ended: give your yes, let the run finish, then start its mission. Its
+approval criteria pass only once `run_folder.py approve` recorded your yes, so a mission is never done while the run
+waits for you.
 
 What a mission cannot do yet:
 
-- Mission Control sees commits, not the run folder: a record added after the last commit is seen at the next commit,
-  or by a mission started again from a new file.
+- Mission Control sees commits, not the run folder, and checks each commit once: a record added after a checked
+  commit is seen only at a new commit, or by a mission started again from a new file. That is why a mission starts
+  when the run has ended; it cannot watch a run while it works.
+- Mission Control checks the branch's newest commit when it moves, not every commit: commits that arrive together
+  are checked as one, by their newest.
+- Mission Control has no option to name the starting commit; a plan that changes code needs the clone above for that.
 - The criteria name the scripts and the run folder by their absolute paths on your machine, because Mission Control
   runs them from its export of a commit; an update of the plugin that removes the version they name breaks them. Write
   the mission again and start a new one.
@@ -173,13 +198,12 @@ What a mission cannot do yet:
 
 - A few steps, and you are at the keyboard: way 1.
 - Many steps or parallel groups, and you want your session free: way 2.
-- Nobody watching, several sessions or days, or a run whose "done" must be proven outside the session: way 3, with way
-  1 or 2 doing the work.
+- Nobody watching, several sessions or days, or a run whose "done" must be proven outside the session: way 3, started
+  once way 1 or 2 has ended the run.
 
 Whichever way you start, the run folder is the hand-over: `run_folder.py status <run folder>` says which steps have
-their records, and every way skips them. Ways 2 and 3 have each run on a real read-only run; what is not tried yet is
-a mission on a run that changes code, whose commits on `run/<run-id>` Mission Control checks one by one
-([roadmap](../roadmap.md#phase-3-the-pilot-in-mission-control)).
+their records, and every way skips them. Ways 2 and 3 have each run on a real read-only run, and way 3 also on a
+`bugfix` run that changed a repository ([roadmap](../roadmap.md#phase-3-the-pilot-in-mission-control)).
 
 ## The templates
 

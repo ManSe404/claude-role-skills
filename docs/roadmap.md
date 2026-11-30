@@ -206,8 +206,10 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
    `shared/mission_from_plan.py`, as [guides/running-a-process.md](guides/running-a-process.md) describes. Both have run
    for real on a read-only `platform-month` run: the script ended in the report, and Mission Control, started from its
    checkout, passed the mission's checks. What that run showed is fixed: the summary reaches `report.py` on standard
-   input, and a step's time later than the clock is refused by `run_folder.py add`. A step's tokens stay 0 in way 2;
-   no mission has yet checked a run that changes code (item 3 of what is left for the owner).
+   input, and a step's time later than the clock is refused by `run_folder.py add`. A step's tokens stay 0 in way 2.
+   A mission has also checked a `bugfix` run that changed a repository, 10 of 10 on the run's commit; because Mission
+   Control checks a commit once, a mission now starts when the run has ended, in a clone without the run's branch for a
+   plan that changes code (`mission_from_plan.py` prints the steps).
 
 ### Phase 4: more processes, then the planner's choice
 
@@ -280,8 +282,8 @@ takes; none needs code first.
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
 2. **The architecture-assessment pilot on a work repository.** Done 2026-11-30: piloted on a work repository, read
    only, from the work account (phase 2). Its report and findings stay with the owner, outside this repository.
-3. **Way 3 on a run that changes code**: ways 2 and 3 have run for real on a read-only run (phase 3); start the
-   mission of the next run that changes a repository before its first commit on `run/<run-id>`, as
+3. **Way 3 on a run that changes code.** Done 2026-11-30: the mission of a `bugfix` run on a personal repository
+   passed 10 of 10 on the run's commit, started when the run had ended, as
    [guides/running-a-process.md](guides/running-a-process.md#way-3-a-mission-control-mission) says.
 4. **Decide whether the profile may let `write-tests` mark a failing test expected-to-fail.** ADR 0018 fixes the
    profile's fields, so the decision is a new ADR; until then a test that fails today stays failing and the step waits

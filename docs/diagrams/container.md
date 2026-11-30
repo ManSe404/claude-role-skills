@@ -48,7 +48,7 @@ flowchart LR
   ext_claude_code -->|"runs in the background, one agent per step"| job_run_plan
   job_run_plan -->|"its agents run the run skill's scripts, python3"| st_runs
   st_shared -.->|"mission_from_plan.py writes mission.toml, TOML"| st_runs
-  ext_mission_control -.->|"runs the mission's checks on each commit, bash"| st_runs
+  ext_mission_control -.->|"runs the mission's checks once the run has ended, bash"| st_runs
   st_processes -->|"read by, files"| job_sync
   st_shared -->|"read by, files"| job_sync
   job_sync -->|"copies into every skill that names a file"| svc_skill
@@ -86,7 +86,8 @@ flowchart LR
   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
 - Two more ways carry out the same plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow
   script `run-plan.js`, which Claude Code runs in the background, and a Mission Control mission that
-  `mission_from_plan.py` writes into the run folder and Mission Control checks on each commit. Both are partial: tested
-  offline, not yet run on a real run, so the mission's arrows are dotted.
+  `mission_from_plan.py` writes into the run folder and Mission Control checks once the run has ended. Both are
+  partial: each has run on real runs, but way 2 leaves each step's tokens at 0 and a mission cannot watch a run while
+  it works, because Mission Control checks a commit once, so the mission's arrows are dotted.
 - What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
   outside systems are in the [context view](context.md).

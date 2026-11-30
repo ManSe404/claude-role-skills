@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import EXECUTOR_SKILLS, ROOT, load
+from conftest import EXECUTOR_SKILLS, ROOT, git, load, make_repo
 
 SCRIPT = ROOT / "shared" / "mission_from_plan.py"
 COPY = ROOT / "plugins" / "workflows" / "skills" / "run" / "scripts" / "mission_from_plan.py"
@@ -98,6 +98,12 @@ def test_the_example_run_becomes_a_mission_for_a_read_only_plan(tmp_path: Path) 
     assert "report.md" in criteria["report"]["command"] and "report.html" in criteria["report"]["command"]
     assert all(1 <= c["timeout_seconds"] <= 7200 for c in mission["criteria"])
     assert "Read-only" in out["when"]
+    assert (
+        out["steps"][0]
+        == out["start"]
+        == f"{mp.MISSION_CONTROL} start --repo <the repository> --spec {folder}/mission.toml"
+    )
+    assert out["steps"][1].endswith("status <the mission id> --wait 600")
 
 
 def test_a_plan_that_changes_code_gets_the_runs_branch_and_the_profiles_gates(tmp_path: Path) -> None:
@@ -114,6 +120,49 @@ def test_a_plan_that_changes_code_gets_the_runs_branch_and_the_profiles_gates(tm
     assert "--verdict 02" in criteria["verdict-02-code-audit"]["command"]
     assert "step-06-fix" in criteria
     assert "--approval merge" in criteria["approval-merge"]["command"], "a merge with no step named waits at the end"
+    assert "when the run has ended" in out["when"] and "checks a commit once" in out["when"]
+    assert out["start"] == f"{mp.MISSION_CONTROL} start --repo <a clone> --spec {folder}/mission.toml"
+    header = (folder / "mission.toml").read_text(encoding="utf-8").split("\nname = ")[0]
+    assert "when the run has ended, in a clone without the run's branch" in header and "each commit" not in header
+
+
+def test_a_code_changing_missions_steps_check_the_runs_commit_as_work(tmp_path: Path) -> None:
+    """Mission Control checks a commit once and takes a branch that exists at the start as its starting point, so the
+    mission of a run that changes code starts in a clone at the commit the run's branch started from, without the
+    branch, and the branch is fetched after the start. The printed git steps do exactly that."""
+    folder = example(tmp_path)
+    make_executor(folder)
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    run["profile"]["settings"]["git"]["target"] = "trunk"
+    edit(folder / "run.json", profile=run["profile"])
+    code, out = cli("write", str(folder))
+    assert code == 0, out
+    repo = make_repo(tmp_path / "repo", {"a.txt": "one\n"})
+    git(repo, "branch", "-m", "trunk")
+    base = git(repo, "rev-parse", "HEAD").strip()
+    who = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+    git(repo, "checkout", "-q", "-b", f"run/{RUN}")
+    (repo / "a.txt").write_text("two\n", encoding="utf-8")
+    git(repo, *who, "commit", "-q", "-am", "fix: the run's change")
+    work = git(repo, "rev-parse", "HEAD").strip()
+    git(repo, "checkout", "-q", "trunk")
+    (repo / "b.txt").write_text("later\n", encoding="utf-8")
+    git(repo, "add", "b.txt")
+    git(repo, *who, "commit", "-q", "-m", "docs: the target moves on")
+    clone = tmp_path / "clone"
+    places = {"<the repository>": str(repo), "<a clone>": str(clone)}
+    steps = []
+    for step in out["steps"]:
+        for placeholder, path in places.items():
+            step = step.replace(placeholder, path)
+        steps.append(step)
+    assert [s.split()[0] for s in steps] == ["git", "git", "uv", "git", "uv"], "clone, detach, start, fetch, status"
+    for step in steps[:2]:
+        subprocess.run(["bash", "-c", step], check=True, capture_output=True, timeout=60)
+    assert git(clone, "rev-parse", "HEAD").strip() == base, "the mission starts where the run's branch started"
+    assert git(clone, "branch", "--list", f"run/{RUN}") == "", "and the branch does not exist there yet"
+    subprocess.run(["bash", "-c", steps[3]], check=True, capture_output=True, timeout=60)
+    assert git(clone, "rev-parse", f"refs/heads/run/{RUN}").strip() == work, "the work arrives after the start"
 
 
 def test_an_approval_without_an_executor_step_changes_no_code(tmp_path: Path) -> None:
