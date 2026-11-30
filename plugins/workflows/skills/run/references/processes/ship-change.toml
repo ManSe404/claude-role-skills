@@ -13,12 +13,15 @@
 # contract is a feature; then no template matches and the planner proposes two.
 # Gate: the verdict of change-review (ADR 0017). Request changes stops the run before the documents are drafted, and
 # the runner goes back to the planner: a change the review sends back is not shipped.
+# Release: when the repository releases by tags, the run waits after docs-draft for the person's merge and then
+# prepares the next release with release (the range since the last tag, the bump, the changelog entry, the checks and
+# the rollback); the tag, the commit and the push stay the person's. Without tagged releases both are left out.
 
 name = "ship-change"
 family = "execution"
 level = "task"
 status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
-summary = "Take one change (a pull request, a branch or a patch) to mergeable: find what it reaches, review it against that, trace a failing test to its root cause, and draft the changelog and the documents it touches. The review's verdict is the gate; the fix and the documents wait for the person's yes, and the merge is the person's. Ends in one report."
+summary = "Take one change (a pull request, a branch or a patch) to mergeable: find what it reaches, review it against that, trace a failing test to its root cause, and draft the changelog and the documents it touches. The review's verdict is the gate; the fix and the documents wait for the person's yes, and the merge is the person's. When the repository releases by tags, the next release is prepared once the person has merged. Ends in one report."
 inputs = ["diff"]
 changes_code = false
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
@@ -33,6 +36,15 @@ gates = [
 about = "test report with a failed or erroring test (JUnit, pytest, Surefire or .NET results)"
 files = ["**/junit*.xml", "**/TEST-*.xml", "**/test-results/**/*.xml", "**/test-reports/**/*.xml", "**/surefire-reports/**/*.xml", "**/pytest*.xml", "**/*-results.xml", "**/*.trx"]
 contains = "(?i)<failure\\b|<error\\b|\\bfailures=\"[1-9]|\\berrors=\"[1-9]|outcome=\"Failed\""
+
+# A repository that releases by tags, seen in its files: a pipeline started by a tag (GitHub Actions `tags:` under
+# `on.push`, GitLab's $CI_COMMIT_TAG, a refs/tags/ trigger in Azure Pipelines) or a changelog with version headings.
+# The tags themselves live in .git, which no condition reads; a repository that tags without either adds release as a
+# deviation with its reason (ADR 0015).
+[conditions.releases]
+about = "release by tags (a pipeline a tag starts, or a changelog with version headings)"
+files = ["CHANGELOG*", "**/CHANGELOG*", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "azure-pipelines*.yml", "azure-pipelines*.yaml"]
+contains = "(?im)^\\s*tags:\\s*(\\[|$)|\\$CI_COMMIT_TAG|refs/tags/|^##\\s*\\[?v?\\d+\\.\\d+\\.\\d+"
 
 [phases.assess]
 steps = [
@@ -58,12 +70,22 @@ steps = [
   { skill = "docs-draft", reads = ["impact", "change-review", "bug-hunt"] },
 ]
 
+# release closes the run once the change is merged (the scope approval before it): it reads what the change reaches,
+# the review and the changelog draft, and prepares the release the merge goes into. The report itself is report.py's.
 [phases.report]
-none = "The runner renders the report from the records with report.py; no skill writes it."
+steps = [
+  { skill = "release", reads = ["impact", "change-review", "docs-draft"], when = "releases" },
+]
 
 [[approvals]]
 point = "plan"
-note = "The person confirms the level (one pull request in one deployable, no new contract), the template and whether bug-hunt runs before any step runs."
+note = "The person confirms the level (one pull request in one deployable, no new contract), the template and whether bug-hunt and release run before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "docs-draft"
+when = "releases"
+note = "The merge is the person's: release waits until the person has merged the change and names the branch the release is cut from, the profile's target branch by default. Until then the run stays open at this point, and a report rendered meanwhile names release as still to run."
 
 [report]
 base = "execution"
@@ -84,3 +106,10 @@ name = "documents"
 title = "The changelog and the documents"
 from = ["docs-draft"]
 not_covered = ["Writing the fix and the documents into the person's branch: no executor writes into it; a bug found here goes through bugfix, and write-docs is planned (roadmap phase 5)."]
+
+[[report.sections]]
+name = "release"
+title = "The next release"
+from = ["release"]
+when = "releases"
+not_covered = ["Cutting the release: the commit, the tag, the push and the deploy stay the person's; release prepares them and runs none."]

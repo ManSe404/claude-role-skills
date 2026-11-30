@@ -294,6 +294,73 @@ def test_split_check_passes_on_tracker_s_checks_and_warns_on_shared_files(tmp_pa
     assert any("one and two both touch" in w for w in out["warnings"])
 
 
+# The epic mode: an epic's split names its features, each in one deployable with its own item file, and no tasks.
+EPIC = {"key": "big", "level": "epic", "title": "A shop that sells", "body": "The epic.", "labels": [], "id": 7,
+        "level_rule": "several features, or work across several deployables"}  # fmt: skip
+
+
+def feature(key: str, touches: str, parent: str = "big") -> dict[str, Any]:
+    title = f"Offer {key}"
+    body = (
+        f"# {title}\n\n## Problem\n\nSomething is missing. Someone needs it.\n\n## Acceptance criteria\n\n"
+        f"- It works: `test_{key}` in `tests/test_{key}.py` (new)\n\n## Parent\n\nThe epic.\n\n## Level\n\n"
+        "feature: one capability a user sees, or a new contract (an API, a message, a schema)\n\n"
+        f"## What it touches\n\n{touches}\n"
+    )
+    return {**FEATURE, "key": key, "title": title, "body": body, "parent": parent}
+
+
+def epic_split(tmp_path: Path, repo: Path, items: list[dict[str, Any]]) -> tuple[int, Any]:
+    (repo / "docs" / "product" / "features" / "a-shop.md").write_text(
+        "# A shop that sells\n\nLevel: epic. Tracker: #7.\n\n## Plan\n\n| Child | Level | Tracker | Status |\n"
+        "|---|---|---|---|\n",
+        encoding="utf-8",
+    )
+    plan = {"item_file": "docs/product/features/a-shop.md", "item_key": "big", "items": items}
+    return run(SPLIT, str(plan_file(tmp_path, plan)), "--repo", str(repo))
+
+
+def test_an_epic_split_names_features_each_in_one_deployable_with_its_file(tmp_path: Path, shop: Path) -> None:
+    api = feature("orders-api", "- `docs/product/features/orders-api.md` (new)\n- `api/src/shop_api/app.py`")
+    page = feature("orders-page", "- `docs/product/features/orders-page.md` (new)\n- `web/src/app.ts`")
+    code, out = epic_split(tmp_path, shop, [EPIC, api, page])
+    assert code == 0, out
+    assert out["mode"] == "epic" and out["tasks"] == [] and out["problems"] == []
+    assert [(f["key"], f["item_file"], f["deployables"]) for f in out["features"]] == [
+        ("orders-api", "docs/product/features/orders-api.md", ["shop-api"]),
+        ("orders-page", "docs/product/features/orders-page.md", ["shop-web"]),
+    ]
+    # the tracker writer takes the same plan: the epic exists, so its features are created and linked to it
+    code, plan = run(TRACKER, "plan", str(tmp_path / "work-items.json"), "--repo", str(shop))
+    assert code == 0 and plan["status"] == "ok", plan
+
+
+def test_an_epic_split_refuses_tasks_two_deployables_a_missing_file_and_another_parent(
+    tmp_path: Path, shop: Path
+) -> None:
+    both = feature("both", "- `docs/product/features/both.md` (new)\n- `api/src/shop_api/app.py`\n- `web/src/app.ts`")
+    nofile = feature("nofile", "- `api/src/shop_api/app.py`")
+    stray = feature("stray", "- `docs/product/features/stray.md` (new)\n- `api/src/shop_api/app.py`", parent="other")
+    other = {**EPIC, "key": "other", "id": 8}
+    items = [EPIC, other, both, nofile, stray, task("early", "- `api/src/shop_api/app.py`", parent="both")]
+    code, out = epic_split(tmp_path, shop, items)
+    assert code == 1 and out["mode"] == "epic"
+    problems = " | ".join(out["problems"])
+    assert "both: it reaches 2 deployables (shop-api, shop-web)" in problems
+    assert "nofile: What it touches names no item file" in problems
+    assert "stray: a feature's parent is the epic it belongs to, big" in problems
+    assert "early: an epic's split names its features, not tasks" in problems
+    broken = feature("broken", "- `docs/product/features/broken.md` (new)")
+    broken["body"] = broken["body"].replace("## Parent\n", "## Owner\n")
+    code, out = epic_split(tmp_path, shop, [EPIC, broken])
+    assert code == 1 and any("broken].body: missing heading: ## Parent" in p for p in out["problems"]), out
+
+
+def test_a_feature_split_is_the_feature_mode(tmp_path: Path, shop: Path) -> None:
+    code, out = split(tmp_path, shop, [FEATURE, task("one", "- `api/src/shop_api/app.py`")])
+    assert code == 0 and out["mode"] == "feature" and out["features"] == []
+
+
 # ---------------------------------------------------------------------------- estimate_facts.py
 
 

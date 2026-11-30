@@ -6,7 +6,7 @@ export const meta = {
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan that changes code' },
     { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group' },
     { title: 'Gates', detail: 'the gates the plan names: gates.py, or a step verdict' },
-    { title: 'Report', detail: 'summary.md from the records, the run closed, report.py' },
+    { title: 'Report', detail: 'an approved work-item plan to tracker.py, summary.md from the records, the run closed, report.py' },
   ],
 }
 
@@ -174,6 +174,15 @@ const GATE = {
   required: ['status', 'summary'],
   properties: { status: { enum: ['pass', 'fail', 'blocked', 'cannot-run'] }, summary: { type: 'string' } },
 }
+const TRACKER = {
+  type: 'object',
+  required: ['status', 'summary'],
+  properties: {
+    status: { enum: ['written', 'locked', 'failed', 'invalid'] },
+    item_file: { type: 'string', description: 'the item file in the repository, or an empty string' },
+    summary: { type: 'string' },
+  },
+}
 const REPORT = {
   type: 'object',
   required: ['md', 'closed', 'summary'],
@@ -270,12 +279,25 @@ function closePrompt(prep, why) {
   ].join('\n')
 }
 
-function reportPrompt(prep, needsRecord, waiting) {
+// ADR 0021: after the person's yes at the level point, the work-item plan a split wrote goes to the tracker writer,
+// which writes only when the profile allows it; the name is the one the person approved with.
+function trackerPrompt(prep, step, approval) {
+  const record = `${prep.folder}/records/${step.step}-${step.skill}.json`
+  return [
+    `The person approved the plan of the level's children at the level point of run ${prep.run}: "${approval.note || 'level'}". Hand the approved work-item plan to the tracker writer, as the run skill does (its step 7).`,
+    `1. Read ${record}: its section block titled "The feature file", or "The epic file", holds the item file the person approved, at its \`where\`. Unless that file exists in ${prep.repo}, write it there unchanged. Change nothing else in the repository.`,
+    `2. Run \`python3 ${prep.scripts}/tracker.py apply ${prep.folder}/work-items.json --approved-by "<name>" --repo ${prep.repo} --profile-json ${prep.folder}/run.json\`, with the name the approval's note gives ("Approved by <name>.").`,
+    "Answer with status written (exit 0), locked (exit 4: the profile's tracker.write is locked, so nothing was written), failed (exit 5: a call failed, and what was written before it is in the state file) or invalid (any other exit); the item file's path; and in summary what tracker.py did and what is left, in a few lines. Never call gh or az yourself.",
+    EVIDENCE,
+  ].join('\n')
+}
+
+function reportPrompt(prep, needsRecord, waiting, tracked) {
   const missing = needsRecord.map(m => `step ${m.step}, ${m.skill}: ${m.page}`)
   return [
     `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
     `1. \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; read the step records in ${prep.folder}/records/.`,
-    `2. Write ${prep.folder}/summary.md: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
+    `2. Write ${prep.folder}/summary.md: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''}${tracked ? ` what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
     `3. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
     `4. \`python3 ${prep.scripts}/report.py ${prep.folder} --summary ${prep.folder}/summary.md\` writes report.md, and report.html at the architecture and epic level.`,
     'Answer with the paths of report.md and report.html (empty when none), the note line report.py printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
@@ -413,7 +435,15 @@ if (beforeReport) return askPerson(beforeReport)
 const forPerson = prep.approvals.filter(a => a.status === 'pending' && a.point !== 'plan')
 
 phase('Report')
-const report = await agent(reportPrompt(prep, needsRecord, forPerson), { label: 'report', phase: 'Report', schema: REPORT })
+const levelYes = prep.approvals.find(a => a.point === 'level' && a.status === 'approved')
+const split = prep.steps.find(s => s.skill === 'ticket-split' && done.has(s.step))
+let tracked = null
+if (levelYes && split) {
+  tracked = await agent(trackerPrompt(prep, split, levelYes), { label: 'tracker', phase: 'Report', schema: TRACKER, effort: 'low' })
+  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder }
+  log(`tracker: ${tracked.status}`)
+}
+const report = await agent(reportPrompt(prep, needsRecord, forPerson, tracked), { label: 'report', phase: 'Report', schema: REPORT })
 if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder }
 return {
   status: report.closed ? 'done' : 'open',
@@ -424,5 +454,6 @@ return {
   summary: report.summary,
   needs_record: needsRecord,
   waiting_for_person: forPerson.map(a => a.point),
+  tracker: tracked ? tracked.status : null,
   problems: report.problems || [],
 }

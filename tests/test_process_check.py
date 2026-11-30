@@ -27,10 +27,12 @@ SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding=
 INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
 BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "bugfix", "data-incident", "incident-run", "model-build", "new-solution",
-    "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "data-incident", "incident-run", "model-build", "new-solution", "plan-epic",
+    "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
+PLAN_FEATURE = tomllib.loads((PROCESSES / "plan-feature.toml").read_text(encoding="utf-8"))
+PLAN_EPIC = tomllib.loads((PROCESSES / "plan-epic.toml").read_text(encoding="utf-8"))
 BRIEF_RECORD = (
     ROOT / "plugins" / "solutions-architect" / "skills" / "solution-brief" / "references" / "example-record.json"
 )
@@ -189,12 +191,19 @@ def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() 
         ("change-review", "check"),
         ("bug-hunt", "check"),
         ("docs-draft", "check"),
+        ("release", "report"),
     ]
     assert {s["skill"]: s.get("parallel_group") for s in steps if "parallel_group" in s} == {
         "change-review": "review",
         "bug-hunt": "review",
     }
-    assert {s["skill"]: s["when"] for s in steps if "when" in s} == {"bug-hunt": "failing"}
+    assert {s["skill"]: s["when"] for s in steps if "when" in s} == {"bug-hunt": "failing", "release": "releases"}
+    # release waits for the person's merge, and only when it runs: the wait is conditional on the same condition
+    assert [(a["point"], a.get("after"), a.get("when")) for a in SHIP_CHANGE["approvals"]] == [
+        ("plan", None, None),
+        ("scope", "docs-draft", "releases"),
+    ]
+    assert SHIP_CHANGE["report"]["sections"][-1]["from"] == ["release"]
     assert (SHIP_CHANGE["family"], SHIP_CHANGE["level"], SHIP_CHANGE["inputs"]) == ("execution", "task", ["diff"])
     assert SHIP_CHANGE["changes_code"] is False and "no executor" in SHIP_CHANGE["phases"]["do"]["none"].lower()
     assert SHIP_CHANGE["gates"] == [{"name": "review verdict", "after": "change-review", "check": "change-review"}]
@@ -229,6 +238,63 @@ def test_the_incident_run_template_writes_the_fix_and_ends_in_the_postmortem() -
         {"name": "fix verdict", "after": "change-review", "check": "change-review"},
     ]
     assert problems(INCIDENT_RUN, "incident-run.toml") == []
+
+
+def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() -> None:
+    """ADR 0011 at the feature level: assess, decide (feature-spec), plan the children (ticket-split, then estimate on
+    the split), the person's approval of the children before the tracker (ADR 0021)."""
+    steps = pc.steps_of(PLAN_FEATURE)
+    assert [(s["skill"], s["phase"], s.get("when")) for s in steps] == [
+        ("codebase-map", "assess", "unmapped"),
+        ("impact", "assess", None),
+        ("feature-spec", "decide", None),
+        ("ticket-split", "plan", None),
+        ("estimate", "plan", None),
+    ]
+    assert steps[-1]["reads"] == ["ticket-split"] and "feature-spec" in steps[3]["reads"]
+    assert (PLAN_FEATURE["family"], PLAN_FEATURE["level"], PLAN_FEATURE["inputs"]) == (
+        "decision-and-plan",
+        "feature",
+        ["request", "work-item"],
+    )
+    assert PLAN_FEATURE["conditions"]["unmapped"]["absent"] is True
+    assert [(a["point"], a.get("after")) for a in PLAN_FEATURE["approvals"]] == [
+        ("plan", None),
+        ("scope", "feature-spec"),
+        ("level", "estimate"),
+    ]
+    assert "tracker.py apply" in PLAN_FEATURE["approvals"][2]["note"]
+    assert (PLAN_FEATURE["changes_code"], PLAN_FEATURE["gates"], PLAN_FEATURE["report"]["base"]) == (
+        False,
+        [],
+        "decision-and-plan",
+    )
+    assert [s["name"] for s in PLAN_FEATURE["report"]["sections"]] == ["criteria", "contracts", "tasks"]
+    assert problems(PLAN_FEATURE, "plan-feature.toml") == []
+
+
+def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() -> None:
+    """The epic's children are features (ticket-split in its epic mode); each feature is planned in a plan-feature run
+    of its own after the approval, so no step specifies or estimates a feature here (ADR 0011)."""
+    steps = pc.steps_of(PLAN_EPIC)
+    assert [(s["skill"], s["phase"]) for s in steps] == [
+        ("codebase-map", "assess"),
+        ("impact", "assess"),
+        ("feature-spec", "decide"),
+        ("ticket-split", "plan"),
+    ]
+    assert (PLAN_EPIC["family"], PLAN_EPIC["level"], PLAN_EPIC["inputs"]) == (
+        "decision-and-plan",
+        "epic",
+        ["request", "work-item"],
+    )
+    assert [(a["point"], a.get("after")) for a in PLAN_EPIC["approvals"]] == [
+        ("plan", None),
+        ("scope", "feature-spec"),
+        ("level", "ticket-split"),
+    ]
+    assert [s["name"] for s in PLAN_EPIC["report"]["sections"]] == ["features", "dependencies", "criteria"]
+    assert problems(PLAN_EPIC, "plan-epic.toml") == []
 
 
 def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merge() -> None:
@@ -351,8 +417,19 @@ def test_conditions_gates_approvals_and_the_report_are_cross_checked() -> None:
     data["report"]["base"] = "execution"
     data["report"]["sections"][0]["from"] = ["docs-draft"]
     data["conditions"]["ai"]["contains"] = "(unclosed"
+    data["approvals"] += [
+        {"point": "scope", "after": "codebase-map", "when": "nowhere"},
+        {"point": "scope", "after": "codebase-map", "when": "exposed"},
+    ]
+    for step in data["phases"]["assess"]["steps"][-2:]:
+        step.pop("when")  # security-audit and threat-model: no step runs when exposed now
+    plan_when = copy.deepcopy(TEMPLATE)
+    plan_when["approvals"][0]["when"] = "ai"
+    assert "the plan is always approved" in " ".join(problems(plan_when))
     errs = " ".join(problems(data, "elsewhere.toml"))
     for expected in (
+        "approvals[1].when: nowhere is not one of the conditions",
+        "approvals[2].when: no step runs when exposed",
         "warehouse is not one of the conditions",
         "runs only when ai",
         "`gates` (the profile's commands) or a step's id",
@@ -391,6 +468,11 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"  # a period is not a repo
     assert cli("list", "--input", "brief", "--level", "architecture")[1]["matched"] == ["new-solution"]  # across areas
     assert cli("list", "--input", "brief", "--level", "feature")[1]["rule"] == "none"  # one capability: ask
+    assert cli("list", "--input", "request", "--level", "feature")[1]["matched"] == ["plan-feature"]  # a feature
+    assert cli("list", "--input", "work-item", "--level", "feature")[1]["matched"] == ["plan-feature"]
+    assert cli("list", "--input", "request", "--level", "epic")[1]["matched"] == ["plan-epic"]  # several features
+    assert cli("list", "--input", "work-item", "--level", "epic")[1]["matched"] == ["plan-epic"]
+    assert cli("list", "--input", "request", "--level", "task")[1]["rule"] == "none"  # one pull request: ask
 
 
 # The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
@@ -436,6 +518,16 @@ RULE_EXAMPLES = [
     # a small brief at the feature level (one capability): no template answers it, so two proposals
     ("brief: one internal booking page for one team", "brief", "feature", [], "person"),
     ("implement ticket 42", "work-item", "task", [], "person"),
+    # new work for a repository: a feature (one capability or a new contract) or an epic (several, or deployables)
+    ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "name"),
+    ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "name"),
+    ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"], "name"),
+    ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"], "name"),
+    ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"], "name"),
+    ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"], "name"),
+    ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "name"),
+    # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
+    ("add a log line when the import starts", "request", "task", [], "person"),
 ]
 
 
@@ -454,11 +546,15 @@ def test_the_planner_rule_picks_the_template_for_each_kind_and_level(
 
 def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_level() -> None:
     out = cli("list", "--input", "diff", "--level", "feature")[1]
-    assert (out["rule"], out["choice"], out["candidates"]) == ("none", "person", ["ship-change", "model-build"])
+    assert (out["rule"], out["choice"], out["candidates"]) == (
+        "none",
+        "person",
+        ["ship-change", "model-build", "plan-feature"],
+    )
     out = cli("list", "--input", "work-item", "--level", "task")[1]
-    assert out["candidates"] == ["bugfix", "data-incident", "incident-run", "ship-change"]
+    assert out["candidates"] == ["plan-epic", "plan-feature", "bugfix", "data-incident", "incident-run", "ship-change"]
     out = cli("list", "--input", "stack-trace", "--level", "feature")[1]
-    assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build"])
+    assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build", "plan-feature"])
 
 
 def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choose(tmp_path: Path) -> None:
@@ -622,6 +718,10 @@ SELECTION = [
         "architecture",
         "new-solution",
     ),
+    ("Finance wants the day's totals from our API instead of a database copy.", "request", "feature", "plan-feature"),
+    ("finansije hoće dnevne zbirove preko našeg API-ja; isplaniraj to", "request", "feature", "plan-feature"),
+    ("Plan epic 12: order tracking in the API, the web shop and the courier app.", "work-item", "epic", "plan-epic"),
+    ("isplaniraj epik praćenja porudžbina: API, veb prodavnica i aplikacija", "request", "epic", "plan-epic"),
 ]
 
 
@@ -726,6 +826,98 @@ def test_the_ship_change_plan_runs_bug_hunt_only_on_a_failing_test(
         ]  # fmt: skip
     else:
         assert "parallel" not in plan["steps"][1] and plan["deviations"][0]["skill"] == "bug-hunt"
+
+
+@pytest.mark.parametrize(
+    ("files", "release"),
+    [
+        ({"CHANGELOG.md": "# Changelog\n\n## [0.4.0] - 2026-11-01\n\n- Totals.\n"}, True),
+        ({".github/workflows/release.yml": "on:\n  push:\n    tags:\n      - 'v*'\n"}, True),
+        ({".gitlab-ci.yml": "deploy:\n  rules:\n    - if: $CI_COMMIT_TAG\n"}, True),
+        ({".github/workflows/ci.yml": "on: [push, pull_request]\n"}, False),
+        ({".github/workflows/image.yml": "with:\n  tags: ghcr.io/acme/app:latest\n"}, False),  # an image tag
+        ({"CHANGELOG.md": "# Changelog\n\nNothing released yet.\n"}, False),
+    ],
+)
+def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tags_release(
+    tmp_path: Path, files: dict[str, str], release: bool
+) -> None:
+    repo = make_repo(tmp_path / "repo", files)
+    args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1100-ship-change", "--ask", "ship the totals PR"]
+    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft.", "-o", str(tmp_path / "p"))
+    assert code == 0, out
+    plan = out["plan"]
+    skills = [s["skill"] for s in plan["steps"]]
+    points = [a["point"] for a in plan["approvals"]]
+    if release:
+        assert skills[-1] == "release" and plan["steps"][-1]["phase"] == "report"
+        assert plan["steps"][-1]["reads"] == ["00-plan.json", "01-impact.json", "02-change-review.json",
+                                              "03-docs-draft.json"]  # fmt: skip
+        assert points == ["plan", "scope"]
+        assert plan["approvals"][1]["note"].startswith("After step 03 (03-docs-draft.json). The merge is the person's")
+    else:
+        assert "release" not in skills and points == ["plan"]  # no wait for a merge that guards nothing
+        why = next(d["why"] for d in plan["deviations"] if d["skill"] == "release")
+        assert why.startswith("The repository has no release by tags")
+    assert cli("check-plan", str(tmp_path / "p"))[0] == 0  # the missing scope point is explained by the dropped step
+    if not release:
+        kept = json.loads((tmp_path / "p").read_text(encoding="utf-8"))
+        kept["deviations"] = [d for d in kept["deviations"] if d["skill"] != "release"]
+        kept["steps"].append({"step": "04", "skill": "release", "phase": "report", "reads": ["00-plan.json"]})
+        (tmp_path / "kept.json").write_text(json.dumps(kept), encoding="utf-8")
+        code, checked = cli("check-plan", str(tmp_path / "kept.json"))
+        assert code == 1 and checked["problems"] == ["plan.approvals: the template's approval point scope is missing"]
+
+
+def feature_plan(repo: Path, name: str = "plan-feature") -> tuple[int, Any]:
+    args = ["plan", name, str(repo), "--run", f"2026-11-30-1200-{name}", "--ask", "finance needs day totals"]
+    args += ["--level-rule", "One capability a user sees, a new route (ADR 0020: feature).", "--chosen-by", "name"]
+    return cli(*args, "--why", f"The rule (request, {name.split('-')[1]}) points to {name}, a draft.")
+
+
+@pytest.mark.parametrize(
+    ("files", "mapped"),
+    [
+        ({"src/app.py": "x = 1\n"}, False),
+        ({"src/app.py": "x = 1\n", "docs/reference/codebase.md": "# Codebase\n"}, True),
+        ({"src/app.py": "x = 1\n", "ARCHITECTURE.md": "# Architecture\n"}, True),
+        ({"src/app.py": "x = 1\n", "docs/architecture/overview.md": "# Overview\n"}, False),
+    ],
+)
+def test_the_plan_feature_plan_maps_the_code_only_when_the_repository_has_no_map(
+    tmp_path: Path, files: dict[str, str], mapped: bool
+) -> None:
+    """An `absent` condition holds when no file matches: codebase-map runs on a repository the run has no map of."""
+    code, out = feature_plan(make_repo(tmp_path / "repo", files))
+    assert code == 0, out
+    plan = out["plan"]
+    assert out["conditions"]["unmapped"]["holds"] is (not mapped) and out["conditions"]["unmapped"]["absent"] is True
+    skills = [s["skill"] for s in plan["steps"]]
+    assert skills == [*([] if mapped else ["codebase-map"]), "impact", "feature-spec", "ticket-split", "estimate"]
+    if mapped:
+        why = plan["deviations"][0]["why"]
+        assert plan["deviations"][0]["skill"] == "codebase-map" and "`unmapped` holds only without it" in why
+        assert next(iter(files.keys() - {"src/app.py"})) in why
+    else:
+        assert plan["deviations"] == []
+    estimate = plan["steps"][-1]
+    assert estimate["reads"] == ["00-plan.json", f"{int(estimate['step']) - 1:02d}-ticket-split.json"]
+    notes = {a["point"]: a.get("note", "") for a in plan["approvals"]}
+    assert list(notes) == ["plan", "scope", "level"]
+    assert notes["level"].startswith(f"After step {estimate['step']} ({estimate['step']}-estimate.json).")
+    assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "feature")
+
+
+def test_the_plan_epic_plan_ends_at_the_cut_into_features(tmp_path: Path) -> None:
+    code, out = feature_plan(make_repo(tmp_path / "repo", {"api/app.py": "x = 1\n"}), "plan-epic")
+    assert code == 0, out
+    plan = out["plan"]
+    assert [s["skill"] for s in plan["steps"]] == ["codebase-map", "impact", "feature-spec", "ticket-split"]
+    assert plan["steps"][-1]["reads"] == ["00-plan.json", "01-codebase-map.json", "02-impact.json",
+                                          "03-feature-spec.json"]  # fmt: skip
+    assert plan["approvals"][-1]["point"] == "level" and plan["approvals"][-1]["note"].startswith("After step 04")
+    assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "epic")
 
 
 def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_postmortem(tmp_path: Path) -> None:

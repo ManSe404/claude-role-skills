@@ -1,0 +1,98 @@
+# Plan an epic: several features from its request to an approved plan of features (ADRs 0011, 0016, 0020, 0021).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: decision and plan. feature-spec decides what the epic is (its epic file: the level with the rule, the
+# approach, the criteria with their tests) and ticket-split plans its children: in its epic mode it cuts the epic into
+# features, each one capability or one new contract in one deployable, and writes the work-item plan of the epic and
+# its features. The skeleton of ADR 0011 at the epic level, with the approval before the next level.
+# Why the features are not specified here: a template's steps are a fixed list, so feature-spec cannot run once per
+# feature, and specifying every feature before the person approved the cut would plan two levels under one approval.
+# Each feature's file comes from its own plan-feature run, once this plan is approved; the feature's work item exists
+# by then, so that run links its tasks to it.
+# Level: epic, several features or work across several deployables (ADR 0020). A request feature-spec finds to be an
+# architecture decision, or one feature, goes back to the planner at the scope approval.
+# The tracker: as in plan-feature, the runner writes the epic file the person approved into the repository and runs
+# tracker.py apply after the level approval, and tracker.py writes only when the profile allows it (ADR 0021).
+
+name = "plan-epic"
+family = "decision-and-plan"
+level = "epic"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Plan one epic from a request or an epic-level work item: find what it touches across the deployables, write its epic file with the criteria and their tests, and cut it into features, each one capability or one new contract in one deployable, with the work-item plan of the epic and its features. The person approves the scope after the spec and the features at the end; each feature is then planned in a plan-feature run of its own. Changes no code; ends in one report."
+inputs = ["request", "work-item"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# No code, so no code gate (ADR 0017): spec_check.py and split_check.py check the epic file and the cut inside their
+# steps, and the person checks both at the scope and level approvals.
+gates = []
+
+# The same condition as plan-feature: the repository has no map of its code, so codebase-map draws it first.
+[conditions.unmapped]
+about = "a map of its code (docs/reference/codebase.md, an ARCHITECTURE.md or docs/architecture/building-blocks.md)"
+files = ["docs/reference/codebase.md", "ARCHITECTURE.md", "docs/ARCHITECTURE.md", "docs/architecture/building-blocks.md"]
+absent = true
+
+[phases.assess]
+steps = [
+  { skill = "codebase-map", when = "unmapped" },
+  { skill = "impact", reads = ["codebase-map"] },
+]
+
+[phases.decide]
+steps = [
+  { skill = "feature-spec", reads = ["codebase-map", "impact"] },
+]
+
+# ticket-split in its epic mode: the epic file in, features out, each naming the item file feature-spec writes in
+# the feature's own plan. No estimate: estimate gives ranges to tasks, and the features have none until their plans.
+[phases.plan]
+steps = [
+  { skill = "ticket-split", reads = ["codebase-map", "impact", "feature-spec"] },
+]
+
+[phases.do]
+none = "A decision and plan changes no code: the epic file and the work-item plan stay in the records until the level approval, and each feature is planned in a plan-feature run of its own."
+
+[phases.check]
+none = "No code to review: spec_check.py and split_check.py check the epic file and the cut inside their steps, and the person checks both at the scope and the level approvals."
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (several features, or work across several deployables), the template and whether codebase-map runs, before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "feature-spec"
+note = "The person reads the epic file: its level and the rule that set it, the approach, each criterion with its test, and what is open. A level other than epic (an architecture decision, or a single feature) sends the run back to the planner, and a changed scope is feature-spec again in a new run."
+
+[[approvals]]
+point = "level"
+after = "ticket-split"
+note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner writes the epic file into the repository unchanged and runs tracker.py apply on work-items.json with that name; the profile's tracker.write decides whether anything reaches the tracker (ADR 0021). Each feature is then planned with plan-feature."
+
+[report]
+base = "decision-and-plan"
+
+[[report.sections]]
+name = "features"
+title = "Features planned"
+from = ["ticket-split"]
+not_covered = [
+  "Each feature's file, tasks and ranges: a plan-feature run per feature, after this plan is approved (ADR 0011).",
+  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it (ADR 0021).",
+]
+
+[[report.sections]]
+name = "dependencies"
+title = "Dependencies between deployables"
+from = ["codebase-map", "impact", "ticket-split"]
+
+[[report.sections]]
+name = "criteria"
+title = "Acceptance criteria"
+from = ["feature-spec"]

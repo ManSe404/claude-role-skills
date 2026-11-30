@@ -57,6 +57,8 @@
   {"id": "feature-file-from-request-sr", "prompt": "Napiši datoteku nove funkcionalnosti za docs/product/features: finansije treba da čitaju dnevne zbirove preko API-ja. Problem, pristup, kriterijumi prihvatanja svaki sa svojim testom i nivo po pravilu granice.", "expect": ["feature-spec"]},
   {"id": "split-feature-into-tickets", "prompt": "The feature in docs/product/features/day-totals-api.md is approved. Cut it into tasks of one pull request each, with a ticket per task and the work items ready for GitHub, but don't create any issues yet.", "expect": ["ticket-split"]},
   {"id": "split-feature-into-tickets-sr", "prompt": "Podeli funkcionalnost iz docs/product/features/day-totals-api.md na zadatke, svaki jedan pull request, sa tiketom za svaki i planom stavki za treker, ali ništa ne upisuj u treker.", "expect": ["ticket-split"]},
+  {"id": "split-epic-into-features", "prompt": "The epic in docs/product/features/order-tracking.md is approved. Cut it into features, one capability or one new contract each in one deployable, with the work items for GitHub, but no tasks yet and don't create any issues.", "expect": ["ticket-split"]},
+  {"id": "split-epic-into-features-sr", "prompt": "Epik iz docs/product/features/order-tracking.md je odobren. Podeli ga na funkcionalnosti, svaku jednu mogućnost ili jedan novi ugovor u jednoj jedinici isporuke, sa stavkama za treker, bez zadataka, i ništa ne upisuj u treker.", "expect": ["ticket-split"]},
   {"id": "how-long-tasks-take", "prompt": "The three tasks of the day-totals feature are cut. How many days will each take? Give me ranges with what they rest on, from the code and our git history, not story points.", "expect": ["estimate"]},
   {"id": "how-long-tasks-take-sr", "prompt": "Koliko dana će trajati tri zadatka funkcionalnosti za dnevne zbirove? Daj raspone sa obrazloženjem iz koda i git istorije, bez story pointa.", "expect": ["estimate"]},
   {"id": "prepare-next-version", "prompt": "We want to cut the next version: what changed since the last tag, the changelog entry, the new version number, what to check first and how to roll it back. Don't tag or push anything.", "expect": ["release"]},
@@ -159,6 +161,10 @@
   {"id": "sr-okinuo-alarm", "prompt": "okinuo je alarm za API plaćanja", "expect": ["plan"]},
   {"id": "en-short-brief-across-areas", "prompt": "here is the client brief: an AI assistant, reporting and cloud hosting", "expect": ["plan"]},
   {"id": "sr-brif-preko-oblasti", "prompt": "brif klijenta: AI asistent, izveštaji i hosting u oblaku", "expect": ["plan"]},
+  {"id": "en-short-plan-feature", "prompt": "plan this feature: finance needs the day's totals from our API", "expect": ["plan"]},
+  {"id": "sr-isplaniraj-funkcionalnost", "prompt": "isplaniraj ovu funkcionalnost: izvoz porudžbina u CSV", "expect": ["plan"]},
+  {"id": "en-short-plan-epic", "prompt": "plan the order tracking epic across the API, the web shop and the courier app", "expect": ["plan"]},
+  {"id": "sr-isplaniraj-epik", "prompt": "isplaniraj epik praćenja porudžbina: API, veb prodavnica i aplikacija", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}
 ]

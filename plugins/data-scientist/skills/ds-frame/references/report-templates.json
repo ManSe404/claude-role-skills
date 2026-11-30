@@ -503,14 +503,16 @@
      "sr": "Funkcionalnosti na koje je epik podeljen, sa statusom i stavkom u trekeru."
     },
     "covered_by": "data",
-    "skills": [],
+    "skills": [
+     "ticket-split"
+    ],
     "reads": [
      "facts.features"
     ],
     "not_covered": [
      {
-      "en": "Splitting an epic into features: `feature-spec` writes one feature file at a time and `ticket-split` splits a feature into tasks; no skill fills an epic's Plan with its features yet.",
-      "sr": "Podela epika na funkcionalnosti: `feature-spec` piše jednu datoteku funkcionalnosti, a `ticket-split` deli funkcionalnost na zadatke; nijedna veština još ne puni Plan epika njegovim funkcionalnostima."
+      "en": "Each feature's file, tasks and ranges: `ticket-split` in its epic mode names the features, and each is planned in a `plan-feature` run of its own once the epic's plan is approved (ADR 0011).",
+      "sr": "Datoteka, zadaci i rasponi svake funkcionalnosti: `ticket-split` u režimu epika imenuje funkcionalnosti, a svaka se planira u svom pokretanju `plan-feature` kada plan epika bude odobren (ADR 0011)."
      }
     ]
    },
@@ -534,7 +536,8 @@
      "codebase-map",
      "arch-c4",
      "impact",
-     "arch-evolve"
+     "arch-evolve",
+     "ticket-split"
     ],
     "reads": [
      "facts.components",

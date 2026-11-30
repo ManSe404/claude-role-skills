@@ -1,0 +1,100 @@
+# Plan a feature: one capability from its request to an approved plan of tasks (ADRs 0011, 0016, 0020, 0021).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: decision and plan. feature-spec decides what the feature is (its level with the rule, the contract, each
+# acceptance criterion with its test), ticket-split plans its children, the tasks, and estimate gives each task a range
+# of days: the skeleton of ADR 0011 at the feature level, assess, decide, plan the children, the person's approval.
+# Level: feature, one capability a user sees or a new contract (ADR 0020). A request feature-spec finds to be an
+# architecture decision, an epic or a task goes back to the planner at the scope approval.
+# The tracker: ticket-split writes the work-item plan as work-items.json in the run folder and never writes to a
+# tracker. After the level approval, given with the person's name, the runner writes the feature file the person
+# approved into the repository and runs tracker.py apply with that name; tracker.py writes only when the profile's
+# tracker.write allows it (ADR 0021), so a locked profile leaves the tracker untouched.
+
+name = "plan-feature"
+family = "decision-and-plan"
+level = "feature"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Plan one feature from a request or a feature-level work item: find what it touches, write its feature file with the contract and each criterion's test, cut it into tasks of one pull request each with their tickets and the work-item plan, and give each task a range of days. The person approves the scope after the spec and the plan of tasks at the end; only then does the plan reach the tracker, and only when the profile allows writing. Changes no code; ends in one report."
+inputs = ["request", "work-item"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# No code, so no code gate (ADR 0017). spec_check.py and split_check.py hold the spec and the split to their rules
+# inside the steps, and the person holds them at the scope and level approvals.
+gates = []
+
+# A repository the run has no map of: none of the documents that map its code. The steps read the repository's own
+# map when it has one; otherwise codebase-map draws it first. The planner may still add codebase-map as a deviation
+# when the map it found is stale.
+[conditions.unmapped]
+about = "a map of its code (docs/reference/codebase.md, an ARCHITECTURE.md or docs/architecture/building-blocks.md)"
+files = ["docs/reference/codebase.md", "ARCHITECTURE.md", "docs/ARCHITECTURE.md", "docs/architecture/building-blocks.md"]
+absent = true
+
+# impact finds what the feature reaches (the modules, the contracts, the tests, the outside consumers) from the code
+# the request names, with the map when there is one.
+[phases.assess]
+steps = [
+  { skill = "codebase-map", when = "unmapped" },
+  { skill = "impact", reads = ["codebase-map"] },
+]
+
+[phases.decide]
+steps = [
+  { skill = "feature-spec", reads = ["codebase-map", "impact"] },
+]
+
+# ticket-split cuts the feature file into tasks and writes the work-item plan; estimate reads the split's plan and
+# gives each task its range with the basis.
+[phases.plan]
+steps = [
+  { skill = "ticket-split", reads = ["impact", "feature-spec"] },
+  { skill = "estimate", reads = ["ticket-split"] },
+]
+
+[phases.do]
+none = "A decision and plan changes no code: the feature file, the tickets and the work-item plan stay in the records until the level approval, and building each task is a task-level run of its own."
+
+[phases.check]
+none = "No code to review: spec_check.py and split_check.py check the feature file and the split inside their steps, and the person checks both at the scope and the level approvals."
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (one capability a user sees, or a new contract), the template and whether codebase-map runs, before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "feature-spec"
+note = "The person reads the feature file: its level and the rule that set it, the contract, each criterion with its test, and what is open. A level other than feature (an architecture decision, an epic, or a task) sends the run back to the planner, and a changed scope is feature-spec again in a new run."
+
+[[approvals]]
+point = "level"
+after = "estimate"
+note = "The person approves the plan of the feature's children (ADR 0011): the feature file with its Plan, every ticket, the work-item plan and the ranges. On the yes, given with their name, the runner writes the feature file into the repository unchanged and runs tracker.py apply on work-items.json with that name; the profile's tracker.write decides whether anything reaches the tracker (ADR 0021)."
+
+[report]
+base = "decision-and-plan"
+
+[[report.sections]]
+name = "criteria"
+title = "Acceptance criteria"
+from = ["feature-spec", "ticket-split"]
+
+[[report.sections]]
+name = "contracts"
+title = "Contract changes"
+from = ["impact", "feature-spec"]
+
+[[report.sections]]
+name = "tasks"
+title = "Tasks and their ranges"
+from = ["ticket-split", "estimate"]
+not_covered = [
+  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it (ADR 0021).",
+  "Building the tasks: each is a task-level run of its own, once the plan is approved.",
+]

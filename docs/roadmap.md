@@ -46,7 +46,7 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 | [data-engineer](product/features/data-engineer.md) | built; every skill writes a step record (phase 2, item 1) | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
 | [data-scientist](product/features/data-scientist.md) | built; every skill writes a step record (phase 2, item 1) | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is done (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and eight templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution` and `bugfix`, are partly built (phase 2, item 0; phase 4), the planner picking between them by its rules | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is done (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and ten templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic` and `bugfix`, are partly built (phase 2, item 0; phase 4), the planner picking between them by its rules | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -161,15 +161,14 @@ fixture (`code-audit` the plainest, [guides/testing.md](guides/testing.md#open))
    third `data-incident` (execution at the task level: the input kind `run-records`, `pipeline-incident`, the scope
    approval for the workaround and the team's rerun, `source-contract` when there is a contract, `data-quality` with a
    gate on its verdict), the fourth `platform-month` (an assessment at the architecture level: the input kind
-   `period`, `data-quality` and `data-cost` together, then `data-product`), `ship-change` and `incident-run`
-   (phase 4), and `new-solution` (decision and plan at the architecture level: the input kind `brief`,
+   `period`, `data-quality` and `data-cost` together, then `data-product`), `ship-change`, `incident-run`,
+   `plan-feature` and `plan-epic` (phase 4), and `new-solution` (decision and plan at the architecture level: the input kind `brief`,
    `solution-brief` as the planning step with a scope approval after it, the specialists of the areas its record
    names, `ai-pattern`, `data-platform` and `arch-style` together, then `ai-stack` and `cloud-design`, then
    `solution-blueprint`, then `arch-review` and `threat-model`; `process_check.py plan --record` drafts the
-   specialists from the framing), and `bugfix` (phase 4); their chains stay until their evals pass; the
-   `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 42 Serbian and short
-   cases for the planner; at the end the runner calls `report.py` with its summary. Every step of the eight templates
-   writes a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
+   specialists from the framing), and `bugfix` (phase 4); their chains stay until their evals pass; the `UserPromptSubmit` nudge is
+   `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 46 Serbian and short cases for the planner; at the
+   end the runner calls `report.py` with its summary. Every step of the ten templates writes a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
    running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
@@ -259,19 +258,25 @@ The same process as a Mission Control mission, for long and unattended runs, onc
 
 ### Phase 4: two more processes, then the planner's choice
 
-Two more processes enter the catalogue; eight templates exist as drafts (phase 2, item 0). Then the planner picks the process for a task, by rules
+Two more processes enter the catalogue; ten templates exist as drafts (phase 2, item 0). Then the planner picks the process for a task, by rules
 first; when they do not decide, the person chooses between two proposals. It needs at least three processes to choose
 from, and the selection check measures it ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
 [ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)). The step that plans a level's children is part of every
 process from the start. Built as templates, beside the data engineer's `data-incident` and `platform-month`: `ship-change` (execution at the task level, a diff: `impact`,
 then `change-review` and, on a failing test report, `bug-hunt` together, then `docs-draft`, the review's verdict as the
-gate) and `incident-run` (execution at the task level, an alert or a trace from production: `incident-triage`, `bug-hunt`,
-the scope approval of the cause and the fix, the executor `fix` with the repository's checks as a gate,
-`change-review` of its diff with its verdict as the gate, the merge approval, after which the runner pushes and opens
-the pull request, then `postmortem`, which writes the postmortem document), and `bugfix` (execution at the task
-level, a stack trace or a failing test that reproduces outside production: `bug-hunt`, the scope approval, `fix`
-gated by the repository's checks, `change-review` gated by its verdict, then the merge approval and the pull request;
-the first template that changes code). All are drafts and their chains stay until their evals pass; then they enter
+gate, and, when the repository releases by tags, a wait for the person's merge and `release`), `incident-run`
+(execution at the task level, an alert or a trace from production: `incident-triage`, `bug-hunt`, the scope approval
+of the cause and the fix, the executor `fix` with the repository's checks as a gate, `change-review` of its diff with
+its verdict as the gate, the merge approval, after which the runner pushes and opens the pull request, then
+`postmortem`, which writes the postmortem document), `bugfix` (execution at the task level, a stack trace or a failing
+test that reproduces outside production: `bug-hunt`, the scope approval, `fix` gated by the repository's checks,
+`change-review` gated by its verdict, then the merge approval and the pull request; the first template that changes
+code), `plan-feature` (decision and plan at the feature level, a request or a work item: `codebase-map`
+when the repository has no map of its code, `impact`, `feature-spec`, a scope approval, `ticket-split`, `estimate` on
+the split, then the level approval, after which the runner writes the approved feature file and runs `tracker.py
+apply`, which writes only when the profile allows it) and `plan-epic` (the same at the epic level, ending in
+`ticket-split`'s epic mode, which cuts the epic into features; each feature is then planned with `plan-feature`,
+because a template's steps are a fixed list and the features' files wait for the approval of the cut, ADR 0011). All are drafts and their chains stay until their evals pass; then they enter
 the catalogue ([ADR 0017](adr/0017-gates-approvals-and-evals.md)). `take-over` stays a chain until the architecture
 assessment's eval passes: the template does not write the onboarding guide, so the chain then becomes a thin wrapper
 that starts the planner with `architecture-assessment`, the guide following as a `docs-draft` run.
@@ -280,22 +285,22 @@ that starts the planner with `architecture-assessment`, the guide following as a
    repository. **Phase 3:** connectors, reading first and posting last. See the
    [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
    The planner takes the orchestrator's place; the connectors stay a plan.
-2. **The planner's rules.** Done: `plan` picks between the eight templates by its rules instead of starting one by
+2. **The planner's rules.** Done: `plan` picks between the ten templates by its rules instead of starting one by
    name only. `process_check.py list --input KIND --level LEVEL` gives the template that answers the kind at the level
-   (`repository`, `period` and `brief` at architecture, `table` at feature, `diff`, `stack-trace`, `alert` and
-   `run-records` at task) and `choice`:
+   (`repository`, `period` and `brief` at architecture, `request` and `work-item` at epic and feature, `table` at
+   feature, `diff`, `stack-trace`, `alert` and `run-records` at task) and `choice`:
    `rule` takes a template in the catalogue once three are there, `name` proposes a draft that the person's yes starts
    by name (ADR 0017), and `person` proposes two from `candidates` when no rule or two rules match. The rules are tested
    on English and Serbian examples in `tests/test_process_check.py`, and the selection cases have six more for a diff
-   or an alert, two for a brief and four for a bug fix. A brief across areas is `new-solution`, as ADR 0015 names it, and the planner
+   or an alert, two for a brief, four for a feature or an epic to plan and four for a bug fix. A brief across areas is `new-solution`, as ADR 0015 names it, and the planner
    drafts its specialists from `solution-brief`'s record (`--record`). A stack trace or a failing test that reproduces
    outside production is `stack-trace` and goes to `bugfix`; an alert or a trace from production is `alert` and goes
-   to `incident-run` (ADR 0015). Open: all eight templates are drafts, so every choice is still the person's
+   to `incident-run` (ADR 0015). Open: all ten templates are drafts, so every choice is still the person's
    ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
 3. **The tracker writer.** Done: `shared/tracker.py` (`plan`, `apply`, `status`) writes an approved work-item plan
    (`shared/work-items-schema.json`) through `gh api` or `az boards` only when the profile allows it, records each id
-   beside the plan and in the item file so a rerun continues, and is tested with fake `gh` and `az`; no process calls
-   it yet ([ADR 0021](adr/0021-the-tracker-writer.md), [ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
+   beside the plan and in the item file so a rerun continues, and is tested with fake `gh` and `az`; the runner calls
+   it after the person's yes at the level point of `plan-feature` and `plan-epic`, the workflow script too ([ADR 0021](adr/0021-the-tracker-writer.md), [ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
 
 ### Phase 5: the rest of the catalogue
 
@@ -306,7 +311,8 @@ that starts the planner with `architecture-assessment`, the guide following as a
    `feature-spec` (the epic or feature file, `spec_check.py`), `ticket-split` (tasks and the work-item plan
    `tracker.py` reads, `split_check.py`), `estimate` (ranges with their basis, `estimate_facts.py`) and `release`
    (changelog, bump, checks and rollback, `release_facts.py`) write step records, with the boundary rule of ADR 0020
-   in the new `shared/boundary.py`; no process template uses them yet.
+   in the new `shared/boundary.py`. They are the steps of `plan-feature` and `plan-epic` (`ticket-split` has an epic
+   mode that cuts an epic into features) and `release` closes `ship-change` (phase 4).
 2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Partial: `fix`
    is built, the first executor: from an accepted bug-hunt record it writes the smallest fix with the regression test
    on `run/<run-id>` in the run's worktree, runs the gates before and after (three failures, `blocked`, the change

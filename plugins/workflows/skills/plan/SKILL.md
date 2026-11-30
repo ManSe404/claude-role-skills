@@ -1,7 +1,7 @@
 ---
 name: plan
-description: Plans one piece of work as a process run, setting its level by the boundary it crosses and its template by written rules, then writes the plan record and waits for the person's yes.
-when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, PR review, document, alert, assessment, brief, EDA or model request. It never runs a step; run does.
+description: Plans one piece of work as a process run, setting its level by the boundary it crosses and its template by written rules, then writes the plan record and waits for a yes.
+when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, PR review, document, alert, assessment, brief, feature, epic, EDA or model request. It never runs a step; run does.
 argument-hint: "[task, or a process name and a repository]"
 hooks:
   PreToolUse:
@@ -44,19 +44,20 @@ folder.
    system is architecture; a brief across areas is a new solution (new deployables, choices between technologies),
    architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace, an error or a
-   failing test whose cause reproduces outside production: a test, a script, a local or CI run; a bug fix),
-   `alert` (an alert, a live service misbehaving, or a trace from production during an incident), `brief` (a client
-   brief for a solution across areas, AI, data, software or cloud; a question inside one area goes to that area's
-   skill), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question or a target: EDA, a
-   prediction, "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
-   scheduled data load or transformation, "the nightly load failed"), `period` (a period that closes on a platform,
-   "October has closed"), or `repository` (one with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
-   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `table` at
-   feature, `diff`, `stack-trace`, `alert` and `run-records` at task; `list` is the source.
+   failing test whose cause reproduces outside production: a test, a script, a local or CI run), `alert` (an alert,
+   a live service misbehaving, or a trace from production during an incident), `brief` (a client brief for a solution
+   across areas, AI, data, software or cloud; a question inside one area goes to that area's skill), `request` (new
+   work for this repository in the person's words, to specify and plan: "finance needs day totals from our API",
+   "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
+   or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
+   scheduled data load: "the nightly load failed"), `period` (a period that closes on a platform: "October has
+   closed"), or `repository` (a repository with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
+   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `request` and
+   `work-item` at epic (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace`
+   (`bugfix`), `alert` (`incident-run`) and `run-records` at task; `list` is the source.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
-   - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, the why naming
-     the kind and the level;
+   - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, why: kind, level;
    - `name`: one template matches, but it is a draft (or the catalogue holds fewer than three): propose it as the
      rule's match and say it is a draft; the person's yes starts it by name. Draft its plan with `--chosen-by name`,
      the why "the rule (<kind>, <level>) points to <template>, a draft", and ask for both in one question (step 9);
@@ -84,9 +85,8 @@ folder.
    the yes also starts it by name.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
-    <folder>` for a long run with parallel steps, or a Mission Control mission). On changes, draft again with
-    `-o` into the scratch folder and `add` that file: a new plan replaces one still waiting for approval. On a no,
-    `run_folder.py close <folder> --status cancelled`.
+    <folder>`, or a Mission Control mission). On changes, draft again with `-o` into the scratch folder and `add`
+    that file: a new plan replaces one waiting for approval. On a no, `run_folder.py close <folder> --status cancelled`.
 11. When `run` sends a run back (a step blocked, a gate failed three times, something the plan does not cover), read
     `run_folder.py status <folder>`. A step cannot be inserted into a running plan yet: propose a new run with the
     steps still needed, its ask naming the blocked run, and wait for the yes.

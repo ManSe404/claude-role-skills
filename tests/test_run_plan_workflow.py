@@ -396,6 +396,56 @@ def test_a_gate_failed_three_times_goes_back_to_the_planner(tmp_path: Path) -> N
     assert labels(out)[-1] == "send back" and "three times" in out["result"]["why"]
 
 
+def feature_plan(tmp_path: Path, level: str) -> dict[str, Any]:
+    """A plan of the plan-feature kind: the split and the estimate, then the person's yes at the level point."""
+    steps = [
+        {"step": "01", "skill": "ticket-split", "phase": "plan", "reads": ["00-plan.json"]},
+        {"step": "02", "skill": "estimate", "phase": "plan", "reads": ["00-plan.json", "01-ticket-split.json"]},
+    ]
+    approvals = [
+        {"point": "plan", "status": "approved", "at": "2026-11-30T10:21:00+01:00"},
+        {"point": "level", "status": level, "note": "After step 02 (02-estimate.json). The plan of the children."},
+    ]
+    return prepared(tmp_path, steps=steps, gates=[], approvals=approvals, level="feature")
+
+
+@needs_node
+def test_the_level_approval_after_the_last_step_stops_before_the_report(tmp_path: Path) -> None:
+    prep = feature_plan(tmp_path, "pending")
+    out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    assert labels(out)[-1] == "status after 02" and "tracker" not in labels(out)
+    assert out["result"]["status"] == "needs-approval" and out["result"]["point"] == "level"
+    assert "--point level" in out["result"]["how"]
+
+
+@needs_node
+def test_after_the_level_yes_the_work_items_go_to_the_tracker_writer_before_the_report(tmp_path: Path) -> None:
+    """ADR 0021: the plan a split wrote reaches tracker.py only after the person's yes, with the name they gave."""
+    prep = feature_plan(tmp_path, "approved")
+    prep["approvals"][1]["note"] += " Approved by Ana Example."
+    prep["recorded"] = status(("01", "ticket-split"), ("02", "estimate"))["recorded"]
+    responses = happy(tmp_path, prep)
+    responses["tracker"] = {"status": "locked", "item_file": "", "summary": "tracker.write is locked; nothing written"}
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert labels(out) == ["prepare", "tracker", "report"]
+    text = prompt(out, "tracker")
+    assert f"{prep['folder']}/records/01-ticket-split.json" in text and '"The feature file"' in text
+    assert f"tracker.py apply {prep['folder']}/work-items.json --approved-by" in text
+    assert f"--profile-json {prep['folder']}/run.json" in text and "Approved by Ana Example." in text
+    assert "Never call gh or az" in text
+    assert "(locked): tracker.write is locked" in prompt(out, "report")
+    assert out["result"]["tracker"] == "locked"
+
+
+@needs_node
+def test_a_level_yes_without_a_split_calls_no_tracker(tmp_path: Path) -> None:
+    prep = feature_plan(tmp_path, "approved")
+    prep["steps"] = prep["steps"][1:]
+    prep["recorded"] = status(("02", "estimate"))["recorded"]
+    out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    assert labels(out) == ["prepare", "report"] and out["result"]["tracker"] is None
+
+
 # ---------------------------------------------------------------------------- input
 
 

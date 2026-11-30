@@ -1,4 +1,4 @@
-# Splitting a feature into tasks
+# Splitting a feature into tasks, or an epic into features
 
 A feature is one capability a user sees, or a new contract. A task is one pull request in one deployable, with no new
 contract (ADR 0020). The split turns the first into a list of the second that can be built, reviewed and merged one at
@@ -57,3 +57,37 @@ The JSON `tracker.py` reads (`references/work-items-schema.json`):
 - `tracker.py apply` writes the ids into a state file beside the plan and the links into the feature file's Plan
   table, so the plan lives as `work-items.json` in the run folder, and the Plan table's rows carry the task titles
   exactly.
+
+## The epic mode
+
+An epic is several features, or work across several deployables (ADR 0020). Its split names the features, the
+children of the epic, and stops there: each feature's tasks are cut in that feature's own plan (the process
+`plan-feature`), once the person has approved this one (ADR 0011: every level plans its children, and the approval
+comes before the next level). `split_check.py` reads the mode from the plan: the item its item file describes is an
+epic.
+
+- **One feature, one capability or one contract.** A feature is one capability a user sees, or a new contract (an
+  API, a message, a schema). Two capabilities are two features, even when they share code.
+- **One deployable.** A feature's paths lie in one deployable: work across several is an epic by the rule, so a
+  capability that needs a change in two (an API and the page that calls it) is two features, the contract first.
+- **Every epic criterion carried.** Each acceptance criterion of the epic is carried by a feature, named in that
+  feature's Acceptance criteria with its test; a criterion no feature carries is a gap to fix before anything else.
+- **Order.** What others build on first: a contract before its consumers, a shared part before its users. Write the
+  order under Notes and as `after` in the record; `dependencies` say which deployable needs which, and through what.
+- **No tasks.** A task in an epic's split plans two levels under one approval; `split_check.py` refuses it.
+
+A feature's body in the tracker has the task ticket's sections, so every work item reads the same way:
+
+- the title as the H1, a capability in the user's words;
+- Problem: two sentences; Acceptance criteria: the epic's criteria it carries and its own, each with its test, an
+  existing one or one marked `(new)`;
+- Parent: the epic, by its title and its file;
+- Level: `feature: one capability a user sees, or a new contract (an API, a message, a schema)`;
+- What it touches: the feature's file first, `docs/product/features/<feature>.md` marked `(new)`, which
+  `feature-spec` writes in the feature's plan, then the modules, routes or schemas it changes, in backticks;
+- Notes: the order, and the contract it adds when it adds one.
+
+The work-item plan: `item_file` the epic file, `item_key` the epic, and `items` the epic (with its `id` when it is in
+the tracker already) and then its features, each with `parent` the epic. An epic an architecture decision made
+carries the label `arhitektura`. The epic file's Plan table gets one row per feature (title, `feature`, "not written
+yet", `planned`), and the record's `facts.features` the same rows (`name`, `status`, `tracker`, `item_file`, `after`).
