@@ -181,9 +181,9 @@ answers in the skill's example, made from the same fixture ([guides/testing.md](
 3. **What the skills need for workflows, the rest.** Partial: with records, `Reads` names the records a step takes and
    the run folder replaces `render_page.py --latest`; the cost line runs before every chain. Missing: one fixture per
    process with a problem only the whole process finds; the template eval cases reuse the single-skill fixtures.
-4. **The `workflows` evals load their pack.** Unverified: every case of the pack now loads `workflows` and all ten
-   packs it depends on, which [guides/setup.md](guides/setup.md) says Claude Code needs under `--plugin-dir`, but no
-   case has run. The first paid run settles it (below).
+4. **The `workflows` evals load their pack.** Done for the process cases: the architecture assessment's cases ran on
+   2026-11-30 with `workflows` and all ten packs it depends on loaded, from the repository root (below). The chain
+   cases, which load only the packs of their chain, have not run.
 
 ### Phase 3: the pilot in Mission Control
 
@@ -249,12 +249,13 @@ takes; none needs code first.
 
 1. **Run the evals of the templates, three of three each** ([ADR 0017](adr/0017-gates-approvals-and-evals.md)). Each
    template has its case in `plugins/workflows/evals/` (the table above). The cases load other packs, so the tool is
-   pointed at `plugins/` with the eval folder of `workflows`, the form the `solutions-architect` cases use (unchecked
-   for `workflows` until this first run). A run carries out a whole plan, each step in its own agent, so it costs
-   about what the plan's estimate says, a few dollars a step; `--max-cost-usd` caps the spend:
+   pointed at the repository root with the eval folder of `workflows`: pointed at `plugins/`, it takes
+   `plugins/workflows/` for a plugin's `workflows/` component folder and refuses the eval folder. `--case <name>` runs
+   one template's case. A run carries out a whole plan, each step in its own agent, so it costs about what the plan's
+   estimate says, a few dollars a step; `--max-cost-usd` caps the spend:
 
    ```bash
-   claude plugin eval plugins --eval-dir workflows/evals --scaffold --allow-tools Bash Write --runs 3 --ablation none
+   claude plugin eval . --eval-dir plugins/workflows/evals --scaffold --allow-tools Bash Write --runs 3 --ablation none
    ```
 
    A template whose case passes three runs out of three moves from `status = "draft"` to `status = "catalogue"` in its
