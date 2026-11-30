@@ -26,9 +26,10 @@ PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(enc
 SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding="utf-8"))
 INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
 BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
+DELIVER_FEATURE = tomllib.loads((PROCESSES / "deliver-feature.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "bugfix", "data-incident", "incident-run", "model-build", "new-solution", "plan-epic",
-    "plan-feature", "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "data-incident", "deliver-feature", "incident-run", "model-build",
+    "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
 PLAN_FEATURE = tomllib.loads((PROCESSES / "plan-feature.toml").read_text(encoding="utf-8"))
@@ -327,6 +328,38 @@ def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merg
     assert problems(BUGFIX, "bugfix.toml") == []
 
 
+def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
+    """A template holds no loop over a feature's tasks, and code changes only at the task level (ADR 0011), so an
+    approved feature is delivered one run per task ticket, which the planner starts in the plan's order: the executor
+    implement builds the ticket on the run's branch (ADR 0013), the repository's checks gate it, change-review reviews
+    the diff with its verdict as the second gate, and the person's merge approval comes last (ADR 0017)."""
+    steps = pc.steps_of(DELIVER_FEATURE)
+    assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
+        ("implement", "do", None),
+        ("change-review", "check", ["implement"]),
+    ]
+    assert (DELIVER_FEATURE["family"], DELIVER_FEATURE["level"], DELIVER_FEATURE["inputs"]) == (
+        "execution",
+        "task",
+        ["work-item"],
+    )
+    assert DELIVER_FEATURE["changes_code"] is True
+    assert DELIVER_FEATURE["gates"] == [
+        {"name": "the repository's checks", "after": "implement", "check": "gates"},
+        {"name": "review verdict", "after": "change-review", "check": "change-review"},
+    ]
+    assert [(a["point"], a.get("after")) for a in DELIVER_FEATURE["approvals"]] == [
+        ("plan", None),
+        ("merge", "change-review"),
+    ]
+    assert "work.publish" in DELIVER_FEATURE["approvals"][1]["note"]
+    assert "plan-feature" in DELIVER_FEATURE["phases"]["assess"]["none"]
+    not_covered = " ".join(DELIVER_FEATURE["report"]["sections"][0]["not_covered"])
+    assert "deliver-feature run of its own" in not_covered
+    assert DELIVER_FEATURE["report"]["base"] == "execution" and DELIVER_FEATURE["status"] == "draft"
+    assert problems(DELIVER_FEATURE, "deliver-feature.toml") == []
+
+
 SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"]
 
 
@@ -473,6 +506,7 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "request", "--level", "epic")[1]["matched"] == ["plan-epic"]  # several features
     assert cli("list", "--input", "work-item", "--level", "epic")[1]["matched"] == ["plan-epic"]
     assert cli("list", "--input", "request", "--level", "task")[1]["rule"] == "none"  # one pull request: ask
+    assert cli("list", "--input", "work-item", "--level", "task")[1]["matched"] == ["deliver-feature"]  # a ticket
 
 
 # The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
@@ -517,7 +551,10 @@ RULE_EXAMPLES = [
     ),
     # a small brief at the feature level (one capability): no template answers it, so two proposals
     ("brief: one internal booking page for one team", "brief", "feature", [], "person"),
-    ("implement ticket 42", "work-item", "task", [], "person"),
+    # a task ticket of an approved feature: one deliver-feature run per ticket, in the order of the feature's plan
+    ("implement ticket 42", "work-item", "task", ["deliver-feature"], "name"),
+    ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"], "name"),
+    ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"], "name"),
     # new work for a repository: a feature (one capability or a new contract) or an epic (several, or deployables)
     ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "name"),
     ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "name"),
@@ -551,8 +588,10 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
         "person",
         ["ship-change", "model-build", "plan-feature"],
     )
-    out = cli("list", "--input", "work-item", "--level", "task")[1]
-    assert out["candidates"] == ["plan-epic", "plan-feature", "bugfix", "data-incident", "incident-run", "ship-change"]
+    out = cli("list", "--input", "request", "--level", "task")[1]
+    assert out["candidates"] == [
+        "plan-epic", "plan-feature", "bugfix", "data-incident", "deliver-feature", "incident-run", "ship-change"
+    ]  # fmt: skip
     out = cli("list", "--input", "stack-trace", "--level", "feature")[1]
     assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build", "plan-feature"])
 
@@ -722,6 +761,18 @@ SELECTION = [
     ("finansije hoće dnevne zbirove preko našeg API-ja; isplaniraj to", "request", "feature", "plan-feature"),
     ("Plan epic 12: order tracking in the API, the web shop and the courier app.", "work-item", "epic", "plan-epic"),
     ("isplaniraj epik praćenja porudžbina: API, veb prodavnica i aplikacija", "request", "epic", "plan-epic"),
+    (
+        "Build issue 21, the totals route task of the approved day-totals feature.",
+        "work-item",
+        "task",
+        "deliver-feature",
+    ),
+    (
+        "izgradi tiket 21, zadatak rute za dnevne zbirove iz odobrene funkcionalnosti",
+        "work-item",
+        "task",
+        "deliver-feature",
+    ),
 ]
 
 

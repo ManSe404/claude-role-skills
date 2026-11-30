@@ -7,8 +7,9 @@
 # its report base shows the change, its tests and its pull request (ADR 0014). The change itself is the person's own
 # branch, made before the run, so the run changes nothing and has no do step: the regression test and the fix of
 # bug-hunt and the documents of docs-draft are drafts in their records, written on the person's yes. A bug the review
-# finds is fixed through bugfix, whose executor fix writes on a run branch of its own (ADR 0013); write-docs is
-# planned (roadmap phase 5).
+# finds is fixed through bugfix, whose executor fix writes on a run branch of its own (ADR 0013); tests the change
+# lacks are written by the executor write-tests from a test-gap record, on a run branch of its own too, so neither is a
+# step here, where nothing may write into the person's branch; write-docs is planned (roadmap phase 5).
 # Level: task, one pull request in one deployable with no new contract (ADR 0020). A diff that adds or changes a
 # contract is a feature; then no template matches and the planner proposes two.
 # Gate: the verdict of change-review (ADR 0017). Request changes stops the run before the documents are drafted, and
@@ -58,7 +59,7 @@ none = "A task follows the decisions already taken (ADR 0011): a change that nee
 none = "A task has no children (ADR 0011); the report's Next list names the follow-up work."
 
 [phases.do]
-none = "The change is the person's own branch, made before the run, and no executor writes into it (ADR 0013): the regression test and the fix of bug-hunt and the documents of docs-draft are drafts in their records, written on the person's yes; a bug found here is fixed through bugfix."
+none = "The change is the person's own branch, made before the run, and no executor writes into it (ADR 0013): the regression test and the fix of bug-hunt and the documents of docs-draft are drafts in their records, written on the person's yes; a bug found here is fixed through bugfix, and tests the change lacks are written by write-tests from a test-gap record, on a run branch of their own."
 
 # change-review takes impact's list of what the change reaches as what to check first; bug-hunt traces the failing
 # test from the same list, so the two run at once. docs-draft drafts the changelog and the documents impact named,
