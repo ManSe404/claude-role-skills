@@ -47,6 +47,10 @@ WORK = [
     ("here is the client brief", "a brief"),
     ("procena arhitekture za ovaj repo", "an assessment"),
     ("we inherited this repo, assess it", "an assessment"),
+    ("is this branch ready to merge?", "a review of code or of a change"),
+    ("da li je ova grana spremna za spajanje", "a review of code or of a change"),
+    ("open a pull request check for this branch", "a review of code or of a change"),
+    ("okinuo je alarm za API plaćanja", "an incident"),
     ("процена архитектуре", "an assessment"),
 ]
 NOTHING = [

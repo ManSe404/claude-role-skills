@@ -61,8 +61,8 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (partly built)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
-folder, the runner, the gate script and the report renderer exist, with four templates, `architecture-assessment`,
-`model-build`, `data-incident` and `platform-month`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
+folder, the runner, the gate script and the report renderer exist, with six templates, `architecture-assessment`,
+`model-build`, `data-incident`, `platform-month`, `ship-change` and `incident-run`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
 the executor skills do not exist
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
@@ -77,8 +77,9 @@ the executor skills do not exist
    conditional step with the reason), records every other deviation with its reason and checks the plan against the
    template (`process_check.py check-plan`). When no rule or two rules match, it gives two proposals and the person
    chooses ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
-   [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Until three processes are in the catalogue,
-   a process is started by name.
+   [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). A template is a draft until its eval passes
+   ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)): the rules' pick of a draft is a proposal, and the person's yes
+   on the plan starts it by name; once three are in the catalogue, the rules choose.
 3. **Run folder.** The planner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
    (`run_folder.py new`) and adds the plan as step 00, status `needs-approval`; a new plan may replace it until the
    person approves. The person's yes is `run_folder.py approve`: the plan becomes `done` and the run `approved`, and
@@ -135,6 +136,6 @@ the executor skills do not exist
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
 | `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
-| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with four templates, the architecture assessment, the model build, the data incident and the platform month; the chains stay until each is rebuilt) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with six templates, the architecture assessment, the model build, the data incident, the platform month, ship a change and the incident run; the chains stay until each template's eval passes) |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |

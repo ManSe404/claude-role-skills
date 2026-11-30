@@ -1,7 +1,7 @@
 ---
 name: plan
 description: Plans one piece of work as a process run, setting its level by the boundary it crosses and its template by written rules, then writes the plan record and waits for the person's yes.
-when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, review, document, incident, assessment, EDA or model request. It never runs a step; the run skill does.
+when_to_use: Use when work should go through the process system, typed as /workflows:plan with the task, or proposed for a bug, PR review, document, alert, assessment, EDA or model request. It never runs a step; the run skill does.
 argument-hint: "[task, or a process name and a repository]"
 hooks:
   PreToolUse:
@@ -26,8 +26,9 @@ folder.
 1. Find the repository: the path in the task, else `git rev-parse --show-toplevel`. Its folder name is the repo
    name. For a data file or table, it is the repository that holds the file (`git -C <its folder> rev-parse
    --show-toplevel`), else the folder the file is in. A task about neither has no process yet: say so and stop.
-2. Read the templates: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" list`. While `start_by_name` is true
-   (fewer than three processes in the catalogue), a process is started by name (ADR 0015).
+2. Read the templates: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" list`, each with its status: in the
+   catalogue once its eval passed (the rules may choose it), else a draft that runs only when the person starts it
+   by name (ADRs 0015, 0017).
 3. Set the level by the boundary the work crosses, checked in the code and its contracts (ADR 0020); the highest
    that matches wins:
    - architecture: a rule of ADR 0011 holds (a service boundary or contract between services, where data lives or
@@ -39,20 +40,25 @@ folder.
    Research (a `table` input, step 4) runs beside the level whose decision it feeds (ADR 0011): a prediction or a
    yes/no question one team acts on is one capability, feature; a model that would be a new deployable or outside
    system is architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
-4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace`, `alert`, `brief`, `work-item`
-   (an issue or ticket), `table` (a data file or table with a yes/no question or a target: exploratory analysis, a
-   prediction, "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
-   scheduled data load or transformation: a run id, or a job and a day, "the nightly load failed"; an alert of a
-   live service stays `alert`), `period` (a period that closes on a platform: "the monthly review of the data
-   platform", "October has closed"), or `repository` (a repository with no earlier run:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none).
-5. Pick the template:
-   - the person named a process: that template, `--chosen-by name`;
-   - else `process_check.py list --input <kind> --level <level>`: `rule` one is that template, `--chosen-by rule`,
-     the why naming the kind and the level;
-   - `rule` none or several: propose two templates (with one template in the pack, that template and the single
-     skill that covers most of the task), each with its reason and its cost (the estimate per step times its
-     steps), and wait. The person's choice is `--chosen-by person` with their reason. Never choose alone.
+4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace or an error from a
+   running system), `alert` (an alert, or a live service misbehaving), `brief`, `work-item` (an issue or ticket),
+   `table` (a data file or table with a yes/no question or a target: exploratory analysis, a prediction, "do we need
+   a model for churn"; research, ADR 0011), `run-records` (the run records of a failed scheduled data load or
+   transformation: a run id, or a job and a day, "the nightly load failed"), `period` (a period that closes on a
+   platform: "the monthly review of the data platform", "October has closed"), or `repository` (a repository with no
+   earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). The templates answer:
+   `repository` and `period` at architecture, `table` at feature, `diff`, `alert` or `stack-trace` and `run-records`
+   at task; `list` is the source.
+5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
+   `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
+   - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, the why naming
+     the kind and the level;
+   - `name`: one template matches, but it is a draft (or the catalogue holds fewer than three): propose it as the
+     rule's match and say it is a draft; the person's yes starts it by name. Draft its plan with `--chosen-by name`,
+     the why "the rule (<kind>, <level>) points to <template>, a draft", and ask for both in one question (step 9);
+   - `person`: none or several match: propose two from `candidates` (or one and the single skill that covers most
+     of the task), each with its reason and its cost (the estimate per step times its steps), and wait. The
+     person's choice is `--chosen-by person` with their reason. Never choose alone.
 6. Make the run: `python3 "${CLAUDE_SKILL_DIR}/scripts/profile.py" <repo path>`, write its JSON with the Write tool
    to the scratch folder as `profile.json` (exit 3: the remote matches no named profile; ask which one), then
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> <template> --level <level> --profile-json profile.json
@@ -67,7 +73,8 @@ folder.
    Then add it: `run_folder.py add <folder> <folder>/records/00-plan.json`.
 9. Show the plan and stop: the level and its rule, the template and why, the steps in order (phase, what each reads,
    which run together), the dropped steps with their reasons, gates and approvals, and the cost line: the estimate,
-   with each step in its own subagent loading its skill afresh (ADR 0023). Ask for the yes.
+   with each step in its own subagent loading its skill afresh (ADR 0023). Ask for the yes; for a draft template
+   the yes also starts it by name.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
     <folder>` for a long run with parallel steps, or a Mission Control mission). On changes, draft again with

@@ -132,6 +132,12 @@
   {"id": "sr-mesecni-pregled-platforme", "prompt": "mesečni pregled platforme podataka", "expect": ["plan"]},
   {"id": "en-short-load-failed", "prompt": "the nightly load failed", "expect": ["plan"]},
   {"id": "en-short-close-the-month", "prompt": "close the month on the data platform", "expect": ["plan"]},
+  {"id": "en-short-review-pr", "prompt": "review this PR before I merge it", "expect": ["plan"]},
+  {"id": "en-short-ready-to-merge", "prompt": "is this branch ready to merge?", "expect": ["plan"]},
+  {"id": "en-short-alert-fired", "prompt": "an alert fired for the payment API", "expect": ["plan"]},
+  {"id": "en-short-stack-trace-prod", "prompt": "here is a stack trace from production, what is wrong", "expect": ["plan"]},
+  {"id": "sr-grana-za-spajanje", "prompt": "da li je ova grana spremna za spajanje", "expect": ["plan"]},
+  {"id": "sr-okinuo-alarm", "prompt": "okinuo je alarm za API plaćanja", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}
 ]

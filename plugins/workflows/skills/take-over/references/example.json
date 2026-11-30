@@ -2,7 +2,7 @@
   "skill": "take-over",
   "archetype": "chain",
   "title": "acme-orders: take-over",
-  "subtitle": "The take-over chain on acme-orders: each step's record or page, what it found, what is still open, and whether the chain is done.",
+  "subtitle": "The take-over chain on acme-orders: each step's record, what it found, what is still open, and whether the chain is done.",
   "meta": {
     "project": "acme-orders",
     "date": "2026-11-11",
@@ -34,7 +34,7 @@
     {
       "label": "Done",
       "value": "yes",
-      "note": "four records and one page, all valid",
+      "note": "five records, all valid",
       "tone": "ok"
     }
   ],
@@ -69,7 +69,7 @@
             },
             {
               "title": "docs-draft · 2026-11-11 · ok",
-              "where": "docs-draft-2026-11-11.json",
+              "where": "runs/2026-11-11-1110-docs-draft/records/01-docs-draft.json",
               "text": "Onboarding guide written from the four records; the cron job outside the repo is marked as a guess."
             }
           ]
@@ -157,7 +157,7 @@
         {
           "type": "callout",
           "tone": "ok",
-          "text": "**Rule:** The chain is done when docs-draft has a page and the four other steps a record, each from this run, and each validates. **Answer:** yes, four records and one page, all valid."
+          "text": "**Rule:** The chain is done when each of the five steps has a record from this run, and each validates. **Answer:** yes, five records, all valid."
         }
       ]
     },

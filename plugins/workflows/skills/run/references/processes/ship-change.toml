@@ -1,0 +1,85 @@
+# Ship a change: one change from its branch to mergeable (ADRs 0011, 0017, 0020, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the ship-change workflow skill,
+# which stays until this template's eval passes (ADR 0022).
+#
+# Family: execution. The process brings a change to the merge, the work ADR 0011 calls execution at the task level;
+# its report base shows the change, its tests and its pull request (ADR 0014). The change itself is the person's own
+# branch, made before the run, and no executor exists yet (ADR 0013, roadmap phase 5): the regression test and the fix
+# of bug-hunt and the documents of docs-draft are drafts in their records, written on the person's yes, so the run
+# changes nothing and has no do step.
+# Level: task, one pull request in one deployable with no new contract (ADR 0020). A diff that adds or changes a
+# contract is a feature; then no template matches and the planner proposes two.
+# Gate: the verdict of change-review (ADR 0017). Request changes stops the run before the documents are drafted, and
+# the runner goes back to the planner: a change the review sends back is not shipped.
+
+name = "ship-change"
+family = "execution"
+level = "task"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Take one change (a pull request, a branch or a patch) to mergeable: find what it reaches, review it against that, trace a failing test to its root cause, and draft the changelog and the documents it touches. The review's verdict is the gate; the fix and the documents wait for the person's yes, and the merge is the person's. Ends in one report."
+inputs = ["diff"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+gates = [
+  { name = "review verdict", after = "change-review", check = "change-review" },
+]
+
+# A failing test the planner can see on disk: a test report whose text names a failure or an error. A failure the
+# person names in the task, without a report, is added as a deviation with its reason (ADR 0015).
+[conditions.failing]
+about = "test report with a failed or erroring test (JUnit, pytest, Surefire or .NET results)"
+files = ["**/junit*.xml", "**/TEST-*.xml", "**/test-results/**/*.xml", "**/test-reports/**/*.xml", "**/surefire-reports/**/*.xml", "**/pytest*.xml", "**/*-results.xml", "**/*.trx"]
+contains = "(?i)<failure\\b|<error\\b|\\bfailures=\"[1-9]|\\berrors=\"[1-9]|outcome=\"Failed\""
+
+[phases.assess]
+steps = [
+  { skill = "impact" },
+]
+
+[phases.decide]
+none = "A task follows the decisions already taken (ADR 0011): a change that needs a new decision or contract is a feature or architecture, and the planner sets that level instead."
+
+[phases.plan]
+none = "A task has no children (ADR 0011); the report's Next list names the follow-up work."
+
+[phases.do]
+none = "The change is the person's own branch, made before the run. No executor exists yet (ADR 0013, roadmap phase 5): the regression test and the fix of bug-hunt and the documents of docs-draft are drafts in their records, written on the person's yes."
+
+# change-review takes impact's list of what the change reaches as what to check first; bug-hunt traces the failing
+# test from the same list, so the two run at once. docs-draft drafts the changelog and the documents impact named,
+# after the review's gate.
+[phases.check]
+steps = [
+  { skill = "change-review", reads = ["impact"], parallel_group = "review" },
+  { skill = "bug-hunt", reads = ["impact"], parallel_group = "review", when = "failing" },
+  { skill = "docs-draft", reads = ["impact", "change-review", "bug-hunt"] },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (one pull request in one deployable, no new contract), the template and whether bug-hunt runs before any step runs."
+
+[report]
+base = "execution"
+
+[[report.sections]]
+name = "reach"
+title = "What the change reaches"
+from = ["impact"]
+
+[[report.sections]]
+name = "review"
+title = "The review"
+from = ["change-review", "bug-hunt"]
+not_covered = ["Running the repository's tests on the branch: its CI does that on the pull request; the review reads the code."]
+
+[[report.sections]]
+name = "documents"
+title = "The changelog and the documents"
+from = ["docs-draft"]
+not_covered = ["Writing the fix and the documents into the branch: the executors fix and write-docs are planned (roadmap phase 5); until then they wait for the person's yes."]

@@ -49,7 +49,7 @@ WORK = {
     ],
     "a review of code or of a change": [
         r"\breview", r"\baudit", r"\bpregled", r"\bpogledaj (ovaj |taj )?(kod|repo|pr|izmen)", r"\brevizij",
-        r"\brecenzij",
+        r"\brecenzij", r"\bpull request", r"\b(ready|safe|good) to (merge|ship)\b", r"\bsprem(an|na|no) za spajanj",
     ],
     "documentation": [
         r"\bdocument(ation|s)?\b", r"\bdocs\b", r"\breadme\b", r"\brunbook", r"\bdokument", r"\buputstv",

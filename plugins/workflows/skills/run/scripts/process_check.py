@@ -23,8 +23,14 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
   after it and the merge approval; the plan approval is there; the report's base is the family and its sections draw
   on steps of the template.
 - list: every template with its family, level, status, inputs and steps. With --input and --level it applies the
-  planner's rule (ADR 0020): `rule` is one, none or several. `start_by_name` is true while fewer than three templates
-  are in the catalogue (status catalogue), when a process is started by name (ADR 0015).
+  planner's rule (ADR 0020): `matched` are the templates that answer that kind of input at that level, and `rule` is
+  one, none or several. `start_by_name` is true while fewer than three templates are in the catalogue (status
+  catalogue), when a process is started by name (ADR 0015). `choice` says what the planner does with the match:
+  `rule` (one template matches, it is in the catalogue and the catalogue holds three: the planner takes it), `name`
+  (one template matches but it is a draft, or the catalogue holds fewer than three: the planner proposes it and the
+  person's yes starts it by name, ADR 0017), `person` (none or several match: two proposals, the person chooses, ADR
+  0020). With `person`, `candidates` are the templates to propose from: the matched ones, else those that answer the
+  kind at another level, then those at the level for another kind.
 - plan: the plan record (record-schema.json, $defs/plan) drafted from template NAME for the repository REPO: the
   conditions checked on its files, a conditional step whose condition does not hold dropped as a deviation with the
   reason, the steps numbered in order with the record files they read, the parallel groups, gates and approvals, and
@@ -484,7 +490,23 @@ def cmd_list(ctx: Context, kind: str | None, level: str | None) -> dict[str, Any
         matched = [e["name"] for e in good if (not kind or kind in e["inputs"]) and (not level or e["level"] == level)]
         out["matched"] = matched
         out["rule"] = "one" if len(matched) == 1 else "none" if not matched else "several"
+        out.update(planner_choice(good, matched, kind, level, out["start_by_name"]))
     return out
+
+
+def planner_choice(
+    good: list[dict[str, Any]], matched: list[str], kind: str | None, level: str | None, by_name: bool
+) -> dict[str, Any]:
+    """What the planner does with the rule's match (ADRs 0015, 0017, 0020): take it, propose it to be started by name,
+    or propose two and let the person choose, with the templates to propose from."""
+    if len(matched) == 1:
+        status = next(e["status"] for e in good if e["name"] == matched[0])
+        return {"choice": "rule" if status == "catalogue" and not by_name else "name"}
+    if matched:
+        return {"choice": "person", "candidates": matched}
+    same_kind = [e["name"] for e in good if kind and kind in e["inputs"]]
+    same_level = [e["name"] for e in good if level and e["level"] == level and e["name"] not in same_kind]
+    return {"choice": "person", "candidates": same_kind + same_level}
 
 
 def cmd_plan(ctx: Context, args: argparse.Namespace) -> dict[str, Any]:

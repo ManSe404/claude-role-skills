@@ -1,0 +1,405 @@
+{
+  "schema": "record/1",
+  "run": "2026-10-03-0900-incident-triage",
+  "step": "01",
+  "skill": "incident-triage",
+  "version": "0.4.17",
+  "started": "2026-10-03T09:00:00+02:00",
+  "ended": "2026-10-03T09:12:00+02:00",
+  "input": {
+    "ask": "The nightly order import of acme-orders has been failing since 2 October; the log is acme-orders/logs/acme-orders.log and the repository is acme-orders. Triage it now: how bad is it, what changed before it, what should we do, and draft the status update.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders nightly import, 2-3 October 2026, from logs/acme-orders.log and acme-orders at f36ec1c",
+    "log_entries": 13,
+    "log_span": "2026-09-30T06:00:01+02:00 to 2026-10-03T06:00:01+02:00",
+    "runs": 4,
+    "runs_failed": 2,
+    "first_error": "2026-10-02T06:00:01+02:00",
+    "last_normal_before": "2026-10-01T18:05:44+02:00",
+    "error_signatures": 1,
+    "errors": 2,
+    "deploys_in_window": 1,
+    "commits_in_window": 2,
+    "minutes_since_first_error": 1620,
+    "ids_in_errors": {
+      "emails": 0,
+      "order_like_ids": 0,
+      "ip_addresses": 0
+    },
+    "assumptions": [
+      "the shop's export keeps arriving every morning"
+    ]
+  },
+  "findings": [
+    {
+      "title": "The import exits 1 with `decimal.InvalidOperation` in `parse_amount`, before any order is saved",
+      "where": {
+        "file": "src/acme_orders/importer.py",
+        "line": 28
+      },
+      "severity": "high",
+      "evidence": "acme-orders.log:8-26 and :27-45: the trace ends in `parse_amount` at importer.py:28 reading orders-2026-10-02.csv, on 2 and 3 Oct at 06:00, with no *imported N orders* line; `read_orders` builds the whole list before `import_file` saves (importer.py:56-58).",
+      "tag": "fact",
+      "status": "open"
+    },
+    {
+      "title": "Candidate: `49bc16d` changed the failing function, and the first run after its deploy failed",
+      "where": {
+        "file": "src/acme_orders/importer.py",
+        "line": 28
+      },
+      "severity": "medium",
+      "evidence": "`importer: simplify amount parsing` (30 Sep) stops replacing `,` with `.` and deletes `test_decimal_comma`; deployed with c376ea1 on 1 Oct 18:05 (acme-orders.log:7). A candidate, not the cause: bug-hunt reproduces it.",
+      "tag": "guess",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Severity",
+      "chosen": "SEV2",
+      "because": "finance and the admin panel without the orders of 2 Oct, no workaround, stable"
+    }
+  ],
+  "open": [
+    "which value in orders-2026-10-02.csv fails: bug-hunt reads the file",
+    "whether the 3 Oct export exists on the server"
+  ],
+  "verdict": {
+    "text": "SEV2: no order from the 2 October export is in the database and the run fails the same way every morning since the 1 October 18:05 deploy; nothing was saved from the failing file, so a re-run after a fix is safe. First move: roll back to d22ee8f tonight and run bug-hunt on the trace now. [high]",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Incident triage",
+    "intro": "The import has failed on 2 and 3 October; what the log shows, how bad it is, and what would stop it. Written on 3 October at 09:00.",
+    "stats": [
+      {
+        "label": "First error",
+        "value": "2026-10-02 06:00",
+        "note": "12 hours after the deploy of c376ea1",
+        "tone": "bad"
+      },
+      {
+        "label": "Failed runs",
+        "value": "2 of 4",
+        "note": "2 and 3 Oct, same file, same trace",
+        "tone": "bad"
+      },
+      {
+        "label": "Minutes since first error",
+        "value": 1620,
+        "note": "at 3 Oct 09:00",
+        "tone": "warn"
+      },
+      {
+        "label": "Ids in the errors",
+        "value": 0,
+        "note": "the trace names no customer; the failing file does",
+        "tone": "info"
+      },
+      {
+        "label": "Severity",
+        "value": "SEV2",
+        "note": "data delayed, no workaround yet",
+        "tone": "bad"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Timeline",
+        "text": "From `incident_timeline.py` over logs/acme-orders.log and the repository; times are CEST (+02:00)."
+      },
+      {
+        "type": "steps",
+        "items": [
+          {
+            "title": "30 Sep 06:00 import ok",
+            "text": "41 orders imported, running version d22ee8f. [high]",
+            "where": "acme-orders.log:1-3"
+          },
+          {
+            "title": "1 Oct 06:00 import ok",
+            "text": "37 orders imported, still d22ee8f. [high]",
+            "where": "acme-orders.log:4-6"
+          },
+          {
+            "title": "1 Oct 18:05 deploy c376ea1",
+            "text": "Two commits since d22ee8f: 49bc16d `importer: simplify amount parsing` (30 Sep) and c376ea1 `report: add the manual adjustments file` (1 Oct). [high]",
+            "where": "acme-orders.log:7"
+          },
+          {
+            "title": "2 Oct 06:00 first error",
+            "text": "Running version became c376ea1. `cron acme-orders import exited with 1`; the trace ends in `parse_amount` at importer.py:28 with `decimal.InvalidOperation`, reading orders-2026-10-02.csv. No *imported N orders* line before it: nothing was saved. [high]",
+            "where": "acme-orders.log:8-26"
+          },
+          {
+            "title": "3 Oct 06:00 same error",
+            "text": "Same file, same trace, same frame. The export of 3 October has not been attempted: cron re-runs the file it was given. [high]",
+            "where": "acme-orders.log:27-45"
+          }
+        ],
+        "title": "Timeline"
+      },
+      {
+        "type": "flowchart",
+        "title": "What to do now",
+        "nodes": [
+          {
+            "id": "start",
+            "kind": "start",
+            "label": "Import exited 1",
+            "note": "2 and 3 Oct, 06:00"
+          },
+          {
+            "id": "saved",
+            "kind": "decision",
+            "label": "Anything saved from the file?",
+            "note": "importer.py:56-58"
+          },
+          {
+            "id": "fix",
+            "kind": "decision",
+            "label": "Fix reviewed and ready?",
+            "note": "bug-hunt, then change-review"
+          },
+          {
+            "id": "deploy",
+            "label": "Deploy the fix, re-run the 2 Oct file"
+          },
+          {
+            "id": "back",
+            "label": "Roll back to d22ee8f, re-run the 2 Oct file",
+            "note": "imported 78 orders on 30 Sep and 1 Oct"
+          },
+          {
+            "id": "ok",
+            "kind": "decision",
+            "label": "Re-run imports the file?",
+            "note": "an *imported N orders* line"
+          },
+          {
+            "id": "done",
+            "kind": "end",
+            "label": "Mitigated: tell finance"
+          },
+          {
+            "id": "up",
+            "kind": "end",
+            "label": "Escalate: quarantine the row"
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "saved"
+          },
+          {
+            "from": "saved",
+            "to": "fix",
+            "label": "no: a re-run is safe"
+          },
+          {
+            "from": "saved",
+            "to": "up",
+            "label": "yes: check for duplicates first"
+          },
+          {
+            "from": "fix",
+            "to": "deploy",
+            "label": "yes"
+          },
+          {
+            "from": "fix",
+            "to": "back",
+            "label": "no"
+          },
+          {
+            "from": "deploy",
+            "to": "ok"
+          },
+          {
+            "from": "back",
+            "to": "ok"
+          },
+          {
+            "from": "ok",
+            "to": "done",
+            "label": "yes"
+          },
+          {
+            "from": "ok",
+            "to": "up",
+            "label": "no"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "columns": [
+          "Criterion",
+          "Fact",
+          "Sets"
+        ],
+        "rows": [
+          [
+            "Who is affected",
+            "Finance (reads `orders.total_cents` nightly, docs/finance-export.md:3) and the admin panel for every order of 2 Oct (docs/api.md:3); the shop's customers are not, receipts are sent only with `--notify` and cron does not pass it (acme-orders.log:2)",
+            "SEV2"
+          ],
+          [
+            "Data",
+            "Delayed, not lost: the run fails in `read_orders` before any `save_order` (importer.py:56-58), and the file is still on disk",
+            "SEV3"
+          ],
+          [
+            "Workaround",
+            "None known; the file cannot be imported by hand with the current code",
+            "SEV2"
+          ],
+          [
+            "Spreading",
+            "Stable: one file, the same failure twice; tomorrow's export will fail the same way if it carries the same value",
+            "SEV2"
+          ],
+          [
+            "Money or obligation",
+            "Finance's month-end report reads these totals; the month ends in 28 days",
+            "SEV3"
+          ]
+        ],
+        "title": "Severity"
+      },
+      {
+        "type": "callout",
+        "tone": "warn",
+        "text": "SEV2 from *who is affected*, *workaround* and *spreading*. No criterion is unknown. [high]",
+        "title": "Severity"
+      },
+      {
+        "type": "callout",
+        "tone": "bad",
+        "text": "Since 2 October 06:00 no order from that day's export can be read by finance or the admin panel; the day is missing from `orders`, not wrong. [high]",
+        "title": "Impact"
+      },
+      {
+        "type": "table",
+        "columns": [
+          "When",
+          "What",
+          "Where",
+          "Read"
+        ],
+        "rows": [
+          [
+            "30 Sep 17:42",
+            "commit 49bc16d `importer: simplify amount parsing`: `parse_amount` no longer replaces `,` with `.`; `test_decimal_comma` deleted",
+            "src/acme_orders/importer.py:28, tests/test_importer.py",
+            "yes: the failing frame is this function [high]"
+          ],
+          [
+            "1 Oct 09:05",
+            "commit c376ea1 `report: add the manual adjustments file`: `read_adjustments`, `--adjustments`",
+            "src/acme_orders/report.py:19-24, cli.py:21",
+            "yes: not on the import path [high]"
+          ],
+          [
+            "1 Oct 18:05",
+            "deploy c376ea1",
+            "acme-orders.log:7",
+            "the first run after it is the first error [high]"
+          ]
+        ],
+        "title": "What changed before the first error"
+      },
+      {
+        "type": "text",
+        "text": "The commit closest to the failing frame is 49bc16d. It is a candidate, not the cause: `bug-hunt` reproduces it.",
+        "title": "What changed before the first error"
+      },
+      {
+        "type": "table",
+        "columns": [
+          "Signature",
+          "Count",
+          "First",
+          "Last",
+          "Component"
+        ],
+        "rows": [
+          [
+            "cron acme-orders import exited with N",
+            2,
+            "2 Oct 06:00:01",
+            "3 Oct 06:00:01",
+            "cron"
+          ]
+        ],
+        "title": "Error signatures"
+      },
+      {
+        "type": "text",
+        "text": "One signature, one component: one incident. The exception under it is `decimal.InvalidOperation` in `parse_amount`, both times. [high]",
+        "title": "Error signatures"
+      },
+      {
+        "type": "table",
+        "columns": [
+          "Option",
+          "Evidence",
+          "Cost",
+          "What it does not fix"
+        ],
+        "rows": [
+          [
+            "Roll back to d22ee8f and re-run the 2 Oct file",
+            "the frame is in code 49bc16d changed; d22ee8f imported 78 orders on 30 Sep and 1 Oct; nothing was saved from the failing file, so the re-run cannot duplicate",
+            "the report's `--adjustments` (c376ea1) goes with it until the fix is deployed",
+            "the cause; a fix is still needed before c376ea1 returns"
+          ],
+          [
+            "Quarantine the row and re-run",
+            "one file, one trace; if the bad value is in one row, the rest imports",
+            "finding the row by hand; the next export may carry the same value",
+            "anything in the code"
+          ],
+          [
+            "Do nothing until the fix",
+            "SEV2, contained to one file a day",
+            "another day missing for finance every morning",
+            "nothing"
+          ]
+        ],
+        "title": "Mitigation options"
+      },
+      {
+        "type": "code",
+        "code": "Incident: nightly order import failing since 2 Oct\nSeverity: SEV2 (finance and the admin panel have no orders of 2 Oct; no workaround)    Status: identified\nSince: 2 Oct 06:00 CEST                  Next update: 3 Oct 12:00\n\nWhat we know\n- The import of orders-2026-10-02.csv exits with an error at 06:00 on 2 and 3 Oct (log)\n- The error is in amount parsing; the first failing run is the first run after the 1 Oct 18:05 deploy (log)\n- Nothing from the failing file was saved; a re-run after a fix is safe (log, importer.py)\n\nImpact\n- No order of 2 Oct in the database since 2 Oct 06:00; 3 Oct not yet attempted\n\nWhat was done\n- 09:00 triage from the log (lead)\n\nNext\n- 09:15 root cause with bug-hunt (fix)\n- 12:00 decision: roll back to d22ee8f tonight, or deploy the fix (lead)\n",
+        "title": "Status update"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Lead: decide between rollback and fix by 12:00; keep this timeline.",
+          "Comms: send the status update to finance now; next at 12:00.",
+          "Fix: run `bug-hunt` with the trace from acme-orders.log:10-26, `logs/acme-orders.log` and the repository: `/software-engineering:bug-hunt the nightly import exits 1 since 2 Oct, trace in logs/acme-orders.log`.",
+          "After the fix: `change-review` of the fix before deploy, and `postmortem` once a run succeeds."
+        ],
+        "title": "Roles and next steps"
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "bug-hunt",
+    "why": "The first error's trace (acme-orders.log:10-26), the log and the repository: the cause before any fix."
+  },
+  "cost": {
+    "tokens": 96000,
+    "money": 1.3,
+    "currency": "USD",
+    "minutes": 12
+  }
+}
