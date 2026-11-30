@@ -257,6 +257,9 @@ def recorded_outputs(record: Json, lang: str, link: str, *, document_run: bool) 
 def checkout_summary(run: Run, repo: Path, lang: str) -> str:
     """Compare the explicitly supplied checkout to the commit on the run, without refreshing the index."""
     where = inline(str(repo))
+    unavailable = (
+        f"Git nije potvrdio stanje radne kopije {where}." if lang == "sr" else f"Git could not verify checkout {where}."
+    )
     try:
         head = worktree.git(repo, "--no-optional-locks", "rev-parse", "--verify", "HEAD")
         state = worktree.git(
@@ -272,13 +275,9 @@ def checkout_summary(run: Run, repo: Path, lang: str) -> str:
             "--ignore-submodules=none",
         )
     except worktree.Refused:
-        head = state = None
-    if head is None or state is None or head.returncode or state.returncode:
-        return (
-            f"Git nije potvrdio stanje radne kopije {where}."
-            if lang == "sr"
-            else f"Git could not verify checkout {where}."
-        )
+        return unavailable
+    if head.returncode or state.returncode:
+        return unavailable
     commit = head.stdout.strip()
     if state.stdout:
         return (
