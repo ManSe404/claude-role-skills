@@ -77,7 +77,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
    ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
    `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and
-   `ai-review` write theirs since phase 2, item 1
+   `ai-review` write theirs since phase 2, item 1, and so do the `ds-` skills, the data-engineer pack and `ai-pattern`, `ai-stack`,
+   `ai-architecture`, `data-platform`, `data-model` and `data-map`
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
@@ -159,8 +160,7 @@ when its eval passes three runs out of three and the process enters the catalogu
    after the yes, into `docs/diagrams/`; the records of the three conditional reviews carry `facts.data`,
    `facts.components` and `facts.regions`, which the report's Data, Cloud and AI sections read, and the AI condition of
    the template names the model libraries `ai_inventory.py` knows. The pattern is "Moving a skill to records" in
-   `shared/record-format.md` ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)). Open:
-   `solution-blueprint` joins pages only and does not see the records of `arch-c4` and the three reviews; the cloud
+   `shared/record-format.md` ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md)). Open: the cloud
    condition finds CloudFormation and ARM templates by file name only, while `cloud_inventory.py` reads any JSON or
    YAML template.
    The data-scientist pack writes records too, the steps of `model-build` (section templates `decision` for
@@ -171,11 +171,18 @@ when its eval passes three runs out of three and the process enters the catalogu
    `pipeline-incident`, `decision` for `data-migration`, `map` for `data-product`); run alone, each makes a run at the
    level of its work, a feature for a source or a served table, a task for a failed run, the architecture for the
    platform's checks, its bill or an estate to move.
+   The rest of the AI and data architect packs writes records too: `ai-pattern`, `ai-stack` and `data-platform`
+   (section template `decision`; the ADR drafts of `ai-pattern` and `data-platform` are `code` blocks from the `adr`
+   template, checked by `doc_check.py`, that go into `docs/adr/` after the yes), and `ai-architecture`, `data-model`
+   and `data-map` (`map`; the drawing, the model with its DDL draft and the lineage are blocks of the section, which the
+   report draws). Run alone, each makes an architecture-level run with an HTML report. `solution-blueprint` reads the
+   step records in the pages folder's runs as it reads pages (`join_facts.py`), so the `new-solution` chain still
+   joins `ai-pattern`, `ai-stack` and `data-platform`.
    The moved skills close the gaps their archetype warns about (from phase 1, item 6): `codebase-map`'s record has
    `facts.components`, and `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items in the
-   record's `open`, and `ds-experiment` and `data-migration` their calls in the record's `decisions`. Still open:
-   `facts.open` on the review pages of `bug-hunt` and `impact`, and a `decision` block on `ai-stack`, `metric-spec` and
-   `arch-evolve`.
+   record's `open`, `ds-experiment` and `data-migration` their calls in the record's `decisions`, and `ai-stack` its
+   variants in a `decision` block. Still open: `facts.open` on the review pages of `bug-hunt` and `impact`, and a
+   `decision` block on `metric-spec` and `arch-evolve`.
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
    `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; the records of
    `codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items, which

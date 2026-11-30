@@ -998,3 +998,47 @@ def test_the_c4_example_carries_its_mermaid_diagrams_whole_and_checked(tmp_path:
         assert result["ok"] and result["warnings"] == [], (name, result)
     nested = [b for b in record["section"]["blocks"] if b["type"] == "nested"]
     assert len(nested) == 1
+
+
+ADR_SKILLS = [
+    ROOT / "plugins" / p / "skills" / s
+    for p, s in (("ai-architect", "ai-pattern"), ("data-architect", "data-platform"))
+]
+
+
+@pytest.mark.parametrize("skill", ADR_SKILLS, ids=[s.name for s in ADR_SKILLS])
+def test_a_decision_example_carries_its_adr_draft_whole_and_checked(tmp_path: Path, skill: Path) -> None:
+    """The deciding skills put the ADR draft into their record as one code block from the `adr` template
+    (record-format.md, "A document for the repository"): its place is under docs/adr/, the decision names it, and it
+    passes doc_check."""
+    record = read(skill / "references" / "example-record.json")
+    codes = [
+        b for b in record["section"]["blocks"] if b["type"] == "code" and b.get("where", "").startswith("docs/adr/")
+    ]
+    assert len(codes) == 1
+    place = codes[0]["where"]
+    assert re.fullmatch(r"docs/adr/\d{4}-[a-z0-9-]+\.md", place), place
+    assert [d["adr"] for d in record["decisions"] if "adr" in d] == [place]
+    path = tmp_path / place.rsplit("/", 1)[1]
+    path.write_text(codes[0]["code"], encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(skill / "scripts" / "doc_check.py"), str(path), "--template", "adr"],
+        capture_output=True, text=True, check=False, timeout=60,
+    )  # fmt: skip
+    result = json.loads(proc.stdout)
+    assert result["ok"] and result["warnings"] == [], result
+
+
+MAP_SKILLS = [
+    s for s in SECTION_SKILLS if SECTION_LINE.findall((s / "SKILL.md").read_text(encoding="utf-8")) == ["map"]
+]
+
+
+@pytest.mark.parametrize("skill", MAP_SKILLS, ids=[s.name for s in MAP_SKILLS])
+def test_a_map_record_keeps_its_drawing_in_the_section(skill: Path) -> None:
+    """A skill whose section template is `map` draws what exists: the drawing is a block of its section, which the
+    report renderer draws (the map archetype asks for one), never a page of the skill's own."""
+    record = read(skill / "references" / "example-record.json")
+    drawings = {"graph", "flowchart", "architecture", "model", "nested"}
+    assert drawings & {b["type"] for b in record["section"]["blocks"]}, skill.name
+    assert record["facts"].get("components"), "a map names its components for the report's level sections"

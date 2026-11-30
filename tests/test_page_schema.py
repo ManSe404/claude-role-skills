@@ -197,8 +197,14 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
 def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far() -> None:
     """Skills move to records one at a time, when a process takes them in (ADR 0010); a move updates this list."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == [
+        "ai-architect/ai-architecture",
+        "ai-architect/ai-pattern",
         "ai-architect/ai-review",
+        "ai-architect/ai-stack",
         "cloud-architect/cloud-review",
+        "data-architect/data-map",
+        "data-architect/data-model",
+        "data-architect/data-platform",
         "data-architect/data-review",
         "data-engineer/data-cost",
         "data-engineer/data-migration",
@@ -223,7 +229,8 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-review", "cloud-review", "data-review", "data-cost", "data-migration", "data-product", "data-quality",
+        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-review", "data-map", "data-model",
+        "data-platform", "data-review", "data-cost", "data-migration", "data-product", "data-quality",
         "pipeline-incident", "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment",
         "ds-explore", "ds-frame", "arch-c4", "code-audit", "codebase-map", "dependency-audit", "security-audit",
         "test-gap", "threat-model",

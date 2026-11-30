@@ -13,14 +13,14 @@ Read in this order:
 | 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-29 |
 | 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-30 |
 | 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-30 |
-| 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-29 |
-| 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-29 |
+| 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-30 |
+| 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-30 |
 | 6 | [product/features/data-engineer.md](product/features/data-engineer.md) | the same for the data-engineer pack | current | 2026-11-30 |
 | 7 | [product/features/data-analyst.md](product/features/data-analyst.md) | the same for the data-analyst pack | current | 2026-11-16 |
 | 8 | [product/features/data-scientist.md](product/features/data-scientist.md) | the same for the data-scientist pack | current | 2026-11-16 |
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-29 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-29 |
-| 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-16 |
+| 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-30 |
 | 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-30 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, where pages go, and how to write a repository profile | current | 2026-11-29 |
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-30 |
@@ -42,7 +42,7 @@ Read in this order:
 | 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-30 |
 | 22a | [reference/configuration.md](reference/configuration.md) | every environment variable and configuration file, its default and the code that reads it | current | 2026-11-29 |
 | 22b | [reference/cli.md](reference/cli.md) | every shared script, tool and make target, with its commands, flags and exit codes | current | 2026-11-30 |
-| 22c | [reference/data-model.md](reference/data-model.md) | the file formats the repository defines, each with its schema, prose and check | current | 2026-11-29 |
+| 22c | [reference/data-model.md](reference/data-model.md) | the file formats the repository defines, each with its schema, prose and check | current | 2026-11-30 |
 | 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-29 |
 | 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-29 |
 | 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-29 |
