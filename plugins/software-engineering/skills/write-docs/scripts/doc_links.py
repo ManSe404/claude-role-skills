@@ -39,7 +39,9 @@ HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 CODE_SPAN = re.compile(r"`+[^`]*`+")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
-LOCAL = re.compile(r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|(?<![\w.])/tmp/|[A-Za-z]:\\Users\\)")
+LOCAL = re.compile(
+    r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|(?<![\w.])/tmp/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)"
+)
 MAX_FILES = 5000
 MAX_BYTES = 2_000_000
 
@@ -146,9 +148,9 @@ class Checker:
                 return {**where, "why": f"it points at {relative(old, self.root)}, which moved", "suggest": suggest}
         if not dest.exists():
             return {**where, "why": "no such file or folder in the repository"}
-        if anchor and dest.is_file() and dest.suffix.lower() in (".md", ".markdown"):
-            if anchor.lower() not in self.anchors_of(dest):
-                return {**where, "why": f"no heading gives the anchor #{anchor}"}
+        markdown = dest.is_file() and dest.suffix.lower() in (".md", ".markdown")
+        if anchor and markdown and anchor.lower() not in self.anchors_of(dest):
+            return {**where, "why": f"no heading gives the anchor #{anchor}"}
         return None
 
 
