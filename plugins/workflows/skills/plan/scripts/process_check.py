@@ -77,7 +77,8 @@ SKELETON = ("assess", "decide", "plan", "do", "check", "report")
 LEVELS = ("architecture", "epic", "feature", "task")
 # The kinds of input of ADR 0020, which grow as tasks of a new kind become rules: table is research (ADR 0011),
 # run-records a failed load's run records, period a period that closes on a platform (a monthly review), request new
-# work for a repository in the person's words, to be specified and planned (a feature or an epic).
+# work for a repository in the person's words, to be specified and planned (a feature or an epic), infra-findings the
+# findings of a cloud review (or a cloud-design decision) to be carried out in the infrastructure code.
 INPUTS = (
     "repository",
     "diff",
@@ -89,6 +90,7 @@ INPUTS = (
     "run-records",
     "period",
     "request",
+    "infra-findings",
 )
 CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"

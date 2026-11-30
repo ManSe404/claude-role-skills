@@ -18,7 +18,8 @@ to fix first. It writes one step record and changes nothing. For the software's 
 `arch-review`; for a data platform, `data-review`; for an AI solution, `ai-review`.
 
 Input: a repository, a saved export, or both, and any requirements or brief. Default: the current repository. In a
-process the runner also gives a run folder, a step number and the records to read.
+process the runner also gives a run folder, a step number and the records to read. After `iac-change` (the check step
+of `cloud-fix`) it also gives the run's worktree, the earlier review and the change's record: review the worktree.
 
 ## Steps
 
@@ -38,13 +39,17 @@ process the runner also gives a run folder, a step number and the records to rea
    flagged (`flag`: warn or bad) and the finding named in its details.
 7. Order: what is open to the internet right now first, then what loses data or a zone, then what makes it hard to run,
    then the rest. Say what you would leave alone and why.
-8. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
+8. On the branch after `iac-change`: for each finding the scope accepted, say whether it is closed (its hit gone from
+   step 2's inventory of the worktree and the line reads as the fix said) or not, in a table Findings closed (finding,
+   before, now, closed) after By pillar, and name every new finding the change brought. The verdict's tone is `bad`
+   while an accepted finding is open or a new high finding appeared: it is the gate.
+9. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> cloud-review --level architecture --git REPO` prints
    the run id and the folder and records the commit REPO is at (for a saved export outside a repository, leave `--git` out); the step is `01`.
-9. Write the record (Output) as `RUN_FOLDER/records/NN-cloud-review.json`, with that run id and the records you
-   read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
-   every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-10. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to do
+10. Write the record (Output) as `RUN_FOLDER/records/NN-cloud-review.json`, with that run id and the records you
+    read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
+    every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
+11. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to do
     first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
     `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
     `report.html` is.
@@ -58,7 +63,8 @@ One step record and no page of its own (ADRs 0012, 0022): the report draws this 
 Section template: `review`. `section` holds what only the review shows: `title` "Cloud review", an `intro` naming
 the commit and the export, `stats` (findings by severity, hits confirmed of hits read, pillars affected, public
 resources) and titled `blocks` in this order: Where they sit (`nested`, the problem spots flagged), By pillar (table:
-pillar, findings, highest severity, the one to fix first), Code and deployment (table, only with an export), Order of
+pillar, findings, highest severity, the one to fix first), Findings closed (table, only on a branch after
+`iac-change`), Code and deployment (table, only with an export), Order of
 the fixes (list), What to leave alone (list), What this review did not cover (list), Assumptions (list). The rest goes
 in the record's own fields, never in a block:
 

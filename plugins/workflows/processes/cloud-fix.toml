@@ -1,0 +1,96 @@
+# Fix cloud findings: from a cloud review to a reviewed change of the infrastructure code on its own branch (ADRs 0011,
+# 0013, 0015, 0017, 0020, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: execution. Carrying out accepted findings is execution (ADR 0011); the executor iac-change writes the change
+# to Terraform, Bicep, ARM or CloudFormation on the run's branch in the run's worktree, outside the folder that holds
+# the repositories (ADRs 0013, 0019). Nothing is planned or applied against a cloud account: applying the merged change
+# stays the person's.
+# Level: task, one pull request in one deployable (one Terraform root, one Bicep or CloudFormation deployment) with no
+# new contract (ADR 0020). Findings across several deployments are an epic, a change that adds an outside system or
+# moves a boundary is architecture: then no template matches and the planner proposes two.
+# Input: infra-findings, the findings of a cloud review (or a cloud-design decision) that the person wants carried out
+# in the infrastructure code. A cloud-review record of the same commit may stand in for the first step: the planner
+# drops it as a deviation whose `why` names that record, and the plan's ask names it for iac-change.
+# Approvals (ADR 0017): the plan; the scope after cloud-review, where the person names the findings to fix (each with
+# the fix the review wrote) or sends it back; and the merge, after which the runner pushes the branch and opens the pull
+# request with the commands in iac-change's record. Merging and applying stay the person's.
+# Gates: the repository's own checks after iac-change, through gates.py and the profile's commands, three failures in
+# a row at most (ADR 0017), beside the offline validators iac-change runs itself (a missing validator is recorded,
+# never a pass); then the verdict of cloud-review on the branch, which is bad while a finding the scope accepted is not
+# closed or the change brought a new high finding, and goes back to the planner before the merge approval.
+
+name = "cloud-fix"
+family = "execution"
+level = "task"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Fix accepted cloud findings in the infrastructure code: review the estate, wait for the person to name the findings to fix, write the change on the run's own branch until the repository's checks and the offline validators pass, review the branch again until the accepted findings are closed, and after the person's merge approval push the branch and open the pull request. Nothing is planned or applied against a cloud account. Ends in one report."
+inputs = ["infra-findings"]
+changes_code = true
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 15 }
+gates = [
+  { name = "the repository's checks", after = "iac-change", check = "gates" },
+  { name = "findings closed", after = "cloud-review-again", check = "cloud-review-again" },
+]
+
+[phases.assess]
+steps = [
+  { skill = "cloud-review" },
+]
+
+[phases.decide]
+none = "The person decides at the scope approval: the findings to fix, each with the fix the review wrote, or sends the review back (ADR 0017). A fix that needs a new decision (another tier, another region, a migration in steps) is cloud-design's, and the planner proposes it instead."
+
+[phases.plan]
+none = "A task has no children (ADR 0011); a finding the change cannot close is a finding of iac-change's record, and the report's Next list names it."
+
+# The executor: the accepted fixes in the fewest lines, committed on run/<run-id> in the run's worktree, checked by the
+# repository's own checks and the offline validators this machine has; the pull request is written into its record.
+[phases.do]
+steps = [
+  { skill = "iac-change", reads = ["cloud-review"] },
+]
+
+# The same review on the branch: it says which accepted findings are closed and whether the change brought a new one.
+[phases.check]
+steps = [
+  { skill = "cloud-review", id = "cloud-review-again", reads = ["cloud-review", "iac-change"] },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; iac-change's section is the pull request's description (ADR 0022)."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (one pull request in one deployable, no new contract), the template and the repository before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "cloud-review"
+note = "The person names the findings to fix, each with the fix the review wrote, or sends the review back; iac-change changes only what is named here."
+
+[[approvals]]
+point = "merge"
+after = "cloud-review-again"
+note = "The person approves the push and the pull request after the second review; the runner then runs the commands in iac-change's record (work.publish). Merging the pull request and applying the change are the person's."
+
+[report]
+base = "execution"
+
+[[report.sections]]
+name = "review"
+title = "The review"
+from = ["cloud-review"]
+
+[[report.sections]]
+name = "change"
+title = "The change"
+from = ["iac-change"]
+not_covered = ["Planning and applying the change against the cloud account: the person's, after the merge, starting with a read of `terraform plan` or its equivalent."]
+
+[[report.sections]]
+name = "recheck"
+title = "The findings closed"
+from = ["cloud-review-again"]

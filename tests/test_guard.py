@@ -467,6 +467,53 @@ def test_an_executor_reads_freely_and_asks_before_going_online(worktrees: Path) 
     assert kind(ex(tree, "WebFetch", worktrees, url="https://example.com")) == "ask"
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "terraform plan -out=plan.tfplan",
+        "terraform -chdir=infra/terraform apply -auto-approve",
+        "tofu destroy",
+        "terraform import azurerm_redis_cache.sessions /subscriptions/x",
+        "terraform state list",
+        "terraform output -json",
+        "az deployment group create -g rg -f infra/bicep/main.bicep",
+        "az bicep build --file infra/bicep/main.bicep",
+        "aws cloudformation deploy --template-file infra/cloudformation/reports.yaml",
+        "gcloud projects list",
+        "kubectl get pods",
+        "cat infra/terraform/terraform.tfstate",
+        "grep password infra/terraform/prod.tfvars",
+        "head ~/.aws/credentials",
+        "cat $HOME/.azure/azureProfile.json",
+        "terraform show terraform.tfstate.backup",
+    ],
+)
+def test_an_executor_never_touches_a_cloud_account_or_its_credentials(worktrees: Path, command: str) -> None:
+    """ADR 0013: an executor changes code on its branch; plan, apply and the account are the person's (iac-change)."""
+    result = ex(worktrees / "acme" / RUN_ID, "Bash", worktrees, command=command)
+    assert kind(result) == "deny", command
+    assert "never touches a cloud account" in result["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_an_executor_validates_offline_and_reads_no_secret_file(repo: Path, worktrees: Path) -> None:
+    tree = worktrees / "acme" / RUN_ID
+    for command in (
+        "terraform fmt -check -diff infra/terraform/data.tf",
+        "terraform -chdir=infra/terraform validate -no-color",
+        "bicep build infra/bicep/main.bicep --stdout --no-restore",
+        "cfn-lint infra/cloudformation/reports.yaml",
+        "cat infra/terraform/data.tf",
+    ):
+        assert ex_bash(tree, command, worktrees) is None, command
+    assert ex_bash(tree, "terraform -chdir=infra/terraform init -backend=false", worktrees) == "ask", "the opt-in"
+    state = tree / "infra" / "terraform" / "terraform.tfstate"
+    assert kind(ex(tree, "Read", worktrees, file_path=str(state))) == "deny"
+    assert kind(ex(tree, "Read", worktrees, file_path=str(Path.home() / ".aws" / "credentials"))) == "deny"
+    assert ex(tree, "Read", worktrees, file_path=str(tree / "infra" / "terraform" / "data.tf")) is None
+    # An analysis skill is not an executor: the same read asks nothing of the guard.
+    assert pre(repo, "Read", file_path=str(state)) is None
+
+
 def test_the_executor_takes_the_worktree_root_from_worktree_py(repo: Path) -> None:
     """Without CLAUDE_WORKTREES_DIR the root is worktree.py's default under HOME (ADR 0019)."""
     home = Path.home() / ".cache" / "claude-role-skills-tests" / uuid.uuid4().hex

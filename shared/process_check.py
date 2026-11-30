@@ -77,7 +77,8 @@ SKELETON = ("assess", "decide", "plan", "do", "check", "report")
 LEVELS = ("architecture", "epic", "feature", "task")
 # The kinds of input of ADR 0020, which grow as tasks of a new kind become rules: table is research (ADR 0011),
 # run-records a failed load's run records, period a period that closes on a platform (a monthly review), request new
-# work for a repository in the person's words, to be specified and planned (a feature or an epic).
+# work for a repository in the person's words, to be specified and planned (a feature or an epic), infra-findings the
+# findings of a cloud review (or a cloud-design decision) to be carried out in the infrastructure code.
 INPUTS = (
     "repository",
     "diff",
@@ -89,6 +90,7 @@ INPUTS = (
     "run-records",
     "period",
     "request",
+    "infra-findings",
 )
 CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"
@@ -455,7 +457,9 @@ def plan_against_template(plan: Json, template: Json, skills: set[str]) -> list[
         errs.append(f"plan.family: {plan['family']}, but the template {template['name']} is {template['family']}")
     if plan["level"]["name"] != template["level"]:
         errs.append(f"plan.level.name: {plan['level']['name']}, but {template['name']} works at {template['level']}")
-    phase_of = {s["skill"]: s["phase"] for s in steps_of(template)}
+    phases_of: dict[str, list[str]] = {}  # a skill may run twice, as cloud-review does in cloud-fix (by its id)
+    for template_step in steps_of(template):
+        phases_of.setdefault(template_step["skill"], []).append(template_step["phase"])
     named = {d["skill"]: d for d in plan["deviations"]}
     replaced = {d["replaces"] for d in plan["deviations"] if d["action"] == "swap" and "replaces" in d}
     for i, step in enumerate(plan["steps"]):
@@ -465,15 +469,19 @@ def plan_against_template(plan: Json, template: Json, skills: set[str]) -> list[
             errs.append(
                 f"plan.steps[{i}].phase: {step['phase']} is not a phase of the skeleton ({', '.join(SKELETON)})"
             )
-        elif step["skill"] in phase_of and step.get("phase", phase_of[step["skill"]]) != phase_of[step["skill"]]:
-            errs.append(f"plan.steps[{i}].phase: the template puts {step['skill']} in {phase_of[step['skill']]}")
+        elif (
+            step["skill"] in phases_of
+            and step.get("phase", phases_of[step["skill"]][0]) not in phases_of[step["skill"]]
+        ):
+            where = " and ".join(phases_of[step["skill"]])
+            errs.append(f"plan.steps[{i}].phase: the template puts {step['skill']} in {where}")
         deviation = named.get(step["skill"])
-        if step["skill"] not in phase_of and not (deviation and deviation["action"] in ("add", "swap")):
+        if step["skill"] not in phases_of and not (deviation and deviation["action"] in ("add", "swap")):
             errs.append(f"plan.steps[{i}].skill: {step['skill']} is not in the template; record it as an add or swap")
-    planned = {s["skill"] for s in plan["steps"]}
-    for skill in phase_of:
+    planned = [s["skill"] for s in plan["steps"]]
+    for skill, phases in phases_of.items():
         explained = skill in replaced or (skill in named and named[skill]["action"] == "drop")
-        if skill not in planned and not explained:
+        if planned.count(skill) < len(phases) and not explained:
             errs.append(f"plan.steps: the template's step {skill} is missing; drop or swap it with a reason")
     gate_names = {g["name"] for g in plan["gates"]}
     for gate in template["gates"]:

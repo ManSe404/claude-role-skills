@@ -25,7 +25,11 @@ worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, ADR 0019), the pages folder or
 anywhere else, the person's own working copy among them. A git push, every gh call that talks to GitHub, and the git
 commands that leave or rewrite the run's branch (merge, rebase, pull, switch, branch, tag, worktree, checkout -b) are
 refused wherever they run: the runner pushes and opens the pull request after the person's merge approval (ADR 0017).
-Going online otherwise asks, as for every skill. The worktree root's variable and default and the form of a run id come
+An executor never touches a cloud account either: the cloud command lines (az, aws, gcloud, kubectl, pulumi and the
+like), terraform or tofu plan, apply, destroy, import, refresh, state, output and console, and a read of a state,
+variable or parameter file or of a credentials folder in the home folder (~/.aws, ~/.azure, ~/.config/gcloud,
+~/.terraform.d, ~/.kube) are refused (ADR 0013). Going online otherwise asks, as for every skill, so `terraform init`
+that fetches providers runs only on the person's click. The worktree root's variable and default and the form of a run id come
 from worktree.py beside this script, the one place that names them.
 
 After the user's next message the guard steps aside, so what a skill does "after the yes" runs under the normal
@@ -90,6 +94,14 @@ INSTALLERS = {
     ("brew", "install"), ("cargo", "install"), ("go", "install"), ("go", "get"), ("dotnet", "add"),
 }  # fmt: skip
 TERRAFORM_ONLINE = {"init", "plan", "apply", "refresh", "import", "destroy", "get", "providers"}
+# What an executor never runs or reads, even in its worktree: a cloud account and its credentials (ADR 0013).
+ACCOUNT_COMMANDS = {
+    "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "helm", "pulumi", "cdk", "cdktf", "sam", "azd", "eksctl", "doctl",
+}  # fmt: skip
+IAC_PROGRAMS = {"terraform", "tofu"}
+IAC_ACCOUNT = {"plan", "apply", "destroy", "import", "refresh", "state", "output", "console", "taint", "untaint", "login"}
+SECRET_SUFFIXES = (".tfstate", ".tfstate.backup", ".tfvars", ".tfvars.json", ".bicepparam")
+SECRET_HOMES = (".aws", ".azure", ".config/gcloud", ".terraform.d", ".kube")
 NETWORK_CODE = re.compile(r"\burllib\.request\b|\brequests\.(get|post|put|head|Session)\b|\bhttp\.client\b|\bsocket\.")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.([A-Za-z]{2,24})\b")
@@ -412,6 +424,32 @@ def leaves_the_branch(simple: Simple) -> str | None:
     return None
 
 
+def secret_file(path: Path | None, env: dict[str, str]) -> bool:
+    """A Terraform state, variable or parameter file, or a file in a credentials folder of the home folder."""
+    if path is None:
+        return False
+    if path.name.endswith(SECRET_SUFFIXES) or ".tfstate." in path.name:
+        return True
+    home = Path(env.get("HOME") or Path.home())
+    return any(inside(path, home / folder) for folder in SECRET_HOMES)
+
+
+def account_in(simple: Simple, env: dict[str, str]) -> str | None:
+    """Why a command would reach a cloud account or read its credentials, which an executor never does (ADR 0013)."""
+    words, here = simple
+    name, args = command_name(words)
+    first = next((a for a in args if not a.startswith("-")), "")
+    if name in ACCOUNT_COMMANDS:
+        return f"it runs {name}, which talks to a cloud account"
+    if name in IAC_PROGRAMS and first in IAC_ACCOUNT:
+        return f"it runs {name} {first}, which reads or changes the cloud account or its state"
+    for word in [*args, *redirect_targets(words)]:
+        value = word.split("=", 1)[1] if word.startswith("-") and "=" in word else word
+        if value and not value.startswith("-") and secret_file(resolve(value, here, env), env):
+            return f"it reads {value}, which holds state, variables or credentials"
+    return None
+
+
 def online_in(simple: Simple) -> str | None:
     name, args = command_name(simple[0])
     first = next((a for a in args if not a.startswith("-")), "")
@@ -604,6 +642,12 @@ def pre(
                 f"Allow {tool} on {target}?",
             )
         return None
+    if tool == "Read" and executor and secret_file(resolve(str(data.get("file_path") or ""), cwd, env), env):
+        return decision(
+            "deny",
+            f"{skill} never reads state, variable or parameter files or credentials (ADR 0013): "
+            f"{data.get('file_path')} holds them.",
+        )
     if tool == "Read" and personal:
         path = resolve(str(data.get("file_path") or ""), cwd, env)
         columns = personal_columns(path) if path is not None else []
@@ -635,6 +679,13 @@ def pre(
     if executor:
         for pipeline in pipelines:
             for simple in pipeline:
+                why = account_in(simple, env)
+                if why:
+                    return decision(
+                        "deny",
+                        f"{skill} never touches a cloud account or its credentials: {why}. It changes the code on the "
+                        "run's branch; applying it is the person's, after the merge (ADR 0013).",
+                    )
                 why = leaves_the_branch(simple)
                 if why:
                     return decision(
