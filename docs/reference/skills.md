@@ -14,7 +14,7 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 | [ai-engineering](#ai-engineering) | 0.1.5 | 4 | nothing |
 | [data-architect](#data-architect) | 0.2.19 | 4 | nothing |
 | [data-engineer](#data-engineer) | 0.1.15 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.21 | 4 | nothing |
+| [software-architect](#software-architect) | 0.3.22 | 4 | nothing |
 | [cloud-architect](#cloud-architect) | 0.2.21 | 4 | nothing |
 | [solutions-architect](#solutions-architect) | 0.2.20 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
 | [data-analyst](#data-analyst) | 0.2.17 | 4 | nothing |

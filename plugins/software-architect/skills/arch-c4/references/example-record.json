@@ -3,7 +3,7 @@
   "run": "2026-11-29-1000-arch-c4",
   "step": "01",
   "skill": "arch-c4",
-  "version": "0.3.21",
+  "version": "0.3.22",
   "started": "2026-11-29T10:00:00+01:00",
   "ended": "2026-11-29T10:31:00+01:00",
   "input": {
@@ -173,7 +173,7 @@
   ],
   "verdict": {
     "tone": "warn",
-    "text": "Acme Logistics books, tracks and invoices parcels for counter staff, through an Angular web app, a .NET API that holds the business rules, a Python tracking worker, PostgreSQL and RabbitMQ. A change is most likely to hurt around delivery: the API and the worker can both mark a shipment delivered, but only the API's `/delivered` endpoint issues an invoice, and nothing in this repository calls it. [high]"
+    "text": "This record draws the context, containers and tracking flow. Acme Logistics books, tracks and invoices parcels for counter staff, through an Angular web app, a .NET API that holds the business rules, a Python tracking worker, PostgreSQL and RabbitMQ. A change is most likely to hurt around delivery: the API and the worker can both mark a shipment delivered, but only the API's `/delivered` endpoint issues an invoice, and nothing in this repository calls it. [high]"
   },
   "section": {
     "title": "C4 view",

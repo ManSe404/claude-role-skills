@@ -25,6 +25,9 @@ a page beside the Markdown. `arch-c4` is a step of the architecture assessment. 
 `arch-evolve` measure with `code_graph.py` follows the JavaScript and TypeScript path aliases a repository declares
 (`js_aliases.py`).
 
+The C4 verdict identifies the views the architect drew in the record and distinguishes them from existing diagrams
+that were only checked.
+
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-architect).

@@ -76,7 +76,8 @@ fields, never in a block:
 
 - `findings`: where a change is most likely to hurt, each with its file and line, `fact` when read, `guess` when not;
 - `open`: the questions to settle, worst first;
-- `verdict`: in two sentences what this system is and where a change is most likely to hurt;
+- `verdict`: say what system was mapped, where a change would hurt and which views this step drew or updated in its
+  record. When it only checked existing diagrams, say that. Name repository writes only when they actually happened;
 - `facts`: `scope` (the system at its commit), the counts, `components` (every container and outside system, with
   the drawing's ids), `data` where personal data is kept, `assumptions` and `diagrams` (their places);
 - `next`: the step it proposes, such as `code-audit` or `arch-review`;
