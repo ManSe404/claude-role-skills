@@ -4,7 +4,7 @@ For a person or an agent who will work on this repository. Each step links the d
 page only gives the order.
 
 1. **What and why.** Read [product/vision.md](../product/vision.md) and the [glossary](../product/glossary.md):
-   the role packs are the catalogue of steps, and the process system (partly built: the planner, the runner, ten templates and the first executor skill, `fix`) composes them.
+   the role packs are the catalogue of steps, and the process system (partly built: the planner, the runner, eleven templates and the executor skills `fix`, `implement` and `write-tests`) composes them.
 2. **The rules.** Read [CLAUDE.md](../../CLAUDE.md): the layout, the rules for a skill, the checks.
 3. **Set up and check.** `make install`, then `make check` ([development.md](development.md)). Everything is offline
    and needs no key.

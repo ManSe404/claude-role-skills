@@ -176,6 +176,7 @@ python3 shared/process_check.py list --input table --level feature              
 python3 shared/process_check.py list --input run-records --level task           # a failed load: data-incident
 python3 shared/process_check.py list --input period --level architecture        # a month: platform-month
 python3 shared/process_check.py list --input brief --level architecture         # a brief across areas: new-solution
+python3 shared/process_check.py list --input work-item --level task             # a task ticket: deliver-feature
 python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
   --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
 python3 shared/process_check.py plan new-solution SOLUTION_FOLDER --run 2026-11-30-1000-new-solution \
