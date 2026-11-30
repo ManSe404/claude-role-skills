@@ -73,12 +73,13 @@ the run's branch (and whether that change was taken back), its status, the step 
 Every record, plan and `run.json` names the version of the schema it was written to, `record/1`, so a runner can tell
 which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
-example run folder is in `tests/data/runs/`. The planner writes the plan record, and the eight steps of the
+example run folder is in `tests/data/runs/`. The planner writes the plan record, and the ten steps of the
 architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
-`cloud-review`, `ai-review`), the five of the model build (the `ds-` skills), the seven skills of the data-engineer
-pack, the steps of the data incident and the platform month among them, the four of the data-analyst pack and the
-rest of the AI and data architect packs (`ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model`,
-`data-map`) write their step records; the runner stops any other step, which wrote a page, with "needs a record"
-(roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins pages: their `facts` keep the page
-shape. `run.json` holds the commit the repository was at when `run_folder.py new --git` made the run, so the report of
-a run of one skill names it.
+`cloud-review`, `ai-review`, `security-audit`, `threat-model`), the five of the model build (the `ds-` skills), the
+seven skills of the data-engineer pack, the steps of the data incident and the platform month among them, the four of
+the data-analyst pack and the rest of the AI, data, software and cloud architect packs (`ai-pattern`, `ai-stack`,
+`ai-architecture`, `data-platform`, `data-model`, `data-map`, `arch-style`, `arch-review`, `arch-evolve`,
+`cloud-map`, `cloud-design`) write their step records; the runner stops any other step, which wrote a page, with
+"needs a record" (roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins pages: their `facts`
+keep the page shape. `run.json` holds the commit the repository was at when `run_folder.py new --git` made the run, so
+the report of a run of one skill names it.

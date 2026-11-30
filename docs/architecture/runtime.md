@@ -32,13 +32,14 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
 
 What the page holds and where it goes is in [data.md](data.md).
 
-A skill moved to step records (the eight steps of the architecture assessment, the five of the model build, the
-seven of the data-engineer pack, the four of the data-analyst pack and the rest of the AI and data architect packs
-so far) replaces steps 5 and 6: it writes its record into the run folder the runner gave it and adds it with
-`run_folder.py add`, or, run alone, makes a run of one step (`run_folder.py new`, which records the repository's commit
-with `--git`), adds the record, closes the run and renders its report with `report.py`, then says where the report is.
-It renders no page of its own; `arch-c4` writes its Mermaid diagrams, `test-gap` its first tests, `ai-pattern` and
-`data-platform` their ADR drafts and `data-model` its DDL into the repository only after the person's yes
+A skill moved to step records (the ten steps of the architecture assessment, the five of the model build, the
+seven of the data-engineer pack, the four of the data-analyst pack and the rest of the AI, data, software and cloud
+architect packs so far) replaces steps 5 and 6: it writes its record into the run folder the runner gave it and adds
+it with `run_folder.py add`, or, run alone, makes a run of one step (`run_folder.py new`, which records the
+repository's commit with `--git`), adds the record, closes the run and renders its report with `report.py`, then says
+where the report is. It renders no page of its own; `arch-c4` writes its Mermaid diagrams, `test-gap` its first tests,
+`ai-pattern`, `data-platform`, `arch-style`, `arch-evolve` and `cloud-design` their ADR drafts and `data-model` its DDL
+into the repository only after the person's yes
 ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
 
 ## A workflow chain, today

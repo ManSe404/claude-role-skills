@@ -217,9 +217,10 @@ A skill moves from its page to a step record when a process takes it in
 ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)); the steps, with the exact wording of the
 two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
 `codebase-map` and `arch-c4` are the models of a map (`ai-architecture` and `data-map` of a drawing the report
-draws, `data-model` of a model with its DDL), `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
-`cloud-review` and `ai-review` of a review, `ai-pattern` and `data-platform` of a decision with its ADR draft,
-`ai-stack` of a decision priced by its script, and `ds-frame`, `ds-evaluate` and `ds-experiment` of a decision
+draws, `cloud-map` of nested boxes with flows and reach, `data-model` of a model with its DDL), `code-audit`,
+`dependency-audit`, `test-gap`, `data-review`, `cloud-review` and `ai-review` of a review, `ai-pattern`,
+`data-platform`, `arch-style`, `arch-evolve` and `cloud-design` of a decision with its ADR draft, `ai-stack` and
+`cloud-design` of a decision priced by its script, and `ds-frame`, `ds-evaluate` and `ds-experiment` of a decision
 (research, run alone at the feature level); `pipeline-incident` is the model of an incident (run alone at the task
 level) and `data-product` of a map at the feature level. Check the example record the way the skill run alone makes it, on a scratch pages
 folder, with the skill's own copies:

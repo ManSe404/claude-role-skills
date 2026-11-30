@@ -12,9 +12,16 @@ One brief compared across clouds with real prices, drawn and reviewed the same w
 
 Google Cloud's price list, the Cloud Billing Catalog API, is the one that needs a key: `cloud_prices.py --online` reads it from `GOOGLE_CLOUD_PRICING_API_KEY` ([configuration](../../reference/configuration.md)), sends it only in a header and never prints it. Without the key a Google Cloud item says why it has no price, and the design is costed from a saved table instead; an online run returns the rows it used as a dated table to save for that. Deployment Manager is not read: it reached end of support in 2026, and its successor runs Terraform.
 
-`cloud-review` is the first skill of the pack on the step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
-it is a conditional step of the architecture assessment, renders no page of its own
-([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)), and the others still end in a page.
+Every skill of the pack writes a step record and no page of its own
+([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md),
+[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`map` for
+`cloud-map`, `decision` for `cloud-design`, `review` for `cloud-review`), the findings tied to file:line or to a
+resource of the export, the open questions, and the components, regions and dated costs (`facts`), which the Cloud
+section of a process report reads. `cloud-map` keeps its drawing of nested boxes, with the flows and the reach, as a
+block of its section, and `cloud-design` its ADR draft whole, checked by `doc_check.py` and written into the
+repository only after the yes. In a process a skill adds its record to the run; alone it makes a run of one step at
+the architecture level and renders its report, a page beside the Markdown. `cloud-review` is a conditional step of
+the architecture assessment.
 
 ## More
 

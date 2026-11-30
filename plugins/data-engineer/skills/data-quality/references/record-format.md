@@ -269,9 +269,10 @@ and block cross-references skipped when `render_page.py` is not beside the scrip
 
 ## Moving a skill to records
 
-A skill moves when a process takes it in (ADR 0010), and the eight steps of the architecture assessment
-(claude-role-skills, roadmap phase 2, item 1) show the result: `codebase-map` and `arch-c4` a map, `code-audit`,
-`dependency-audit`, `test-gap`, `data-review`, `cloud-review` and `ai-review` a review. Every analysis step and every
+A skill moves when a process takes it in (ADR 0010), and the ten steps of the architecture assessment
+(claude-role-skills, roadmap phase 2, item 1; the two security steps were born on records) show the result:
+`codebase-map` and `arch-c4` a map, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review`,
+`ai-review`, `security-audit` and `threat-model` a review. Every analysis step and every
 script call stays as it is; only what the skill hands over changes. In one pull request per pack:
 
 1. **Output becomes the section template.** The section opens with "One step record and no page of its own (ADRs
@@ -305,18 +306,17 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    `--git` out. At the feature or task level the report is Markdown only: say where `report.md` is. A skill that
    ended in a note (`page-format.md`) says where `report.md` is first, then `report.html`. When the skill's work ends
    in something it writes into the repository only after the person's yes (the diagrams of `arch-c4`, the first
-   tests of `test-gap`), in a process `open` says it waits for that yes, and run alone the skill asks after the
-   report. `Reads` adds "in a run, the
-   records the runner names"; `Writes` becomes "the record in the run folder and, run alone, its `summary.md` and
-   report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
+   tests of `test-gap`, the ADR drafts of the deciding skills), in a process `open` says it waits for that yes, and
+   run alone the skill asks after the report. `Reads` adds "in a run, the records the runner names"; `Writes`
+   becomes "the record in the run folder and, run alone, its `summary.md` and report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
 3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
    version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
    `started` and `ended` carry a UTC offset (`date -Iseconds`); `status` is `done`, or `blocked` with the reason in
    `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
    does not, minutes from `started` to `ended`.
 4. **A document for the repository.** When the skill's work includes a document the repository keeps (the Mermaid
-   diagrams of `arch-c4`, the ADR drafts of `ai-pattern` and `data-platform`, the DDL draft of `data-model`), the
-   record carries it whole: one `code` block per file, `where` its place in the repository
+   diagrams of `arch-c4`, the ADR drafts of `ai-pattern`, `data-platform`, `arch-style`, `arch-evolve` and
+   `cloud-design`, the DDL draft of `data-model`), the record carries it whole: one `code` block per file, `where` its place in the repository
    (`docs/diagrams/context.md`, `docs/adr/0001-<title>.md`), `code` the file as `doc_check.py --template` passed it
    when a template covers it, and a decision's `adr` names the ADR draft's place. Run alone, the
    skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes

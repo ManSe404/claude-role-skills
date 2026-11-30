@@ -12,8 +12,16 @@ For software architects. The skills decide what shape a system should have, draw
 `arch-review` reads documents, not code. The structure of code that exists (cycles, layer breaks, hidden coupling) is
 part of `code-audit`.
 
-`arch-c4` is the first skill of the pack on the step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
-it renders no page of its own, and the others still end in a page.
+Every skill of the pack writes a step record and no page of its own
+([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md),
+[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`decision`
+for `arch-style` and `arch-evolve`, `map` for `arch-c4`, `review` for `arch-review`), the findings tied to their file
+or document and line, the decisions with the place of their ADR draft, the open questions, and the parts of the
+system as `facts.components`, which the Services section of a process report reads. The documents a repository keeps
+travel in the record whole and reach the repository only after the yes: the Mermaid diagrams of `arch-c4` and the
+ADR drafts of `arch-style` and `arch-evolve`, each checked by `doc_check.py` against its template. In a process a
+skill adds its record to the run; alone it makes a run of one step at the architecture level and renders its report,
+a page beside the Markdown. `arch-c4` is a step of the architecture assessment.
 
 ## More
 

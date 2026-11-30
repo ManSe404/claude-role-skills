@@ -33,19 +33,19 @@
       "name": "software-architect",
       "source": "./plugins/software-architect",
       "description": "Four skills for software architects: arch-style, arch-c4, arch-review and arch-evolve.",
-      "version": "0.3.13"
+      "version": "0.3.14"
     },
     {
       "name": "cloud-architect",
       "source": "./plugins/cloud-architect",
       "description": "Three skills for cloud architects: cloud-map, cloud-design and cloud-review.",
-      "version": "0.2.14"
+      "version": "0.2.15"
     },
     {
       "name": "solutions-architect",
       "source": "./plugins/solutions-architect",
       "description": "Two skills that sit on top of the specialist packs and own the whole: solution-brief and solution-blueprint. Installing it installs the four specialist packs.",
-      "version": "0.2.12"
+      "version": "0.2.13"
     },
     {
       "name": "data-analyst",
@@ -63,7 +63,7 @@
       "name": "workflows",
       "source": "./plugins/workflows",
       "description": "The process system: plan (the planner), run (the runner) and four process templates, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.14"
+      "version": "0.1.15"
     }
   ]
 }
