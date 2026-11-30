@@ -339,6 +339,56 @@ def test_the_data_cloud_and_ai_sections_read_what_the_reviews_records_hold(tmp_p
         assert all(f"### {block['title']}" in markdown for block in data["section"]["blocks"])
 
 
+MODEL_BUILD = ["ds-frame", "ds-explore", "ds-dataset", "ds-evaluate", "ds-experiment"]
+
+
+def test_a_model_build_run_reports_its_five_records_in_markdown(tmp_path: Path) -> None:
+    """The second template, research at the feature level (ADR 0011): planned on a folder whose data holds a split,
+    predictions and an experiment, approved, its five steps added from the example records, and reported in Markdown
+    only (ADR 0022) on the assessment base, each step's chapter drawn by its section template."""
+    env = {"CLAUDE_PAGES_DIR": str(tmp_path / "pages"), "PATH": "/usr/bin:/bin"}
+
+    def run(script: str, *args: str) -> Any:
+        path = ROOT / "shared" / script
+        proc = subprocess.run([sys.executable, str(path), *args], capture_output=True, text=True, timeout=120, env=env)
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return json.loads(proc.stdout)
+
+    data = tmp_path / "acme-churn" / "data"
+    data.mkdir(parents=True)
+    for name in ("snapshots.csv", "train.csv", "test.csv", "predictions.csv", "experiment_clean.csv"):
+        (data / name).write_text("id,churned_60d\n1,0\n", encoding="utf-8")
+    made = run("run_folder.py", "new", "acme-churn", "model-build", "--level", "feature")
+    folder, run_id = Path(made["folder"]), made["run"]
+    plan_file = tmp_path / "00-plan.json"
+    ask = "Marketing wants a churn model; the data is in acme-churn/data and the label is churned_60d."
+    run("process_check.py", "plan", "model-build", str(tmp_path / "acme-churn"), "--run", run_id, "--ask", ask,
+        "--level-rule", "Research beside a feature (ADRs 0011, 0020).", "--chosen-by", "name", "--why", "By name.",
+        "-o", str(plan_file))  # fmt: skip
+    change(plan_file, lambda plan: plan.update(started="2026-11-29T08:30:00+01:00", ended="2026-11-29T08:30:00+01:00"))
+    plan = read(plan_file)
+    assert [s["skill"] for s in plan["steps"]] == MODEL_BUILD and plan["deviations"] == []
+    run("run_folder.py", "add", str(folder), str(plan_file))
+    run("run_folder.py", "approve", str(folder), "--by", "person")
+    for step, skill in zip(plan["steps"], MODEL_BUILD, strict=True):
+        data_ = read(ROOT / "plugins" / "data-scientist" / "skills" / skill / "references" / "example-record.json")
+        data_.update(run=run_id, step=step["step"])
+        data_["input"]["reads"] = step["reads"]
+        source = write(tmp_path / f"{step['step']}-{skill}.json", data_)
+        assert run("run_folder.py", "add", str(folder), str(source))["warnings"] == [], skill
+    (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
+    run("run_folder.py", "close", str(folder), "--status", "done")
+    out = run("report.py", str(folder), "--summary", str(folder / "summary.md"))
+    assert out["html"] is None and not (folder / "report.html").exists()
+    markdown = Path(out["md"]).read_text(encoding="utf-8")
+    names = headings(markdown)
+    assert names[0] == "Problem and approach" and names[-1] == "Records"
+    titles = ["Frame", "Exploration", "Training set audit", "Model evaluation", "Experiment"]
+    assert [names.index(title) for title in titles] == sorted(names.index(title) for title in titles)
+    for skill in MODEL_BUILD:
+        assert TEMPLATES["skills"][skill] in ("decision", "review") and f"`{skill}`" in markdown
+
+
 @pytest.mark.parametrize(
     ("family", "second", "text"),
     [
@@ -813,7 +863,8 @@ def test_the_security_section_names_only_the_security_skills_the_run_did_not_use
 @pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])
 def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, skill: Path) -> None:
     """A skill run alone makes a one-step run with run_folder.py, adds its record and renders the report with its own
-    copies of the scripts; the example record goes through the same commands, at the architecture level."""
+    copies of the scripts; the example record goes through the same commands, at the level its SKILL.md names: HTML
+    beside the Markdown at the architecture or epic level, Markdown only at the feature or task level (ADR 0022)."""
     scripts = skill / "scripts"
     record = read(skill / "references" / "example-record.json")
     assert (record["skill"], record["step"], record["input"]["reads"]) == (skill.name, "01", [])
@@ -825,7 +876,10 @@ def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, 
         proc = subprocess.run([sys.executable, *args], capture_output=True, text=True, check=True, timeout=120, env=env)
         return json.loads(proc.stdout)
 
-    made = run(str(scripts / "run_folder.py"), "new", "acme", skill.name, "--level", "architecture")
+    found = re.search(rf"new <repo> {skill.name} --level ([a-z]+)", (skill / "SKILL.md").read_text(encoding="utf-8"))
+    assert found
+    level = found.group(1)
+    made = run(str(scripts / "run_folder.py"), "new", "acme", skill.name, "--level", level)
     folder = Path(made["folder"])
     record["run"] = made["run"]
     source = write(folder / "records" / f"01-{skill.name}.json", record)
@@ -833,7 +887,10 @@ def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, 
     (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
     assert run(str(scripts / "run_folder.py"), "close", str(folder), "--status", "done")["status"] == "done"
     out = run(str(scripts / "report.py"), str(folder), "--summary", str(folder / "summary.md"))
-    assert out["html"] and Path(out["html"]).is_file()
+    if level in ("architecture", "epic"):
+        assert out["html"] and Path(out["html"]).is_file()
+    else:
+        assert out["html"] is None and not (folder / "report.html").exists()
     markdown = Path(out["md"]).read_text(encoding="utf-8")
     assert markdown.startswith(f"# {record['section']['title']} of acme\n")
     for block in record["section"]["blocks"]:

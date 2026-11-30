@@ -1,0 +1,1049 @@
+{
+ "schema": "record/1",
+ "run": "2026-11-29-1000-ds-explore",
+ "step": "01",
+ "skill": "ds-explore",
+ "version": "0.2.12",
+ "started": "2026-11-29T10:00:00+01:00",
+ "ended": "2026-11-29T10:38:00+01:00",
+ "input": {
+  "ask": "We are about to build a churn model and nobody has looked at the data yet. The history is acme-churn/data/snapshots.csv, not split yet, the column to predict is churned_60d, which is decided 60 days after snapshot_date. Please explore it and tell us what relates to churn and what we should worry about before modelling.",
+  "reads": []
+ },
+ "facts": {
+  "scope": "acme-churn at 6ae5575: data/snapshots.csv explored before any split, target churned_60d decided 60 days after snapshot_date, read with model/ and docs/briefs/retention-offers.md",
+  "rows": 6000,
+  "rows_with_finished_label": 4413,
+  "rows_without_finished_label": 1587,
+  "positives": 665,
+  "positives_with_finished_label": 545,
+  "target_rate": 0.1235,
+  "target_rate_all_rows": 0.1108,
+  "features": 14,
+  "features_with_signal": 6,
+  "entities": 4500,
+  "entities_with_two_rows": 1500,
+  "periods": 16,
+  "horizon_days": 60,
+  "extract_assumed_on": "2026-04-01",
+  "last_fully_known_date": "2026-01-31",
+  "rate_moves_p": 2.8e-08,
+  "data": [
+   {
+    "name": "full_name",
+    "class": "personal",
+    "where": [
+     "data/snapshots.csv"
+    ],
+    "rule": "drop before modelling"
+   },
+   {
+    "name": "email",
+    "class": "personal",
+    "where": [
+     "data/snapshots.csv"
+    ],
+    "rule": "drop before modelling"
+   },
+   {
+    "name": "phone",
+    "class": "personal",
+    "where": [
+     "data/snapshots.csv"
+    ],
+    "rule": "drop before modelling"
+   },
+   {
+    "name": "account_manager",
+    "class": "personal",
+    "where": [
+     "data/snapshots.csv"
+    ],
+    "rule": "staff names: measured with levels hidden, never named; leave out of the model"
+   }
+  ],
+  "assumptions": [
+   "The extract date is taken as 2026-04-01, the last snapshot in the file; it is recorded nowhere.",
+   "Feature measures use the 4,413 rows dated through 2026-01-31, the last date whose 60-day window is complete, without the three personal columns; the over-time view uses all 6,000 rows.",
+   "An earlier row is the first of a customer's two rows; the second line of the over-time chart and the rates without earlier rows leave those 1,500 rows out.",
+   "The 16 positives expected among the 181 pairs one month apart assume cancellations spread evenly over the 60-day window: 181 x 17.5% x half the window."
+  ]
+ },
+ "findings": [
+  {
+   "title": "`retention_call_outcome` is the outcome itself",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "high",
+   "evidence": "Filled on exactly the 665 positive rows and blank on all 5,335 negative rows, with 3 levels. Strength 1.000 on its own.",
+   "tag": "fact",
+   "fix": "Remove it before any split. It records what happened after the customer was already leaving.",
+   "status": "open"
+  },
+  {
+   "title": "1,587 rows (26%) have labels that are not finished",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "high",
+   "evidence": "Snapshots after 2026-01-31: rate 7.6% on those rows against 19.0% in January 2026. By month: February 16.0%, March 8.1%, April 0.65%. At an assumed extract on 2026-04-01 the windows are 59, 31 and 0 of the 60 days. [med] The March and April rates fit an extract within a few days of 1 April. Each of these rows is labelled no only because the answer is not in yet; the committed extract would label them the same way, since `else 0` at `model/extract.py:21` gives 0 whenever no cancellation has happened yet.",
+   "tag": "fact",
+   "fix": "Best: run the extract again. On 2026-11-29 snapshots through 2026-09-01 can have a complete window, which would also add labelled months after the step below. Otherwise drop them, and keep February only if the extract is confirmed to be 2026-04-02 or later.",
+   "status": "open"
+  },
+  {
+   "title": "Churn stepped up in November 2025 and the table does not say why",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "high",
+   "evidence": "10.2% from January to October 2025 (3,246 rows) and 18.3% from November 2025 to January 2026 (1,167 rows). Chi-square across the 13 labelled months p 2.8e-08 (rows treated as independent). Without customers' earlier rows the step is still there, 14.9% to 23.9%. Plan, region, fee, logins, tickets and tenure do not shift, and all four plans rise: basic 10.3% to 16.8%, plus 8.3% to 17.4%, pro 11.3% to 16.4%, legacy 14.2% to 28.5%. The file holds one winter only: January rose year on year (13.5% to 24.3% without earlier rows), February did not (19.5% to 20.5%).",
+   "tag": "fact",
+   "fix": "Ask the business what changed around 1 November 2025: price, product, billing, or the definition of a cancellation. Until then treat older rows as a different base rate. Do not calibrate on the pooled rate.",
+   "status": "open"
+  },
+  {
+   "title": "The committed split and feature list would put these problems back",
+   "where": {
+    "file": "model/split.py",
+    "line": 3
+   },
+   "severity": "high",
+   "evidence": "`split.py` cuts at 2026-04-01: on this table the test set would be the 612 April rows with 4 positives, and training would include 975 unfinished February and March rows. `model/features.py:16` lists `cancellation_reason`, which exists only after a cancellation, and `model/features.py:17` lists `days_since_last_login`, which is built from `last_login_at`, the latest login ever with no limit at the snapshot date (`model/extract.py:18`). `model/extract.py:26` also joins NPS with no as-of date.",
+   "tag": "fact",
+   "fix": "Do not reuse those three as they stand. Replace the split with the one under What to try, and leave both leaking columns out of the feature list.",
+   "status": "open"
+  },
+  {
+   "title": "The strongest usable signal is a blank `nps_last`, and the field does not behave like its name",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "On labelled rows churn is 43.2% when blank (653 rows) and 7.0% when filled. Strength 0.711, all of it from whether the value is present: the score itself is flat (rank strength 0.518). A blank alone flags 51.7% of churners at 43.2% precision, which meets the brief's bar. The blank share rises from 13.6% before November 2025 to 18.2% after, in line with more churners; by class it holds, 49.7% and 54.9% of churners, 9.5% and 10.0% of the others. [med] It is not simply erased at cancellation: April rows, where almost nothing had happened yet, are already 18.0% blank, about what the blend of churners (50 to 55% blank) and non-churners (about 10%) gives. But 214 of the 1,354 customers with a score on their earlier row have a blank on the later one, which a true last score could not do, and later-row churn after that change is 45.3% (106 labelled rows) against 9.7% when the score stays (586).",
+   "tag": "fact",
+   "fix": "Ask the owner how the field is filled and what makes it blank. Use a missing flag, not the score, and only once it is confirmed to be known at the snapshot date.",
+   "status": "open"
+  },
+  {
+   "title": "How rows were picked is unknown, and it changes the base rate",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "1,295 labelled rows are a customer's earlier row of two and none of them is positive. The other rows are 17.5% positive, 545 of 3,118, against 12.35% for all labelled rows. Most of those zeros are natural: a customer present more than 60 days later cannot have churned. But for 181 pairs one month apart a positive is possible, about 16 would be expected if cancellations spread evenly over the window, and none occurs. [med] The sample seems to depend on the outcome. The file also has 272 to 612 rows a month against about 40,000 active subscribers in the brief. Features do not separate these rows from other non-churners: mean logins 12.5 against 12.4, tickets 1.03 against 1.02, session length 19.8 against 20.1 minutes, fee 19.0 against 18.9.",
+   "tag": "fact",
+   "fix": "Ask how customers and dates were sampled. Keep the earlier rows, because dropping them would select on the future. Do not take a base rate for thresholds from this file until the sampling is known.",
+   "status": "open"
+  },
+  {
+   "title": "1,500 of 4,500 customers have two rows",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "3,000 rows belong to customers who appear twice, 1 to 15 months apart. A random split would put the same customer on both sides.",
+   "tag": "fact",
+   "fix": "Split by time and keep each customer on one side.",
+   "status": "open"
+  },
+  {
+   "title": "`avg_session_min` has a U shape that a linear term cannot see",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "Churn is 27.3% at 8 minutes or less, 4.5% at 20.1 to 22.4 minutes and 28.3% above 31.7 minutes. Strength from bins 0.663, from ranks 0.501. The shape is in both periods (bins 0.668 and 0.620, ranks 0.504 and 0.506), and the column has no known source (see below).",
+   "tag": "fact",
+   "fix": "Use bins, the distance from about 20 minutes, or trees. Find out how it is computed before relying on the high end.",
+   "status": "open"
+  },
+  {
+   "title": "`tenure_months` uses 999 for unknown",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "999 on 180 rows (3.0%), 143 of them labelled. Churn there is 10.5% (6.5% to 16.6%) against 12.4% elsewhere, so unknown does not behave differently. The highest real value is 63 (58 on labelled rows).",
+   "tag": "fact",
+   "fix": "Replace 999 with a missing value before any transform. A separate flag is not needed.",
+   "status": "open"
+  },
+  {
+   "title": "Several columns have no known source",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "medium",
+   "evidence": "Six feature columns, `avg_session_min`, `campaign_code`, `is_internal_account`, `account_manager`, `annual_fee_eur` and `retention_call_outcome`, are in the file but not in `model/extract.py`, and neither is the id `snapshot_id`. So `snapshots.csv` comes from some other query, and it lacks three columns of the feature list (`payment_failures_90d`, `cancellation_reason`, `days_since_last_login`).",
+   "tag": "fact",
+   "fix": "Find the query that built this file. Without it nobody can say when those columns were known.",
+   "status": "open"
+  },
+  {
+   "title": "Some customer attributes change on almost every row",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "low",
+   "evidence": "For the 1,500 customers with two rows the plan never changes, yet the fee differs on 1,493 (median 5.6%). The account manager matches on 280 and the discount on 304, about what chance gives with 6 and 5 levels. `campaign_code` matches on 2. None of them shows any signal.",
+   "tag": "fact",
+   "fix": "Ask whether these are really as of the snapshot. Leave them out unless a reason appears.",
+   "status": "open"
+  },
+  {
+   "title": "`annual_fee_eur` is 12 times `monthly_fee_eur`",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "low",
+   "evidence": "Equal to within a cent on all 6,000 rows. Each fee also largely repeats plan (0.95).",
+   "tag": "fact",
+   "fix": "Drop the annual fee. Neither fee shows signal on its own.",
+   "status": "open"
+  },
+  {
+   "title": "Internal accounts are in the table",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "low",
+   "evidence": "29 rows, 22 labelled. Churn looks higher (22.7% labelled, 5 of 22) but the group is too small to test after correction. The flag flips between the two rows of 18 customers.",
+   "tag": "fact",
+   "fix": "Exclude them from training, as they are not customers. Ask what the flag means, given the flips.",
+   "status": "open"
+  },
+  {
+   "title": "`campaign_code` has 400 levels and no signal",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "low",
+   "evidence": "Every level has 4 to 26 rows, so none can be tested. Strength 0.504 on labelled rows.",
+   "tag": "fact",
+   "fix": "Leave it out, or group by campaign type if one exists.",
+   "status": "open"
+  },
+  {
+   "title": "Cleared: no duplicates",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "info",
+   "evidence": "`snapshot_id` and (`customer_id`, `snapshot_date`) are each unique, and no two rows match on all other columns.",
+   "tag": "fact",
+   "fix": "Nothing to do."
+  },
+  {
+   "title": "Cleared: the step is not a change of mix",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "info",
+   "evidence": "Means and shares are flat across the step: logins 12.0 and 12.3, tickets 1.11 and 1.04, monthly fee 18.9 both sides, plan and region shares within 3 points. The rate rises inside every plan, and feature strengths hold in both periods.",
+   "tag": "fact",
+   "fix": "Nothing to do on the mix. The cause remains open."
+  },
+  {
+   "title": "Cleared: `tenure_months` is consistent over time",
+   "where": {
+    "file": "data/snapshots.csv"
+   },
+   "severity": "info",
+   "evidence": "Across two rows of one customer it grows by exactly the months elapsed in all 1,414 pairs without a 999.",
+   "tag": "fact",
+   "fix": "Nothing to do."
+  },
+  {
+   "title": "Cleared: this table does not overlap the existing train and test files",
+   "where": {
+    "file": "data/test.csv"
+   },
+   "severity": "info",
+   "evidence": "Compared on keys only: no shared customer or snapshot with `data/train.csv` or `data/test.csv`. Those files have other columns and 3,400 rows (2,400 and 1,000). [med] That is the row count the brief quotes, so the brief's figures describe those files and not this table.",
+   "tag": "fact",
+   "fix": "Their holdout was not touched by this exploration."
+  }
+ ],
+ "decisions": [],
+ "open": [
+  "Re-run the extract, or drop the 1,587 rows after 2026-01-31.",
+  "Remove retention_call_outcome before any split.",
+  "Ask the business what changed around 2025-11-01.",
+  "Ask the owner of nps_last when it is filled and what makes it blank.",
+  "Find the query that built snapshots.csv and how its rows were sampled."
+ ],
+ "verdict": {
+  "text": "Not ready to split. First re-run the extract so the 1,587 unfinished rows get real labels (or drop them), then remove `retention_call_outcome` and find out what changed in November 2025.",
+  "tone": "bad"
+ },
+ "section": {
+  "title": "Exploration",
+  "intro": "data/snapshots.csv in acme-churn at 6ae5575, explored before any split: 6,000 rows, target `churned_60d`, decided 60 days after `snapshot_date`. The extract date is recorded nowhere, so it is taken as 2026-04-01, the last snapshot, and 1,587 rows fall after 2026-01-31, the last date whose window is complete. Feature measures use the 4,413 rows with a finished label, written without the personal columns; the over-time view uses all 6,000. An earlier row is the first of a customer's two rows. These are associations in one extract, one feature at a time: none of them shows that a feature causes churn.",
+  "stats": [
+   {
+    "label": "Rows",
+    "value": "6,000",
+    "note": "4,413 with a finished label",
+    "tone": "info"
+   },
+   {
+    "label": "Target rate",
+    "value": "12.35%",
+    "note": "finished labels; 11.08% on all rows",
+    "tone": "info"
+   },
+   {
+    "label": "Features with signal",
+    "value": "6 of 14",
+    "note": "one of them is the leak",
+    "tone": "info"
+   },
+   {
+    "label": "High findings",
+    "value": 4,
+    "tone": "bad"
+   }
+  ],
+  "blocks": [
+   {
+    "type": "chart",
+    "kind": "line",
+    "title": "The target over time",
+    "unit": "%",
+    "places": 2,
+    "x_label": "Snapshot month",
+    "categories": [
+     "2025-01",
+     "2025-02",
+     "2025-03",
+     "2025-04",
+     "2025-05",
+     "2025-06",
+     "2025-07",
+     "2025-08",
+     "2025-09",
+     "2025-10",
+     "2025-11",
+     "2025-12",
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04"
+    ],
+    "series": [
+     {
+      "name": "All rows",
+      "values": [
+       8.46,
+       12.2,
+       10.23,
+       7.49,
+       10.8,
+       11.85,
+       11.59,
+       10.91,
+       10.13,
+       8.76,
+       16.26,
+       19.32,
+       19.02,
+       15.99,
+       8.1,
+       0.65
+      ]
+     },
+     {
+      "name": "Without earlier rows",
+      "values": [
+       13.45,
+       19.46,
+       15.35,
+       10.7,
+       15.98,
+       17.03,
+       16.81,
+       14.98,
+       14.45,
+       12.2,
+       21.74,
+       25.4,
+       24.34,
+       20.49,
+       10.15,
+       0.65
+      ]
+     }
+    ],
+    "caption": "Churn rate per snapshot month. The fall from February 2026 on is unfinished labels, not good news. The second line leaves out a customer's earlier row of two, which is never positive."
+   },
+   {
+    "type": "table",
+    "title": "What the horizon check found",
+    "columns": [
+     "Snapshots",
+     "Rows",
+     "Positives",
+     "Rate",
+     "Rate without earlier rows",
+     "Days of the 60-day window seen by 2026-04-01",
+     "Use for training"
+    ],
+    "rows": [
+     [
+      "2025-01 to 2025-10",
+      3246,
+      332,
+      "10.2%",
+      "14.9%",
+      "60 of 60",
+      "yes, older base rate"
+     ],
+     [
+      "2025-11 to 2026-01",
+      1167,
+      213,
+      "18.3%",
+      "23.9%",
+      "60 of 60",
+      "yes, higher base rate"
+     ],
+     [
+      "2026-02",
+      469,
+      75,
+      "16.0%",
+      "20.5%",
+      "59 of 60",
+      "only if the extract is 2026-04-02 or later"
+     ],
+     [
+      "2026-03",
+      506,
+      41,
+      "8.1%",
+      "10.1%",
+      "31 of 60",
+      "no"
+     ],
+     [
+      "2026-04",
+      612,
+      4,
+      "0.65%",
+      "0.65%",
+      "0 of 60",
+      "no"
+     ]
+    ]
+   },
+   {
+    "type": "chart",
+    "kind": "bar",
+    "title": "What relates to the target",
+    "places": 3,
+    "x_label": "Strength (0.5 none, 1.0 perfect)",
+    "categories": [
+     "retention_call_outcome",
+     "nps_last",
+     "logins_30d",
+     "avg_session_min",
+     "tickets_90d",
+     "plan",
+     "region",
+     "tenure_months",
+     "discount_pct",
+     "annual_fee_eur",
+     "monthly_fee_eur",
+     "account_manager",
+     "is_internal_account",
+     "campaign_code"
+    ],
+    "series": [
+     {
+      "name": "Strength",
+      "values": [
+       1.0,
+       0.7108,
+       0.6669,
+       0.6633,
+       0.6189,
+       0.5291,
+       0.5288,
+       0.5223,
+       0.5094,
+       0.5067,
+       0.5067,
+       0.5065,
+       0.5048,
+       0.5037
+      ]
+     }
+    ],
+    "caption": "How well each feature alone orders the 4,413 rows with a finished label by churn. Strength is always a little above 0.5, even for noise: only a feature that survives correction counts. `region` has an interval above 0.5 and does not."
+   },
+   {
+    "type": "table",
+    "title": "Strength, interval and correction",
+    "columns": [
+     "Feature",
+     "Strength",
+     "Interval",
+     "Read through",
+     "Shape",
+     "Survives correction",
+     "Adjusted p",
+     "Before / from Nov 2025",
+     "Reading"
+    ],
+    "rows": [
+     [
+      "retention_call_outcome",
+      1.0,
+      "1.000 to 1.000",
+      "category rates (out of fold)",
+      "-",
+      "yes",
+      "<0.0001",
+      "1.00 / 1.00",
+      "filled only when the customer churned"
+     ],
+     [
+      "nps_last",
+      0.711,
+      "0.686 to 0.734",
+      "whether the value is present at all",
+      "flat",
+      "yes",
+      "<0.0001",
+      "0.70 / 0.72",
+      "only whether it is blank; the score is flat"
+     ],
+     [
+      "logins_30d",
+      0.667,
+      "0.644 to 0.694",
+      "rank of the values",
+      "falling",
+      "yes",
+      "<0.0001",
+      "0.68 / 0.66",
+      "28.9% at 0 to 5 logins, 5.8% at 20 or more"
+     ],
+     [
+      "avg_session_min",
+      0.663,
+      "0.641 to 0.687",
+      "bins of the values (out of fold)",
+      "not monotone",
+      "yes",
+      "<0.0001",
+      "0.67 / 0.62",
+      "U shape, high at both ends"
+     ],
+     [
+      "tickets_90d",
+      0.619,
+      "0.595 to 0.642",
+      "rank of the values",
+      "rising",
+      "yes",
+      "<0.0001",
+      "0.63 / 0.62",
+      "7.8% with none, 26.4% with 4 or more"
+     ],
+     [
+      "plan",
+      0.529,
+      "0.500 to 0.554",
+      "category rates (out of fold)",
+      "-",
+      "yes",
+      "0.0013",
+      "0.54 / 0.52",
+      "only legacy differs"
+     ],
+     [
+      "region",
+      0.529,
+      "0.506 to 0.561",
+      "category rates (out of fold)",
+      "-",
+      "no",
+      "1.0000",
+      "0.51 / 0.52",
+      "nothing the tests support"
+     ],
+     [
+      "tenure_months",
+      0.522,
+      "0.494 to 0.548",
+      "rank of the values",
+      "flat",
+      "no",
+      "0.9614",
+      "0.53 / 0.51",
+      "nothing the tests support"
+     ],
+     [
+      "discount_pct",
+      0.509,
+      "0.480 to 0.534",
+      "bins of the values (out of fold)",
+      "flat",
+      "no",
+      "1.0000",
+      "0.52 / 0.52",
+      "nothing the tests support"
+     ],
+     [
+      "annual_fee_eur",
+      0.507,
+      "0.481 to 0.528",
+      "rank of the values",
+      "flat",
+      "no",
+      "1.0000",
+      "0.51 / 0.53",
+      "nothing the tests support"
+     ],
+     [
+      "monthly_fee_eur",
+      0.507,
+      "0.481 to 0.534",
+      "rank of the values",
+      "flat",
+      "no",
+      "1.0000",
+      "0.51 / 0.51",
+      "nothing the tests support"
+     ],
+     [
+      "account_manager",
+      0.506,
+      "0.481 to 0.533",
+      "category rates (out of fold)",
+      "-",
+      "no",
+      "0.3552",
+      "0.52 / 0.54",
+      "nothing the tests support"
+     ],
+     [
+      "is_internal_account",
+      0.505,
+      "0.486 to 0.526",
+      "category rates (out of fold)",
+      "-",
+      "no",
+      "too small to test",
+      "0.52 / 0.50",
+      "nothing the tests support"
+     ],
+     [
+      "campaign_code",
+      0.504,
+      "0.480 to 0.530",
+      "category rates (out of fold)",
+      "-",
+      "no",
+      "too small to test",
+      "0.53 / 0.51",
+      "nothing the tests support"
+     ]
+    ]
+   },
+   {
+    "type": "chart",
+    "kind": "line",
+    "title": "Shapes",
+    "unit": "%",
+    "places": 1,
+    "x_label": "Average session, minutes",
+    "categories": [
+     "1 to 8",
+     "8 to 12.3",
+     "12.3 to 15.2",
+     "15.2 to 17.7",
+     "17.7 to 20.1",
+     "20.1 to 22.4",
+     "22.4 to 24.8",
+     "24.8 to 27.7",
+     "27.7 to 31.7",
+     "31.7 to 52.8"
+    ],
+    "series": [
+     {
+      "name": "Churn rate",
+      "values": [
+       27.31,
+       11.79,
+       10.02,
+       7.08,
+       6.12,
+       4.5,
+       8.39,
+       8.89,
+       11.24,
+       28.25
+      ]
+     }
+    ],
+    "caption": "Churn rate by `avg_session_min`, ten equal-sized bins, labelled rows. This is the only feature whose rate changes direction."
+   },
+   {
+    "type": "table",
+    "title": "Segments that differ",
+    "columns": [
+     "Feature",
+     "Level",
+     "Rows",
+     "Positives",
+     "Rate",
+     "Interval",
+     "Rate elsewhere",
+     "Adjusted p",
+     "Differs"
+    ],
+    "rows": [
+     [
+      "plan",
+      "legacy",
+      504,
+      91,
+      "18.1%",
+      "14.9% to 21.6%",
+      "11.6%",
+      "0.0005",
+      "yes"
+     ],
+     [
+      "plan",
+      "plus",
+      1532,
+      162,
+      "10.6%",
+      "9.1% to 12.2%",
+      "13.3%",
+      "0.1163",
+      "no"
+     ],
+     [
+      "plan",
+      "basic",
+      1512,
+      182,
+      "12.0%",
+      "10.5% to 13.8%",
+      "12.5%",
+      "1.0000",
+      "no"
+     ],
+     [
+      "plan",
+      "pro",
+      865,
+      110,
+      "12.7%",
+      "10.7% to 15.1%",
+      "12.3%",
+      "1.0000",
+      "no"
+     ],
+     [
+      "region",
+      "east",
+      1161,
+      148,
+      "12.8%",
+      "10.9% to 14.8%",
+      "12.2%",
+      "1.0000",
+      "no"
+     ],
+     [
+      "plan",
+      "legacy, before Nov 2025",
+      367,
+      52,
+      "14.2%",
+      "11.0% to 18.1%",
+      "9.7%",
+      "0.1223",
+      "no"
+     ],
+     [
+      "plan",
+      "legacy, from Nov 2025",
+      137,
+      39,
+      "28.5%",
+      "21.6% to 36.5%",
+      "16.9%",
+      "0.0148",
+      "yes"
+     ],
+     [
+      "account_manager",
+      "levels not named",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "0.1148 at the smallest",
+      "no"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Data quality",
+    "columns": [
+     "Column",
+     "What",
+     "Evidence",
+     "What to do"
+    ],
+    "rows": [
+     [
+      "tenure_months",
+      "Code for unknown",
+      "999 on 180 rows (3.0%); churn 10.5% there against 12.4%",
+      "Replace with missing"
+     ],
+     [
+      "avg_session_min",
+      "Possible floor",
+      "Exactly 1.0 on 128 rows of all 6,000; 84 labelled rows, 41 churned (48.8%)",
+      "Ask whether 1.0 is a real value or a default"
+     ],
+     [
+      "is_internal_account",
+      "Near constant",
+      "One level covers 99.5%; 29 rows flagged",
+      "Exclude flagged rows from training"
+     ],
+     [
+      "campaign_code",
+      "High cardinality, rare levels",
+      "400 levels, 4 to 26 rows each",
+      "Leave out, or group"
+     ],
+     [
+      "monthly_fee_eur, account_manager, discount_pct",
+      "Unstable per customer",
+      "Differ between a customer's two rows on 1,493, 1,220 and 1,196 of the 1,500 customers",
+      "Ask whether they are as of the snapshot"
+     ],
+     [
+      "retention_call_outcome",
+      "Filled for one class",
+      "Filled only on positives, 3 levels",
+      "Remove"
+     ],
+     [
+      "all numeric columns",
+      "Outliers",
+      "None above the script's outlier check, apart from the 999 code",
+      "Nothing to do"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Missing values",
+    "columns": [
+     "Column",
+     "Missing rows",
+     "Share",
+     "Rate when missing",
+     "Rate when present",
+     "Adjusted p",
+     "Carries signal"
+    ],
+    "rows": [
+     [
+      "retention_call_outcome",
+      3868,
+      "87.6%",
+      "0.0%",
+      "100.0%",
+      "<0.0001",
+      "yes"
+     ],
+     [
+      "nps_last",
+      653,
+      "14.8%",
+      "43.2%",
+      "7.0%",
+      "<0.0001",
+      "yes"
+     ],
+     [
+      "every other column",
+      0,
+      "0.0%",
+      "-",
+      "-",
+      "-",
+      "no"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Redundant features",
+    "columns": [
+     "Column A",
+     "Column B",
+     "Value",
+     "Measure",
+     "What to do"
+    ],
+    "rows": [
+     [
+      "annual_fee_eur",
+      "monthly_fee_eur",
+      1.0,
+      "Spearman correlation",
+      "Keep monthly only"
+     ],
+     [
+      "plan",
+      "annual_fee_eur",
+      0.9533,
+      "correlation ratio on ranks",
+      "Know why you keep both"
+     ],
+     [
+      "plan",
+      "monthly_fee_eur",
+      0.9533,
+      "correlation ratio on ranks",
+      "Know why you keep both"
+     ]
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Check for leakage next",
+    "columns": [
+     "Column",
+     "Why to check",
+     "Current reading"
+    ],
+    "rows": [
+     [
+      "retention_call_outcome",
+      "Filled only when churned, strength 1.000",
+      "Remove, no audit needed"
+     ],
+     [
+      "nps_last",
+      "Blank carries most of the strength; goes blank between rows",
+      "Open: confirm it is known at the snapshot"
+     ],
+     [
+      "avg_session_min",
+      "Third strongest, not in the committed extract, high values look like churn",
+      "Open: find how and over which dates it is computed"
+     ],
+     [
+      "logins_30d, tickets_90d",
+      "Strong for a single feature",
+      "[med] `model/extract.py:25` joins them as of the snapshot date, if this file used the same source"
+     ],
+     [
+      "discount_pct",
+      "Retention offers may be a response to risk",
+      "No signal here; check before adding it"
+     ],
+     [
+      "cancellation_reason, days_since_last_login",
+      "Not in this table, but in the committed feature list",
+      "Keep them out: one exists only after a cancellation, the other uses the latest login ever, even one after the snapshot"
+     ]
+    ]
+   },
+   {
+    "type": "list",
+    "title": "What to try",
+    "items": [
+     "[high] Remove `retention_call_outcome` before any split.",
+     "[high] Train only on rows with a complete 60-day window: snapshots through 2026-01-01 in this file, or a fresh extract with snapshots through 2026-09-01.",
+     "[high] Split forward in time with at least 60 days between the last training snapshot and the first test snapshot, and keep each customer on one side.",
+     "[med] With this file as it is, the split that fits is training through 2025-09-01 and test on 2025-11-01 to 2026-01-01. That is a hard test because the step falls between them, so it tells you whether the ranking survives, not whether the probabilities do.",
+     "[med] Try first: `logins_30d`, `tickets_90d`, `avg_session_min` and a legacy-plan flag. All hold their strength on both sides of the step.",
+     "[med] Add a blank flag for `nps_last` only after the owner confirms when it is set. Use the flag, not the score.",
+     "[high] Give `avg_session_min` bins or a squared distance from about 20 minutes, or use trees. A linear term sees nothing.",
+     "[high] Replace 999 in `tenure_months` with a missing value and drop `annual_fee_eur`.",
+     "[high] Drop internal accounts, the three personal columns and `account_manager` from the training rows.",
+     "[med] Leave out `region`, `discount_pct`, the fees and `campaign_code` unless a combination shows value, as none has signal alone.",
+     "[med] Recalibrate on the most recent complete months and take the base rate for the cost threshold from a known sample, not from this file.",
+     "[high] The model must beat the team's rule of 4 or fewer logins: on labelled rows it has 28.5% precision and 19.6% recall (37.2% precision without customers' earlier rows). The brief's bar is at least one third of churners with at least 40% precision.",
+     "[guess] The November step may also change which features matter later on. Check again on later months once the labels are in."
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Personal columns",
+    "columns": [
+     "Column",
+     "Kind",
+     "In the measures"
+    ],
+    "rows": [
+     [
+      "full_name",
+      "person name",
+      "no, left out; drop before modelling"
+     ],
+     [
+      "email",
+      "e-mail",
+      "no, left out; drop before modelling"
+     ],
+     [
+      "phone",
+      "phone",
+      "no, left out; drop before modelling"
+     ],
+     [
+      "account_manager",
+      "staff names",
+      "yes, with its levels hidden and never named; drop before modelling"
+     ]
+    ]
+   },
+   {
+    "type": "list",
+    "title": "What was not checked",
+    "items": [
+     "Whether each feature is known at the moment of the prediction: there is no data dictionary, and six columns have no known source.",
+     "The true extract date: it is assumed from the last snapshot and supported only by the rates.",
+     "The cause of the November 2025 step, and whether it is a lasting change or seasonal, since the file holds one winter.",
+     "How rows were sampled, and whether the sample represents the active base.",
+     "The effect of past retention offers on these labels: the table does not show who received one.",
+     "Interactions between features: all strengths are one feature at a time.",
+     "Predictive power of a real model: nothing was trained.",
+     "`train.csv` and `test.csv` beyond their keys, and the other files in `data/`.",
+     "P-values treat rows as independent, and 1,500 customers have two rows, so read the intervals first. Those resample whole customers."
+    ]
+   }
+  ]
+ },
+ "status": "done",
+ "next": {
+  "skill": "ds-dataset",
+  "why": "Once the table is re-extracted and split forward in time, ds-dataset audits the train and test files for what this exploration could only flag: `nps_last`, `avg_session_min` and the committed feature list for leakage, customers on both sides, and drift across the November 2025 step."
+ },
+ "cost": {
+  "tokens": 230000,
+  "money": 3.1,
+  "currency": "USD",
+  "minutes": 38
+ }
+}

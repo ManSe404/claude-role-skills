@@ -124,6 +124,10 @@
   {"id": "en-short-document-this", "prompt": "document this", "expect": ["plan"]},
   {"id": "en-short-assess-architecture", "prompt": "assess this repo's architecture", "expect": ["plan"]},
   {"id": "en-short-prod-down", "prompt": "prod is down", "expect": ["plan"]},
+  {"id": "sr-eda-tabela", "prompt": "napravi EDA za ovu tabelu", "expect": ["plan"]},
+  {"id": "sr-model-za-churn", "prompt": "da li nam treba model za churn", "expect": ["plan"]},
+  {"id": "en-short-eda-table", "prompt": "do an EDA of this table", "expect": ["plan"]},
+  {"id": "en-short-churn-model", "prompt": "do we need a model for churn", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}
 ]

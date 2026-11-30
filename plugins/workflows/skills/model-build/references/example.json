@@ -2,7 +2,7 @@
   "skill": "model-build",
   "archetype": "chain",
   "title": "acme-churn: model build",
-  "subtitle": "The model build chain on acme-churn: each step's page, what it found, what is still open, and whether the chain is done.",
+  "subtitle": "The model build chain on acme-churn: each step's record, what it found, what is still open, and whether the chain is done.",
   "meta": {
     "project": "acme-churn",
     "date": "2026-11-11",
@@ -49,27 +49,27 @@
           "items": [
             {
               "title": "ds-frame · 2026-11-11 · ok",
-              "where": "ds-frame-2026-11-11.json",
+              "where": "runs/2026-11-11-0900-ds-frame/records/01-ds-frame.json",
               "text": "A model is justified; the baseline is the current score; the acceptance criterion is 20 percent more churners caught at the same list size."
             },
             {
               "title": "ds-explore · 2026-11-11 · watch",
-              "where": "ds-explore-2026-11-11.json",
+              "where": "runs/2026-11-11-0930-ds-explore/records/01-ds-explore.json",
               "text": "Churn rate drifts from 4 to 7 percent over the year; two columns look like leakage."
             },
             {
               "title": "ds-dataset · 2026-11-11 · risk",
-              "where": "ds-dataset-2026-11-11.json",
+              "where": "runs/2026-11-11-1000-ds-dataset/records/01-ds-dataset.json",
               "text": "One column is the cancellation date in disguise; 312 customers sit on both sides of the split."
             },
             {
               "title": "ds-evaluate · 2026-11-11 · ok",
-              "where": "ds-evaluate-2026-11-11.json",
+              "where": "runs/2026-11-11-1030-ds-evaluate/records/01-ds-evaluate.json",
               "text": "After the fix, gbt_v7 beats the baseline by 24 percent at the chosen threshold; the interval clears zero."
             },
             {
               "title": "ds-experiment · 2026-11-11 · ok",
-              "where": "ds-experiment-2026-11-11.json",
+              "where": "runs/2026-11-11-1100-ds-experiment/records/01-ds-experiment.json",
               "text": "The A/B test is sized at 18,000 customers per arm for six weeks; not started."
             }
           ]

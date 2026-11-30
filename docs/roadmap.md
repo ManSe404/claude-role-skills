@@ -44,8 +44,8 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 | [solutions-architect](product/features/solutions-architect.md) | built | [solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md) |
 | [data-engineer](product/features/data-engineer.md) | built | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
-| [data-scientist](product/features/data-scientist.md) | built | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and first template are partly built (phase 2, item 0) | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [data-scientist](product/features/data-scientist.md) | built; every skill writes a step record (phase 2, item 1) | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
+| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is partial (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and two templates, `architecture-assessment` and `model-build`, are partly built (phase 2, item 0) | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -137,10 +137,12 @@ when its eval passes three runs out of three and the process enters the catalogu
    boundary rules, picks a template by input and level (two proposals when the rules do not decide), drafts and checks
    the plan with `shared/process_check.py` and waits for `run_folder.py approve`; `run` carries the approved plan out,
    each step in its own subagent, with gates, approvals and the way back to the planner. Templates are TOML in
-   `plugins/workflows/processes/` (schema `shared/process-schema.json`), the first `architecture-assessment`; the
-   `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 22 Serbian and short
-   cases for the planner; at the end the runner calls `report.py` with its summary. Every step of the template writes
-   a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
+   `plugins/workflows/processes/` (schema `shared/process-schema.json`), the first `architecture-assessment`, the
+   second `model-build` (research at the feature level, ADR 0011: a table with a yes/no question or a target, the
+   input kind `table`, from `ds-frame` to `ds-experiment`; the `model-build` chain stays until its eval passes); the
+   `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 26 Serbian and short
+   cases for the planner; at the end the runner calls `report.py` with its summary. Every step of both templates
+   writes a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
    running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
@@ -157,10 +159,14 @@ when its eval passes three runs out of three and the process enters the catalogu
    `solution-blueprint` joins pages only and does not see the records of `arch-c4` and the three reviews; the cloud
    condition finds CloudFormation and ARM templates by file name only, while `cloud_inventory.py` reads any JSON or
    YAML template.
+   The data-scientist pack writes records too, the steps of `model-build` (section templates `decision` for
+   `ds-frame`, `ds-evaluate` and `ds-experiment`, `review` for `ds-explore` and `ds-dataset`): research runs beside the
+   level whose decision it feeds, so run alone each makes a feature-level run with a Markdown report.
    The moved skills close the gaps their archetype warns about (from phase 1, item 6): `codebase-map`'s record has
    `facts.components`, and `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items in the
-   record's `open`. Still open: `facts.open` on the review pages of `bug-hunt` and `impact`, and a `decision` block on
-   `ai-stack`, `metric-spec`, `data-migration`, `ds-experiment` and `arch-evolve`.
+   record's `open`, and `ds-experiment` its call in the record's `decisions`. Still open: `facts.open` on the review
+   pages of `bug-hunt` and `impact`, and a `decision` block on `ai-stack`, `metric-spec`, `data-migration` and
+   `arch-evolve`.
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
    `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; the records of
    `codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items, which
