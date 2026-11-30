@@ -173,6 +173,8 @@ its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-
 python3 shared/process_check.py check                     # every template, against the schema and the catalogue
 python3 shared/process_check.py list --input repository --level architecture   # the planner's rule
 python3 shared/process_check.py list --input table --level feature              # research: model-build
+python3 shared/process_check.py list --input run-records --level task           # a failed load: data-incident
+python3 shared/process_check.py list --input period --level architecture        # a month: platform-month
 python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
   --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
 python3 tools/sync_shared.py
@@ -182,8 +184,8 @@ The run folder takes the person's yes with `run_folder.py approve FOLDER --by pe
 `CLAUDE_PAGES_DIR` as below. The prompt hook of the pack is `plugins/workflows/hooks/prompt_nudge.py` with
 `hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
 change to the lists adds a sample. A new kind of input for the planner goes into the `input` enum of
-`shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, as
-`table` (research, ADR 0011) did.
+`shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, with a
+case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records` and `period` did.
 
 ## Adding or changing a skill
 
@@ -216,7 +218,8 @@ A skill moves from its page to a step record when a process takes it in
 two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
 `codebase-map` and `arch-c4` are the models of a map, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
 `cloud-review` and `ai-review` of a review, and `ds-frame`, `ds-evaluate` and `ds-experiment` of a decision (research,
-run alone at the feature level). Check the example record the way the skill run alone makes it, on a scratch pages
+run alone at the feature level); `pipeline-incident` is the model of an incident (run alone at the task level) and
+`data-product` of a map at the feature level. Check the example record the way the skill run alone makes it, on a scratch pages
 folder, with the skill's own copies:
 
 ```bash

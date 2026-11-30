@@ -1,0 +1,96 @@
+# The data incident: a failed load of a data platform, from its run records to a rerun the team can trust (ADRs 0011,
+# 0022). One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the
+# plan and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the data-incident workflow
+# skill, which stays until this template's eval passes (ADR 0022).
+#
+# Family: execution. The run ends when a failed load is running again and its tables are checked, which is the
+# question of the execution base: what was changed, how it was checked, and whether it is done (ADR 0014). No
+# executor skill writes the fix yet (fix is planned, roadmap phase 5), so the team carries out the workaround the
+# person approved and the run changes nothing itself; the Changes section says so.
+# Level: task. A failed load is fixed by one pull request in one deployable, the loader or its SQL, with no new
+# contract (ADR 0020): the workaround reruns what exists. When the fix needs the source's contract changed (a new
+# contract, feature) or another team's system, a higher level matches, no template answers it, and the planner
+# proposes two (ADR 0020). At the task level the report is Markdown only, unless the person asks for the page
+# (ADR 0022).
+
+name = "data-incident"
+family = "execution"
+level = "task"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Take a failed load of a data platform from its run records to a checked rerun: trace the root cause with the workaround and two fixes, wait for the person's yes and the team's rerun, check the source's contract when the repository holds one, and check the held-back tables after the rerun. Changes nothing itself; ends in one report."
+inputs = ["run-records"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# Data checks where the work touches data (ADR 0017): the run is done only when data-quality's verdict on the
+# held-back tables is not bad. A table still unsafe after the rerun blocks the run, and the planner proposes the next.
+gates = [
+  { name = "held-back tables safe after the rerun", after = "data-quality", check = "data-quality" },
+]
+
+# The contract step needs a contract or a source's deliveries to check. The old chain ran it only when the trace
+# blamed the source, which only a model could say; a template does not skip a step on a verdict, so the condition is
+# what the repository holds, and when the cause lies elsewhere the step shows that the source kept its contract.
+[conditions.source]
+about = "a data contract with a source or a log of its deliveries"
+files = ["**/contracts/*.y*ml", "**/contracts/*.json", "**/*contract*.y*ml", "**/*deliveries*.jsonl", "**/*deliveries*.csv", "**/*delivery*log*"]
+
+# The order of the data-incident chain. The trace comes first and proposes the workaround; the person's yes to it
+# (the scope approval below) is where the team reruns the load. The contract check and the check of the tables both
+# take the trace's record: the contract for the conflict to agree with the source, the quality check for the tables
+# the trace names in facts.held_back.
+[phases.assess]
+steps = [
+  { skill = "pipeline-incident" },
+]
+
+[phases.decide]
+steps = [
+  { skill = "source-contract", reads = ["pipeline-incident"], when = "source" },
+]
+
+[phases.plan]
+none = "The narrow fix and the fix that closes the weakness everywhere are in pipeline-incident's record; the planner turns the chosen one into a plan of its own when the person asks."
+
+[phases.do]
+none = "No executor skill writes the fix yet (fix is planned, roadmap phase 5): the team carries out the workaround the person approved and reruns the load, outside the run."
+
+[phases.check]
+steps = [
+  { skill = "data-quality", reads = ["pipeline-incident"] },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it. A real production incident also gets a postmortem of its own, in the documentation family (ADR 0014)."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level, the template and whether the contract step runs before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "pipeline-incident"
+note = "The workaround reaches past a read-only run: the person approves the one pipeline-incident proposes, the team runs it and reruns the load, then says so here; the contract and the tables are checked after it."
+
+[report]
+base = "execution"
+
+[[report.sections]]
+name = "cause"
+title = "Cause and workaround"
+from = ["pipeline-incident"]
+
+[[report.sections]]
+name = "contract"
+title = "The source's contract"
+from = ["source-contract"]
+when = "source"
+
+[[report.sections]]
+name = "tables"
+title = "The tables after the rerun"
+from = ["data-quality"]
+not_covered = [
+  "The fix itself: no executor skill writes it yet (fix is planned, roadmap phase 5), so the team's change and its pull request are not part of this run.",
+  "The postmortem: a real production incident gets one of its own, in the documentation family, written from these records after the fix (ADR 0014).",
+]

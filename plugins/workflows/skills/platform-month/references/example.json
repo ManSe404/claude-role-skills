@@ -2,7 +2,7 @@
   "skill": "platform-month",
   "archetype": "chain",
   "title": "acme-pipeline: platform month",
-  "subtitle": "The platform month chain on acme-pipeline: each step's page, what it found, what is still open, and whether the chain is done.",
+  "subtitle": "The platform month chain on acme-pipeline: each step's record, what it found, what is still open, and whether the chain is done.",
   "meta": {
     "project": "acme-pipeline",
     "date": "2026-11-11",
@@ -34,7 +34,7 @@
     {
       "label": "Done",
       "value": "yes",
-      "note": "three pages this month",
+      "note": "three records this month",
       "tone": "ok"
     }
   ],
@@ -49,17 +49,17 @@
           "items": [
             {
               "title": "data-quality · 2026-11-11 · watch",
-              "where": "data-quality-2026-11-11.json",
+              "where": "runs/2026-11-11-0900-data-quality/records/01-data-quality.json",
               "text": "Twelve tables safe, two warned, one failed on freshness; three checks prove nothing."
             },
             {
               "title": "data-cost · 2026-11-11 · watch",
-              "where": "data-cost-2026-11-11.json",
+              "where": "runs/2026-11-11-0930-data-cost/records/01-data-cost.json",
               "text": "Four tables nobody read in 90 days; one nightly full reload of a table read weekly; one cluster idle 60 percent."
             },
             {
               "title": "data-product · 2026-11-11 · ok",
-              "where": "data-product-2026-11-11.json",
+              "where": "runs/2026-11-11-1000-data-product/records/01-data-product.json",
               "text": "Two tables gained consumers; one guide said daily where the data is weekly."
             }
           ]
@@ -129,7 +129,7 @@
         {
           "type": "callout",
           "tone": "ok",
-          "text": "**Rule:** The chain is done when the three pages are dated this month and every open item names who decides.. **Answer:** yes, three pages this month."
+          "text": "**Rule:** The chain is done when the three records are dated this month and every open item names who decides. **Answer:** yes, three records this month."
         }
       ]
     },

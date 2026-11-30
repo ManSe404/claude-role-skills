@@ -4,12 +4,12 @@
 Usage, from hooks/hooks.json of the workflows plugin: python3 prompt_nudge.py   # the hook's JSON on stdin
 
 In a git repository, a request that reads as work for a process (a bug or a stack trace, a review of code or of a
-change, documentation, an incident or an alert, exploratory data analysis, a request for a model or a prediction, a
-brief, an assessment of a system) gets one line of additional context telling Claude to propose the planner with its
-command (ADR 0024). The word lists are
-English and Serbian; Serbian is matched in Latin and Cyrillic script, with or without diacritics. A small edit (a
-typo, one line, a rename, a comma) gets nothing, and so does a slash command, a request outside a git repository and
-anything this script cannot read.
+change, a monthly review of a platform, documentation, a failed data load, an incident or an alert, exploratory data
+analysis, a request for a model or a prediction, a brief, an assessment of a system) gets one line of additional
+context telling Claude to propose the planner with its command (ADR 0024). The word lists are English and Serbian;
+Serbian is matched in Latin and Cyrillic script, with or without diacritics. A small edit (a typo, one line, a
+rename, a comma) gets nothing, and so does a slash command, a request outside a git repository and anything this
+script cannot read.
 
 It only adds context: it never blocks a prompt, and it exits 0 on any error of its own, because a hook that exits 2
 would block the prompt. Standard library only; reads no file but the hook's input and the folders above the working
@@ -42,12 +42,22 @@ WORK = {
         r"\bexceptions?\b", r"\bizuzet", r"\bcrash", r"\bfailing tests?\b", r"\btests? (is |are )?failing\b",
         r"\broot cause\b", r"\bne radi\b", r"\bgresk(a|e|u|om|ama)\b", r"\bpuca\b",
     ],
+    "a monthly review of a platform": [
+        r"\bmonthly review\b", r"\bmonth (has )?closed\b", r"\bclose (the|this|a) month\b", r"\bmonth-end review\b",
+        r"\bmj?esecni pregled\b", r"\bzatvaranje mj?eseca\b", r"\bzatvori(mo)? mj?esec\b",
+        r"\bmj?esec (je )?zatvoren\b",
+    ],
     "a review of code or of a change": [
         r"\breview", r"\baudit", r"\bpregled", r"\bpogledaj (ovaj |taj )?(kod|repo|pr|izmen)", r"\brevizij",
         r"\brecenzij",
     ],
     "documentation": [
         r"\bdocument(ation|s)?\b", r"\bdocs\b", r"\breadme\b", r"\brunbook", r"\bdokument", r"\buputstv",
+    ],
+    "a failed data load": [
+        r"\b(load|import|etl|pipeline|job)s? (run )?(has |have )?failed\b", r"\bruns? (has |have )?failed\b",
+        r"\bfailed (load|run|job|pipeline)\b", r"\b(punjenje|ucitavanje|uvoz)( podataka)? (je )?(palo|puklo|pao)\b",
+        r"\b(palo|puklo) (je )?(nocno |jutarnje )?(punjenje|ucitavanje)\b", r"\bjob (je )?pao\b",
     ],
     "an incident": [
         r"\bincident", r"\boutage", r"\balerts?\b", r"\bpost-?mortem", r"\bispad", r"\balarm",

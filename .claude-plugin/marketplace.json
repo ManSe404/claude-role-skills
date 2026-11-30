@@ -27,7 +27,7 @@
       "name": "data-engineer",
       "source": "./plugins/data-engineer",
       "description": "Seven skills for data engineers: source-profile, source-contract, pipeline-incident, data-quality, data-cost, data-migration and data-product.",
-      "version": "0.1.9"
+      "version": "0.1.10"
     },
     {
       "name": "software-architect",
@@ -62,8 +62,8 @@
     {
       "name": "workflows",
       "source": "./plugins/workflows",
-      "description": "The process system: plan (the planner), run (the runner) and two process templates, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
-      "version": "0.1.12"
+      "description": "The process system: plan (the planner), run (the runner) and four process templates, plus seven process workflows that chain the other packs' skills: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build.",
+      "version": "0.1.13"
     }
   ]
 }

@@ -20,6 +20,8 @@ record_check = load(ROOT / "shared" / "record_check.py")
 PROCESSES = ROOT / "plugins" / "workflows" / "processes"
 TEMPLATE = tomllib.loads((PROCESSES / "architecture-assessment.toml").read_text(encoding="utf-8"))
 MODEL_BUILD = tomllib.loads((PROCESSES / "model-build.toml").read_text(encoding="utf-8"))
+DATA_INCIDENT = tomllib.loads((PROCESSES / "data-incident.toml").read_text(encoding="utf-8"))
+PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(encoding="utf-8"))
 SCHEMAS = record_check.Schemas(ROOT / "shared")
 SKILLS = {p.parent.name for p in ROOT.glob("plugins/*/skills/*/SKILL.md")}
 RUN = "2026-11-29-2200-architecture-assessment"
@@ -56,7 +58,9 @@ def test_every_template_passes_and_names_its_file() -> None:
     code, out = cli("check")
     assert code == 0, out
     assert out["catalogue"]["found"] and out["catalogue"]["skills"] == len(SKILLS)
-    assert [Path(t["file"]).name for t in out["templates"]] == ["architecture-assessment.toml", "model-build.toml"]
+    assert [Path(t["file"]).name for t in out["templates"]] == [
+        "architecture-assessment.toml", "data-incident.toml", "model-build.toml", "platform-month.toml"
+    ]  # fmt: skip
     assert all(t["warnings"] == [] for t in out["templates"])
 
 
@@ -109,6 +113,60 @@ def test_the_model_build_template_is_research_beside_the_feature_level() -> None
         "assessment",
     )
     assert problems(MODEL_BUILD, "model-build.toml") == []
+
+
+def test_the_data_incident_template_is_execution_at_the_task_level() -> None:
+    """ADR 0020: a failed load is fixed by one pull request in one deployable with no new contract. The steps keep the
+    data-incident chain's order (ADR 0022); the person's yes to the workaround is where the team reruns the load, and
+    the run is done only when data-quality's verdict on the held-back tables is not bad (ADR 0017)."""
+    steps = pc.steps_of(DATA_INCIDENT)
+    assert [(s["skill"], s["phase"]) for s in steps] == [
+        ("pipeline-incident", "assess"), ("source-contract", "decide"), ("data-quality", "check")
+    ]  # fmt: skip
+    assert {s["skill"]: s.get("reads") for s in steps if "reads" in s} == {
+        "source-contract": ["pipeline-incident"],
+        "data-quality": ["pipeline-incident"],
+    }
+    assert {s["skill"]: s.get("when") for s in steps if "when" in s} == {"source-contract": "source"}
+    assert (DATA_INCIDENT["family"], DATA_INCIDENT["level"], DATA_INCIDENT["inputs"]) == (
+        "execution",
+        "task",
+        ["run-records"],
+    )
+    assert DATA_INCIDENT["changes_code"] is False and DATA_INCIDENT["report"]["base"] == "execution"
+    assert DATA_INCIDENT["gates"] == [
+        {"name": "held-back tables safe after the rerun", "after": "data-quality", "check": "data-quality"}
+    ]
+    points = [(a["point"], a.get("after")) for a in DATA_INCIDENT["approvals"]]
+    assert points == [("plan", None), ("scope", "pipeline-incident")]
+    not_covered = " ".join(DATA_INCIDENT["report"]["sections"][-1]["not_covered"])
+    assert "fix is planned" in not_covered and "postmortem" in not_covered and "ADR 0014" in not_covered
+    assert problems(DATA_INCIDENT, "data-incident.toml") == []
+
+
+def test_the_platform_month_template_is_an_assessment_at_the_architecture_level() -> None:
+    """ADR 0020: the review reads the whole platform and its cuts need several owners' yes (ADR 0011), so the highest
+    level that matches is architecture; it changes nothing, so the base is assessment. The checks and the bill run at
+    once; the guide of a served table reads both."""
+    steps = pc.steps_of(PLATFORM_MONTH)
+    assert [s["skill"] for s in steps] == ["data-quality", "data-cost", "data-product"]
+    assert {s["phase"] for s in steps} == {"assess"}
+    assert {s["skill"]: s.get("parallel_group") for s in steps if "parallel_group" in s} == {
+        "data-quality": "month",
+        "data-cost": "month",
+    }
+    assert steps[2]["reads"] == ["data-quality", "data-cost"] and steps[2]["when"] == "served"
+    assert (PLATFORM_MONTH["family"], PLATFORM_MONTH["level"], PLATFORM_MONTH["inputs"]) == (
+        "assessment",
+        "architecture",
+        ["period"],
+    )
+    assert (PLATFORM_MONTH["changes_code"], PLATFORM_MONTH["gates"], PLATFORM_MONTH["report"]["base"]) == (
+        False,
+        [],
+        "assessment",
+    )
+    assert problems(PLATFORM_MONTH, "platform-month.toml") == []
 
 
 def test_an_unknown_skill_is_refused() -> None:
@@ -191,12 +249,18 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
-    assert code == 0 and [p["name"] for p in out["processes"]] == ["architecture-assessment", "model-build"]
+    assert code == 0 and [p["name"] for p in out["processes"]] == [
+        "architecture-assessment", "data-incident", "model-build", "platform-month"
+    ]  # fmt: skip
     assert out["start_by_name"] is True and out["catalogue_size"] == 0
     assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
     assert cli("list", "--input", "table", "--level", "feature")[1]["matched"] == ["model-build"]  # research input
     assert cli("list", "--input", "table", "--level", "architecture")[1]["rule"] == "none"  # a model service: ask
+    assert cli("list", "--input", "run-records", "--level", "task")[1]["matched"] == ["data-incident"]  # a failed load
+    assert cli("list", "--input", "run-records", "--level", "feature")[1]["rule"] == "none"  # the contract changes: ask
+    assert cli("list", "--input", "period", "--level", "architecture")[1]["matched"] == ["platform-month"]  # a month
+    assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"  # a period is not a repo
     out = cli("list", "--input", "stack-trace", "--level", "task")[1]
     assert (out["rule"], out["matched"]) == ("none", [])
 
@@ -296,6 +360,87 @@ def test_the_model_build_plan_keeps_the_steps_whose_data_exists(
     if kept == ["ds-dataset", "ds-evaluate", "ds-experiment"]:
         assert steps[2]["parallel"] == steps[3]["parallel"] == "checks"
         assert steps[4]["reads"] == ["00-plan.json", "01-ds-frame.json", "03-ds-dataset.json", "04-ds-evaluate.json"]
+
+
+# The planner's rule for each kind of task, as the person writes it (ADR 0020): the kind of input and the level that
+# plan steps 3 and 4 set, in English and in Serbian, and the template process_check.py list picks from them.
+SELECTION = [
+    ("The nightly load_erp_orders run failed; the run records are in ops/.", "run-records", "task", "data-incident"),
+    ("noćno punjenje je palo, run zapisi su u ops/", "run-records", "task", "data-incident"),
+    ("October has closed on the data platform: do the monthly review.", "period", "architecture", "platform-month"),
+    ("mesečni pregled platforme podataka za oktobar", "period", "architecture", "platform-month"),
+    ("We inherited this repository; assess its architecture.", "repository", "architecture", "architecture-assessment"),
+    ("do we need a model for churn", "table", "feature", "model-build"),
+]
+
+
+@pytest.mark.parametrize(("task", "kind", "level", "template"), SELECTION, ids=[s[0][:32] for s in SELECTION])
+def test_the_planner_rule_picks_one_template_for_each_kind_of_task(
+    task: str, kind: str, level: str, template: str
+) -> None:
+    code, out = cli("list", "--input", kind, "--level", level)
+    assert code == 0 and (out["rule"], out["matched"]) == ("one", [template]), task
+
+
+@pytest.mark.parametrize(
+    ("files", "kept"),
+    [
+        ({"pipeline/silver/orders.sql": "select 1\n"}, []),
+        ({"contracts/erp.yaml": "source: erp\n"}, ["source-contract"]),
+        ({"ops/deliveries.jsonl": "{}\n"}, ["source-contract"]),
+        ({"docs/contracts.md": "a page about contracts\n"}, []),
+    ],
+)
+def test_the_data_incident_plan_checks_the_contract_only_when_there_is_one(
+    tmp_path: Path, files: dict[str, str], kept: list[str]
+) -> None:
+    """The contract step runs when the repository holds a contract or a delivery log; the scope approval waits after
+    the trace, and the gate on data-quality's verdict follows the last step, whichever steps stay."""
+    repo = make_repo(tmp_path / "repo", files)
+    run_id = "2026-11-30-0900-data-incident"
+    args = ["plan", "data-incident", str(repo), "--run", run_id, "--ask", "the nightly load failed"]
+    args += ["--level-rule", "One pull request in the loader, no new contract (ADR 0020: task).", "--chosen-by", "rule"]
+    code, out = cli(*args, "--why", "run-records at the task level")
+    assert code == 0, out
+    plan = out["plan"]
+    steps = plan["steps"]
+    assert [s["skill"] for s in steps] == ["pipeline-incident", *kept, "data-quality"]
+    assert steps[-1]["reads"] == ["00-plan.json", "01-pipeline-incident.json"] and steps[-1]["phase"] == "check"
+    assert plan["gates"] == [
+        {
+            "name": "held-back tables safe after the rerun",
+            "after": steps[-1]["step"],
+            "check": f"the verdict of {steps[-1]['step']}-data-quality.json",
+        }
+    ]
+    scope = plan["approvals"][1]
+    assert scope["point"] == "scope" and scope["note"].startswith("After step 01 (01-pipeline-incident.json).")
+    assert {d["skill"] for d in plan["deviations"]} == {"source-contract"} - set(kept)
+    assert (plan["family"], plan["level"]["name"]) == ("execution", "task")
+
+
+@pytest.mark.parametrize(
+    ("files", "kept"),
+    [
+        ({"jobs/load.yaml": "steps: []\n"}, []),
+        ({"ops/query_log.csv": "query,table\n"}, ["data-product"]),
+        ({"docs/products/sales_daily.md": "# sales_daily\n"}, ["data-product"]),
+    ],
+)
+def test_the_platform_month_plan_writes_a_guide_only_when_consumers_can_be_read(
+    tmp_path: Path, files: dict[str, str], kept: list[str]
+) -> None:
+    repo = make_repo(tmp_path / "repo", files)
+    args = ["plan", "platform-month", str(repo), "--run", "2026-11-30-0900-platform-month", "--ask", "close October"]
+    args += ["--level-rule", "It reads the whole platform (ADR 0020: architecture).", "--chosen-by", "rule"]
+    code, out = cli(*args, "--why", "period at the architecture level")
+    assert code == 0, out
+    steps = out["plan"]["steps"]
+    assert [s["skill"] for s in steps] == ["data-quality", "data-cost", *kept]
+    assert steps[0]["parallel"] == steps[1]["parallel"] == "month"
+    if kept:
+        assert steps[2]["reads"] == ["00-plan.json", "01-data-quality.json", "02-data-cost.json"]
+    assert out["plan"]["gates"] == [] and [a["point"] for a in out["plan"]["approvals"]] == ["plan"]
 
 
 def test_the_plan_numbers_the_steps_and_their_reads(tmp_path: Path) -> None:

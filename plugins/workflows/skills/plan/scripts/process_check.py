@@ -64,7 +64,9 @@ Json = Any
 SCHEMA_FILE = "process-schema.json"
 SKELETON = ("assess", "decide", "plan", "do", "check", "report")
 LEVELS = ("architecture", "epic", "feature", "task")
-INPUTS = ("repository", "diff", "stack-trace", "alert", "brief", "work-item", "table")  # table: research (ADR 0011)
+# The kinds of input of ADR 0020, which grow as tasks of a new kind become rules: table is research (ADR 0011),
+# run-records a failed load's run records, period a period that closes on a platform (a monthly review).
+INPUTS = ("repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period")
 CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache", "dist"}

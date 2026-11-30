@@ -41,8 +41,11 @@ folder.
    system is architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace`, `alert`, `brief`, `work-item`
    (an issue or ticket), `table` (a data file or table with a yes/no question or a target: exploratory analysis, a
-   prediction, "do we need a model for churn"; research, ADR 0011), or `repository` (a repository with no earlier
-   run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none).
+   prediction, "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
+   scheduled data load or transformation: a run id, or a job and a day, "the nightly load failed"; an alert of a
+   live service stays `alert`), `period` (a period that closes on a platform: "the monthly review of the data
+   platform", "October has closed"), or `repository` (a repository with no earlier run:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none).
 5. Pick the template:
    - the person named a process: that template, `--chosen-by name`;
    - else `process_check.py list --input <kind> --level <level>`: `rule` one is that template, `--chosen-by rule`,

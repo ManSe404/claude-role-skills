@@ -195,7 +195,7 @@ process_check.py check-plan PLAN.json
 | `list` | every template with its family, level, status, inputs and steps; `start_by_name` while fewer than three are in the catalogue; with `--input` and `--level`, `matched` and `rule` (`one`, `none` or `several`) |
 | `plan` | the plan record drafted from template `NAME` for repository `REPO`: its conditions checked on the repository's files, a conditional step that does not apply dropped as a deviation, steps numbered with the records they read, parallel groups, gates, approvals (pending) and the estimate; checked with `record_check.py` |
 | `check-plan` | a plan with `record_check.py`, then against its template: family, level, steps and phases, deviations, gates, approval points |
-| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief`, `work-item` or `table` (a data file or table with a yes/no question or a target: research, ADR 0011) |
+| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief`, `work-item`, `table` (a data file or table with a yes/no question or a target: research, ADR 0011), `run-records` (the run records of a failed data load) or `period` (a period that closes on a platform, such as its monthly review) |
 | `--level` | `architecture`, `epic`, `feature` or `task` |
 | `--chosen-by` | `name` (started by name), `rule` (a written rule) or `person` (the person chose between two proposals) |
 | `--version` | the `workflows` pack's version; by default from its `plugin.json` |

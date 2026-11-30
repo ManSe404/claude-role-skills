@@ -36,6 +36,13 @@ WORK = [
     ("da li nam treba model za churn", "a model or a prediction"),
     ("do we need a model for churn", "a model or a prediction"),
     ("predvidi koji kupci odlaze", "a model or a prediction"),
+    ("the nightly load failed", "a failed data load"),
+    ("noćno punjenje podataka je palo, evo run zapisa", "a failed data load"),
+    ("the load_erp_orders run failed in the silver layer", "a failed data load"),
+    ("ноћно учитавање је пало", "a failed data load"),  # noqa: RUF001
+    ("October has closed on the data platform, do the monthly review", "a monthly review"),
+    ("mesečni pregled platforme podataka", "a monthly review"),
+    ("close the month on the data platform", "a monthly review"),
     ("evo brifa od klijenta", "a brief"),
     ("here is the client brief", "a brief"),
     ("procena arhitekture za ovaj repo", "an assessment"),

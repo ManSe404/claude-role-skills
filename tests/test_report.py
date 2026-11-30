@@ -389,6 +389,83 @@ def test_a_model_build_run_reports_its_five_records_in_markdown(tmp_path: Path) 
         assert TEMPLATES["skills"][skill] in ("decision", "review") and f"`{skill}`" in markdown
 
 
+def data_engineer_run(tmp_path: Path, template: str, level: str, files: dict[str, str], skills: list[str]) -> Any:
+    """Plan a data-engineer template on a repository with these files, approve it, add its steps from the example
+    records of the data-engineer pack (each approval of the plan given before the step after it), close the run and
+    render the report. Returns report.py's output."""
+    env = {"CLAUDE_PAGES_DIR": str(tmp_path / "pages"), "PATH": "/usr/bin:/bin"}
+
+    def run(script: str, *args: str) -> Any:
+        path = ROOT / "shared" / script
+        proc = subprocess.run([sys.executable, str(path), *args], capture_output=True, text=True, timeout=120, env=env)
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return json.loads(proc.stdout)
+
+    repo = tmp_path / "acme-pipeline"
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text, encoding="utf-8")
+    made = run("run_folder.py", "new", "acme-pipeline", template, "--level", level)
+    folder, run_id = Path(made["folder"]), made["run"]
+    plan_file = tmp_path / "00-plan.json"
+    ask = f"Run {template} on acme-pipeline."
+    args = ["--level-rule", f"ADR 0020: {level}.", "--chosen-by", "name", "--why", "By name.", "-o", str(plan_file)]
+    run("process_check.py", "plan", template, str(repo), "--run", run_id, "--ask", ask, *args)
+    change(plan_file, lambda plan: plan.update(started="2026-11-30T08:30:00+01:00", ended="2026-11-30T08:30:00+01:00"))
+    plan = read(plan_file)
+    assert [s["skill"] for s in plan["steps"]] == skills and plan["deviations"] == []
+    run("run_folder.py", "add", str(folder), str(plan_file))
+    run("run_folder.py", "approve", str(folder), "--by", "person")
+    waits = {a["note"].split()[2]: a["point"] for a in plan["approvals"] if a["note"].startswith("After step ")}
+    for step, skill in zip(plan["steps"], skills, strict=True):
+        before = f"{int(step['step']) - 1:02d}"
+        if before in waits:
+            run("run_folder.py", "approve", str(folder), "--point", waits[before], "--by", "person")
+        data_ = read(ROOT / "plugins" / "data-engineer" / "skills" / skill / "references" / "example-record.json")
+        data_.update(run=run_id, step=step["step"])
+        data_["input"]["reads"] = step["reads"]
+        source = write(tmp_path / f"{step['step']}-{skill}.json", data_)
+        assert run("run_folder.py", "add", str(folder), str(source))["warnings"] == [], skill
+    (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
+    run("run_folder.py", "close", str(folder), "--status", "done")
+    return run("report.py", str(folder), "--summary", str(folder / "summary.md"))
+
+
+def test_a_data_incident_run_reports_its_three_records_in_markdown(tmp_path: Path) -> None:
+    """The data-incident template, execution at the task level: planned on a repository with a contract, the scope
+    approval given after the trace, its three steps added from the example records, and reported in Markdown only
+    (ADR 0022) on the execution base, with Changes present although the run changed nothing."""
+    skills = ["pipeline-incident", "source-contract", "data-quality"]
+    out = data_engineer_run(tmp_path, "data-incident", "task", {"contracts/erp.yaml": "source: erp\n"}, skills)
+    assert out["html"] is None
+    markdown = Path(out["md"]).read_text(encoding="utf-8")
+    names = headings(markdown)
+    assert names[0] == "Problem and approach" and names[-1] == "Records" and "Changes" in names
+    titles = ["Pipeline incident", "Source contract", "Data quality"]
+    assert [names.index(title) for title in titles] == sorted(names.index(title) for title in titles)
+    assert TEMPLATES["skills"]["pipeline-incident"] == "incident" and all(f"`{s}`" in markdown for s in skills)
+
+
+def test_a_platform_month_run_reports_its_three_records_with_a_page(tmp_path: Path) -> None:
+    """The platform-month template, an assessment at the architecture level: the checks and the bill in one parallel
+    group, the guide of a served table after them, and a page beside the Markdown (ADR 0022); the Data section of the
+    architecture level lists the three steps and the personal data their records hold."""
+    skills = ["data-quality", "data-cost", "data-product"]
+    out = data_engineer_run(tmp_path, "platform-month", "architecture", {"ops/query_log.csv": "q\n"}, skills)
+    assert out["html"] and Path(out["html"]).is_file()
+    markdown = Path(out["md"]).read_text(encoding="utf-8")
+    names = headings(markdown)
+    assert names[0] == "Problem and approach" and names[-1] == "Records"
+    titles = ["Data", "Data quality", "Data cost", "Data product"]
+    assert [names.index(title) for title in titles] == sorted(names.index(title) for title in titles)
+    data = markdown.split(f"## {names.index('Data') + 1}. Data\n", 1)[1].split("\n## ", 1)[0]
+    assert all(f"`{s}`" in data for s in skills)
+    product = read(
+        ROOT / "plugins" / "data-engineer" / "skills" / "data-product" / "references" / "example-record.json"
+    )
+    assert all(f"| {item['name']} |" in data for item in product["facts"]["data"])
+
+
 @pytest.mark.parametrize(
     ("family", "second", "text"),
     [

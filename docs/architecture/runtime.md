@@ -32,7 +32,8 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
 
 What the page holds and where it goes is in [data.md](data.md).
 
-A skill moved to step records (the eight steps of the architecture assessment and the five of the model build so far)
+A skill moved to step records (the eight steps of the architecture assessment, the five of the model build and the
+seven of the data-engineer pack so far)
 replaces steps 5 and 6: it writes its record into the run folder the runner gave it and adds it with
 `run_folder.py add`, or, run alone, makes a run of one step (`run_folder.py new`, which records the repository's commit
 with `--git`), adds the record, closes the run and renders its report with `report.py`, then says where the report is.
@@ -58,8 +59,8 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (partly built)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
-folder, the runner, the gate script and the report renderer exist, with two templates, `architecture-assessment` and
-`model-build`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
+folder, the runner, the gate script and the report renderer exist, with four templates, `architecture-assessment`,
+`model-build`, `data-incident` and `platform-month`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
 the executor skills do not exist
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
@@ -132,6 +133,6 @@ the executor skills do not exist
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
 | `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
-| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with two templates, the architecture assessment and the model build; the chains stay until each is rebuilt) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with four templates, the architecture assessment, the model build, the data incident and the platform month; the chains stay until each is rebuilt) |
 | The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |

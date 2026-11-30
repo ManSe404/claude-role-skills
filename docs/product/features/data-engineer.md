@@ -15,7 +15,20 @@ For data engineers who run a platform: a new source, the contract with it, a fai
 These skills run a platform that exists. Deciding or reviewing its design is `data-architect`, a number that moved
 or disagrees is `data-analyst`, a live outage of an application is `incident-triage` and the runbook is `docs-draft`
 (both software-engineering). A quick look at a table, one-off SQL and dashboards are left to the Anthropic `data`
-plugin. Read-only: a contract, an incident-log entry or an e-mail is a draft on the page until the yes.
+plugin. Read-only: a contract, an incident-log entry or an e-mail is a draft in the record until the yes.
+
+Every skill of the pack writes a step record and no page of its own
+([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md),
+[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`review`
+for `source-profile`, `source-contract`, `data-quality` and `data-cost`, `incident` for `pipeline-incident`, `decision`
+for `data-migration`, `map` for `data-product`), the findings tied to their file and line, the open questions, and the
+facts a later step reads (`held_back` of `pipeline-incident`, `tables` of `data-quality`, `costs` of `data-cost`, `data`
+of the skills that find personal columns, `components` of `data-migration` and `data-product`). In a process it adds the
+record to the run; alone it makes a run of one step and renders its report, Markdown only at the feature level
+(`source-profile`, `source-contract`, `data-product`) and the task level (`pipeline-incident`), with a page at the
+architecture level (`data-quality`, `data-cost`, `data-migration`, which read a whole platform or estate). Five of them
+are the steps of two process templates in `workflows`: `data-incident` (`pipeline-incident`, `source-contract`,
+`data-quality`) and `platform-month` (`data-quality`, `data-cost`, `data-product`).
 
 ## More
 
