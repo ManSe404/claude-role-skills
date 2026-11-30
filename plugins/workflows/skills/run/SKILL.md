@@ -90,10 +90,10 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md`,
-`report.md` and, at the architecture and epic level, `report.html`. The reply says which steps ran, the summary, where the
-report and the summary are, the note line, the steps that need a record and what is still open. No page of its own
-(ADR 0022). Write in the language of the plan's ask; Serbian in Latin script.
+The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md`, `report.md`
+and, at the architecture and epic level, `report.html`. The reply says which steps ran and the record each wrote, the
+summary, where the report and the summary are, the note line, the steps that need a record and what is still open. No
+page of its own (ADR 0022). Write in the language of the plan's ask; Serbian in Latin script.
 
 ## Reads
 
