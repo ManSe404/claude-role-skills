@@ -74,7 +74,7 @@ note = "The person confirms the level, the template and whether the contract ste
 [[approvals]]
 point = "scope"
 after = "pipeline-incident"
-note = "The workaround reaches past a read-only run: the person approves the one pipeline-incident proposes, the team runs it and reruns the load, then says so here; the run itself reruns no job and changes no file. This yes is all the run waits for: the runner does not look for the rerun itself. The contract step and data-quality run next on the records as they stand, so a rerun the records do not show, or one that failed, comes out as a held-back table data-quality still finds unsafe, and the gate then holds the run at once: data-quality run again would read the same records."
+note = "The workaround reaches past a read-only run: the person approves the one pipeline-incident proposes, the team runs it and reruns the load, then says so here; the review itself reruns no job and changes no file in the target repository. In the handoff, cite the failing transform and source line when known, give the usability verdict per affected table and distinguish the recorded attempts from any recovery action the team reports. This yes is all the run waits for: the runner does not look for the rerun itself. The contract step and data-quality run next on the records as they stand, so a rerun the records do not show, or one that failed, comes out as a held-back table data-quality still finds unsafe, and the gate then holds the run at once: data-quality run again would read the same records."
 
 [report]
 base = "execution"

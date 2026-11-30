@@ -52,6 +52,7 @@ no step writes that fix here (the executor `fix` works from a bug-hunt record, i
 run changes nothing and its report, Markdown only, says so in Changes. A real
 production incident also gets a postmortem of its own, in the documentation family
 ([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)).
+The handoff cites the source of the failing transform, separates recorded jobs from recovery the team reports, and gives a usability verdict for each affected table.
 
 The fourth template is `platform-month`, an assessment at the architecture level: a month that closes on a data
 platform takes `data-quality` and `data-cost` together, then `data-product` for a served table that gained consumers
@@ -186,6 +187,7 @@ repository's own tool on `run/<run-id>` (a relock that needs the network asks fi
 then `change-review` of the branch, its verdict the second gate; then the merge approval, after which the runner pushes
 the branch and opens the pull request from `upgrade-deps`' record. One wave per run: the waves left are the report's
 Next list, each a run of its own. An audit record of the same commit may stand in for the first step.
+Its handoff names the packages and versions evidenced by the audit, the selected wave and deferred findings. Registry access and a network-dependent relock need separate consent when reached.
 
 `ai-stack` runs in `new-solution` after `ai-pattern` whatever the pattern decided, because a template never skips a
 step on a verdict: when the pattern ruled every model out, its record says there is nothing to pick.

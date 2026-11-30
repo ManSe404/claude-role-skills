@@ -24,7 +24,10 @@ records to read.
 
 1. Inventory, offline: `python3 "${CLAUDE_SKILL_DIR}/scripts/deps.py" REPO`, output to your
    scratchpad. Manifests, lock files, direct and transitive dependencies, ranges without a lock,
-   duplicates, and where each direct dependency is imported.
+   duplicates, and where each direct dependency is imported. Verify advisory and target-version claims against sources
+   for this run (including a dated local advisory or package cache with provenance). Bundled examples illustrate the
+   record format; use no advisory, fix, latest version or compatibility claim from them as evidence. With only a manifest,
+   report the declared pin or range, local call site and what still needs verification.
 2. Online, only after the yes: tell the user that `--online` sends package names and versions,
    and nothing else, to api.osv.dev, pypi.org, registry.npmjs.org and api.nuget.org. After the
    yes, run it again with `--online`. Without the yes, the record covers the offline part and its

@@ -68,7 +68,7 @@ note = "The person confirms the level (one wave in one deployable, one pull requ
 [[approvals]]
 point = "scope"
 after = "dependency-audit"
-note = "The person names the wave of the upgrade plan to make, the first by default, or sends it back; upgrade-deps makes only the wave named here."
+note = "The person names the wave of the upgrade plan to make, the first by default, or sends it back; upgrade-deps makes only the wave named here. This approval covers the wave. A registry lookup or network-dependent relock needs separate consent when reached. If blocked earlier, give the actual blocker and name any outstanding consent without recording a request that never occurred. In the handoff, name the dependencies behind the highest-priority findings, their declared or resolved versions and evidence, which wave changed, and what remains deferred or unverified."
 
 [[approvals]]
 point = "merge"
