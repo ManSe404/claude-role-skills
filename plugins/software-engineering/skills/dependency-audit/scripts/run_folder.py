@@ -5,6 +5,7 @@ Usage:
     python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
     python3 run_folder.py add FOLDER RECORD.json
     python3 run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
+    python3 run_folder.py published FOLDER STEP --url URL
     python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
     python3 run_folder.py close FOLDER --status done|blocked|cancelled
@@ -32,6 +33,11 @@ same process started in the same minute gets -2 after it, a third -3.
   the step. --tokens replaces the record's tokens; --money and --minutes replace theirs only when given; the currency
   stays. The record is checked again and run.json's totals are summed again. Refused when the run is closed, when no
   record has that step, or when the step is the plan.
+- published: the address of the pull request the runner opened from an executor's record, after the person's merge
+  approval (ADRs 0013, 0017), written into that record's work.pull_request, so the report shows the pull request and
+  not the one still waiting. Refused when the run is closed, when no record has that step, when the record has no
+  work.publish (no pull request was written for the runner), when it already holds another address, or when the
+  address is not an http(s) URL. The record is checked again.
 - approve: the person's yes at one approval point of the plan (ADR 0017), the plan point by default: marks the first
   pending approval of that point approved, with the time and who gave it, and rewrites the plan in place. The plan
   point also sets the plan's status to done and the run's to approved, so the runner may start; another point sets the
@@ -85,6 +91,7 @@ REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+URL = re.compile(r"^https?://\S+$")
 GIT_TIMEOUT = 10  # seconds for git rev-parse
 
 
@@ -450,6 +457,37 @@ def set_cost(
     }
 
 
+def set_published(folder: Path, step: str, url: str, check: Check) -> dict[str, Any]:
+    """Write the address of the pull request the runner opened into the executor's record (work.pull_request)."""
+    run = read_run(folder, check)
+    if run["status"] in CLOSED:
+        raise Refused([f"run: closed as {run['status']}; its records stay as they are"])
+    if not re.fullmatch(r"\d{2}", step) or step == "00":
+        raise Refused([f"published: step {step!r} must be the two digits of an executor's record, not the plan"])
+    url = url.strip()
+    if not URL.match(url):
+        raise Refused([f"published: {url!r} is not the pull request's http(s) address"])
+    paths = [p for p in record_files(folder) if p.name[:2] == step]
+    if not paths:
+        raise Refused([f"published: no record of step {step} in {RECORDS}/; the executor adds its record first"])
+    path = paths[-1]
+    data = _read(path)
+    work = data.get("work") if isinstance(data, dict) else None
+    if not isinstance(work, dict) or not isinstance(work.get("publish"), dict):
+        raise Refused(
+            [f"{RECORDS}/{path.name}: no work.publish; only an executor's record holds a pull request for the runner"]
+        )
+    before = work.get("pull_request")
+    if before not in (None, url):
+        raise Refused([f"{RECORDS}/{path.name}: work.pull_request is already {before}; a step opens one pull request"])
+    work["pull_request"] = url
+    problems, warnings = check(data, check.kind(data, path.name), path.name)
+    if problems:
+        raise Refused([f"{RECORDS}/{path.name}: {p}" for p in problems], warnings)
+    _write(path, _dump(data))
+    return {"ok": True, "record": str(path), "step": step, "pull_request": url, "warnings": warnings}
+
+
 def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
     """Mark the first pending approval of a point approved, in the plan, and move the run on (ADR 0017)."""
     run = read_run(folder, check)
@@ -631,6 +669,10 @@ def main(argv: list[str] | None = None) -> int:
     spent.add_argument("--tokens", type=int, required=True, help="the subagent's total tokens, from its Agent result")
     spent.add_argument("--money", type=float, help="what the step cost, when the runner knows it")
     spent.add_argument("--minutes", type=float, help="how long the step ran, when the runner measured it")
+    opened = commands.add_parser("published", help="write the address of the pull request the runner opened")
+    opened.add_argument("folder", type=Path, help="the run folder")
+    opened.add_argument("step", help="the executor's step, two digits")
+    opened.add_argument("--url", required=True, help="the pull request's address, as gh pr create printed it")
     approval = commands.add_parser("approve", help="record the person's yes at an approval point of the plan")
     approval.add_argument("folder", type=Path, help="the run folder")
     approval.add_argument("--by", required=True, help="who approved: the person, by name or role")
@@ -654,6 +696,8 @@ def main(argv: list[str] | None = None) -> int:
             result = add_record(args.folder, args.record, check)
         elif args.command == "cost":
             result = set_cost(args.folder, args.step, args.tokens, args.money, args.minutes, check)
+        elif args.command == "published":
+            result = set_published(args.folder, args.step, args.url, check)
         elif args.command == "approve":
             result = approve(args.folder, args.by, args.point, args.note, now, check)
         elif args.command == "status":

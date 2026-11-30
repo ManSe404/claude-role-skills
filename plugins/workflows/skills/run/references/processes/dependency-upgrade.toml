@@ -1,0 +1,95 @@
+# Upgrade dependencies: from a dependency audit to one reviewed upgrade wave on its own branch (ADRs 0011, 0013, 0015,
+# 0017, 0020, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: execution. Carrying out an accepted upgrade wave is execution (ADR 0011); the executor upgrade-deps changes
+# the manifests, the lock file and the code lines the wave names on the run's branch in the run's worktree, outside the
+# folder that holds the repositories (ADRs 0013, 0019), and relocks with the repository's own tool, whose network the
+# person allows through the guard.
+# Level: task, one wave in one deployable, one pull request with no new contract (ADR 0020). A major upgrade that changes
+# a contract the repository offers, or a wave across deployables, is a feature or an epic: then no template matches and
+# the planner proposes two. The waves the person does not pick now are each a run of their own, later.
+# Input: dependencies, a request to upgrade the repository's dependencies ("upgrade the dependencies", "ažuriraj
+# zavisnosti"), or a dependency audit whose upgrade plan the person wants carried out. A dependency-audit record of the
+# same commit may stand in for the first step: the planner drops it as a deviation whose `why` names that record.
+# Approvals (ADR 0017): the plan; the scope after dependency-audit, where the person names the wave of its upgrade plan
+# to make (the first, the reached vulnerabilities within their major version, by default) or sends it back; and the
+# merge, after which the runner pushes the branch and opens the pull request with the commands in upgrade-deps' record.
+# Merging and releasing stay the person's.
+# Gates: the repository's own checks after upgrade-deps, through gates.py and the profile's commands, three failures in
+# a row at most (ADR 0017); then the verdict of change-review on the branch, where request changes goes back to the
+# planner before the merge approval.
+
+name = "dependency-upgrade"
+family = "execution"
+level = "task"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Upgrade the repository's dependencies one wave at a time: audit them for reached vulnerabilities, outdated and abandoned packages and licences, wait for the person to name the wave to make, change the manifests and relock with the repository's own tool on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. Ends in one report."
+inputs = ["dependencies"]
+changes_code = true
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 15 }
+gates = [
+  { name = "the repository's checks", after = "upgrade-deps", check = "gates" },
+  { name = "review verdict", after = "change-review", check = "change-review" },
+]
+
+[phases.assess]
+steps = [
+  { skill = "dependency-audit" },
+]
+
+[phases.decide]
+none = "The person decides at the scope approval: they name the wave of dependency-audit's upgrade plan to make, or send it back (ADR 0017). A major upgrade that changes a contract needs a decision first, and the planner sets the feature level instead."
+
+[phases.plan]
+none = "A task has no children (ADR 0011); the waves left are the report's Next list, each a run of its own."
+
+# The executor: one wave, the manifests and the code lines it names, relocked with the repository's own tool, a
+# package that breaks the gates narrowed out, committed on run/<run-id>; the pull request is written into its record.
+[phases.do]
+steps = [
+  { skill = "upgrade-deps", reads = ["dependency-audit"] },
+]
+
+[phases.check]
+steps = [
+  { skill = "change-review", reads = ["dependency-audit", "upgrade-deps"] },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; upgrade-deps' section is the pull request's description (ADR 0022)."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (one wave in one deployable, one pull request), the template and the repository before any step runs, and allows the audit's lookups online when they are wanted."
+
+[[approvals]]
+point = "scope"
+after = "dependency-audit"
+note = "The person names the wave of the upgrade plan to make, the first by default, or sends it back; upgrade-deps makes only the wave named here."
+
+[[approvals]]
+point = "merge"
+after = "change-review"
+note = "The person approves the push and the pull request after the review; the runner then runs the commands in upgrade-deps' record (work.publish). Merging and releasing are the person's."
+
+[report]
+base = "execution"
+
+[[report.sections]]
+name = "audit"
+title = "The dependencies"
+from = ["dependency-audit"]
+
+[[report.sections]]
+name = "upgrade"
+title = "The upgrade"
+from = ["upgrade-deps"]
+not_covered = ["The waves not picked: each is a run of its own, after this one is merged.", "Releasing the upgraded version: the person's, after the merge."]
+
+[[report.sections]]
+name = "review"
+title = "The review"
+from = ["change-review"]

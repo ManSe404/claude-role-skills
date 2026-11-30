@@ -5,8 +5,8 @@ Usage, from hooks/hooks.json of the workflows plugin: python3 prompt_nudge.py   
 
 In a git repository, a request that reads as work for a process (a bug or a stack trace, a review of code or of a
 change, a monthly review of a platform, documentation, a failed data load, an incident or an alert, exploratory data
-analysis, a request for a model or a prediction, a brief, a feature or an epic to plan, an assessment of a system)
-gets one line of additional
+analysis, a request for a model or a prediction, a brief, a feature or an epic to plan, a dependency upgrade, an
+assessment of a system) gets one line of additional
 context telling Claude to propose the planner with its command (ADR 0024). The word lists are English and Serbian;
 Serbian is matched in Latin and Cyrillic script, with or without diacritics. A small edit (a typo, one line, a
 rename, a comma) gets nothing, and so does a slash command, a request outside a git repository and anything this
@@ -75,6 +75,10 @@ WORK = {
     "a feature or an epic to plan": [
         r"\b(plan|specify|break down|split) (this |the |an? |our |new )*feature", r"\bepics?\b", r"\bisplaniraj",
         r"\bepi(k|ka|ku|kom|ci)\b", r"\bnov[aeu] funkcionalnost",
+    ],
+    "a dependency upgrade": [
+        r"\b(upgrade|update|bump) (all |the |our |its |this repo's |the repo's )*(dependenc|deps\b|packages\b)",
+        r"\b(azuriraj|nadogradi|podigni|osvezi)( sve| nase)? (zavisnost|pakete|biblioteke)",
     ],
     "an assessment of a system": [
         r"\bassess", r"\barchitecture\b", r"\btake over\b", r"\btakeover\b", r"\binherit", r"\bproc(j)?en[aeiu]\b",

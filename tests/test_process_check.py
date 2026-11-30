@@ -29,10 +29,12 @@ BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
 CLOUD_FIX = tomllib.loads((PROCESSES / "cloud-fix.toml").read_text(encoding="utf-8"))
 DELIVER_FEATURE = tomllib.loads((PROCESSES / "deliver-feature.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "document-repo",
-    "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "dependency-upgrade",
+    "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
+    "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
+DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
 PLAN_FEATURE = tomllib.loads((PROCESSES / "plan-feature.toml").read_text(encoding="utf-8"))
 PLAN_EPIC = tomllib.loads((PROCESSES / "plan-epic.toml").read_text(encoding="utf-8"))
@@ -424,6 +426,37 @@ def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
     assert problems(DELIVER_FEATURE, "deliver-feature.toml") == []
 
 
+def test_the_dependency_upgrade_template_makes_one_wave_of_the_audit_on_its_branch() -> None:
+    """dependency-audit plans the waves, the person names one at the scope approval, the executor upgrade-deps makes it
+    on the run's branch (ADR 0013), the repository's checks gate it, change-review's verdict is the second gate, and
+    the person's merge approval comes last (ADR 0017)."""
+    steps = pc.steps_of(DEPENDENCY_UPGRADE)
+    assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
+        ("dependency-audit", "assess", None),
+        ("upgrade-deps", "do", ["dependency-audit"]),
+        ("change-review", "check", ["dependency-audit", "upgrade-deps"]),
+    ]
+    assert (DEPENDENCY_UPGRADE["family"], DEPENDENCY_UPGRADE["level"], DEPENDENCY_UPGRADE["inputs"]) == (
+        "execution",
+        "task",
+        ["dependencies"],
+    )
+    assert DEPENDENCY_UPGRADE["changes_code"] is True and DEPENDENCY_UPGRADE["status"] == "draft"
+    assert DEPENDENCY_UPGRADE["gates"] == [
+        {"name": "the repository's checks", "after": "upgrade-deps", "check": "gates"},
+        {"name": "review verdict", "after": "change-review", "check": "change-review"},
+    ]
+    assert [(a["point"], a.get("after")) for a in DEPENDENCY_UPGRADE["approvals"]] == [
+        ("plan", None),
+        ("scope", "dependency-audit"),
+        ("merge", "change-review"),
+    ]
+    assert "wave" in DEPENDENCY_UPGRADE["approvals"][1]["note"]
+    assert "work.publish" in DEPENDENCY_UPGRADE["approvals"][2]["note"]
+    assert DEPENDENCY_UPGRADE["report"]["base"] == "execution"
+    assert problems(DEPENDENCY_UPGRADE, "dependency-upgrade.toml") == []
+
+
 def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its_branch() -> None:
     """D38 of the process system: codebase-map, arch-c4 with the Mermaid diagrams, docs-draft of the whole docs set,
     the scope approval, write-docs on the run's branch with the doc gates (ADR 0013), the merge approval."""
@@ -622,6 +655,8 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "docs-request", "--level", "architecture")[1]["matched"] == ["document-repo"]
     assert cli("list", "--input", "docs-request", "--level", "task")[1]["rule"] == "none"  # one document: ask
     assert cli("list", "--input", "work-item", "--level", "task")[1]["matched"] == ["deliver-feature"]  # a ticket
+    assert cli("list", "--input", "dependencies", "--level", "task")[1]["matched"] == ["dependency-upgrade"]  # a wave
+    assert cli("list", "--input", "dependencies", "--level", "feature")[1]["rule"] == "none"  # a contract moves: ask
 
 
 # The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
@@ -703,6 +738,12 @@ RULE_EXAMPLES = [
     ),
     ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "name"),
     ("update the README's Run section", "docs-request", "task", [], "person"),
+    # a dependency upgrade: one wave of the audit's plan, one pull request in one deployable (ADR 0020: task)
+    ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"], "name"),
+    ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"], "name"),
+    ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"], "name"),
+    # a major upgrade that changes the API the service offers is a feature: no template answers it, so two proposals
+    ("upgrade to the next major of the web framework, which changes our API", "dependencies", "feature", [], "person"),
 ]
 
 
@@ -728,8 +769,8 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
     )
     out = cli("list", "--input", "request", "--level", "task")[1]
     assert out["candidates"] == [
-        "plan-epic", "plan-feature", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "incident-run",
-        "ship-change",
+        "plan-epic", "plan-feature", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "dependency-upgrade",
+        "incident-run", "ship-change",
     ]  # fmt: skip
     out = cli("list", "--input", "stack-trace", "--level", "feature")[1]
     assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build", "plan-feature"])
@@ -916,6 +957,13 @@ SELECTION = [
     ),
     ("Document this repository: the whole docs set, from the code.", "docs-request", "architecture", "document-repo"),
     ("dokumentuj repo", "docs-request", "architecture", "document-repo"),
+    (
+        "Upgrade the dependencies of this service; start with the vulnerable ones.",
+        "dependencies",
+        "task",
+        "dependency-upgrade",
+    ),
+    ("ažuriraj zavisnosti ovog servisa, prvo one sa ranjivostima", "dependencies", "task", "dependency-upgrade"),
 ]
 
 

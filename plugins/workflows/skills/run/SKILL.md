@@ -43,45 +43,45 @@ the current repository, from `run_folder.py list <repo>`.
    `references/record-format.md`, checked with `record_check.py` and added with `run_folder.py add`. Tell it to read
    nothing else of the run, decide nothing outside its skill, change nothing in the repository (an executor changes
    code only in the worktree, whose path it gets), render no report, and answer with the record's path, or the page's
-   path when its skill wrote a page instead.
+   path when its skill wrote a page instead. A step after an executor reads the change as the range
+   `<base>...run/<run id>` in the worktree (the base from `worktree.py status`), never `HEAD~1` or the checkout.
 5. When a subagent ends:
    - a record: `run_folder.py status <folder>` shows whether it is in the run. A skill on records adds its own
      (record-format.md, "Moving a skill to records"); one the subagent wrote but did not add, add now,
      `run_folder.py add <folder> <record>` (it checks the record). Refused: send the problems back to that subagent
      once (SendMessage), then add again; refused twice, the step is blocked (step 8). Once it is in, write what the
-     step spent: a subagent cannot see its own usage, so its record says 0 tokens, while the Agent tool's result
-     gives you its usage (`subagent_tokens`, or total tokens, and its duration):
-     `run_folder.py cost <folder> <NN> --tokens <tokens> [--minutes <minutes>]` sets the record's `cost` and the run's
-     totals, and checks the record again;
-   - a page and no record: a skill not yet moved to records (roadmap phase 2, item 1). Stop that step with "needs a
-     record": write no record for it (the runner never writes a step's record), keep its page's path for the
-     summary, and go on. A later step that reads its record runs with the records there are, and its ask names the
-     one missing;
+     step spent: its record says 0 tokens, as a subagent cannot see its usage; the Agent tool's result gives it
+     (`subagent_tokens`, or total tokens, and its duration): `run_folder.py cost <folder> <NN> --tokens <tokens>
+     [--minutes <minutes>]` sets the record's `cost` and the run's totals, and checks the record again;
+   - a page and no record: a skill not on records. Stop that step with "needs a record": write no record for it (the
+     runner never writes a step's record), keep its page's path for the summary, and go on; a later step that reads
+     its record runs with the records there are, and its ask names the one missing;
    - a record with status `blocked`: step 8. Status `needs-approval`: ask the person and wait.
 6. Gates: after a step that a gate of the plan follows, run
    `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run <repository or worktree> --run <folder>`. A fail goes back to
    that step's subagent with the output, then the gate runs again; `blocked` (three failures in a row): step 8. A
    gate that names a step's verdict passes unless that record's verdict tone is `bad`. Before the first step of a plan
-   that changes code (a do step), make the run's worktree, where its gates run too:
+   that changes code (it holds an executor step, whatever its approvals), make the run's worktree, where its gates run:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <repository> <run id>` unless `status` shows it (ADR 0013).
-7. Approvals: before a step that a pending approval of the plan names ("After step NN"), or before the report when it
-   names the last step, stop and ask; the merge is always the person's, after the report. On the person's own yes,
+7. Approvals: before a step that a pending approval of the plan names ("After step NN"), or before closing when it
+   names the last step, stop and ask; the merge itself stays the person's. On the person's own yes,
    `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a run whose
    `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the tracker
    (ADR 0021), before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
    <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json
    --links-later`; `write-docs`, the next step, writes the item file on the run's branch with those links (ADR 0013).
    Exit 4, `tracker.write` locked, writes nothing: give the command for later; its JSON goes into `summary.md`. At a
-   `merge` point after an executor, show the checks, the review's verdict and its `work.publish`; on the yes run its
-   `commands` in the worktree (`body` on stdin for `--body-file -`), the address into `summary.md`.
+   `merge` point, show the checks, the review's verdict and each executor's `work.publish`; on the yes run its
+   `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
+   `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
    `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
    command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
 9. When every step has run: `run_folder.py status <folder>`, then write `<folder>/summary.md`: the summary and the
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
-10. Close: `run_folder.py close <folder> --status done` only when every step of the plan has its record; otherwise
-    leave the run open and name the steps that still need one. Close before the report, so its header says `done`.
+10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
+    otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
     writes `report.md` (and `report.html` at the architecture and epic level), in the profile's `language.reports`,
     and prints `{"md", "html", "lang", "note"}`; a record that fails its check stops it with the problems. A step

@@ -25,7 +25,9 @@ step number and the records to read.
 ## Steps
 
 1. Read [references/stack.md](references/stack.md). Then read the pattern: its steps, routes,
-   volume, latency budget and constraints. List the constraints that remove candidates outright.
+   volume, latency budget and constraints. List the constraints that remove candidates outright. When the pattern
+   ruled every model out (no LLM), there is nothing to pick: skip steps 2 to 9 and write the record as "Nothing to
+   pick" in Output says (a process runs this step whatever the pattern decided).
 2. Layers: for every step of the pattern, the model (small or large), and for the solution the
    embeddings, the retrieval store, orchestration, hosting, tracing, evals and guardrails.
 3. Candidates: two or three per layer by the criteria in stack.md; the chosen one, why, and what
@@ -87,6 +89,13 @@ in a block:
 - `next`: `ai-architecture` to draw the chosen variant;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.
+
+Nothing to pick: `status` done; `section` with `title` "AI stack", an `intro` naming the pattern's record, no `stats`,
+and two blocks, Constraints (list) and Nothing to pick (list: the pattern's ruling quoted, what does the job instead
+and which step builds it); one decision, "No AI stack", `because` the pattern's ruling; `findings` only for a model the
+repository already calls; `open` empty or what the person must confirm; `verdict` tone `info`, "Nothing to pick:
+ai-pattern ruled every model out"; `facts` `scope`, and empty `costs`, `components` and `regions`; `next` the step the
+pattern named. No price, model or product in it.
 
 Write it in the language of the request; Serbian in Latin script.
 

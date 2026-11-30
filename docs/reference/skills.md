@@ -9,17 +9,17 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.24 | 21 | nothing |
-| [ai-architect](#ai-architect) | 0.2.16 | 4 | nothing |
-| [ai-engineering](#ai-engineering) | 0.1.1 | 4 | nothing |
-| [data-architect](#data-architect) | 0.2.15 | 4 | nothing |
-| [data-engineer](#data-engineer) | 0.1.11 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.16 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.17 | 4 | nothing |
-| [solutions-architect](#solutions-architect) | 0.2.15 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
-| [data-analyst](#data-analyst) | 0.2.13 | 4 | nothing |
-| [data-scientist](#data-scientist) | 0.2.13 | 5 | nothing |
-| [workflows](#workflows) | 0.1.25 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
+| [software-engineering](#software-engineering) | 0.4.25 | 21 | nothing |
+| [ai-architect](#ai-architect) | 0.2.17 | 4 | nothing |
+| [ai-engineering](#ai-engineering) | 0.1.2 | 4 | nothing |
+| [data-architect](#data-architect) | 0.2.16 | 4 | nothing |
+| [data-engineer](#data-engineer) | 0.1.12 | 7 | nothing |
+| [software-architect](#software-architect) | 0.3.17 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.18 | 4 | nothing |
+| [solutions-architect](#solutions-architect) | 0.2.16 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
+| [data-analyst](#data-analyst) | 0.2.14 | 4 | nothing |
+| [data-scientist](#data-scientist) | 0.2.14 | 5 | nothing |
+| [workflows](#workflows) | 0.1.26 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/chain_status.py` and `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, lets its changes through only in the run's worktree and refuses a push (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -154,7 +154,7 @@ Five skills for data scientists: ds-frame, ds-explore, ds-dataset, ds-evaluate a
 
 ## workflows
 
-The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, deliver-feature and cloud-fix (infrastructure code), whose runs change code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
+The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, deliver-feature, dependency-upgrade (one wave of a dependency audit) and cloud-fix (infrastructure code), whose runs change code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|

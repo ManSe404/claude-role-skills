@@ -149,8 +149,10 @@ back after its run ended is new work, in a run of its own. The report opens its 
 the repository or the run's worktree, after the person's merge approval: the push of `run/<run-id>`, then the command
 that opens the pull request against the profile's `git.target`; a command that ends in `--body-file -` takes `body` on
 its standard input. Every command names the run's branch, one of them pushes it, and none merges or forces (`gh pr
-merge`, `git merge`, `--force`, `-f`, a `+` refspec): the check refuses the rest. The report says the pull request
-waits for the merge approval until `pull_request` holds its address. The field is optional, so the version stays
+merge`, `git merge`, `--force`, `-f`, a `+` refspec): the check refuses the rest. Once the commands ran, the runner
+writes the address `gh pr create` printed into the record, `run_folder.py published FOLDER NN --url ADDRESS`, which
+sets `work.pull_request` and checks the record again; the report says the pull request waits for the merge approval
+until `pull_request` holds its address, and then shows the address. Both fields are optional, so the version stays
 `record/1` (ADR 0026).
 
 **A finding's place** is a file in the repository, `{"file": "src/x.py", "line": 12}`, or a document,
@@ -404,12 +406,14 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
    reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). Run alone, its report is that
    description, Markdown at the task level.
 9. **No push without the merge approval** (ADRs 0013, 0017). `work.publish` (above) holds the title, the body and the
-   commands; the runner runs them after the person's merge approval. Run alone, the skill asks after its report and
-   runs them on the person's own yes in their next message, when its guard has stepped aside. The merge is always the
-   person's; then `worktree.py remove` (the branch stays until it is merged).
+   commands; the runner runs them after the person's merge approval and writes the address into the record with
+   `run_folder.py published` before the run closes. Run alone, the skill asks after its report and runs them on the
+   person's own yes in their next message, when its guard has stepped aside, and gives the address. The merge is
+   always the person's; then `worktree.py remove` (the branch stays until it is merged).
 10. **The rest.** `facts.worktree` is written `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`, never the machine's path;
     `next` is the review of the change (`change-review`; `cloud-review` on the branch for `iac-change`, whose own
     checks beside the gates are the offline validators of `iac_validate.py`, a missing one recorded, never a pass); the eval's sandbox cannot write with shell, so it checks that
     the skill asked for the worktree, left the person's copy untouched and wrote a record; a template that uses the
     executor sets `changes_code = true`, a `gates` gate after it and the merge approval, which `process_check.py`
-    holds.
+    holds. The runners (`run`, `run-plan.js`, `mission_from_plan.py`) treat a plan as changing code when it holds an
+    executor step, and each keeps the list of executors, which a test holds to the skills with the line above.

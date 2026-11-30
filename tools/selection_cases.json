@@ -178,6 +178,10 @@
   {"id": "iac-change-from-review", "prompt": "The cloud review found the ticket database in one zone and an SSH rule open to anyone. I accept both findings: change the Terraform on the run's own branch, run the checks and commit. Do not apply anything.", "expect": ["iac-change"]},
   {"id": "sr-iac-izmena-po-pregledu", "prompt": "prihvatam nalaze F5 i F18 iz pregleda oblaka: izmeni Terraform na grani pokretanja, pokreni provere i komituj, ništa ne primenjuj na nalog", "expect": ["iac-change"]},
   {"id": "en-cloud-fix-whole", "prompt": "take the cloud review's findings all the way: fix them in the infrastructure code, review it again and open the pull request when I approve", "expect": ["plan"]},
+  {"id": "en-short-upgrade-deps", "prompt": "upgrade the dependencies of this repo", "expect": ["plan"]},
+  {"id": "sr-azuriraj-zavisnosti", "prompt": "ažuriraj zavisnosti", "expect": ["plan"]},
+  {"id": "en-dependency-upgrade-whole", "prompt": "audit our dependencies, make the first upgrade wave on its own branch, review it and open the pull request when I approve", "expect": ["plan"]},
+  {"id": "sr-nadogradi-pakete", "prompt": "nadogradi pakete u ovom repou, prvo one sa ranjivostima, i otvori PR kad odobrim", "expect": ["plan"]},
   {"id": "sr-ceo-popravak-oblaka", "prompt": "sprovedi ceo popravak nalaza pregleda oblaka: izmena infrastrukture, ponovni pregled i PR posle mog odobrenja", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}

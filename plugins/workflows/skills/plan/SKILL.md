@@ -50,12 +50,12 @@ folder.
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
    or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
    scheduled data load), `period` (a period that closes on a platform), `docs-request` ("dokumentuj repo"; one document
-   is a task), `infra-findings` (cloud review findings to fix in infrastructure code), or `repository` (no earlier run:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). Templates answer `repository`,
-   `period`, `brief` and `docs-request` (`document-repo`) at architecture, `request` and `work-item` at epic
-   (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`), `alert`
-   (`incident-run`), `run-records`, `work-item` (`deliver-feature`) and `infra-findings` (`cloud-fix`) at task; `list`
-   is the source. An approved feature to build (its plan-feature run passed the level approval) is one
+   is a task), `infra-findings` (cloud review findings to fix in infrastructure code), `dependencies` ("upgrade the
+   dependencies", "ažuriraj zavisnosti"), or `repository` (no earlier run: `run_folder.py list <repo>` shows none).
+   Templates answer `repository`, `period`, `brief` and `docs-request` (`document-repo`) at architecture, `request` and
+   `work-item` at epic (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`),
+   `alert` (`incident-run`), `run-records`, `work-item` (`deliver-feature`), `infra-findings` (`cloud-fix`) and
+   `dependencies` (`dependency-upgrade`) at task; `list` is the source. An approved feature to build (its plan-feature run passed the level approval) is one
    `deliver-feature` run per task ticket, `work-item` at task, in ticket-split's order, each ask naming the ticket's key
    and its `work-items.json`: draft the first whose tasks before it (`after`) are merged, the next after that merge.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,

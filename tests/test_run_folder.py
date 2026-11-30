@@ -322,6 +322,60 @@ def test_cost_writes_what_the_runner_measured_into_the_record_and_the_totals(tmp
     assert json.loads(path.read_text(encoding="utf-8"))["cost"]["tokens"] == 190000
 
 
+FIX = ROOT / "plugins" / "software-engineering" / "skills" / "fix" / "references" / "example-record.json"
+
+
+def executor_record(run_id: str) -> dict[str, Any]:
+    """fix's example record, moved to another run: its branch and publish commands follow the run id."""
+    data: dict[str, Any] = json.loads(FIX.read_text(encoding="utf-8").replace("2026-11-06-1215-fix", run_id))
+    return data
+
+
+def test_published_writes_the_pull_requests_address_into_the_executors_record(tmp_path: Path) -> None:
+    """After the merge approval the runner opens the pull request from work.publish; its address goes into the
+    executor's record (work.pull_request), and the report shows it instead of the one still waiting."""
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(run_id))))[0] == 0
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "fix.json", executor_record(run_id))))[0] == 0
+    audit = record(run_id, "02", "code-audit")
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "audit.json", audit)))[0] == 0
+    url = "https://github.example.com/acme/acme-orders/pull/15"
+
+    for args, problem in [
+        (("03", "--url", url), "published: no record of step 03 in records/; the executor adds its record first"),
+        (("00", "--url", url), "published: step '00' must be the two digits of an executor's record, not the plan"),
+        (("01", "--url", "pull 15"), "published: 'pull 15' is not the pull request's http(s) address"),
+        (
+            ("02", "--url", url),
+            "records/02-code-audit.json: no work.publish; only an executor's record holds a pull "
+            "request for the runner",
+        ),
+    ]:
+        code, out = cli(tmp_path, "published", str(folder), *args)
+        assert (code, out["problems"]) == (1, [problem])
+
+    code, out = cli(tmp_path, "published", str(folder), "01", "--url", url)
+    assert code == 0 and out["pull_request"] == url, out
+    path = folder / "records" / "01-fix.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["work"]["pull_request"] == url and data["work"]["publish"]["commands"]
+    assert record_check.check_file(path)["ok"]
+    assert cli(tmp_path, "published", str(folder), "01", "--url", url)[0] == 0, "the same address again is no change"
+    code, out = cli(tmp_path, "published", str(folder), "01", "--url", url + "6")
+    assert code == 1 and "already" in out["problems"][0]
+
+    report = load(ROOT / "shared" / "report.py")
+    assert report.main([str(folder)]) == 0
+    text = (folder / "report.md").read_text(encoding="utf-8")
+    assert url in text, "the report shows the pull request's address"
+    assert "git push -u origin" not in text, "the commands are shown only while the pull request waits"
+
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+    code, out = cli(tmp_path, "published", str(folder), "01", "--url", url)
+    assert (code, out["problems"]) == (1, ["run: closed as done; its records stay as they are"])
+
+
 def test_add_warns_about_reads_the_folder_lacks_and_steps_the_plan_lacks(tmp_path: Path) -> None:
     folder = new(tmp_path)
     run_id = folder.name
