@@ -65,7 +65,12 @@ def test_blocked_executor_keeps_saved_status_and_future_merge_owner(folder: Path
     record(folder, status="blocked")
     line = read_handoff(folder)
     assert "Saved run status: running." in line
-    assert "02-code-audit.json (blocked) — next decision: /workflows:plan." in line
+    assert line.startswith("The run is blocked by 02-code-audit.json (blocked).")
+    assert "/workflows:plan is responsible for preparing a revised plan." in line
+    assert line.index("you decide whether to approve it") < line.index("Saved run status: running.")
+    sr = read_handoff(folder, "--lang", "sr")
+    assert "Za pripremu izmenjenog plana sada je zadužen /workflows:plan." in sr
+    assert sr.index("vi odlučujete da li ga odobravate") < sr.index("Sačuvani status procesa: running.")
     assert "Approval point merge: pending, not yet due." in line
     assert (
         "The runner may push the branch and open the PR only after your merge approval. You perform the merge." in line

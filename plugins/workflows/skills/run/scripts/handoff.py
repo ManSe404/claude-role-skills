@@ -49,13 +49,19 @@ def handoff(run: Run, lang: str) -> str:
         return sr if lang == "sr" else en
 
     status = run.data["status"]
-    parts = [words(f"Saved run status: {status}.", f"Sačuvani status procesa: {status}.")]
+    parts = []
     steps = {r["step"] for _, r in run.records}
     block = None if status == "cancelled" else blocking_evidence(run, steps)
     if block:
         parts.append(
-            words(f"{block} — next decision: /workflows:plan.", f"{block} — sledeću odluku donosi /workflows:plan.")
+            words(
+                f"The run is blocked by {block}. /workflows:plan is responsible for preparing a revised plan. "
+                "When the planner presents it, you decide whether to approve it.",
+                f"Proces blokira {block}. Za pripremu izmenjenog plana sada je zadužen /workflows:plan. "
+                "Kad vam planer predstavi plan, vi odlučujete da li ga odobravate.",
+            )
         )
+    parts.append(words(f"Saved run status: {status}.", f"Sačuvani status procesa: {status}."))
     plan = run.plan or {}
     if status not in ("done", "cancelled") and not block:
         due = [p for p in pending_approvals(plan, steps) if p["due"] and p["point"] != "merge"]
