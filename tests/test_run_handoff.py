@@ -257,6 +257,23 @@ def test_markdown_distinguishes_material_in_the_record_from_a_destination_or_an_
     assert "offline" not in markdown(folder)
 
 
+def test_handoff_separates_test_evidence_from_operational_signoff(folder: Path) -> None:
+    path = folder / "records/02-code-audit.json"
+    record = json.loads(path.read_bytes())
+    record["facts"]["criteria"] = [
+        {"criterion": "Reads the ledger", "test": "test_reads"},
+        {"criterion": "Rejects doubles", "test": "Manual `dedupe` — import A twice → one row remains"},
+        {"criterion": "Survives restart", "test": "command `./check-restart`"},
+        {"criterion": "Ready at close", "test": "Finance signs off after reviewing the workbook"},
+        {"criterion": "Archive is available", "test": ""},
+    ]
+    path.write_text(json.dumps(record))
+    result = markdown(folder)
+    assert "1/5 acceptance criteria to a named test" in result
+    assert "Named manual tests: 1" in result and "Check commands: 1" in result
+    assert "Criteria with unconfirmed test references: 2" in result
+
+
 def test_markdown_escapes_untrusted_record_text(folder: Path) -> None:
     path = folder / "records/02-code-audit.json"
     data = json.loads(path.read_text())

@@ -184,6 +184,31 @@ def test_spec_check_refuses_what_the_rules_forbid(tmp_path: Path, old: str, new:
     assert code == 1 and any(problem in p for p in out["problems"]), out["problems"]
 
 
+@pytest.mark.parametrize(
+    ("reference", "valid"),
+    [
+        ("Finance signs off after reviewing the workbook (new)", False),
+        ("Review `docs/guide.md` against the acceptance tests", False),
+        ("`approval` in `finance.xlsx`", False),
+        ("`docs/decisions.md#sign-off`", False),
+        ("case `odbij duplikat` u `prijem/provere.t`", True),
+        ("Manual `summary` — review the totals → sign-off", False),
+        ("`LedgerTests.RejectsDuplicate` (new)", True),
+        ("`orders: stored credit` in `spec/ledger.feature`", True),
+        ("command `./scripts/check-ledger --sample four`", True),
+        ("Manual `receipt` — load sample A twice → exactly one row remains", True),
+    ],
+)
+def test_spec_check_validates_the_planned_test_reference(tmp_path: Path, reference: str, valid: bool) -> None:
+    old = "`test_totals_for_a_day` in `tests/test_server.py` (new)"
+    path = tmp_path / "item.md"
+    path.write_text(ITEM.replace(old, reference, 1))
+    status, result = run(SPEC, str(path))
+    assert status == (0 if valid else 1)
+    assert result["criteria"][0]["test"] == reference
+    assert any("needs a named test" in problem for problem in result["problems"]) is not valid
+
+
 def test_spec_check_warns_on_a_rule_in_other_words_and_a_place_taken(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "r", {"docs/product/features/day-totals-api.md": "# old\n"})
     draft = tmp_path / "item.md"

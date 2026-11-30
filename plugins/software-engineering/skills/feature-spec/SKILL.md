@@ -39,11 +39,13 @@ process the runner also gives a run folder, a step number and the records to rea
    planner takes it. Write the rule into the `Level:` line exactly as the script gives it, with `Tracker:` after it.
 4. Fill the template: Problem with its source (file and line, a log, a number), Approach with the contract named
    (route, message, schema) and what stays as it is, the criteria each `criterion: the test that proves it` (an
-   existing test, a new one marked `(new)`, or a check command), Decisions (ADR links, options that lost, or "None
+   existing test, a new one marked `(new)`, or a check command). Cite the selector or write case `<test name>` in `<source file>`.
+   Use command `<invocation>` for a check, or Manual `<case>` — <repeatable action> → <observable expected result>.
+   Keep reviews and sign-offs open until a test is identified. Fill Decisions (ADR links, options that lost, or "None
    yet"), Status (`planned` and today's date), Open (each with who can answer it). The Plan table keeps its header
    and no rows. What the code does not show is a question in Open, never a claim.
 5. Check it: `python3 "${CLAUDE_SKILL_DIR}/scripts/spec_check.py" DRAFT --where docs/product/features/<item>.md
-   --repo REPO`, and fix every problem; its `criteria` go into `facts.criteria`.
+   --repo REPO`, and fix every problem; its `criteria` go into `facts.criteria`. It classifies references with `scripts/acceptance_test.py`.
 6. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the level
    of the item, `epic` for an epic:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> feature-spec --level feature --git REPO` prints
