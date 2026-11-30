@@ -171,6 +171,9 @@ when its eval passes three runs out of three and the process enters the catalogu
    `pipeline-incident`, `decision` for `data-migration`, `map` for `data-product`); run alone, each makes a run at the
    level of its work, a feature for a source or a served table, a task for a failed run, the architecture for the
    platform's checks, its bill or an estate to move.
+   The data-analyst pack writes records as well, though no template uses it yet: `metric-spec` (`decision`) runs alone
+   at the feature level, one definition every report reads being a contract, and `number-moved`, `number-reconcile`
+   (`report`) and `report-review` (`review`) at the task level, each with a Markdown report.
    The moved skills close the gaps their archetype warns about (from phase 1, item 6): `codebase-map`'s record has
    `facts.components`, and `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items in the
    record's `open`, and `ds-experiment` and `data-migration` their calls in the record's `decisions`. Still open:

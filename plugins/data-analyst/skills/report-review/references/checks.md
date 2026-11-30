@@ -73,4 +73,4 @@ query does not produce: recount it and say so.
 script, with its corrected number: "Report: EUR 88,600.00. Sum after the join to order_promotions doubles
 40 orders; correct sum on the sample: EUR 85,390.00 (the join adds EUR 3,210.00)". `fix` says the
 change to the query or the sentence. A finding that changes a conclusion is high severity, and the
-page says what the conclusion becomes.
+record says what the conclusion becomes.

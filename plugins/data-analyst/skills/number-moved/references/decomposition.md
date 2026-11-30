@@ -34,7 +34,7 @@ scatters the change, say that; there may be no single driver.
 - **Duplicates.** `duplicates_removed` shows what `--dedupe` took out.
 - **Definition or scope change.** `git log` on the definition's file across the two periods; segments in
   `new` or `gone`, a filter added, a source swapped. A definition change inside the window means the two
-  numbers were not computed the same way: the page says so before any decomposition.
+  numbers were not computed the same way: the record says so before any decomposition.
 - **Unequal periods.** September has 30 days and October 31. Say it; a per-day figure may be the better
   comparison.
 
@@ -48,6 +48,6 @@ effect says the value per unit moved, not that someone changed a price: it can e
 different sub-mix inside the segment, or a data change. A mix effect says customers bought a different
 mix, not why they did.
 
-On the page, write what was measured and keep the "why" out of it, or tag a suggestion with [guess] and
+In the record, write what was measured and keep the "why" out of it, or tag a suggestion with [guess] and
 say what would test it. "The premium line lost share; [guess] the autumn range launched late; check
 the launch date against the daily sales of the line."

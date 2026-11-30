@@ -199,6 +199,10 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
     assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == [
         "ai-architect/ai-review",
         "cloud-architect/cloud-review",
+        "data-analyst/metric-spec",
+        "data-analyst/number-moved",
+        "data-analyst/number-reconcile",
+        "data-analyst/report-review",
         "data-architect/data-review",
         "data-engineer/data-cost",
         "data-engineer/data-migration",
@@ -223,10 +227,10 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-review", "cloud-review", "data-review", "data-cost", "data-migration", "data-product", "data-quality",
-        "pipeline-incident", "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment",
-        "ds-explore", "ds-frame", "arch-c4", "code-audit", "codebase-map", "dependency-audit", "security-audit",
-        "test-gap", "threat-model",
+        "ai-review", "cloud-review", "metric-spec", "number-moved", "number-reconcile", "report-review",
+        "data-review", "data-cost", "data-migration", "data-product", "data-quality", "pipeline-incident",
+        "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
+        "arch-c4", "code-audit", "codebase-map", "dependency-audit", "security-audit", "test-gap", "threat-model",
     ]  # fmt: skip
 
 
