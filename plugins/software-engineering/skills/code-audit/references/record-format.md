@@ -320,11 +320,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    (`docs/diagrams/context.md`, `docs/adr/0001-<title>.md`), `code` the file as `doc_check.py --template` passed it
    when a template covers it, and a decision's `adr` names the ADR draft's place. Run alone, the
    skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes
-   after the report, so `open` says the document waits for it. A skill whose work is the document (`docs-draft`,
-   `postmortem`) gives it this way and a short report around it (ADR 0022): its section holds the document first and
-   only what the reader needs beside it (what drifted, the incident and the actions), and what is left to a person
-   goes to `open`. The same holds for text the person posts (the review comment of `change-review`): a `code` block,
-   posted by the person.
+   after the report, so `open` says the document waits for it.
 5. **The example.** `references/example.json` gives way to `references/example-record.json`: run the skill's
    scripts on the fixture the example page came from, carry the checked content over, check every number against the
    scripts and every place against the fixture by hand, and pass `record_check.py`. It is a run alone: step `01`,
