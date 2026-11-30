@@ -104,7 +104,7 @@ sequenceDiagram
 ## Notes
 
 The steps of one run in words, with the ADR behind each, are in
-[architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system-planned).
+[architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system-partly-built).
 
 The Runner above is any of the three ways of carrying out the plan: the `run` skill in the session, the workflow
 script `/workflows:run-plan`, which stops at each approval and continues when run again, or either of them under a

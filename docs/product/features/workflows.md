@@ -1,6 +1,6 @@
 # Workflows
 
-The home of the process system, its ten process templates, and seven process chains over the skills of the other
+The home of the process system, its eleven process templates, and seven process chains over the skills of the other
 packs. Install it as `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
@@ -106,14 +106,18 @@ which writes the feature file with its level rule, its contract and each criteri
 approval where the person reads that file; then `ticket-split` cuts it into tasks of one pull request each with their
 tickets and the work-item plan, and `estimate` gives each task a range of days from the split. It ends at the level
 approval, the person's yes to the plan of the feature's children ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)):
-given with their name, the runner writes the approved feature file into the repository and runs `tracker.py apply` on
-`work-items.json` with that name, and the profile's `tracker.write` decides whether anything reaches the tracker
-([ADR 0021](../../adr/0021-the-tracker-writer.md)). It changes no code and has no gate; its report is Markdown only.
+given with their name, the runner runs `tracker.py apply --links-later` on `work-items.json` with that name, and the
+profile's `tracker.write` decides whether anything reaches the tracker ([ADR 0021](../../adr/0021-the-tracker-writer.md));
+then the executor `write-docs` writes the approved feature file on the run's branch, with the links `tracker.py links`
+fills in, checked by `doc_check.py` and `doc_links.py` and gated by the repository's checks, and the pull request waits
+for the merge approval ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). It changes no
+code but the feature file; its report is Markdown only.
 
 The ninth template is `plan-epic`, the same at the epic level: `codebase-map` when there is no map, `impact`,
 `feature-spec` for the epic file, the scope approval, then `ticket-split` in its epic mode, which cuts the epic into
 features, each one capability or one new contract in one deployable naming the feature file it will get, and the
-level approval with the tracker after it. It specifies no feature and estimates nothing: a template's steps are a
+level approval with the tracker after it; then `write-docs` writes the epic file on the run's branch and the pull
+request waits for the merge approval, as in `plan-feature`. It specifies no feature and estimates nothing: a template's steps are a
 fixed list, so one step per feature cannot be written into it, and specifying the features before the person approved
 the cut would plan two levels under one approval. Each feature is then planned in a `plan-feature` run of its own,
 whose feature already has its work item. Its report has a page beside the Markdown.
@@ -130,8 +134,18 @@ person's ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-br
 [ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). Its report is Markdown only, and the fix's chapter is the pull
 request's description.
 
-The planner picks between the ten by its rules: `process_check.py list --input <kind> --level <level>` gives the
-template that answers that kind at that level (`repository`, `period` and `brief` at architecture, `request` and
+The eleventh template is `document-repo`, documentation at the architecture level (the "document a repository" of
+the process system's decision D38): a request to document the whole repository, or to bring its docs set back in line
+with the code (`docs-request`), takes `codebase-map`, then `arch-c4` with the Mermaid diagrams the repository keeps,
+then `docs-draft` for the whole docs set (the base set of the layout, each templated file from its template and
+checked by `doc_check.py`, the moves of the documents that exist), then a scope approval where the person accepts the
+drafts, then the executor `write-docs`, which writes them unchanged on the run's branch, moves the old documents with
+`git mv`, fixes their links and checks every file with `doc_check.py` and `doc_links.py`; the repository's own checks
+gate it, and after the merge approval the runner pushes the branch and opens the pull request. Its report has a page
+beside the Markdown.
+
+The planner picks between the eleven by its rules: `process_check.py list --input <kind> --level <level>` gives the
+template that answers that kind at that level (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and
 `work-item` at epic and feature, `table` at feature, `diff`, `stack-trace` (a bug fix), `alert` (an incident) and
 `run-records` at task) and what to do with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
@@ -145,7 +159,7 @@ approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: every step of the ten templates writes a record and adds it to the run; a step whose skill writes a
+What waits: every step of the eleven templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
 proposes a new run instead; the workflow script stops at the merge approval, so the push and the pull request of a run

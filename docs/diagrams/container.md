@@ -79,9 +79,10 @@ flowchart LR
   and the summary into the run folder, and the skills moved to records (the ten steps of the architecture
   assessment, the five of the model build, the seven of the data-engineer pack and the rest of the AI, data,
   software, cloud and solutions architect packs so far) write their step record there
-  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)), and the first executor skill, `fix`, changes code only
-  in a run's worktree, on its branch ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
-  The process templates (eight so far) are copied into the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
+  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)), and the executor skills `fix`, `write-docs` and
+  `upgrade-deps` change the repository only in a run's worktree, on its branch
+  ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+  The process templates (eleven so far) are copied into the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
 - Two more ways carry out the same plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow
   script `run-plan.js`, which Claude Code runs in the background, and a Mission Control mission that
