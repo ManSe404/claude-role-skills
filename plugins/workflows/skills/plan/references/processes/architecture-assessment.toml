@@ -23,11 +23,13 @@ about = "infrastructure code (Terraform, Bicep, ARM or CloudFormation)"
 files = ["**/*.tf", "**/*.bicep", "**/*.bicepparam", "**/azuredeploy*.json", "**/*cloudformation*.y*ml", "**/*.template.json", "**/template.y*ml"]
 
 [conditions.ai]
-about = "code that calls a language model or an LLM framework"
-files = ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.cs", "**/requirements*.txt", "**/pyproject.toml", "**/package.json"]
-# The model SDKs and agent frameworks that ai_inventory.py (the inventory of ai-review) names, but for the names too
-# common to tell a model call (ai, agents, transformers).
-contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel|semantickernel|google\\.generativeai|google\\.genai|google/genai|vertexai|generative-ai|mistralai|cohere|litellm|azure\\.ai\\.inference|microsoft\\.extensions\\.ai|ai-sdk|haystack|dspy|crewai|autogen|pydantic_ai|smolagents)\\b"
+about = "code that calls a language model, an LLM framework or a model API over HTTP, or starts an agent as a program"
+files = ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.cs", "**/requirements*.txt", "**/pyproject.toml", "**/package.json", "**/*.sh", "**/*.bash", "**/Makefile", "**/justfile", "**/Dockerfile*", "**/.github/workflows/*.y*ml"]
+# What ai_inventory.py (the inventory of ai-review) sees: the model SDKs and agent frameworks, but for the names too
+# common to tell a model call (ai, agents, transformers); a model API reached over plain HTTP (the hosted APIs, the
+# paths of the usual model servers and Ollama's port); and the coding agents started as programs (claude -p, codex
+# exec, gemini -p, ...), in code, a script or CI.
+contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel|semantickernel|google\\.generativeai|google\\.genai|google/genai|vertexai|generative-ai|mistralai|cohere|litellm|azure\\.ai\\.inference|microsoft\\.extensions\\.ai|ai-sdk|haystack|dspy|crewai|autogen|pydantic_ai|smolagents)\\b|/v1/(chat/completions|completions|embeddings|messages|responses|generate)\\b|(?<!\\([\"'`])/api/(generate|chat|embed|embeddings)[\"'`]|:11434\\b|generativelanguage\\.googleapis\\.com|api\\.(mistral\\.ai|groq\\.com|together\\.xyz|deepseek\\.com)|openrouter\\.ai|\\b(claude(-code)?|cursor-agent)[\"'`]?[\\s,\\[]+[\"'`]?(-p|--print)\\b|\\bcodex[\"'`]?[\\s,\\[]+[\"'`]?exec\\b|\\b(gemini|qwen|copilot)[\"'`]?[\\s,\\[]+[\"'`]?(-p|--prompt)\\b|\\baider[\"'`]?[\\s,\\[]+[\"'`]?--message\\b"
 
 [conditions.exposed]
 about = "entry point that takes outside input (HTTP routes or a server, a queue consumer, a published port or cloud ingress)"

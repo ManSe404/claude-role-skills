@@ -140,12 +140,16 @@ Piloted on 2026-11-30 on the fixture `acme-index` and on a personal repository, 
 and approach first; services, development, security and AI sections; security naming what the run did not cover; the
 Mermaid diagrams pass `doc_check.py`). The defects the pilot found are fixed: entry points and the gap factor the
 scripts did not print, npm packages counted as transitive, framework build output scanned, and two runner steps
-(a running plan stopped by a template that changed since, and the report rendered before the run closed). Still
-open: the run from work, by its owner from the work account; the eval; a run with `security-audit` and
-`threat-model`, which joined the template after both plans were approved; a model called over plain HTTP, which
-neither the `ai` condition nor `ai_inventory.py` sees (the planner adds `ai-review` as a deviation), and agents
-started as programs (`claude -p`), which `ai_inventory.py` does not count; path aliases (`#lib/*`, `$lib`) in the
-JavaScript graph of `imports.py`; and a step's tokens, which its subagent cannot see, so records carry 0.
+(a running plan stopped by a template that changed since, and the report rendered before the run closed). The
+follow-ups are fixed too: `ai_inventory.py` counts a model called over plain HTTP and an agent started as a program
+(`claude -p`, `codex exec`), the `ai` condition catches both (acme-index now keeps `ai-review`), and `ai-review` checks
+such an agent as item 12; the JavaScript graphs of `imports.py` and `code_graph.py` follow path aliases (tsconfig
+`paths`, `#lib/*`, Vite, `$lib`) through `js_aliases.py`; `test-gap` counts a weak risk word (`session`, `token`,
+`total`) only near its context; and the runner writes each step's tokens into its record with `run_folder.py cost`.
+Still open: the run from work, by its owner from the work account; the eval; a run with `security-audit` and
+`threat-model`, which joined the template after both plans were approved; step tokens under the workflow script,
+whose agents return no usage; and evals that can read their answers in the skill's example, made from the same
+fixture (`code-audit` the plainest, [guides/testing.md](guides/testing.md#open)).
 
 0. **The runner and the first template.** Partial: `plan` (`/workflows:plan <task>`) sets the level by ADR 0020's
    boundary rules, picks a template by input and level (two proposals when the rules do not decide), drafts and checks

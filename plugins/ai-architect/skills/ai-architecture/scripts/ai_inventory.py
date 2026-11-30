@@ -7,14 +7,21 @@ Prints JSON with file:line for every hit:
 - sdks: model, agent and RAG libraries (openai, anthropic, Azure.AI.OpenAI, langchain, langgraph,
   llama_index, semantic_kernel, ollama, the Vercel AI SDK, ...)
 - clients and model_calls: where a client is built and a model is called, and whether a timeout
-  and retries are set there (a call with **kwargs is "unknown")
+  and retries are set there (a call with **kwargs is "unknown"); a model called over plain HTTP
+  (requests, httpx, urllib, aiohttp, fetch, axios, HttpClient) is a model call with `via: "http"`
+- http_endpoints: model API hosts, paths (/v1/chat/completions, /v1/messages, /api/generate,
+  /api/chat, ...) and Ollama's port in code and config, and whether the file makes an HTTP call
+- agent_programs: an agent started as a program (claude -p, codex exec, gemini -p, aider
+  --message, ...) from code, a script, a Makefile or CI, with the permission flags it passes,
+  whether a limit (--max-turns, a timeout) is visible, what else it can reach (--add-dir, cwd)
+  and whether its prompt is built from a variable
 - models: model names in code and config, and whether each is dated, an alias, a tag or unstamped
 - vector_stores, tracing, evals: what is there, and what is not
 - tools: functions exposed to a model, with the side effects and outside fetches inside them
 - loops: agent loops, and whether a step or cost limit is visible
 - prompts, env_vars (names only, never values), secrets (kind and length only, never the value)
-Python is read with the ast module, C#, TypeScript and JavaScript with patterns, so treat those
-hits as leads to read. Never opens .env files. Read-only, standard library only.
+Python is read with the ast module, C#, TypeScript, JavaScript and scripts with patterns, so
+treat those hits as leads to read. Never opens .env files. Read-only, standard library only.
 
 Single source: shared/ai_inventory.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -45,6 +52,8 @@ CODE = {
     ".jsx": "js",
 }
 CONFIG = {".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".env.example", ".example", ".md"}
+SCRIPTS = {".sh", ".bash", ".zsh", ".fish", ".ps1", ".mk"}
+SCRIPT_NAMES = {"Makefile", "makefile", "GNUmakefile", "justfile", "Justfile", "Dockerfile", "Procfile"}
 
 # library -> category; matched against Python modules, C# namespaces and npm package names
 LIBRARIES: dict[str, tuple[str, str]] = {
@@ -163,6 +172,73 @@ TS_SIDE = re.compile(
 TS_FETCH = re.compile(r"\b(?:fetch\(|GetStringAsync\(|GetAsync\(|axios\.get\()")
 STRING = re.compile(r"""["'`]([\w.:@/-]{3,80})["'`]""")
 
+# A model API reached over plain HTTP: the hosted APIs, the paths of the usual model servers (OpenAI-compatible,
+# Anthropic, Cohere's generate, Ollama, Gemini, Azure OpenAI deployments) and Ollama's port.
+MODEL_HOSTS = (
+    r"api\.openai\.com|[\w-]+\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|"
+    r"aiplatform\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(?:ai|com)|api\.groq\.com|openrouter\.ai|"
+    r"api\.together\.xyz|api\.deepseek\.com|api\.fireworks\.ai|api-inference\.huggingface\.co|"
+    r"router\.huggingface\.co|api\.x\.ai|api\.perplexity\.ai"
+)
+MODEL_PATHS = (
+    r"/v1/chat/completions|/v1/completions|/v1/embeddings|/v1/messages|/v1/responses|/v1/generate|"
+    r"/api/generate|/api/chat|/api/embed(?:dings)?|:generateContent|:streamGenerateContent|/openai/deployments/"
+)
+MODEL_ENDPOINT = re.compile(rf"(?:{MODEL_HOSTS})|(?:{MODEL_PATHS})(?![\w/-])|:11434\b")
+# A page calling its own back end (`fetch("/api/chat")`) is not a model call, whatever the back end does next.
+SAME_ORIGIN = re.compile(r"""\b(?:fetch|axios(?:\.\w+)?|\$fetch|ofetch|ky\.\w+)\(\s*["'`]/api/""")
+# Python HTTP calls: requests, httpx, urllib, aiohttp and clients or sessions built from them.
+HTTP_CALLS = re.compile(
+    r"(?:^|\.)(?:requests|httpx|_?session|_?client|_?http|aiohttp)\.(?:post|get|put|patch|request|stream|send)$|"
+    r"(?:^|\.)urlopen$"
+)
+HTTP_CLIENT_TIMEOUT = re.compile(r"(?:Client|Session|ClientSession)\([^)]*timeout")
+TS_HTTP = re.compile(
+    r"\b(?:fetch|axios(?:\.(?:post|get|put|request))?|got(?:\.post)?|ky\.post|\$fetch|ofetch|"
+    r"PostAsync|PostAsJsonAsync|SendAsync|https?\.request)\s*\("
+)
+TS_TIMEOUT = re.compile(r"(?i)timeout|signal|CancellationToken")
+
+# An agent started as a program: the coding-agent command lines and the word that makes each run without a person.
+AGENT_MODES = {
+    "claude": r"-p|--print",
+    "claude-code": r"-p|--print",
+    "codex": r"exec",
+    "gemini": r"-p|--prompt",
+    "qwen": r"-p|--prompt",
+    "cursor-agent": r"-p|--print",
+    "copilot": r"-p|--prompt",
+    "aider": r"--message|--message-file|-m",
+    "opencode": r"run",
+    "goose": r"run",
+    "crush": r"run",
+    "amp": r"-x|--execute",
+}
+AGENT_PROGRAM = re.compile(
+    r"(?<![\w.@-])(?:[\w./-]*/)?(?P<program>"
+    + "|".join(sorted(map(re.escape, AGENT_MODES), key=len, reverse=True))
+    + r")(?:\.exe|\.cmd)?(?=[\"'`]?(?:[\s,\])]|$))"
+)
+AGENT_MODE = {name: re.compile(rf"(?<![\w-])(?:{mode})(?![\w-])") for name, mode in AGENT_MODES.items()}
+AGENT_SKIPS = re.compile(
+    r"--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|--yolo\b|--allow-all-tools|"
+    r"--yes-always|--force\b|--permission-mode[=\s\"',]+bypassPermissions|--sandbox[=\s\"',]+danger-full-access|"
+    r"--approval-mode[=\s\"',]+yolo"
+)
+AGENT_PERMISSIONS = re.compile(
+    r"--allowedTools|--allowed-tools|--disallowedTools|--disallowed-tools|--tools\b|--permission-mode|"
+    r"--sandbox|--approval-mode|--full-auto|--ask-for-approval|--read-only|" + AGENT_SKIPS.pattern
+)
+AGENT_LIMITS = re.compile(r"--max-turns|--max-budget[\w-]*|--max-steps|\btimeout\b")
+AGENT_REACH = re.compile(r"--add-dir|--mcp-config|--cd\b|--cwd\b|\bcwd\s*[=:]|--include-directories")
+AGENT_PROMPT_VAR = re.compile(r"\$\{?\w|\$\(|\{[\w.\[\]'\"]+\}|\+\s*\w|[,(\[]\s*[A-Za-z_][\w.]*\s*[,\])]")
+AGENT_VIA = re.compile(
+    r"subprocess\.\w+|create_subprocess_\w+|os\.system|os\.popen|\bPopen\b|pexpect\.spawn|"
+    r"\b(?:spawn|spawnSync|execFile|execFileSync|execSync|exec|execa)\s*\(|Bun\.spawn|Deno\.Command|Process\.Start|"
+    r"ProcessStartInfo"
+)
+CONTINUES = ("\\", ",", "[", "(", "{", "&&", "|")
+
 
 def library(module: str) -> tuple[str, str] | None:
     for pattern, category, name in LIB_PATTERNS:
@@ -203,6 +279,43 @@ def _keywords(call: ast.Call) -> tuple[set[str], bool]:
     return names, any(k.arg is None for k in call.keywords)
 
 
+def _docstrings(tree: ast.AST) -> tuple[set[int], set[int]]:
+    """The ids of the docstring nodes and the lines they cover: prose, never a call."""
+    ids: set[int] = set()
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                ids.add(id(first.value))
+                lines.update(range(first.lineno, (first.end_lineno or first.lineno) + 1))
+    return ids, lines
+
+
+def _http_timeout(call: ast.Call, name: str, client_timeout: bool) -> bool | str:
+    """Whether an HTTP call sets a timeout: urllib and requests wait forever without one, httpx has 5 s."""
+    keys, spread = _keywords(call)
+    if "timeout" in keys or (name.endswith("urlopen") and len(call.args) >= 3):
+        return True
+    if spread:
+        return "unknown (**kwargs)"
+    if name.startswith("httpx."):
+        return "httpx default (5 s)"
+    if client_timeout and not name.startswith(("requests.", "urllib")) and not name.endswith("urlopen"):
+        return "set on the client"
+    return False
+
+
+def _comment(line: str) -> bool:
+    """A line that is only a comment in Python, shell, YAML, JavaScript, C# or a batch file."""
+    stripped = line.lstrip()
+    return stripped.startswith(("#", "//", "/*", "* ", "REM ", "::")) and not stripped.startswith("#!")
+
+
 class Inventory:
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -225,6 +338,8 @@ class Inventory:
             "secrets": [],
             "outside_content": [],
             "side_effects": [],
+            "http_endpoints": [],
+            "agent_programs": [],
         }
         self.functions: dict[str, dict[str, Any]] = {}  # python functions by name: side effects and fetches inside
         self.tool_names: set[str] = set()
@@ -269,6 +384,17 @@ class Inventory:
         self.strings(text, rel, lambda pos: text.count("\n", 0, pos) + 1)
         if '"type": "function"' in text or "'type': 'function'" in text:
             self.tool_files.add(rel)
+        doc_ids, doc_lines = _docstrings(tree)
+        endpoints: list[tuple[int, str]] = []
+        http_calls: list[tuple[int, str, bool | str]] = []
+        client_timeout = bool(HTTP_CLIENT_TIMEOUT.search(text))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc_ids:
+                endpoints += [(node.lineno, m.group(0)) for m in MODEL_ENDPOINT.finditer(node.value)]
+            elif isinstance(node, ast.Call) and HTTP_CALLS.search(name := _dotted(node.func)):
+                http_calls.append((node.lineno, name, _http_timeout(node, name, client_timeout)))
+        self.http_model_calls(rel, "code", endpoints, http_calls)
+        self.agent_programs(rel, lines, doc_lines, script=False)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -347,6 +473,19 @@ class Inventory:
     def patterns(self, rel: str, text: str) -> None:
         lines = text.splitlines()
         self.strings(text, rel, lambda pos: text.count("\n", 0, pos) + 1)
+        endpoints: list[tuple[int, str]] = []
+        http_calls: list[tuple[int, str, bool | str]] = []
+        for no, line in enumerate(lines, 1):
+            if _comment(line):
+                continue
+            if SAME_ORIGIN.search(line):
+                continue
+            endpoints += [(no, m.group(0)) for m in MODEL_ENDPOINT.finditer(line)]
+            if TS_HTTP.search(line):
+                window = " ".join(lines[no - 1 : no + 4])
+                http_calls.append((no, line.strip()[:80], bool(TS_TIMEOUT.search(window))))
+        self.http_model_calls(rel, "code", endpoints, http_calls)
+        self.agent_programs(rel, lines, set(), script=False)
         for no, line in enumerate(lines, 1):
             for m in TS_IMPORT.finditer(line):
                 module = next(g for g in m.groups() if g)
@@ -378,6 +517,11 @@ class Inventory:
 
     def config(self, rel: str, text: str) -> None:
         self.strings(text, rel, lambda pos: text.count("\n", 0, pos) + 1)
+        if not rel.endswith(".md"):  # prose about an endpoint or a command line is not a use of it
+            lines = text.splitlines()
+            found = [(no, m.group(0)) for no, line in enumerate(lines, 1) for m in MODEL_ENDPOINT.finditer(line)]
+            self.http_model_calls(rel, "config", found, [])
+            self.agent_programs(rel, lines, set(), script=rel.startswith(".github/") or rel.endswith("package.json"))
         for no, line in enumerate(text.splitlines(), 1):
             for m in STRING.finditer(line):
                 if MODEL_NAME.match(m.group(1)):
@@ -386,6 +530,69 @@ class Inventory:
                 for m in re.finditer(r"""["']([@\w./-]+?)(?:[<>=~^!\s"']|$)""", line):
                     if library(m.group(1)):
                         self.library_hit(m.group(1), rel, no)
+
+    def script(self, rel: str, text: str) -> None:
+        """A shell script, Makefile, Dockerfile or justfile: agents it starts and models it calls with curl or wget."""
+        lines = text.splitlines()
+        self.strings(text, rel, lambda pos: text.count("\n", 0, pos) + 1)
+        endpoints: list[tuple[int, str]] = []
+        calls: list[tuple[int, str, bool | str]] = []
+        for no, line in enumerate(lines, 1):
+            if _comment(line):
+                continue
+            found = [(no, m.group(0)) for m in MODEL_ENDPOINT.finditer(line)]
+            endpoints += found
+            tool = re.search(r"\b(curl|wget|http|https|xh)\s", line)
+            if found and tool:
+                limit = bool(re.search(r"--max-time|--connect-timeout|--timeout|\s-m\s*\d|-T\s*\d", line))
+                calls.append((no, tool.group(1), limit))
+        self.http_model_calls(rel, "script", endpoints, calls)
+        self.agent_programs(rel, lines, set(), script=True)
+
+    def http_model_calls(
+        self, rel: str, source: str, endpoints: list[tuple[int, str]], calls: list[tuple[int, str, bool | str]]
+    ) -> None:
+        """Record the model endpoints a file names, and each HTTP call of that file as a model call over HTTP."""
+        for line, endpoint in endpoints:
+            self.hit("http_endpoints", rel, line, endpoint=endpoint, source=source, http_call_in_file=bool(calls))
+        if not endpoints:
+            return
+        for line, call, timeout in calls:
+            nearest = min(endpoints, key=lambda e: (abs(e[0] - line), e[0] > line))[1]
+            self.hit("model_calls", rel, line, call=call, timeout=timeout, via="http", endpoint=nearest)
+
+    def agent_programs(self, rel: str, lines: list[str], skip: set[int], script: bool) -> None:
+        """Agents started as programs: the command line, with what limits it, what it may do and what it reads."""
+        for no, line in enumerate(lines, 1):
+            if no in skip or _comment(line):
+                continue
+            found = AGENT_PROGRAM.search(line)
+            if not found:
+                continue
+            joined, nxt = line, no
+            while joined.rstrip().endswith(CONTINUES) and nxt < len(lines) and nxt - no < 6:
+                joined = joined.rstrip().rstrip("\\") + " " + lines[nxt].strip()
+                nxt += 1
+            program = found.group("program")
+            tail = joined[found.end() : found.end() + 300]
+            mode = AGENT_MODE[program].search(tail)
+            if not mode:
+                continue
+            command = joined[found.start() :]
+            via = AGENT_VIA.search(joined)
+            self.hit(
+                "agent_programs",
+                rel,
+                no,
+                program=program,
+                mode=mode.group(0),
+                via=via.group(0).rstrip("( ") if via else ("script" if script else "command built in code"),
+                permission_flags=sorted({m.group(0) for m in AGENT_PERMISSIONS.finditer(command)}),
+                skips_permissions=bool(AGENT_SKIPS.search(command)),
+                limit_visible=bool(AGENT_LIMITS.search(joined)),
+                reach_flags=sorted({re.sub(r"\s+", "", m.group(0)) for m in AGENT_REACH.finditer(joined)}),
+                prompt_from_variable=bool(AGENT_PROMPT_VAR.search(tail[mode.end() : mode.end() + 200])),
+            )
 
     def run(self) -> dict[str, Any]:
         files = sorted(
@@ -418,6 +625,9 @@ class Inventory:
             elif lang in ("csharp", "ts", "js"):
                 counts[lang] = counts.get(lang, 0) + 1
                 self.patterns(rel, text)
+            elif path.suffix in SCRIPTS or name in SCRIPT_NAMES or name.startswith("Dockerfile"):
+                counts["scripts"] = counts.get("scripts", 0) + 1
+                self.script(rel, text)
             elif path.suffix in CONFIG or name.endswith(".example") or lang == "config" or name == "package.json":
                 self.config(rel, text)
         # Python files that defined tools may be read before the tool list; read the names once more.
@@ -460,13 +670,26 @@ class Inventory:
         acting = [t["name"] for t in o["tools"] if t.get("side_effects")]
         reading = [t["name"] for t in o["tools"] if t.get("fetches")]
         return {
-            "calls_a_model": bool(o["model_calls"] or o["sdks"] or o["frameworks"]),
+            "calls_a_model": bool(
+                o["model_calls"]
+                or o["sdks"]
+                or o["frameworks"]
+                or o["agent_programs"]
+                or any(e["source"] != "config" for e in o["http_endpoints"])
+            ),
             "model_calls": len(o["model_calls"]),
+            "model_calls_over_http": len([c for c in o["model_calls"] if c.get("via") == "http"]),
             "model_calls_without_timeout": len(calls_without),
             "clients_without_timeout": len(clients_without),
             "undated_models": sorted({m["name"] for m in o["models"] if m["kind"] in ("alias", "tag")}),
             "agent_loops_without_visible_limit": len(
                 [x for x in o["loops"] if x["calls_model"] and not x["limit_visible"]]
+            ),
+            "agents_started_as_programs": len(o["agent_programs"]),
+            "agent_programs_skipping_permissions": len([a for a in o["agent_programs"] if a["skips_permissions"]]),
+            "agent_programs_without_visible_limit": len([a for a in o["agent_programs"] if not a["limit_visible"]]),
+            "agent_programs_with_prompt_from_a_variable": len(
+                [a for a in o["agent_programs"] if a["prompt_from_variable"]]
             ),
             "tools": [t["name"] for t in o["tools"]],
             "tools_with_side_effects": acting,

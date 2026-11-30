@@ -21,7 +21,9 @@ system as `facts.components`, which the Services section of a process report rea
 travel in the record whole and reach the repository only after the yes: the Mermaid diagrams of `arch-c4` and the
 ADR drafts of `arch-style` and `arch-evolve`, each checked by `doc_check.py` against its template. In a process a
 skill adds its record to the run; alone it makes a run of one step at the architecture level and renders its report,
-a page beside the Markdown. `arch-c4` is a step of the architecture assessment.
+a page beside the Markdown. `arch-c4` is a step of the architecture assessment. The module graph that `arch-c4` and
+`arch-evolve` measure with `code_graph.py` follows the JavaScript and TypeScript path aliases a repository declares
+(`js_aliases.py`).
 
 ## More
 

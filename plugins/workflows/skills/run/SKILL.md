@@ -47,7 +47,11 @@ the current repository, from `run_folder.py list <repo>`.
    - a record: `run_folder.py status <folder>` shows whether it is in the run. A skill on records adds its own
      (record-format.md, "Moving a skill to records"); one the subagent wrote but did not add, add now,
      `run_folder.py add <folder> <record>` (it checks the record). Refused: send the problems back to that subagent
-     once (SendMessage), then add again; refused twice, the step is blocked (step 8);
+     once (SendMessage), then add again; refused twice, the step is blocked (step 8). Once it is in, write what the
+     step spent: a subagent cannot see its own usage, so its record says 0 tokens, while the Agent tool's result
+     gives you its usage (`subagent_tokens`, or total tokens, and its duration):
+     `run_folder.py cost <folder> <NN> --tokens <tokens> [--minutes <minutes>]` sets the record's `cost` and the run's
+     totals, and checks the record again;
    - a page and no record: a skill not yet moved to records (roadmap phase 2, item 1). Stop that step with "needs a
      record": write no record for it (the runner never writes a step's record), keep its page's path for the
      summary, and go on. A later step that reads its record runs with the records there are, and its ask names the
@@ -97,5 +101,6 @@ report and the summary are, the note line, the steps that need a record and what
 
 - Never plans: no step added, dropped or swapped, no other template; all of that goes back to the planner.
 - Never starts before the person approved the plan, and never approves for the person.
-- Never writes a step's record, or turns a step's page into one: that step needs a record and says so.
+- Never writes a step's record, or turns a step's page into one: that step needs a record and says so. Its
+  `cost` is the one field the runner sets, and only through `run_folder.py cost`.
 - Never merges, and never retries a gate a fourth time.

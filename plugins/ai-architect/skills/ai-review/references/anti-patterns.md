@@ -13,10 +13,37 @@ leads, never verdicts: read the code at each line before it becomes a finding.
 | 5 | **A key in the code** | `secrets` (kind and length only) | It ends up in git history, logs and copies; a fake default hides a missing setting | high if real, low if fake |
 | 6 | **No evals** | `evals` empty | No one knows whether a prompt or model change made it better or worse | high before launch |
 | 7 | **No tracing** | `tracing` empty | A wrong answer cannot be explained: which passages, which tool, which step | medium |
-| 8 | **No timeout, retry or fallback on model calls** | `clients` and `model_calls` with `timeout: false` | One slow call holds a worker for minutes (SDK defaults can be ten minutes) | medium |
+| 8 | **No timeout, retry or fallback on model calls** | `clients` and `model_calls` with `timeout: false`, those with `via: "http"` included | One slow call holds a worker for minutes (SDK defaults can be ten minutes; urllib and requests wait forever) | medium |
 | 9 | **Personal data to an outside model** | model calls with customer messages; base URLs; the brief's data rules | Breaks data-residency or processing terms; leaks through logs | high if the brief forbids it |
 | 10 | **The model is not pinned** | `models` with kind `alias` or `tag` | The provider moves the alias; behaviour changes with no deploy | medium |
 | 11 | **Cost at volume never estimated** | no max tokens, history appended without a cap, no cost in traces | The first month's bill is the first estimate | medium |
+| 12 | **An agent started as a program, unbounded** | `agent_programs`: `skips_permissions`, `limit_visible: false`, `reach_flags`, `prompt_from_variable` | A `claude -p` or `codex exec` child has the parent's files, network and keys: with no turn, time or cost limit it runs on; with permissions skipped it does whatever the user can; text from a pull request, issue or document in its prompt gets those powers | high when it skips permissions or reads untrusted text, else medium |
+
+A model the code calls over plain HTTP (`requests`, `httpx`, `urllib`, `fetch` to `/v1/chat/completions`,
+`/v1/messages`, `/api/generate` or port 11434) is a model call like an SDK one: items 8 to 11 apply to it, and
+`http_endpoints` shows where the base URL comes from (item 9: is it an outside provider?).
+
+### Item 12: an agent started as a program
+
+A coding agent run from a subprocess, a script, a Makefile or CI (`claude -p`, `codex exec`, `gemini -p`,
+`aider --message`) is an agent loop the code does not hold: the limits, the sandbox and the prompt are all on its
+command line or in what surrounds it. Check each, at the line `agent_programs` gives and at the call that starts it:
+
+- **Limits.** A turn limit (`--max-turns`), a process timeout (`subprocess.run(..., timeout=)`, `timeout 600`), a
+  budget, and what the parent does when the child is killed or hangs. None of them means no ceiling on time or cost.
+- **Sandboxing.** The permission mode and the tools it may use (`--allowedTools`, `--permission-mode`,
+  `--sandbox read-only` or `workspace-write`). `--dangerously-skip-permissions`, `--yolo`, `bypassPermissions` or
+  `--sandbox danger-full-access` is acceptable only inside a throwaway container or VM: say whether there is one.
+- **What the child can reach.** Its working folder and extra folders (`cwd`, `--add-dir`), the environment it
+  inherits (every key and token the parent holds, unless the code passes a trimmed `env`), the network, the MCP
+  servers (`--mcp-config`), git credentials and push rights, and files it can leave that the parent or a person
+  runs later outside the sandbox (git hooks, scripts, CI files, `package.json` scripts).
+- **Untrusted text in its prompt.** A prompt built from a variable (`prompt_from_variable`) is a lead: trace where
+  the text comes from. A pull request, an issue, a commit message, a document, a web page or another agent's output
+  in the prompt is prompt injection with the child's powers (item 4); with private data and a way out in the same
+  child it is the lethal trifecta.
+- **Its answer.** What the parent does with the child's output: a reply parsed and acted on unchecked (a command
+  run, a file written, a merge) carries the injection one step further.
 
 Also worth a look, when they apply:
 - an open endpoint (no auth) in front of a model that can act: anyone can drive the tools;
@@ -39,6 +66,7 @@ Also worth a look, when they apply:
 
 - OWASP Top 10 for LLM Applications 2025: LLM01 Prompt Injection, LLM02 Sensitive Information
   Disclosure, LLM06 Excessive Agency, LLM10 Unbounded Consumption. https://genai.owasp.org/llm-top-10/
+  Item 12 is LLM06 and LLM10 for an agent the code starts as a program.
 - Simon Willison, *The lethal trifecta for AI agents* (2025): private data, untrusted content and
   a way to send data out, in one agent. https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
 - Anthropic, *Building effective agents* (2024): start simple, add complexity only when it pays.

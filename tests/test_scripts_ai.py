@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
+import build_fixture
 import pytest
 from conftest import ROOT, ai_script, make_repo, run_json
 from test_fixture_acme_assist import PLANTED_AT
@@ -291,3 +293,138 @@ def test_inventory_reads_csharp_and_typescript(tmp_path: Path) -> None:
     assert out["models"] == [{"file": "web/agent.ts", "line": 3, "name": "gpt-4.1-mini", "kind": "alias"}]
     assert {e["name"] for e in out["env_vars"]} == {"AZURE_OPENAI_KEY"}
     assert out["side_effects"][0]["file"] == "Api/Chat.cs" and out["outside_content"][0]["file"] == "web/agent.ts"
+
+
+def test_the_example_record_s_checklist_has_a_row_for_every_item_of_the_anti_patterns() -> None:
+    """The review goes through every item; the example shows each, the agent started as a program (12) included."""
+    skill = ROOT / "plugins" / "ai-architect" / "skills" / "ai-review"
+    items = re.findall(
+        r"(?m)^\| (\d+) \| \*\*(.+?)\*\*", (skill / "references" / "anti-patterns.md").read_text("utf-8")
+    )
+    assert [int(n) for n, _ in items] == list(range(1, 13))
+    record = json.loads((skill / "references" / "example-record.json").read_text("utf-8"))
+    checklist = next(b for b in record["section"]["blocks"] if b.get("title") == "Checklist: common failures")
+    numbered = [str(row[0]).split(".")[0] for row in checklist["rows"] if str(row[0])[:1].isdigit()]
+    assert numbered == [n for n, _ in items]
+    assert record["facts"]["agents_started_as_programs"] == 0 and record["facts"]["model_calls_over_http"] == 0
+
+
+def test_inventory_sees_the_fixture_call_its_model_servers_over_plain_http(tmp_path: Path) -> None:
+    """acme-index streams answers from POST /v1/generate and embeds through POST /v1/embeddings with urllib."""
+    build_fixture.build("acme-index", tmp_path / "acme-index")
+    out = run_json(INVENTORY, str(tmp_path / "acme-index"))
+    assert out["sdks"] == [] and out["frameworks"] == []  # no model library: the pilot's ai condition missed it
+    calls = {(c["file"], c["line"]): c for c in out["model_calls"]}
+    answers = calls[("src/acme_index/answers.py", 36)]
+    embedder = calls[("src/acme_index/embedder.py", 53)]
+    assert (answers["via"], answers["endpoint"], answers["timeout"]) == ("http", "/v1/generate", True)
+    assert (embedder["via"], embedder["endpoint"], embedder["timeout"]) == ("http", "/v1/embeddings", False)
+    assert {(e["file"], e["endpoint"]) for e in out["http_endpoints"]} == {
+        ("src/acme_index/answers.py", "/v1/generate"),
+        ("src/acme_index/embedder.py", "/v1/embeddings"),
+    }  # the docstrings that name the endpoints are prose, not more hits
+    summary = out["summary"]
+    assert summary["calls_a_model"] is True and summary["model_calls_over_http"] == 2
+    assert summary["model_calls_without_timeout"] == 1  # the embedder's urlopen, a planted bug of the fixture
+    assert summary["agents_started_as_programs"] == 0
+
+
+def test_inventory_tells_a_model_server_from_the_page_s_own_back_end(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "web/page.tsx": "const r = await fetch('/api/chat', { method: 'POST' });\n",
+            "server/llm.ts": "const r = await fetch(`${OLLAMA}/api/chat`, { method: 'POST', signal });\n",
+            "server/claude.py": (
+                "import httpx, requests\n"
+                "URL = 'https://api.anthropic.com/v1/messages'\n"
+                "def ask(body):\n"
+                "    return requests.post(URL, json=body)\n"
+                "def ask_httpx(body):\n"
+                "    return httpx.post(URL, json=body)\n"
+            ),
+            "scripts/local.sh": "curl -s --max-time 30 http://localhost:11434/api/generate -d @body.json\n",
+            ".env.example": "OLLAMA_URL=http://localhost:11434\n",
+            "docs/setup.md": "POST to https://api.openai.com/v1/chat/completions\n",
+        },
+    )
+    out = run_json(INVENTORY, str(repo))
+    calls = {(c["file"], c["line"]): (c["call"][:13], c["timeout"], c["endpoint"]) for c in out["model_calls"]}
+    assert calls == {
+        ("server/llm.ts", 1): ("const r = awa", True, "/api/chat"),
+        ("server/claude.py", 4): ("requests.post", False, "api.anthropic.com"),
+        ("server/claude.py", 6): ("httpx.post", "httpx default (5 s)", "api.anthropic.com"),
+        ("scripts/local.sh", 1): ("curl", True, ":11434"),
+    }
+    sources = {(e["file"], e["source"]) for e in out["http_endpoints"]}
+    assert ("web/page.tsx", "code") not in sources and not any(f == "docs/setup.md" for f, _ in sources)
+    assert (".env.example", "config") in sources
+    assert out["summary"]["model_calls_over_http"] == 4 and out["summary"]["model_calls_without_timeout"] == 1
+
+
+def test_inventory_finds_agents_started_as_programs(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "review.py": (
+                '"""Runs claude -p on a diff; a docstring is prose, not a call."""\n'
+                "import subprocess\n"
+                "# claude -p in a comment is not a call either\n"
+                "def review(diff):\n"
+                "    cmd = [\n"
+                '        "claude",\n'
+                '        "-p",\n'
+                '        f"Review this diff: {diff}",\n'
+                '        "--dangerously-skip-permissions",\n'
+                "    ]\n"
+                "    return subprocess.run(cmd, capture_output=True, text=True).stdout\n"
+                "def summary():\n"
+                '    return subprocess.run(["codex", "exec", "--sandbox", "read-only", "Summarise README.md"],\n'
+                '                          timeout=600, cwd="checkout").stdout\n'
+                'MODELS = ["claude", "gemini"]\n'
+            ),
+            "web/agent.ts": (
+                "import { spawn } from 'node:child_process';\n"
+                "const child = spawn('claude', ['-p', prompt, '--max-turns', '5', '--allowedTools', 'Read']);\n"
+            ),
+            "scripts/nightly.sh": '#!/usr/bin/env bash\ntimeout 900 claude -p "$(cat prompt.md)" > out.json\n',
+            "Makefile": 'summary:\n\tgemini -p "$(PROMPT)" --yolo\n',
+            ".github/workflows/review.yml": (
+                "jobs:\n  review:\n    steps:\n"
+                "      - run: npx @anthropic-ai/claude-code -p 'Review the PR' --permission-mode bypassPermissions\n"
+            ),
+            "README.md": 'Run `claude -p "hi"` to try it, then `mkdir -p out`.\n',
+            "setup.sh": "mkdir -p build\necho 'ask claude'\n",
+        },
+    )
+    out = run_json(INVENTORY, str(repo))
+    found = {(a["file"], a["line"]): a for a in out["agent_programs"]}
+    assert set(found) == {
+        ("review.py", 6),
+        ("review.py", 13),
+        ("web/agent.ts", 2),
+        ("scripts/nightly.sh", 2),
+        ("Makefile", 2),
+        (".github/workflows/review.yml", 4),
+    }
+    review = found[("review.py", 6)]
+    assert (review["program"], review["mode"], review["via"]) == ("claude", "-p", "command built in code")
+    assert review["skips_permissions"] is True and review["limit_visible"] is False
+    assert review["prompt_from_variable"] is True
+    codex = found[("review.py", 13)]
+    assert (codex["program"], codex["mode"], codex["via"]) == ("codex", "exec", "subprocess.run")
+    assert codex["permission_flags"] == ["--sandbox"] and codex["skips_permissions"] is False
+    assert codex["limit_visible"] is True and codex["reach_flags"] == ["cwd="]
+    assert codex["prompt_from_variable"] is False
+    spawned = found[("web/agent.ts", 2)]
+    assert spawned["via"] == "spawn" and spawned["permission_flags"] == ["--allowedTools"]
+    assert spawned["limit_visible"] is True and spawned["prompt_from_variable"] is True
+    assert found[("scripts/nightly.sh", 2)]["limit_visible"] is True  # timeout 900
+    assert found[("Makefile", 2)]["skips_permissions"] is True and found[("Makefile", 2)]["via"] == "script"
+    ci = found[(".github/workflows/review.yml", 4)]
+    assert ci["program"] == "claude-code" and ci["skips_permissions"] is True
+    summary = out["summary"]
+    assert summary["calls_a_model"] is True and summary["agents_started_as_programs"] == 6
+    assert summary["agent_programs_skipping_permissions"] == 3
+    assert summary["agent_programs_without_visible_limit"] == 3
+    assert summary["agent_programs_with_prompt_from_a_variable"] == 4

@@ -107,7 +107,10 @@ SHARED = {
     "scripts/mission_from_plan.py": {"shared/mission_from_plan.py": "scripts/mission_from_plan.py", **RECORD_FILES},
     "audit_scan.py": {"shared/audit_scan.py": "scripts/audit_scan.py"},
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
-    "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py"},
+    # The structure measure follows JavaScript path aliases with js_aliases.py, imported from beside it, so it travels
+    # with it; codebase-map's own imports.py takes it by naming it.
+    "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py", "shared/js_aliases.py": "scripts/js_aliases.py"},
+    "js_aliases.py": {"shared/js_aliases.py": "scripts/js_aliases.py"},
     "containers.py": {"shared/containers.py": "scripts/containers.py"},
     # The entry-point finder imports containers.py from beside it to name each entry's deployable, so it travels with
     # it. The marker is the script's path, as for the profile.

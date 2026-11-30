@@ -116,6 +116,17 @@ def test_typescript_relative_imports_are_read(tmp_path: Path) -> None:
     assert pairs(result) == {("web/a", "web/b")}
 
 
+def test_typescript_path_aliases_are_followed(tmp_path: Path) -> None:
+    result = modules(
+        tmp_path / "r",
+        web__tsconfig_DOT_json='{"compilerOptions": {"baseUrl": ".", "paths": {"$lib/*": ["src/lib/*"]}}}',
+        web__src__routes__page_DOT_ts="import { y } from '$lib/y';\nimport { z } from 'src/shared/z';\n",
+        web__src__lib__y_DOT_ts="export const y = 1;\n",
+        web__src__shared__z_DOT_ts="export const z = 1;\n",
+    )
+    assert pairs(result) == {("web/routes", "web/lib"), ("web/routes", "web/shared")}  # a path and the baseUrl
+
+
 def test_java_and_go_are_read(tmp_path: Path) -> None:
     result = modules(
         tmp_path / "r",

@@ -5,8 +5,9 @@ Usage: python3 code_graph.py REPO [--depth N] [--layers domain,application,infra
        python3 code_graph.py REPO --git [--months 12] [--max-files 40]
 
 Modules: C# namespaces, Java packages, Go packages, Python modules (ast, exact) and JavaScript or
-TypeScript folders (relative imports by pattern: path aliases and dynamic imports are missed). Other
-languages are counted under not_covered. --depth keeps the first N parts of a module name.
+TypeScript folders (imports by pattern: relative ones and the path aliases the repository declares, read
+by js_aliases.py beside this script; dynamic imports are missed). Other languages are counted under
+not_covered. --depth keeps the first N parts of a module name.
 
 For each module: files, lines, fan-in, fan-out and instability (fan-out / (fan-in + fan-out)). Cycles are
 groups of modules that reach each other. A layer break is a module of an inner layer using one of an
@@ -34,6 +35,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import js_aliases  # copied beside this script by tools/sync_shared.py
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "bin", "obj"}
 JS_EXT = (".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".vue")
@@ -240,6 +244,7 @@ def js_module(rel: str, depth: int) -> str:
 
 def read_js(repo: Path, files: list[str], graph: Graph) -> None:
     known = {rel for rel in files if rel.endswith(JS_EXT)}
+    aliases = js_aliases.load(repo, files)
 
     def resolve(spec: str, rel: str) -> str | None:
         base = os.path.normpath(os.path.join(os.path.dirname(rel), spec)).replace(os.sep, "/")
@@ -253,10 +258,10 @@ def read_js(repo: Path, files: list[str], graph: Graph) -> None:
         module = js_module(rel, graph.depth)
         graph.add_file(rel, module, text)
         for found in JS_IMPORT.finditer(text):
-            if found.group(1).startswith("."):
-                target = resolve(found.group(1), rel)
-                if target:
-                    graph.add_edge(module, js_module(target, graph.depth), rel, line_of(text, found.start()))
+            spec = found.group(1)
+            target = resolve(spec, rel) if spec.startswith(".") else aliases.resolve(spec, rel, known)[1]
+            if target:
+                graph.add_edge(module, js_module(target, graph.depth), rel, line_of(text, found.start()))
 
 
 def cycles(edges: list[tuple[str, str]]) -> list[list[str]]:

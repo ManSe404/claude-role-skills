@@ -84,6 +84,12 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
 
 ## Open
 
+- An eval can find its answers in the skill's own example. Nearly every skill's example page or record was made from
+  the fixture its eval runs on, and a skill reads its example before it writes. `code-audit` is the plainest case:
+  its `references/example-record.json` names all seven bugs that `audit-finds-broken-promises` grades on in
+  `acme-index`. A pass on such a case proves less than one on a fixture the skill has not seen. Moving an example to
+  another fixture means running the skill there and checking the result by hand, so it waits for a fixture made for
+  it.
 - There is no documented command for the `workflows` evals. Their cases load other packs through `plugins:` in
   `case.yaml`, as the `solutions-architect` cases do, so the same form
   (`claude plugin eval plugins --eval-dir workflows/evals ...`) is likely needed; it has not been checked. Each case

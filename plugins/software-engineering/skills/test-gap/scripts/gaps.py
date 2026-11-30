@@ -7,7 +7,13 @@ Coverage comes from an existing report (coverage.py JSON, Cobertura XML or lcov)
 usual places or given with --coverage. Without a report, a file counts as tested when a test
 file names its module, which is weaker and says so in the output. Risk is a count of risk
 families the code touches (money, auth, deletion, parsing, time, concurrency, outside calls,
-SQL). Churn is counted back from the last commit. The score and its parts are printed so the
+SQL). A word that names a risk only in some code counts only near its context: `session`,
+`token`, `role`, `secret` and `cookie` as auth only within three lines of an auth word, a
+check that refuses (401, 403, a permission error, a digest compare), a route or a password;
+`total` as money only near a money word; a lower-case `truncate` or `remove` as deletion only
+near a delete, a file or a database; `await` as concurrency only near a lock, a pool or a
+gather. The words left without context are printed under `risk_words_without_context`, not
+counted. Churn is counted back from the last commit. The score and its parts are printed so the
 ranking can be argued with:
 
     score = (1 + risk families) x (1 + commits in window) x gap x log2(2 + code lines)
@@ -71,19 +77,65 @@ COVERAGE_FILES = (
     "coverage/coverage-final.json",
 )
 RISKS = {
-    "money": r"\b(price|amount|total|vat|tax|discount|invoice|payment|refund|currency|Decimal|cents?)\b",
-    "auth": r"\b(password|token|auth\w*|permission|role|login|jwt|secret|session|credential)s?\b",
-    "deletion": r"\b(delete|drop|truncate|remove|purge|DELETE FROM|rmtree|unlink)\b",
+    "money": r"\b(price|amount|vat|tax|discount|invoice|payment|refund|currency|Decimal|cents?)\b",
+    "auth": (
+        r"\b(passw(?:or)?d|passwd|jwt|credentials?|login|logout|sign_?in|oauth2?|authenticat\w*|authoriz\w*|"
+        r"permissions?|csrf|bcrypt|argon2|hashpw|api_?keys?|access_token|refresh_token|id_token|bearer)s?\b"
+    ),
+    "deletion": r"\b(delete|drop|purge|DELETE FROM|TRUNCATE|rmtree|unlink)\b",
     "parsing": (
         r"\b(parse(?!_args|_known_args|rs?\b)\w*|csv|json\.loads|fromisoformat|strptime"
         r"|int\(|float\(|Decimal\(|re\.(match|search)|JSON\.parse)"
     ),
     "time": r"\b(datetime|timezone|tzinfo|utc|now\(\)|timedelta|strftime)\b",
-    "concurrency": r"\b(thread\w*|Lock\(|asyncio|await|concurrent|multiprocessing|Semaphore)\b",
+    "concurrency": r"\b(thread\w*|Lock\(|asyncio|concurrent|multiprocessing|Semaphore)\b",
     "outside calls": r"\b(requests\.|httpx\.|urlopen|fetch\(|HttpClient|subprocess|smtplib|boto3|send_\w+)",
     "sql": r"\b(SELECT|INSERT|UPDATE|execute\(|executemany\(|cursor\(|raw\()",
 }
-RISK_RE = {k: re.compile(v) for k, v in RISKS.items()}
+RISK_RE = {k: re.compile(v, re.I if k == "auth" else 0) for k, v in RISKS.items()}
+# Words that name a risk in some code and something harmless in other code (the pilot's misses: transcript
+# `session`s, ARIA `role`s, LLM `token`s, a `total` of rows, a CSS class `truncate`, an `await` on one fetch). Each
+# counts only within CONTEXT_LINES of its family's own words or of the context given here.
+WEAK = {
+    "auth": r"\b(session|token|role|secret|cookie|auth)s?\b",
+    "money": r"\btotals?\b",
+    "deletion": r"\b(truncate|remove)\b",
+    "concurrency": r"\bawait\b",
+}
+WEAK_RE = {k: re.compile(v, re.I if k == "auth" else 0) for k, v in WEAK.items()}
+CONTEXT = {
+    "auth": (
+        r"\b(40[13])\b|unauthori[sz]ed|forbidden|permission_?denied|PermissionError|compare_digest|hmac\.|"
+        r"\bverify\w*|expire[sd]?\b|expires_at|is_authenticated|login_required|requires?_auth|current_user|"
+        r"Authorization|@\w+(?:\.\w+)*\.(?:get|post|put|patch|delete|route|api_route)\(|"
+        r"\b(?:app|router)\.(?:get|post|put|patch|delete|use)\(|\[Authorize|\[Http(?:Get|Post|Put|Patch|Delete)"
+    ),
+    "money": r"\b(sum|subtotal|grand_total|balance|charge|paid|due)\b",
+    "deletion": r"\b(os\.|shutil\.|Path\(|\.execute\(|cursor|session\.|db\.|repository|store|bucket|s3|blob)",
+    "concurrency": r"\b(gather|create_task|Promise\.(?:all|race|any)|TaskGroup|Queue|Pool|workers?)\b",
+}
+CONTEXT_RE = {k: re.compile(v) for k, v in CONTEXT.items()}
+CONTEXT_LINES = 3
+
+
+def risk_hits(text: str) -> tuple[dict[str, int], dict[str, int]]:
+    """(hits counted per risk family, weak words left without context per family)."""
+    lines = text.splitlines()
+    strong = {k: [bool(r.search(line)) for line in lines] for k, r in RISK_RE.items()}
+    hits = {k: len(r.findall(text)) for k, r in RISK_RE.items()}
+    loose: dict[str, int] = {}
+    for family, weak in WEAK_RE.items():
+        context = CONTEXT_RE[family]
+        for no, line in enumerate(lines):
+            found = len(weak.findall(line))
+            if not found:
+                continue
+            near = range(max(0, no - CONTEXT_LINES), min(len(lines), no + CONTEXT_LINES + 1))
+            if any(strong[family][i] or context.search(lines[i]) for i in near):
+                hits[family] += found
+            else:
+                loose[family] = loose.get(family, 0) + found
+    return hits, loose
 
 
 def git(repo: Path, *args: str) -> str | None:
@@ -247,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
             for t, body in test_texts.items()
             if any(re.search(rf"(?<![\w.]){re.escape(n)}(?!\w)", body) for n in names)
         )
-        risks = {k: len(r.findall(text)) for k, r in RISK_RE.items()}
+        risks, loose = risk_hits(text)
         families = sorted(k for k, v in risks.items() if v)
         if rel in coverage:
             covered = coverage[rel]
@@ -269,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
                 "named_by_tests": named_by[:5],
                 "risk_families": families,
                 "risk_hits": {k: v for k, v in risks.items() if v},
+                "risk_words_without_context": loose,
             }
         )
     rows.sort(key=lambda r: -r["score"])

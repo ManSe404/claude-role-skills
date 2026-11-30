@@ -4,6 +4,7 @@
 Usage:
     python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
     python3 run_folder.py add FOLDER RECORD.json
+    python3 run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
     python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
     python3 run_folder.py close FOLDER --status done|blocked|cancelled
@@ -26,6 +27,11 @@ same process started in the same minute gets -2 after it, a third -3.
   needs-approval carry over). A plan sets the run's level. A step record is refused while the run's plan waits for
   the person's approval (ADR 0017); a second plan is refused, except one that replaces a plan still waiting for
   approval before any step ran. Warnings: a record that reads a file the folder lacks, a step the plan does not have.
+- cost: what a step spent, as its runner measured it, written into the step's record: a subagent cannot see its own
+  usage, so a skill writes 0 tokens and the runner, which gets each subagent's usage with its answer, sets them after
+  the step. --tokens replaces the record's tokens; --money and --minutes replace theirs only when given; the currency
+  stays. The record is checked again and run.json's totals are summed again. Refused when the run is closed, when no
+  record has that step, or when the step is the plan.
 - approve: the person's yes at one approval point of the plan (ADR 0017), the plan point by default: marks the first
   pending approval of that point approved, with the time and who gave it, and rewrites the plan in place. The plan
   point also sets the plan's status to done and the run's to approved, so the runner may start; another point sets the
@@ -395,6 +401,55 @@ def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
     }
 
 
+def set_cost(
+    folder: Path, step: str, tokens: int, money: float | None, minutes: float | None, check: Check
+) -> dict[str, Any]:
+    """Write what a step spent, as the runner measured it, into its record, and sum run.json's totals again."""
+    run = read_run(folder, check)
+    if run["status"] in CLOSED:
+        raise Refused([f"run: closed as {run['status']}; its records stay as they are"])
+    if not re.fullmatch(r"\d{2}", step):
+        raise Refused([f"cost: step {step!r} must be the record's two digits"])
+    if step == "00":
+        raise Refused(["cost: step 00 is the plan; its cost is the planner's, not a step's"])
+    if tokens < 0 or (money is not None and money < 0) or (minutes is not None and minutes < 0):
+        raise Refused(["cost: tokens, money and minutes are never negative"])
+    paths = [p for p in record_files(folder) if p.name[:2] == step]
+    if not paths:
+        raise Refused([f"cost: no record of step {step} in {RECORDS}/; the step adds its record first"])
+    path = paths[-1]
+    data = _read(path)
+    if not isinstance(data, dict) or not isinstance(data.get("cost"), dict):
+        raise Refused([f"{RECORDS}/{path.name}: not a step record with a cost"])
+    kind = check.kind(data, path.name)
+    before = dict(data["cost"])
+    data["cost"]["tokens"] = tokens
+    if money is not None:
+        data["cost"]["money"] = round(money, 6)
+    if minutes is not None:
+        data["cost"]["minutes"] = round(minutes, 2)
+    problems, warnings = check(data, kind, path.name)
+    others = [_earlier(p) for p in record_files(folder) if p != path]
+    total, currency_problems = totals([*(d["cost"] for d in others), data["cost"]])
+    problems += currency_problems
+    if problems:
+        raise Refused([f"{RECORDS}/{path.name}: {p}" for p in problems], warnings)
+    run["cost"] = total
+    run_problems, _ = check(run, "run", RUN_FILE)
+    if run_problems:
+        raise Refused([f"{RUN_FILE}: {p}" for p in run_problems], warnings)
+    _write(path, _dump(data))
+    _write(folder / RUN_FILE, _dump(run))
+    return {
+        "ok": True,
+        "record": str(path),
+        "before": before,
+        "cost": data["cost"],
+        "run_cost": total,
+        "warnings": warnings,
+    }
+
+
 def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
     """Mark the first pending approval of a point approved, in the plan, and move the run on (ADR 0017)."""
     run = read_run(folder, check)
@@ -570,6 +625,12 @@ def main(argv: list[str] | None = None) -> int:
     add = commands.add_parser("add", help="check a record or the plan and add it to the run")
     add.add_argument("folder", type=Path, help="the run folder")
     add.add_argument("record", type=Path, help="the record or plan JSON")
+    spent = commands.add_parser("cost", help="write what a step spent, as the runner measured it, into its record")
+    spent.add_argument("folder", type=Path, help="the run folder")
+    spent.add_argument("step", help="the step's two digits")
+    spent.add_argument("--tokens", type=int, required=True, help="the subagent's total tokens, from its Agent result")
+    spent.add_argument("--money", type=float, help="what the step cost, when the runner knows it")
+    spent.add_argument("--minutes", type=float, help="how long the step ran, when the runner measured it")
     approval = commands.add_parser("approve", help="record the person's yes at an approval point of the plan")
     approval.add_argument("folder", type=Path, help="the run folder")
     approval.add_argument("--by", required=True, help="who approved: the person, by name or role")
@@ -591,6 +652,8 @@ def main(argv: list[str] | None = None) -> int:
             result = new_run(pages_dir(), args.repo, args.process, args.level, profile, now, check, args.git)
         elif args.command == "add":
             result = add_record(args.folder, args.record, check)
+        elif args.command == "cost":
+            result = set_cost(args.folder, args.step, args.tokens, args.money, args.minutes, check)
         elif args.command == "approve":
             result = approve(args.folder, args.by, args.point, args.note, now, check)
         elif args.command == "status":

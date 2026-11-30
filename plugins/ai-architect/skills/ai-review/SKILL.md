@@ -22,7 +22,8 @@ current repository. In a process the runner also gives a run folder, a step numb
 ## Steps
 
 1. Count first: `python3 "${CLAUDE_SKILL_DIR}/scripts/ai_inventory.py" REPO` into your scratchpad.
-   Its hits are leads: read the code at every one before it becomes a finding.
+   Its hits are leads: read the code at every one before it becomes a finding. A model called over plain
+   HTTP (`via: "http"`) and an agent started as a program (`agent_programs`) count as AI parts too.
 2. Reconstruct the architecture from the code: entry points, the model calls, the tools and what
    each can do, the stores, the outside systems, the prompts. Read every hop of the main request.
 3. Read [references/anti-patterns.md](references/anti-patterns.md) and go through every item.
@@ -56,18 +57,19 @@ One step record and no page of its own (ADRs 0012, 0022): the report draws this 
 
 Section template: `review`. `section` holds what only this review shows: `title` "AI review", an `intro` naming
 the commit and the brief, `stats` (findings by severity, model calls without a timeout, tools with side effects,
-tracing and evals present or not) and titled `blocks` in this order: Architecture as built (`architecture`, with
+agents started as programs, tracing and evals present or not) and titled `blocks` in this order: Architecture as built (`architecture`, with
 the flags, untrusted links and side effects), the pattern against the brief (table, and a callout with the deciding
-constraint; only with a brief), Checklist (tables: item, status, where, note; and the brief's requirements when
-given), What is good (list), Fix order (steps: what to fix first and why). The rest goes in the record's own
+constraint; only with a brief), Checklist (tables: item, status, where, note, one row for each of the twelve items and each extra
+check; and the brief's requirements when given), What is good (list), Fix order (steps: what to fix first and why). The rest goes in the record's own
 fields, never in a block:
 
 - `findings`: high first, each with its file and line, the failure it leads to and the smallest fix, `fact` when
   read, `guess` when not;
 - `open`: the open questions, each with what would answer it;
 - `verdict`: in two sentences whether it is fit to release and the one fix that matters most;
-- `facts`: `scope` (the repo at its commit, and the brief), the counts of `ai_inventory.py` (model calls, calls and
-  clients without a timeout, tools, tools with side effects, agent loops without a limit, tracing, evals), and
+- `facts`: `scope` (the repo at its commit, and the brief), the counts of `ai_inventory.py` (model calls, those over
+  plain HTTP, calls and clients without a timeout, tools, tools with side effects, agent loops without a limit,
+  agents started as programs and those skipping permissions, tracing, evals), and
   `components` (the model calls, tools, stores and outside systems, with the architecture's ids), which the
   report's AI section reads; `data` when personal data reaches the model, `assumptions` when there are any;
 - `next`: the step it proposes, such as `ai-pattern` when the pattern is too big or `ai-stack` when cost is unknown;

@@ -285,6 +285,43 @@ def test_a_record_in_another_currency_is_refused(tmp_path: Path) -> None:
     assert code == 1 and out["problems"] == ["cost: the records are priced in EUR, USD; a run sums one"]
 
 
+def test_cost_writes_what_the_runner_measured_into_the_record_and_the_totals(tmp_path: Path) -> None:
+    """A subagent cannot see its own usage, so its record says 0 tokens; the runner sets them after the step."""
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(run_id))))[0] == 0
+    zero = record(run_id, "01", "codebase-map", cost={"tokens": 0, "money": 0, "minutes": 14.5})
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "zero.json", zero)))[0] == 0
+
+    code, out = cli(tmp_path, "cost", str(folder), "01", "--tokens", "187400")
+    assert code == 0, out
+    assert out["before"] == {"tokens": 0, "money": 0, "minutes": 14.5}
+    assert out["cost"] == {"tokens": 187400, "money": 0, "minutes": 14.5}  # money and minutes kept when not given
+    assert out["run_cost"] == {"tokens": 38000 + 187400, "money": 0.4, "currency": "USD", "minutes": 19.0}
+    path = folder / "records" / "01-codebase-map.json"
+    assert out["record"] == str(path) and record_check.check_file(path)["ok"]
+    assert json.loads(path.read_text(encoding="utf-8"))["cost"]["tokens"] == 187400
+    assert assert_run_json_valid(folder)["cost"] == out["run_cost"]
+
+    code, out = cli(tmp_path, "cost", str(folder), "01", "--tokens", "190000", "--money", "1.9", "--minutes", "12")
+    assert code == 0 and out["cost"] == {"tokens": 190000, "money": 1.9, "minutes": 12.0}, out
+    code, out = cli(tmp_path, "status", str(folder))
+    assert code == 0 and out["cost"]["tokens"] == 38000 + 190000 and out["problems"] == []
+
+    for args, problem in [
+        (("02", "--tokens", "1"), "cost: no record of step 02 in records/; the step adds its record first"),
+        (("00", "--tokens", "1"), "cost: step 00 is the plan; its cost is the planner's, not a step's"),
+        (("1", "--tokens", "1"), "cost: step '1' must be the record's two digits"),
+        (("01", "--tokens", "-5"), "cost: tokens, money and minutes are never negative"),
+    ]:
+        code, out = cli(tmp_path, "cost", str(folder), *args)
+        assert (code, out["problems"]) == (1, [problem])
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+    code, out = cli(tmp_path, "cost", str(folder), "01", "--tokens", "1")
+    assert (code, out["problems"]) == (1, ["run: closed as done; its records stay as they are"])
+    assert json.loads(path.read_text(encoding="utf-8"))["cost"]["tokens"] == 190000
+
+
 def test_add_warns_about_reads_the_folder_lacks_and_steps_the_plan_lacks(tmp_path: Path) -> None:
     folder = new(tmp_path)
     run_id = folder.name

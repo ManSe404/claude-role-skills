@@ -16,6 +16,9 @@ export const meta = {
 // continues from the run folder, because a step already recorded is not run again. A workflow script cannot read
 // files, so agents read the run folder and the script keeps only what they answer.
 // args: the run folder as a string, or {folder, repo, scripts}; each is found when left out.
+// A step's tokens: agent() returns only the agent's answer, not its usage, and budget.spent() is the output tokens of
+// the whole turn across every agent, so this script cannot tell what one step spent. Its records keep the cost each
+// step wrote (0 tokens, as a subagent cannot see its own usage); the run skill sets it with run_folder.py cost.
 
 const given = typeof args === 'string' ? { folder: args } : args && typeof args === 'object' ? args : {}
 const FOLDER = String(given.folder || '').trim()

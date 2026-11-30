@@ -62,6 +62,7 @@ The other commands, for the runner (ADR 0022) and for any runner that continues 
 ```bash
 python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]   # the folder and run.json
 python3 run_folder.py approve RUN_FOLDER --by WHO [--point P] [--note T]   # the person's yes at a point of the plan
+python3 run_folder.py cost RUN_FOLDER NN --tokens N [--money X] [--minutes M]   # what step NN spent, by the runner
 python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
 python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
 python3 run_folder.py list REPO                                            # the runs of a repository, newest first
@@ -72,7 +73,10 @@ python3 run_folder.py list REPO                                            # the
 `--git` the repository's working copy, whose commit (`git rev-parse HEAD`, with a timeout) goes into `run.json` as
 `commit`, so the report's header names it; when git cannot say, `new` warns and records none. `status` checks every record again and reports the
 last one, the next step it proposes, the plan's steps not yet recorded, the records still blocked or waiting for
-approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added.
+approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added. `cost` writes
+what a step spent into its record, as the runner measured it (the Agent tool gives each subagent's usage with its
+answer, while the subagent cannot see it): `--tokens` replaces the record's tokens, `--money` and `--minutes` theirs
+only when given; it checks the record again, sums `run.json`'s totals again and refuses a closed run or the plan.
 
 ## The record
 
@@ -316,7 +320,8 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
    `started` and `ended` carry a UTC offset (`date -Iseconds`); `status` is `done`, or `blocked` with the reason in
    `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
-   does not, minutes from `started` to `ended`.
+   does not, minutes from `started` to `ended`. In a process the runner then writes the subagent's tokens into it
+   with `run_folder.py cost`.
 4. **A document for the repository.** When the skill's work includes a document the repository keeps (the Mermaid
    diagrams of `arch-c4`, the ADR drafts of `ai-pattern`, `data-platform`, `arch-style`, `arch-evolve` and
    `cloud-design`, the DDL draft of `data-model`), the record carries it whole: one `code` block per file, `where` its place in the repository
