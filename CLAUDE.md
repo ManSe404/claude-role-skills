@@ -16,7 +16,9 @@ written before each pack was built are no longer in the repository; they are rea
   work on its own, because an installed plugin has nothing outside its own folder.
 - `shared/` is the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`,
   `ai_inventory.py`, `data_profile.py`, `sql_inventory.py`, `measure.py`, `model_stats.py`, `guard.py`, `code_graph.py`, `containers.py`,
-  `audit_scan.py`, `incident_timeline.py`, `chain_status.py`, `doc_check.py`,
+  `audit_scan.py`, `entry_points.py` (the routes with their authentication, listeners, queues, ports and command lines;
+marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
+`chain_status.py`, `doc_check.py`,
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the

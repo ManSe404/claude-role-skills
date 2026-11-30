@@ -5,11 +5,11 @@ and `scripts/` folder of each `SKILL.md`. Do not edit it by hand: change the man
 regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill writes, in words, is in
 [product/features/](../product/features/).
 
-10 packs, 52 skills.
+10 packs, 54 skills.
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.15 | 10 | nothing |
+| [software-engineering](#software-engineering) | 0.4.16 | 12 | nothing |
 | [ai-architect](#ai-architect) | 0.2.13 | 4 | nothing |
 | [data-architect](#data-architect) | 0.2.13 | 4 | nothing |
 | [data-engineer](#data-engineer) | 0.1.9 | 7 | nothing |
@@ -24,7 +24,7 @@ Every skill carries copies of `shared/guard.py` in its `scripts/`, and every ski
 
 ## software-engineering
 
-Ten skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, change-review, docs-draft, incident-triage and postmortem. Each counts with its own scripts and ends in one self-contained web page, except codebase-map, code-audit, dependency-audit and test-gap, which write a step record that the report of their run draws.
+Twelve skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage and postmortem. Each counts with its own scripts and ends in one self-contained web page, except codebase-map, code-audit, dependency-audit, test-gap, security-audit and threat-model, which write a step record that the report of their run draws.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
@@ -37,7 +37,9 @@ Ten skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dep
 | [impact](../../plugins/software-engineering/skills/impact/SKILL.md)<br>`/software-engineering:impact [name and intended change, or the diff]` | Finds everything a change reaches, including callers, dynamic uses, public surfaces, stored data and outside consumers, and the safe order to make it. | Use before you change, rename or remove a function, class, module, endpoint, setting or column, or on the current diff. | `review` | `refs.py` | none | pre |
 | [incident-triage](../../plugins/software-engineering/skills/incident-triage/SKILL.md)<br>`/software-engineering:incident-triage [alert or report text] [log file or folder] [repository]` | Turns an alert or outage report and the logs into one timeline with the first error, what changed before it, a severity with its facts, mitigation options with evidence and a status update draft. | Use when an alert fires or production misbehaves and the team needs the picture now. Not for a failing test with its trace (bug-hunt) or after the incident (postmortem). | `incident` | none | `data_profile.py`, `incident_timeline.py` | pre + personal |
 | [postmortem](../../plugins/software-engineering/skills/postmortem/SKILL.md)<br>`/software-engineering:postmortem [incident-triage and bug-hunt page JSON] [logs] [repository] [detected, mitigated and resolved times]` | Writes the blameless postmortem of a resolved incident from the triage and bug-hunt pages, the logs and git, with a sourced timeline, cause and factors, a why chain that stops at the first guess, and action items with checks. | Use when an incident is resolved and the team needs the write-up. Not while it burns (incident-triage) and not to find the cause (bug-hunt). | `incident` | none | `data_profile.py`, `doc_check.py`, `incident_timeline.py` | pre + personal |
+| [security-audit](../../plugins/software-engineering/skills/security-audit/SKILL.md)<br>`/software-engineering:security-audit [repo, folder or module] [what worries you]` | Reviews code for security flaws, from authentication and injection to secrets, unsafe deserialisation, SSRF, crypto misuse and routes without authorisation, each with file:line, evidence and a test that proves it. | Use before a release or a takeover, when the code must be checked for security holes. Not for bugs in general (code-audit), a design (arch-review) or an AI solution (ai-review). | `record` (`review`) | `security_flows.py`, `security_scan.py` | `audit_scan.py`, `containers.py`, `entry_points.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [test-gap](../../plugins/software-engineering/skills/test-gap/SKILL.md)<br>`/software-engineering:test-gap [repo, folder or coverage report]` | Ranks code by risk, change rate and missing coverage, names the missing test cases with their expected results written first, and finds tests that assert nothing. | Use when deciding which tests to write first, before a refactor or after an incident. | `record` (`review`) | `gaps.py` | `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
+| [threat-model](../../plugins/software-engineering/skills/threat-model/SKILL.md)<br>`/software-engineering:threat-model [repo or design document] [what worries you]` | Draws a threat model of a system from its design or repository, with assets, trust boundaries, entry points, STRIDE per boundary crossing with reasoned likelihood and impact, controls and gaps, and mitigations to plan. | Use before a design is approved, a system goes live or its security is assessed. Flaws in the code itself go to security-audit, the other weak spots of a design to arch-review. | `record` (`review`) | `threat_surface.py` | `cloud_inventory.py`, `containers.py`, `entry_points.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 
 ## ai-architect
 

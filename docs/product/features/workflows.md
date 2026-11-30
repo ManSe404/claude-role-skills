@@ -21,10 +21,11 @@ template; a run of it goes from a plan the person approves to one report.
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
 `cloud-review` and `ai-review` when the repository holds SQL or notebooks, infrastructure code or calls to a language
-model (the planner checks those conditions on the repository's files and records a step it drops with the reason).
-It is read-only, so it has no gates, and its one approval is the plan. Its report has the assessment base with
-services, development and security sections, and data, cloud or AI when the repository has them; the security section
-says what the steps do not cover: a security review of the code and a threat model.
+model, and `security-audit` and then `threat-model` when it takes outside input (routes or a server, a queue consumer,
+a published port or cloud ingress); the planner checks those conditions on the repository's files and records a step
+it drops with the reason. It is read-only, so it has no gates, and its one approval is the plan. Its report has the
+assessment base with services, development and security sections, and data, cloud or AI when the repository has
+them; the security section names the security review or the threat model when a run did not use it.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run

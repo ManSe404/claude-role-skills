@@ -204,7 +204,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/code-audit",
         "software-engineering/codebase-map",
         "software-engineering/dependency-audit",
+        "software-engineering/security-audit",
         "software-engineering/test-gap",
+        "software-engineering/threat-model",
         "workflows/plan",
         "workflows/run",
     ]
@@ -216,7 +218,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "code-audit",
         "codebase-map",
         "dependency-audit",
+        "security-audit",
         "test-gap",
+        "threat-model",
     ]
 
 

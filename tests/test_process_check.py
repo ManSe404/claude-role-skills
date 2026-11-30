@@ -63,13 +63,15 @@ def test_the_first_template_is_the_pilot_as_the_roadmap_says() -> None:
     steps = pc.steps_of(TEMPLATE)
     assert [s["skill"] for s in steps] == [
         "codebase-map", "arch-c4", "code-audit", "dependency-audit", "test-gap", "data-review", "cloud-review",
-        "ai-review",
+        "ai-review", "security-audit", "threat-model",
     ]  # fmt: skip
     assert {s["skill"]: s.get("parallel_group") for s in steps}["dependency-audit"] == "audits"
     assert {s["skill"]: s.get("when") for s in steps if "when" in s} == {
         "data-review": "data",
         "cloud-review": "cloud",
         "ai-review": "ai",
+        "security-audit": "exposed",
+        "threat-model": "exposed",
     }
     assert (TEMPLATE["family"], TEMPLATE["level"], TEMPLATE["changes_code"], TEMPLATE["gates"]) == (
         "assessment",
@@ -79,8 +81,9 @@ def test_the_first_template_is_the_pilot_as_the_roadmap_says() -> None:
     )
     sections = {s["name"]: s for s in TEMPLATE["report"]["sections"]}
     assert list(sections) == ["services", "development", "security", "data", "cloud", "ai"]
+    assert sections["security"]["from"] == ["dependency-audit", "code-audit", "security-audit", "threat-model"]
     not_covered = " ".join(sections["security"]["not_covered"])
-    assert "security review of the code" in not_covered and "threat model" in not_covered
+    assert "takes no outside input" in not_covered and "`exposed`" in not_covered
 
 
 def test_an_unknown_skill_is_refused() -> None:
@@ -165,7 +168,7 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
     assert code == 0 and [p["name"] for p in out["processes"]] == ["architecture-assessment"]
     assert out["start_by_name"] is True and out["catalogue_size"] == 0
-    assert out["processes"][0]["steps"][-1] == "ai-review (when ai)"
+    assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"
     out = cli("list", "--input", "stack-trace", "--level", "task")[1]
     assert (out["rule"], out["matched"]) == ("none", [])
@@ -196,6 +199,14 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
         ({"web/chat.tsx": 'import { google } from "@ai-sdk/google";\n'}, ["ai-review"]),
         ({"bot.py": "import litellm\n"}, ["ai-review"]),
         ({"bot.py": "# no model here\n", "notes.md": "openai\n"}, []),
+        # an entry point that takes outside input brings in the security review and the threat model
+        ({"app.py": "@app.get('/orders')\ndef orders(): ...\n"}, ["security-audit", "threat-model"]),
+        (
+            {"Api/OrdersController.cs": "[HttpGet]\npublic IActionResult Get() => Ok();\n"},
+            ["security-audit", "threat-model"],
+        ),
+        ({"Dockerfile": "FROM python:3.12\nEXPOSE 8080\n"}, ["security-audit", "threat-model"]),
+        ({"README.md": "The server listens on port 8080.\n"}, []),
     ],
 )
 def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
@@ -208,7 +219,7 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     skills = [s["skill"] for s in plan["steps"]]
     assert skills == ["codebase-map", "arch-c4", "code-audit", "dependency-audit", "test-gap", *kept]
     dropped = {d["skill"] for d in plan["deviations"]}
-    assert dropped == {"data-review", "cloud-review", "ai-review"} - set(kept)
+    assert dropped == {"data-review", "cloud-review", "ai-review", "security-audit", "threat-model"} - set(kept)
     assert all(d["action"] == "drop" and "no file matches" in d["why"] for d in plan["deviations"])
     assert next(iter(plan)) == "schema" and plan["schema"] == "record/1"  # the version it writes (ADR 0026)
     assert plan["status"] == "needs-approval" and plan["approvals"][0] == {

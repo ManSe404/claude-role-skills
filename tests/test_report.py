@@ -126,7 +126,9 @@ def test_the_example_run_renders_in_template_order(tmp_path: Path) -> None:
     assert "| drop | `data-review` |  | acme-index has no SQL" in markdown  # a deviation keeps its reason
     assert "| 03 | `dependency-audit` | assess | audit | 01-codebase-map.json | not run yet |" in markdown
     assert "Not covered yet: the plan's steps 01 `codebase-map`, 04 `arch-c4` have not run." in markdown
-    assert "- A threat model." in markdown  # the security section says what no skill covers
+    # the security section says which skills of the catalogue this run did not use, and nothing is out of the catalogue
+    assert "### What this run did not cover" in markdown and "- A threat model (`threat-model`)" in markdown
+    assert "What no skill of the catalogue covers yet" not in markdown.split("## 6. Security", 1)[1].split("## 7.")[0]
     assert "[record](records/02-code-audit.json)" in markdown
     assert "(#step-" not in markdown  # links inside the page lead nowhere in a note, so the note has none
     assert out["note"].startswith("2026-11-29 acme-index: architecture assessment (architecture level, running), ")
@@ -773,6 +775,36 @@ def test_the_sync_ships_the_report_with_what_it_imports_and_it_works_from_a_skil
     other = example(tmp_path / "b")
     rendered(other)
     assert Path(out["html"]).read_bytes() == (other / "report.html").read_bytes()  # the same page as from shared/
+
+
+def test_the_security_section_names_only_the_security_skills_the_run_did_not_use(tmp_path: Path) -> None:
+    """`expects`: a skill of the catalogue the area needs is named until its record is in the run, but not while the
+    plan still waits for it."""
+    folder = example(tmp_path)
+    records = folder / "records"
+    record = read(records / "02-code-audit.json")
+    record["skill"] = "security-audit"
+    (records / "02-code-audit.json").unlink()
+    write(records / "02-security-audit.json", record)
+
+    def plan(data: Any) -> None:
+        data["steps"][1]["skill"] = "security-audit"
+        for step in data["steps"]:
+            step["reads"] = [r.replace("02-code-audit", "02-security-audit") for r in step["reads"]]
+        data["steps"].append({"step": "06", "skill": "threat-model", "phase": "assess", "reads": ["00-plan.json"]})
+
+    change(records / "00-plan.json", plan)
+    change(folder / "run.json", lambda r: r.update(records=["00-plan.json", "02-security-audit.json"]))
+    _, markdown = rendered(folder)
+    security = markdown.split(". Security\n", 1)[1].split("\n## ", 1)[0]
+    assert "| `security-audit` |" in security
+    assert "Still to run: the plan's steps 03 `dependency-audit`, 06 `threat-model` have not run." in security
+    assert "What this run did not cover" not in security  # security-audit ran and threat-model is still planned
+    change(folder / "run.json", lambda r: r.update(status="done"))
+    _, markdown = rendered(folder)
+    security = markdown.split(". Security\n", 1)[1].split("\n## ", 1)[0]
+    assert "### What this run did not cover\n\n- A threat model (`threat-model`)" in security
+    assert "A security review of the code" not in security
 
 
 # ---------------------------------------------------------------------------- the example record of a skill on records

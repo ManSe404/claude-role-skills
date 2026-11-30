@@ -6,7 +6,7 @@ name = "architecture-assessment"
 family = "assessment"
 level = "architecture"
 status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
-summary = "Assess an existing system from its repository: map it, draw it in C4, audit the code and the dependencies, rank the missing tests, and review its data, cloud and AI parts when it has them. Read-only; ends in one report."
+summary = "Assess an existing system from its repository: map it, draw it in C4, audit the code and the dependencies, rank the missing tests, review its data, cloud and AI parts when it has them, and review its security and draw its threat model when it takes outside input. Read-only; ends in one report."
 inputs = ["repository"]
 changes_code = false
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
@@ -29,6 +29,13 @@ files = ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.cs", "**
 # common to tell a model call (ai, agents, transformers).
 contains = "(?i)\\b(openai|anthropic|langchain|langgraph|llama_index|llamaindex|ollama|semantic_kernel|semantickernel|google\\.generativeai|google\\.genai|google/genai|vertexai|generative-ai|mistralai|cohere|litellm|azure\\.ai\\.inference|microsoft\\.extensions\\.ai|ai-sdk|haystack|dspy|crewai|autogen|pydantic_ai|smolagents)\\b"
 
+[conditions.exposed]
+about = "entry point that takes outside input (HTTP routes or a server, a queue consumer, a published port or cloud ingress)"
+files = ["**/*.py", "**/*.cs", "**/*.ts", "**/*.js", "**/Dockerfile*", "**/docker-compose*.y*ml", "**/compose*.y*ml", "**/*.tf", "**/*.bicep", "**/k8s/**/*.y*ml", "**/kubernetes/**/*.y*ml", "**/helm/**/*.y*ml"]
+# The shapes shared/entry_points.py (the finder of security-audit and threat-model) reads as an entry point, and the
+# usual public resources of infrastructure code.
+contains = "(?m)@\\w+\\.(route|get|post|put|patch|delete|api_route|websocket)\\(|\\bdo_(GET|POST|PUT|PATCH|DELETE)\\b|RequestHandler\\b|\\b(FastAPI|Flask)\\(|\\bexpress\\(\\)|\\.listen\\(|\\bMap(Get|Post|Put|Patch|Delete|Controllers)\\(|\\[Http(Get|Post|Put|Patch|Delete)|@Controller\\(|basic_consume|BasicConsume|\\.consume\\(|^\\s*EXPOSE\\s|^\\s*ports\\s*:|kind:\\s*Ingress|type:\\s*LoadBalancer|azurerm_(public_ip|application_gateway|linux_web_app|windows_web_app|container_app)\\b|aws_(lb|alb|api_gateway\\w*|apigatewayv2\\w*|cloudfront_distribution)\\b|google_(compute_global_forwarding_rule|cloud_run_v2_service|cloud_run_service)\\b"
+
 [phases.assess]
 steps = [
   { skill = "codebase-map" },
@@ -39,6 +46,8 @@ steps = [
   { skill = "data-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "data" },
   { skill = "cloud-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "cloud" },
   { skill = "ai-review", reads = ["codebase-map", "arch-c4"], parallel_group = "areas", when = "ai" },
+  { skill = "security-audit", reads = ["codebase-map", "arch-c4", "code-audit", "dependency-audit"], when = "exposed" },
+  { skill = "threat-model", reads = ["codebase-map", "arch-c4", "security-audit", "cloud-review"], when = "exposed" },
 ]
 
 [phases.decide]
@@ -76,10 +85,9 @@ from = ["code-audit", "test-gap"]
 [[report.sections]]
 name = "security"
 title = "Security"
-from = ["dependency-audit", "code-audit"]
+from = ["dependency-audit", "code-audit", "security-audit", "threat-model"]
 not_covered = [
-  "A security review of the code: the security rules of code-audit are not one (security-audit is planned, roadmap phase 5).",
-  "A threat model: no skill draws one yet (threat-model is planned, roadmap phase 5).",
+  "A security review of the code and a threat model, when the repository takes no outside input: security-audit and threat-model run only then (the condition `exposed`).",
 ]
 
 [[report.sections]]

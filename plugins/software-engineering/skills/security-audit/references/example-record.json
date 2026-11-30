@@ -1,0 +1,382 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-0900-security-audit",
+  "step": "01",
+  "skill": "security-audit",
+  "version": "0.4.16",
+  "started": "2026-11-30T09:00:00+01:00",
+  "ended": "2026-11-30T09:31:00+01:00",
+  "input": {
+    "ask": "Check acme-logistics for security holes before we open it to the counters of a second depot.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-logistics at 432aa50: the API, the web app, the tracking worker and the Compose file",
+    "hits": 21,
+    "hits_by_category": {
+      "auth": 0,
+      "injection": 0,
+      "secrets": 6,
+      "deserialisation": 0,
+      "outbound": 2,
+      "crypto": 0,
+      "authorisation": 11,
+      "input-to-sink": 2
+    },
+    "routes": {
+      "total": 11,
+      "declared": 0,
+      "global": 0,
+      "anonymous": 0,
+      "none": 11
+    },
+    "auth_setup": 0,
+    "flows": 2,
+    "secrets": 6,
+    "placeholders": 6,
+    "outbound_calls": 4,
+    "allow_lists": 0,
+    "hits_dropped": 0
+  },
+  "findings": [
+    {
+      "title": "The API has no authentication: every one of its ten routes answers anyone who reaches port 8080",
+      "where": {
+        "file": "src/Acme.Api/Program.cs",
+        "line": 18
+      },
+      "severity": "high",
+      "evidence": "Program.cs registers the controllers and runs them (lines 10, 18, 19) with no AddAuthentication, no UseAuthorization and no policy; neither ShipmentsController nor InvoicesController carries [Authorize]. The scan found no authentication setup and all ten API routes `none`. docker-compose.yml:5 publishes 8080:8080 on every interface of the host. So an outsider can credit any invoice (InvoicesController.cs:32), mark any shipment delivered, which issues its invoice (ShipmentsController.cs:49 to ShipmentService.cs:118), cancel and reweigh. Nothing in the repository sits in front of the port.",
+      "tag": "fact",
+      "fix": "Add authentication (the counters' identity provider, or at least an API key per client) with a fallback policy that requires an authenticated user on every route, roles for credit, delivered and reweigh, and explicit [AllowAnonymous] only where it is meant.",
+      "status": "open"
+    },
+    {
+      "title": "Anyone can look up who receives parcels: the shipment list by recipient name needs no sign-in",
+      "where": {
+        "file": "src/Acme.Api/Controllers/ShipmentsController.cs",
+        "line": 21
+      },
+      "severity": "high",
+      "evidence": "GET /api/shipments?recipient=NAME returns every shipment of that recipient with its id, tracking number, name, status and price (ShipmentsController.cs:21-24, ToResponse at :75). The ids it returns are what the cancel, delivered and reweigh routes take. With finding 1, a guessed name is enough to list a person's parcels and then act on them. Names are personal data.",
+      "tag": "fact",
+      "fix": "After authentication, limit the list to the caller's own counter or customer, and return only what the screen shows.",
+      "status": "open"
+    },
+    {
+      "title": "The tracking worker's port is published and answers anyone: any caller can make it call the carrier, write Delivered and mail the customer again",
+      "where": {
+        "file": "worker/src/acme_worker/__main__.py",
+        "line": 14
+      },
+      "severity": "medium",
+      "evidence": "docker-compose.yml:23 publishes 8081:8081 and the worker binds 0.0.0.0 (__main__.py:30). do_POST checks only the path (:15) and takes `shipmentId` from the body unchecked (:19-20). track_shipment asks the carrier and, when it answers delivered, writes Delivered straight to the database (tracking.py:24), outside the API's MarkDeliveredAsync that issues the invoice, and sends the delivery notice again (:25), as often as it is called. Only the API needs /track (ShipmentService.cs:124), from inside the Compose network.",
+      "tag": "fact",
+      "fix": "Stop publishing 8081 (the API reaches the worker by its service name), require a credential shared with the API, and validate `shipmentId` as a UUID before any call.",
+      "status": "open"
+    },
+    {
+      "title": "The shipment id from the request goes unchecked into the path of two outbound URLs",
+      "where": {
+        "file": "worker/src/acme_worker/tracking.py",
+        "line": 19
+      },
+      "severity": "medium",
+      "evidence": "The scan's flow: self.rfile.read at __main__.py:19, through do_POST (:20) to track_shipment, whose f-string puts it in the carrier URL (tracking.py:19), and on to report_tracking, which puts it in the API URL (api_client.py:8). A value such as `../invoices/ACME-2026-000001/credit?` would point the worker's POST at the credit route of the API, from inside the network. It works only if the carrier answers 200 for the steered path and if the urllib3 that requests 2.32.3 pulls in resolves `../` in a path; neither is settled by the repository.",
+      "tag": "guess",
+      "fix": "Validate the id as a UUID where it enters the worker, and quote it as one path segment when building URLs.",
+      "status": "open"
+    },
+    {
+      "title": "The database and broker passwords are committed in the Compose file, and the API and the worker share them",
+      "where": {
+        "file": "docker-compose.yml",
+        "line": 7
+      },
+      "severity": "low",
+      "evidence": "Six places hold a password: two connection strings and two URLs with credentials for the API and the worker (lines 7, 8, 25, 26) and the database and broker defaults (37, 43). All look like placeholders, and the stack runs with them unless someone overrides the file. Both services use the same database user and the same broker user. Neither the database nor the broker publishes a port, which keeps this low.",
+      "tag": "fact",
+      "fix": "Read the passwords from an env file that git ignores, or from a secret store, with no default; give the API and the worker their own users with only the rights each needs.",
+      "status": "open"
+    },
+    {
+      "title": "The API serves plain HTTP and nothing in the repository terminates TLS",
+      "where": {
+        "file": "src/Acme.Api/Dockerfile",
+        "line": 4
+      },
+      "severity": "low",
+      "evidence": "ASPNETCORE_URLS=http://+:8080, and Compose publishes that port. Whether a proxy in front adds TLS is not in the repository.",
+      "tag": "guess",
+      "fix": "Terminate TLS in a proxy in front of the API, or in Kestrel, and say which in the README.",
+      "status": "open"
+    },
+    {
+      "title": "Tracking numbers are predictable",
+      "where": {
+        "file": "src/Acme.Logistics/Shipments/ShipmentService.cs",
+        "line": 196
+      },
+      "severity": "info",
+      "evidence": "A tracking number is the minute it was booked plus Random.Shared.Next(1000, 9999). No route looks a shipment up by tracking number today, so it guards nothing yet.",
+      "tag": "fact",
+      "fix": "If customers will ever track by number, generate it with RandomNumberGenerator and make it long enough not to guess.",
+      "status": "open"
+    }
+  ],
+  "decisions": [],
+  "open": [
+    "What sits in front of ports 8080, 8081 and 4200 where this runs: a gateway, a VPN, a firewall? The repository has only the Compose file; ask whoever runs the hosts.",
+    "Who calls the six API routes that have no screen (credit, delivered, cancel, reweigh, read one, read tracking)? Their callers decide the roles; ask the depot and billing.",
+    "Which urllib3 does the worker image install with requests 2.32.3, and does it resolve `../` in a path? That decides finding 4.",
+    "Are the Compose passwords the ones used outside a laptop? Ask whoever deploys it."
+  ],
+  "verdict": {
+    "text": "Not safe to open to a second depot: the API and the tracking worker answer anyone who reaches their ports, so an outsider can credit invoices, mark parcels delivered and look up who receives what. Put authentication in front of every API route and stop publishing the worker's port before anything else.",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Security audit",
+    "intro": "acme-logistics at 432aa50, read from the code and the Compose file; every proof below is written out and was not run.",
+    "stats": [
+      {
+        "label": "Hits read",
+        "value": "21 of 21",
+        "note": "none dropped; the two URL hits are the same places as the two flows",
+        "tone": "info"
+      },
+      {
+        "label": "High findings",
+        "value": 2,
+        "tone": "bad"
+      },
+      {
+        "label": "Routes without authentication",
+        "value": "11 of 11",
+        "note": "10 in the API, 1 in the worker",
+        "tone": "bad"
+      },
+      {
+        "label": "Flows confirmed",
+        "value": "2 of 2",
+        "note": "both reach an outbound URL",
+        "tone": "warn"
+      },
+      {
+        "label": "Secrets found",
+        "value": 6,
+        "note": "all placeholders; no value shown",
+        "tone": "warn"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "Routes and who may call them",
+        "columns": [
+          "Route",
+          "Deployable",
+          "Authentication",
+          "What it changes or reveals"
+        ],
+        "rows": [
+          [
+            "GET /api/invoices?shipmentId=",
+            "api",
+            "none",
+            "reads the invoices of any shipment: number, total, date"
+          ],
+          [
+            "POST /api/invoices/{number}/credit",
+            "api",
+            "none",
+            "credits any invoice by its number"
+          ],
+          [
+            "GET /api/shipments?recipient=",
+            "api",
+            "none",
+            "lists a named recipient's shipments: id, tracking number, name, status, price"
+          ],
+          [
+            "GET /api/shipments/{id:guid}",
+            "api",
+            "none",
+            "reads one shipment"
+          ],
+          [
+            "POST /api/shipments",
+            "api",
+            "none",
+            "books a shipment with sender, recipient and address"
+          ],
+          [
+            "POST /api/shipments/{id:guid}/cancel",
+            "api",
+            "none",
+            "cancels a booked shipment"
+          ],
+          [
+            "POST /api/shipments/{id:guid}/delivered",
+            "api",
+            "none",
+            "marks it delivered and issues the invoice"
+          ],
+          [
+            "GET /api/shipments/{id:guid}/tracking",
+            "api",
+            "none",
+            "makes the API call the worker, which calls the carrier"
+          ],
+          [
+            "POST /api/shipments/{id:guid}/tracking",
+            "api",
+            "none",
+            "moves Booked to InTransit and publishes the update"
+          ],
+          [
+            "POST /api/shipments/{id:guid}/reweigh",
+            "api",
+            "none",
+            "changes the parcel's weight"
+          ],
+          [
+            "POST /track (worker, port 8081)",
+            "worker",
+            "none",
+            "calls the carrier for any id; can set Delivered in the database and mail the customer"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Input to sinks",
+        "columns": [
+          "Source",
+          "Sink",
+          "Hops",
+          "Confirmed"
+        ],
+        "rows": [
+          [
+            "`self.rfile.read` (worker/src/acme_worker/__main__.py:19)",
+            "carrier URL (worker/src/acme_worker/tracking.py:19)",
+            "do_POST, then track_shipment",
+            "yes, read; steering the path is a guess"
+          ],
+          [
+            "`self.rfile.read` (worker/src/acme_worker/__main__.py:19)",
+            "API URL (worker/src/acme_worker/api_client.py:8)",
+            "do_POST, track_shipment, report_tracking",
+            "yes, read; steering the path is a guess"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Secrets",
+        "columns": [
+          "File",
+          "Line",
+          "Kind",
+          "Placeholder or real"
+        ],
+        "rows": [
+          [
+            "docker-compose.yml",
+            7,
+            "password in the API's connection string",
+            "placeholder"
+          ],
+          [
+            "docker-compose.yml",
+            8,
+            "credentials in the API's broker URL",
+            "placeholder"
+          ],
+          [
+            "docker-compose.yml",
+            25,
+            "credentials in the worker's database URL",
+            "placeholder"
+          ],
+          [
+            "docker-compose.yml",
+            26,
+            "credentials in the worker's broker URL",
+            "placeholder"
+          ],
+          [
+            "docker-compose.yml",
+            37,
+            "POSTGRES_PASSWORD",
+            "placeholder"
+          ],
+          [
+            "docker-compose.yml",
+            43,
+            "RABBITMQ_DEFAULT_PASS",
+            "placeholder"
+          ]
+        ]
+      },
+      {
+        "type": "code",
+        "title": "Proof of finding 1: credit an invoice without signing in (xUnit, WebApplicationFactory, a local database)",
+        "code": "[Fact]\npublic async Task Crediting_an_invoice_needs_a_signed_in_caller()\n{\n    await using var app = new WebApplicationFactory<Program>();\n    var client = app.CreateClient();   // no credentials at all\n\n    var response = await client.PostAsync(\"/api/invoices/ACME-2026-000001/credit\", null);\n\n    // today: 204 No Content and the invoice is credited\n    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);\n}\n"
+      },
+      {
+        "type": "code",
+        "title": "Proof of finding 2: list a stranger's parcels by name",
+        "code": "[Fact]\npublic async Task Listing_shipments_needs_a_signed_in_caller()\n{\n    await using var app = new WebApplicationFactory<Program>();\n    var response = await app.CreateClient().GetAsync(\"/api/shipments?recipient=Jana%20Example\");\n\n    // today: 200 with ids, tracking numbers and statuses\n    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);\n}\n"
+      },
+      {
+        "type": "code",
+        "title": "Proof of finding 3: the worker marks a parcel delivered for any caller (pytest, fakes for the carrier, the database and the notifier)",
+        "code": "def test_track_needs_the_api_s_credential(monkeypatch):\n    calls = []\n    monkeypatch.setattr(tracking.requests, \"get\", lambda url, timeout: FakeResponse({\"status\": \"delivered\", \"location\": \"Novi Sad\"}))\n    monkeypatch.setattr(tracking, \"set_shipment_status\", lambda sid, status: calls.append((sid, status)))\n    monkeypatch.setattr(tracking, \"send_delivery_notice\", lambda sid: calls.append((sid, \"notice\")))\n    monkeypatch.setattr(tracking, \"report_tracking\", lambda *args: None)\n\n    status = post_to_worker(\"/track\", {\"shipmentId\": \"7d1f0c5e-0000-4000-8000-000000000001\"}, headers={})\n\n    # today: 200, the shipment is Delivered and the customer is mailed again\n    assert status == 401 and calls == []\n"
+      },
+      {
+        "type": "code",
+        "title": "Proof of finding 4: a crafted id steers the worker's request to the API",
+        "code": "def test_a_crafted_id_cannot_leave_the_tracking_path(monkeypatch):\n    seen = []\n    monkeypatch.setattr(tracking.requests, \"get\", lambda url, timeout: FakeResponse({\"status\": \"in_transit\", \"location\": \"x\"}))\n    monkeypatch.setattr(api_client.requests, \"post\", lambda url, json, timeout: seen.append(requests.Request(\"POST\", url).prepare().path_url) or FakeResponse({}))\n\n    with pytest.raises(ValueError):   # the fix refuses anything that is not a UUID\n        tracking.track_shipment(\"../invoices/ACME-2026-000001/credit?\")\n    assert seen == []   # today, if urllib3 resolves ../: ['/api/invoices/ACME-2026-000001/credit?/tracking']\n"
+      },
+      {
+        "type": "table",
+        "title": "Hits dropped",
+        "columns": [
+          "Rule",
+          "Count",
+          "Why"
+        ],
+        "rows": [
+          [
+            "url-from-input",
+            0,
+            "kept: the same two places as the input-to-sink flows, reported once as finding 4"
+          ]
+        ]
+      },
+      {
+        "type": "list",
+        "title": "What this review did not cover",
+        "items": [
+          "Vulnerable packages: run `dependency-audit` (the worker's requests and urllib3 versions matter for finding 4).",
+          "The web app beyond the scan: its templates bind values with Angular interpolation, which escapes, and the scan found no raw HTML; its served headers were not read.",
+          "Anything outside the repository: hosts, proxies, firewalls and the production configuration.",
+          "The trust boundaries as a whole: `threat-model`."
+        ]
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "threat-model",
+    "why": "Three ports are published and the API and the worker call each other without credentials; the boundaries need modelling before the authentication fix is planned."
+  },
+  "cost": {
+    "tokens": 164000,
+    "money": 2.2,
+    "currency": "USD",
+    "minutes": 31
+  }
+}

@@ -109,6 +109,12 @@ SHARED = {
     "incident_timeline.py": {"shared/incident_timeline.py": "scripts/incident_timeline.py"},
     "code_graph.py": {"shared/code_graph.py": "scripts/code_graph.py"},
     "containers.py": {"shared/containers.py": "scripts/containers.py"},
+    # The entry-point finder imports containers.py from beside it to name each entry's deployable, so it travels with
+    # it. The marker is the script's path, as for the profile.
+    "scripts/entry_points.py": {
+        "shared/entry_points.py": "scripts/entry_points.py",
+        "shared/containers.py": "scripts/containers.py",
+    },
     "cloud_inventory.py": {"shared/cloud_inventory.py": "scripts/cloud_inventory.py"},
     "cloud_prices.py": {"shared/cloud_prices.py": "scripts/cloud_prices.py"},
     # Every skill that names references/cloud/ gets all provider files, so adding a provider needs no change here.

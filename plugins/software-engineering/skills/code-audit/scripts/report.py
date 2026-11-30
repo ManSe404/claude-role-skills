@@ -863,6 +863,7 @@ class Report:
                 for field in area["reads"]:
                     blocks += self.read(field, found)
             blocks += self.not_covered(area, found)
+            blocks += self.not_run(area)
             if area["not_covered"]:
                 items = [w.text(item) for item in area["not_covered"]]
                 blocks.append({"type": "list", "title": w("not_in_catalogue"), "items": items})
@@ -900,6 +901,16 @@ class Report:
         else:
             text = w("no_record_holds", fields=", ".join(_code(f) for f in area["reads"]))
         return [{"type": "callout", "tone": "warn", "text": text}]
+
+    def not_run(self, area: Json) -> list[Json]:
+        """What an area expects from skills of the catalogue (`expects`) that no record of this run holds, unless the
+        plan still waits for that step."""
+        ran = {r["skill"] for _, r in self.run.records}
+        recorded = {r["step"] for _, r in self.run.records}
+        steps = self.run.plan["steps"] if self.run.plan and self.run.data["status"] not in CLOSED else []
+        waiting = {s["skill"] for s in steps if s["step"] not in recorded}
+        items = [self.w.text(e["text"]) for e in area.get("expects", []) if e["skill"] not in ran | waiting]
+        return [{"type": "list", "title": self.w("not_in_run"), "items": items}] if items else []
 
     def read(self, field: str, found: list[tuple[str, Json]]) -> list[Json]:
         """The blocks one field a level area reads gives, from the records that cover the area."""
