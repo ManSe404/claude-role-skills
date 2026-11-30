@@ -177,6 +177,7 @@ since one skill runs twice), whose verdict is bad while an accepted finding is o
 the merge approval, after which the runner pushes the branch and opens the pull request from `iac-change`'s record.
 Nothing is planned or applied against a cloud account; applying the merged change stays the person's. A review
 record of the same commit may stand in for the first step, dropped as a deviation that names it.
+Its handoff distinguishes repository edits and offline checks from provider-side planning and applying, including when the run stops before a worktree exists.
 
 The fourteenth template is `dependency-upgrade`, execution at the task level: a request to upgrade the repository's
 dependencies, or a dependency audit whose upgrade plan the person wants carried out (`dependencies`, "upgrade the

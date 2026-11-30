@@ -64,7 +64,7 @@ none = "The runner renders the report from the records with report.py; iac-chang
 
 [[approvals]]
 point = "plan"
-note = "The person confirms the level (one pull request in one deployable, no new contract), the template and the repository before any step runs."
+note = "The person confirms the level (one pull request in one deployable, no new contract), the template and the repository before any step runs. The scope is infrastructure code and offline checks. In the final handoff, including an early stop, account separately for the code changed, the checks actually run, and any provider-side plan or apply. This run never connects to a cloud account. Say when neither provider action ran and leave live planning and deployment to the person."
 
 [[approvals]]
 point = "scope"
