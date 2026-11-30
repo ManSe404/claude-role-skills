@@ -1,4 +1,7 @@
-"""Recognize evidence cited by a planned acceptance criterion. Never run the cited check."""
+"""Recognize evidence cited by a planned acceptance criterion. Never run the cited check.
+
+Single source: shared/acceptance_test.py; never edit a copy under a skill (tools/sync_shared.py).
+"""
 
 from __future__ import annotations
 
