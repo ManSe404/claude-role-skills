@@ -89,7 +89,7 @@ the current templates.
 | Claude Code | `df7435f` (same tree as `3dd8dfa`) | `deliver-feature` |
 | Codex CLI | `0427ed2`, then `d4fda26` | `deliver-feature` on both revisions |
 
-The separate Claude Code cases for planner approval and `take-over` also passed three times at `ab9212b`.
+The separate planner approval and `take-over` cases both passed three times in Claude Code at `ab9212b` and in Codex CLI at `e761637`.
 The architecture fixture gained two steps in `9c3f9ff`; its earlier three passes cover the six-step plan.
 
 `write-tests` is an executor that no template runs: `ship-change` writes into no branch and `bugfix` stays the
