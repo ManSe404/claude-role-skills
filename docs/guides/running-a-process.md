@@ -42,9 +42,11 @@ subagent with the records it reads, adds each record, writes each step's tokens 
 `run_folder.py cost` (the Agent tool gives the runner each subagent's usage, which the subagent cannot see), runs the
 gates, stops and asks at every approval point in the session, and ends with the report, handing the summary to
 `report.py` on standard input (`--summary -`), which keeps it as `summary.md`. Before the
-first executor step it makes the run's worktree (`worktree.py`), where the executor commits on `run/<run-id>`; a step
-after it reads the change as `<base>...run/<run-id>`, not your checkout. At the `level` point of `plan-feature` or
-`plan-epic`, give your yes with your name: the runner runs `tracker.py apply --links-later` on the split's
+first executor step it makes the run's worktree (`worktree.py`), where the executor commits on `run/<run-id>`; when
+`worktree.py` refuses it, the executor's step still starts, tries the worktree itself and, refused too, records itself
+`blocked`, so the run goes back to the planner with the reason in a record. A step after the executor reads the
+change as `<base>...run/<run-id>`, not your checkout. At the `level` point of `plan-feature` or `plan-epic`, give
+your yes with your name: the runner runs `tracker.py apply --links-later` on the split's
 `work-items.json` with that name, which writes to the tracker only when the profile's `tracker.write` is `approved`
 ([ADR 0021](../adr/0021-the-tracker-writer.md)), and `write-docs` then writes the item file with those links on the
 run's branch. At the `merge` point it shows the checks, the review's verdict and the pull request the executor wrote;
@@ -61,7 +63,8 @@ progress. It does what the runner does, with the steps of a parallel group runni
 
 1. one agent reads where the run stands (`run_folder.py status`) and checks the plan against its template
    (`process_check.py check-plan`); for a plan with an executor step another makes the run's worktree
-   (`worktree.py`, from the target the remote holds, fetched first); an approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
+   (`worktree.py`, from the target the remote holds, fetched first; refused, the script stops before any step); an
+   approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
    your branch and not a worktree made from the target;
 2. one agent per step, with the step's skill, the run's ask, the records it reads and the record it writes, which it
    adds with `run_folder.py add`; it reads `started` and `ended` from the clock (`date -Iseconds`), and `add` refuses a
