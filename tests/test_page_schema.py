@@ -242,6 +242,7 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/feature-spec",
         "software-engineering/fix",
         "software-engineering/impact",
+        "software-engineering/implement",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
         "software-engineering/release",
@@ -251,6 +252,7 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/ticket-split",
         "software-engineering/upgrade-deps",
         "software-engineering/write-docs",
+        "software-engineering/write-tests",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
         "workflows/plan",
@@ -264,8 +266,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
         "arch-c4", "arch-evolve", "arch-review", "arch-style", "bug-hunt", "change-review", "code-audit",
         "codebase-map", "dependency-audit", "docs-draft", "estimate", "feature-spec", "fix", "impact",
-        "incident-triage", "postmortem", "release", "security-audit", "test-gap", "threat-model", "ticket-split",
-        "upgrade-deps", "write-docs", "solution-blueprint", "solution-brief",
+        "implement", "incident-triage", "postmortem", "release", "security-audit", "test-gap", "threat-model",
+        "ticket-split", "upgrade-deps", "write-docs", "write-tests",
+        "solution-blueprint", "solution-brief",
     ]  # fmt: skip
 
 

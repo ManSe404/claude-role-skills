@@ -1042,6 +1042,7 @@
   "feature-spec": "decision",
   "fix": "report",
   "impact": "review",
+  "implement": "report",
   "incident-run": "chain",
   "incident-triage": "incident",
   "llm-eval": "decision",
@@ -1068,7 +1069,8 @@
   "ticket-split": "report",
   "trace-review": "review",
   "upgrade-deps": "report",
-  "write-docs": "report"
+  "write-docs": "report",
+  "write-tests": "report"
  },
  "legend": [
   {

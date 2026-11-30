@@ -76,6 +76,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/feature-spec",
         "software-engineering/fix",
         "software-engineering/impact",
+        "software-engineering/implement",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
         "software-engineering/release",
@@ -85,6 +86,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/ticket-split",
         "software-engineering/upgrade-deps",
         "software-engineering/write-docs",
+        "software-engineering/write-tests",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
         "workflows/data-incident",
@@ -264,8 +266,10 @@ def test_the_executors_are_the_skills_built_so_far() -> None:
     """ADR 0013: the executor skills, roadmap phase 5 item 2; each new one joins this list."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == [
         "software-engineering/fix",
+        "software-engineering/implement",
         "software-engineering/upgrade-deps",
         "software-engineering/write-docs",
+        "software-engineering/write-tests",
     ]
 
 

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: first-tests-on-their-own-branch
+tags: [software-engineering, write-tests]
+context:
+  scaffold_script: fixture.sh

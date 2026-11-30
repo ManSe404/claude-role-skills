@@ -1,0 +1,276 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-0954-implement",
+  "step": "01",
+  "skill": "implement",
+  "version": "0.4.24",
+  "started": "2026-11-30T09:54:00+01:00",
+  "ended": "2026-11-30T10:20:00+01:00",
+  "input": {
+    "ask": "Build the task totals-route of the day-totals feature in acme-orders: its ticket is in work-items.json of the ticket-split run 2026-11-30-0930-ticket-split, now issue #21. The storage tests task is being written beside it; build the route first.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders at f36ec1c (main): the task totals-route of the feature day-totals-api, written on run/2026-11-30-0954-implement",
+    "ticket": {
+      "key": "totals-route",
+      "title": "Add GET /totals/<day> to the read-only API",
+      "level": "task",
+      "rule": "one pull request in one deployable, with no new contract"
+    },
+    "item_file": "docs/product/features/day-totals-api.md",
+    "record_read": "runs/2026-11-30-0930-ticket-split/work-items.json, the item totals-route",
+    "ticket_check": "doc_check.py --template task-ticket: 6 of 6 sections, no problem",
+    "base": "main at f36ec1c",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-orders/2026-11-30-0954-implement",
+    "deployable": "acme-orders",
+    "contract": "GET /totals/<day>, the route the feature file defines; boundary.py finds it at src/acme_orders/server.py:26, the only new contract surface",
+    "gates_from": "the run's profile: gates.commands of the named profile acme, the test suite alone (acme-orders has no make targets, linter or type checker)",
+    "files_changed": 3,
+    "lines_added": 98,
+    "lines_removed": 1,
+    "criteria": 4,
+    "criteria_proved": 4,
+    "tests_before": 7,
+    "tests_added": 3,
+    "tests_after": 10,
+    "gate_rounds": 2
+  },
+  "findings": [
+    {
+      "title": "The new route answers any caller on every interface",
+      "where": {
+        "file": "src/acme_orders/server.py",
+        "line": 55
+      },
+      "severity": "medium",
+      "evidence": "`serve` binds `ThreadingHTTPServer((\"0.0.0.0\", port), Handler)` and no handler checks a caller. `/totals/<day>` adds a day's revenue to what the API already exposes. The feature file leaves who may call it open; the ticket notes it and asks for no change.",
+      "tag": "fact",
+      "fix": "Settle who may call the API (the feature file's Open), then bind it or add a check in a task of its own.",
+      "status": "open"
+    },
+    {
+      "title": "A query string makes the day invalid",
+      "where": {
+        "file": "src/acme_orders/server.py",
+        "line": 27
+      },
+      "severity": "low",
+      "evidence": "`do_GET` hands `self.path` with its query to the route, so `/totals/2026-10-01?x=1` answers 400 `not a day`, as `/orders/A-1?x=1` answers 404 (test-gap's server case). Checked by a request in the worktree; the ticket's criteria do not name it.",
+      "tag": "fact",
+      "fix": "Strip the query in `do_GET` for every route, in a change of its own; test-gap leaves the expected answer a Question.",
+      "status": "open"
+    },
+    {
+      "title": "`storage.totals_by_day` is proved only through the route",
+      "where": {
+        "file": "src/acme_orders/storage.py",
+        "line": 59
+      },
+      "severity": "info",
+      "evidence": "The route's tests sum three orders on two days. The task storage-totals-tests, first in ticket-split's order, is not on f36ec1c, so its case of an order at 23:30 with its own offset is still untested.",
+      "tag": "fact",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Build before the storage tests",
+      "chosen": "the route on f36ec1c, before the task storage-totals-tests",
+      "because": "the ask let it go first, and the route needs no code of that task: `totals_by_day` is already there (storage.py:59)"
+    },
+    {
+      "title": "What a day is",
+      "chosen": "exactly `YYYY-MM-DD`, a date `date.fromisoformat` reads back unchanged",
+      "because": "criterion 3 asks 400 for anything else, and `fromisoformat` alone also takes `20261001` and week dates since Python 3.11"
+    },
+    {
+      "title": "The test harness",
+      "chosen": "the real handler on a free local port against a temporary SQLite file, stopped after each test",
+      "because": "the ticket's Notes ask for the harness the route's tests start from, and it checks the JSON finance will read; a second commit closed the error responses after the first gate round printed a ResourceWarning, and cut the suite from 1.6 s to 0.2 s"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "Who may call the API before the route ships: open in the feature file, and the route now answers any caller (src/acme_orders/server.py:55).",
+    "The task storage-totals-tests is not merged; ticket-split put it first, and the order of the two pull requests is the person's.",
+    "docs/finance-export.md still describes the nightly copy only: the task finance-doc comes after this one."
+  ],
+  "verdict": {
+    "text": "Built on `run/2026-11-30-0954-implement` in two commits, the last `631ac87`: the ticket's four criteria are proved, three by new tests that failed on `f36ec1c` and pass now and one by docs_facts.py, and the gate passed both rounds with 10 tests. Nothing is pushed: the review and the person's merge approval come first.",
+    "tone": "ok"
+  },
+  "section": {
+    "title": "Implement",
+    "intro": "The pull request of the task *Add GET /totals/<day> to the read-only API*, issue #21: `run/2026-11-30-0954-implement`, from `main` at `f36ec1c`.",
+    "stats": [
+      {
+        "label": "Files changed",
+        "value": 3,
+        "note": "1 source, 1 test, 1 document",
+        "tone": "info"
+      },
+      {
+        "label": "Lines",
+        "value": "+98 −1",
+        "note": "the source: +18 −1; the tests: +67; docs/api.md: +13",
+        "tone": "info"
+      },
+      {
+        "label": "Criteria proved",
+        "value": "4 of 4",
+        "note": "3 by tests, 1 by docs_facts.py",
+        "tone": "ok"
+      },
+      {
+        "label": "Tests",
+        "value": 10,
+        "note": "7 before, 3 added",
+        "tone": "ok"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 2,
+        "note": "both passed; the second without the harness's warning",
+        "tone": "ok"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Ticket",
+        "text": "Finance sums a day's orders from a nightly copy of the database because the API answers one order at a time (docs/finance-export.md:3, docs/api.md). The ticket adds `GET /totals/<day>`, the contract the feature *Finance reads a day's totals over the API* (`docs/product/features/day-totals-api.md`) defines, answered from `storage.totals_by_day`, which nothing called until now. Level: task, one pull request in one deployable with no new contract; the route is the feature's own contract, which the ticket names."
+      },
+      {
+        "type": "table",
+        "title": "Change",
+        "columns": [
+          "File",
+          "What"
+        ],
+        "rows": [
+          [
+            "`src/acme_orders/server.py`",
+            "`do_GET` answers `/totals/<day>`: a day that `date.fromisoformat` reads back as the same `YYYY-MM-DD` gets `{\"day\", \"orders\", \"total\"}` from `storage.totals_by_day`, the total in euros as `/orders/<id>` gives it; anything else gets 400 with an error that names the value"
+          ],
+          [
+            "`tests/test_server.py`",
+            "new: a harness that runs the handler on a free local port against a temporary database with three orders on two days, and the ticket's three tests"
+          ],
+          [
+            "`docs/api.md`",
+            "the route with a request, a response, the empty day and the 400"
+          ]
+        ]
+      },
+      {
+        "type": "code",
+        "title": "Change: the source",
+        "where": "1240541",
+        "code": "diff --git a/src/acme_orders/server.py b/src/acme_orders/server.py\nindex 8259a86..8c10e71 100644\n--- a/src/acme_orders/server.py\n+++ b/src/acme_orders/server.py\n@@ -1,6 +1,7 @@\n-\"\"\"Read-only HTTP API: GET /orders/<id> and GET /health.\"\"\"\n+\"\"\"Read-only HTTP API: GET /orders/<id>, GET /totals/<day> and GET /health.\"\"\"\n \n import json\n+from datetime import date\n from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n \n from acme_orders import storage\n@@ -22,8 +23,24 @@ class Handler(BaseHTTPRequestHandler):\n                 return self._send(404, {\"error\": \"not found\"})\n             order[\"total\"] = order.pop(\"total_cents\") / 100\n             return self._send(200, order)\n+        if self.path.startswith(\"/totals/\"):\n+            return self._totals(self.path.removeprefix(\"/totals/\"))\n         return self._send(404, {\"error\": \"not found\"})\n \n+    def _totals(self, day):\n+        try:\n+            valid = len(day) == 10 and date.fromisoformat(day).isoformat() == day\n+        except ValueError:\n+            valid = False\n+        if not valid:\n+            return self._send(400, {\"error\": f\"not a day (YYYY-MM-DD): {day!r}\"})\n+        db = storage.connect(self.db_path)\n+        try:\n+            orders, cents = storage.totals_by_day(db, day)\n+        finally:\n+            db.close()\n+        return self._send(200, {\"day\": day, \"orders\": orders, \"total\": cents / 100})\n+\n     def _send(self, status, body):\n         data = json.dumps(body).encode()\n         self.send_response(status)\n"
+      },
+      {
+        "type": "table",
+        "title": "Criteria",
+        "columns": [
+          "Criterion",
+          "Test",
+          "On f36ec1c",
+          "On 631ac87"
+        ],
+        "rows": [
+          [
+            "1. `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros",
+            "`TotalsTest.test_totals_for_a_day`",
+            "fail: 404 `not found`",
+            "pass: 2 orders, 31.2"
+          ],
+          [
+            "2. A day with no orders answers 200 with 0 orders and a total of 0",
+            "`TotalsTest.test_totals_for_an_empty_day`",
+            "fail: 404",
+            "pass"
+          ],
+          [
+            "3. A day that is not `YYYY-MM-DD` answers 400 with an error",
+            "`TotalsTest.test_totals_rejects_a_bad_day`, `2026-13-45` and `yesterday`",
+            "fail: 404 for both",
+            "pass"
+          ],
+          [
+            "4. `docs/api.md` documents the route with a request and a response",
+            "`docs_facts.py` of docs-draft",
+            "no route to list",
+            "`GET /totals/` (server.py:26) documented in docs/api.md"
+          ],
+          [
+            "The suite, the gate",
+            "`env PYTHONPATH=src python3 -m unittest discover -s tests`",
+            "7 tests pass",
+            "10 tests pass"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "Closes #21, the profile's `work_item_ref` with the issue the ask names; the first commit's body carries the same line, the second `Refs #21`."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-30-0954-implement",
+    "commit": "631ac87",
+    "files": [
+      "docs/api.md",
+      "src/acme_orders/server.py",
+      "tests/test_server.py"
+    ],
+    "tests": [
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_server",
+        "result": "fail",
+        "summary": "on f36ec1c, before the change: 3 tests, 4 failures, 404 `not found` where the criteria ask 200 and 400"
+      },
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_server",
+        "result": "pass",
+        "summary": "on 1240541: 3 tests OK"
+      },
+      {
+        "command": "python3 docs_facts.py .",
+        "result": "pass",
+        "summary": "docs-draft's script lists `GET /totals/` at src/acme_orders/server.py:26, documented in docs/api.md"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "the gate, round 1 (gates.py --run) on 1240541: exit 0 in 1.67 s, 10 tests OK, a ResourceWarning from the harness"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "the gate, round 2 on 631ac87: exit 0, 10 tests OK in 0.23 s, no warning"
+      }
+    ],
+    "publish": {
+      "title": "feat: add GET /totals/<day> to the read-only API",
+      "body": "## Problem\n\nFinance sums a day's orders from a nightly copy of the database because the API answers one order at a time (docs/finance-export.md:3, docs/api.md). The ticket adds `GET /totals/<day>`, the contract the feature *Finance reads a day's totals over the API* (`docs/product/features/day-totals-api.md`) defines, answered from `storage.totals_by_day`, which nothing called until now.\n\n## Change\n\n| File | What |\n|---|---|\n| `src/acme_orders/server.py` | `do_GET` answers `/totals/<day>`: a day that `date.fromisoformat` reads back as the same `YYYY-MM-DD` gets `{\"day\", \"orders\", \"total\"}` from `storage.totals_by_day`, the total in euros as `/orders/<id>` gives it; anything else gets 400 with an error that names the value |\n| `tests/test_server.py` | new: a harness that runs the handler on a free local port against a temporary database with three orders on two days, and the ticket's three tests |\n| `docs/api.md` | the route with a request, a response, the empty day and the 400 |\n\n## Criteria\n\n| Criterion | Test | On `f36ec1c` | On this branch |\n|---|---|---|---|\n| 1. `GET /totals/2026-10-01` answers 200 with the day, the number of orders and their total in euros | `TotalsTest.test_totals_for_a_day` | fail: 404 `not found` | pass: 2 orders, 31.2 |\n| 2. A day with no orders answers 200 with 0 orders and a total of 0 | `TotalsTest.test_totals_for_an_empty_day` | fail: 404 | pass |\n| 3. A day that is not `YYYY-MM-DD` answers 400 with an error | `TotalsTest.test_totals_rejects_a_bad_day`, `2026-13-45` and `yesterday` | fail: 404 for both | pass |\n| 4. `docs/api.md` documents the route with a request and a response | `docs_facts.py` of docs-draft | no route to list | `GET /totals/` (server.py:26) documented in docs/api.md |\n| The suite, the gate | `env PYTHONPATH=src python3 -m unittest discover -s tests` | 7 tests pass | 10 tests pass |\n\nThe gate is the profile's test command; it passed in both rounds, the second after the harness closed its error responses.\n\nCloses #21",
+      "commands": [
+        "git push -u origin run/2026-11-30-0954-implement",
+        "gh pr create --base main --head run/2026-11-30-0954-implement --title \"feat: add GET /totals/<day> to the read-only API\" --body-file -"
+      ]
+    }
+  },
+  "status": "done",
+  "next": {
+    "skill": "change-review",
+    "why": "Review the diff on run/2026-11-30-0954-implement against the ticket's criteria and the feature file before the merge approval."
+  },
+  "cost": {
+    "tokens": 0,
+    "money": 0,
+    "currency": "USD",
+    "minutes": 26
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-0957-write-tests",
+  "step": "01",
+  "skill": "write-tests",
+  "version": "0.4.24",
+  "started": "2026-11-30T09:57:00+01:00",
+  "ended": "2026-11-30T10:24:00+01:00",
+  "input": {
+    "ask": "Write the first tests the test-gap record of run 2026-11-06-1000-test-gap names for acme-orders, with the expected results it wrote; leave out the cases it marks as questions.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders at f36ec1c (main): the first tests of the test-gap run 2026-11-06-1000-test-gap, written on run/2026-11-30-0957-write-tests",
+    "record_read": "runs/2026-11-06-1000-test-gap/records/01-test-gap.json",
+    "base": "main at f36ec1c",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-orders/2026-11-30-0957-write-tests",
+    "gates_from": "the run's profile: gates.commands of the named profile acme, the test suite alone, without the project's dependencies installed",
+    "files_changed": 4,
+    "lines_added": 93,
+    "lines_removed": 1,
+    "tests_before": 7,
+    "tests_added": 11,
+    "tests_passing": 8,
+    "tests_failing_today": 3,
+    "tests_after": 18,
+    "cases_left_out": 3,
+    "product_files_changed": 0,
+    "gate_rounds": 1
+  },
+  "findings": [
+    {
+      "title": "A decimal comma stops the import at `parse_amount`",
+      "where": {
+        "file": "src/acme_orders/importer.py",
+        "line": 28
+      },
+      "severity": "high",
+      "evidence": "`ParseAmountTest.test_decimal_comma` and `ReadOrdersTest.test_decimal_comma_in_export` raise `decimal.InvalidOperation` at importer.py:28 on f36ec1c, where test-gap expects `Decimal(\"12.50\")` and a line at 4.50 priced 10.80. The real export prices 2 of 8 lines with a comma.",
+      "tag": "fact",
+      "fix": "bug-hunt traces it to its root cause and a fix; the two tests stay as written and pass once the fix is in.",
+      "status": "open"
+    },
+    {
+      "title": "The adjustments report fails on a decimal comma",
+      "where": {
+        "file": "src/acme_orders/report.py",
+        "line": 23
+      },
+      "severity": "medium",
+      "evidence": "`ReadAdjustmentsTest.test_decimal_comma` raises `decimal.InvalidOperation` at report.py:23 on `-12,50`; data/adjustments-2026-10.csv has `-8,40`, so `report --adjustments` fails on the October file.",
+      "tag": "fact",
+      "fix": "The same bug-hunt run: it is the importer's weakness in a second place.",
+      "status": "open"
+    },
+    {
+      "title": "The gate runs without the project's dependencies",
+      "where": {
+        "file": ".github/workflows/ci.yml",
+        "line": 11
+      },
+      "severity": "low",
+      "evidence": "CI runs `pip install -e .` before the tests; the profile's gate runs `python3 -m unittest` alone, and Jinja2, which `daily_report` imports (report.py:28), is not installed there. Two of test-gap's report cases cannot run in the gate.",
+      "tag": "fact",
+      "fix": "Install the dependencies in the gate's command, as CI does, then write the two report cases.",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "The cases written",
+      "chosen": "test-gap's four first tests without its Questions: 11 cases in four test files, no product file",
+      "because": "the ask accepts the first tests as test-gap wrote them and leaves its Questions out"
+    },
+    {
+      "title": "Two commits",
+      "chosen": "the 8 passing tests in `e003f2a`, the 3 that fail today in `30fd250`",
+      "because": "the person can merge the passing tests alone by dropping the second commit, or both once bug-hunt's fix is in"
+    },
+    {
+      "title": "No expected-failure mark",
+      "chosen": "the three failing tests stay failing, unmarked, and the step waits",
+      "because": "no field of the profile allows marking a test expected-to-fail (ADR 0018), and a mark would hide the bug from the gate"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "Three tests fail today: the person chooses bug-hunt and its fix first, after which this branch passes as it is, or this pull request without its second commit, `30fd250`.",
+    "The two report cases that need Jinja2 wait for a gate that installs the project's dependencies.",
+    "The Questions of the test-gap record stay out until someone answers them; finance decides the report's day filter first."
+  ],
+  "verdict": {
+    "text": "Eleven tests on `run/2026-11-30-0957-write-tests` in two commits, the last `30fd250`: eight pass, and three fail today on a decimal comma at importer.py:28 and report.py:23, bug candidates for bug-hunt. The gate fails on those three alone, so the step waits for the person's choice; nothing is pushed.",
+    "tone": "warn"
+  },
+  "section": {
+    "title": "Write tests",
+    "intro": "The pull request of the first tests the test-gap run `2026-11-06-1000-test-gap` named: `run/2026-11-30-0957-write-tests`, from `main` at `f36ec1c`.",
+    "stats": [
+      {
+        "label": "Tests added",
+        "value": 11,
+        "note": "in 4 test files; no product file",
+        "tone": "info"
+      },
+      {
+        "label": "Passing",
+        "value": 8,
+        "note": "storage and pricing",
+        "tone": "ok"
+      },
+      {
+        "label": "Failing today",
+        "value": 3,
+        "note": "decimal.InvalidOperation",
+        "tone": "warn"
+      },
+      {
+        "label": "Left out",
+        "value": 3,
+        "note": "1 Question, 2 need Jinja2",
+        "tone": "info"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 1,
+        "note": "failed on the three alone",
+        "tone": "warn"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Why",
+        "text": "test-gap ranked `importer.py` first: `49bc16d` deleted the test of a decimal comma, the shop's export uses one, and the nightly import has failed since 2 October. `storage.py` holds finance's `total_cents` with no test, and pricing's `STAFF25` code and its half-up rounding shipped without one. Its first tests give every case an expected result written before the code ran; these tests assert those results, never what the code does today."
+      },
+      {
+        "type": "table",
+        "title": "Tests",
+        "columns": [
+          "File",
+          "Test",
+          "Case",
+          "Expected result",
+          "On f36ec1c"
+        ],
+        "rows": [
+          [
+            "`tests/test_storage.py` (new)",
+            "`test_round_trip_keeps_the_total_in_cents`",
+            "save A-1 at 10.80, read it back",
+            "`total_cents` 1080, the line at `\"4.50\"`",
+            "pass"
+          ],
+          [
+            "",
+            "`test_cents_boundary`",
+            "a total of 0.29",
+            "`total_cents` 29",
+            "pass"
+          ],
+          [
+            "",
+            "`test_a_re_import_replaces_the_order_and_its_lines`",
+            "A-1 with 2 lines, then with 1",
+            "one order row, 1 line, 540 cents",
+            "pass"
+          ],
+          [
+            "",
+            "`test_an_unknown_order_is_none`",
+            "`get_order(db, \"NOPE\")`",
+            "`None`",
+            "pass"
+          ],
+          [
+            "`tests/test_pricing.py`",
+            "`test_staff_discount`",
+            "1 × 10.00, `STAFF25`",
+            "`9.00`",
+            "pass"
+          ],
+          [
+            "",
+            "`test_rounds_half_up_at_the_cent`",
+            "1 × 1.45, `STAFF25`",
+            "`1.31` (1.305 rounded half-up)",
+            "pass"
+          ],
+          [
+            "",
+            "`test_a_lower_case_code_counts`",
+            "1 × 10.00, `staff25`",
+            "`9.00`",
+            "pass"
+          ],
+          [
+            "",
+            "`test_an_empty_order_costs_nothing`",
+            "no lines",
+            "`0.00`",
+            "pass"
+          ],
+          [
+            "`tests/test_importer.py`",
+            "`ParseAmountTest.test_decimal_comma`",
+            "`\"12,50\"`",
+            "`Decimal(\"12.50\")`",
+            "error"
+          ],
+          [
+            "",
+            "`ReadOrdersTest.test_decimal_comma_in_export`",
+            "a made-up row at `4,50` × 2",
+            "the line at 4.50, the order at 10.80",
+            "error"
+          ],
+          [
+            "`tests/test_report.py` (new)",
+            "`ReadAdjustmentsTest.test_decimal_comma`",
+            "an adjustment of `-12,50`",
+            "`Decimal(\"-12.50\")`",
+            "error"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Fails today",
+        "columns": [
+          "Test",
+          "Where it fails",
+          "Bug candidate"
+        ],
+        "rows": [
+          [
+            "`ParseAmountTest.test_decimal_comma`",
+            "`decimal.InvalidOperation` at `importer.py:28`",
+            "`parse_amount` hands the text to `Decimal`; the comma handling and its test went in `49bc16d`"
+          ],
+          [
+            "`ReadOrdersTest.test_decimal_comma_in_export`",
+            "`decimal.InvalidOperation` at `importer.py:28`, through `read_orders`",
+            "the same cause: the nightly import stops on the shop's export"
+          ],
+          [
+            "`ReadAdjustmentsTest.test_decimal_comma`",
+            "`decimal.InvalidOperation` at `report.py:23`",
+            "the same weakness in `read_adjustments`; the October file has `-8,40`"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Left out",
+        "columns": [
+          "Case",
+          "Why"
+        ],
+        "rows": [
+          [
+            "Adjustments for one day only",
+            "a Question in the test-gap record: finance decides whether the report keeps only the day's adjustments"
+          ],
+          [
+            "HTML in a CSV value comes out escaped",
+            "`daily_report` imports Jinja2 (report.py:28), which the gate's Python lacks; CI installs it first"
+          ],
+          [
+            "No orders and no adjustments file",
+            "the same: it renders through `daily_report`"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "No work item is named in the ask, so the profile's `Closes #{n}` line is left out."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-30-0957-write-tests",
+    "commit": "30fd250",
+    "files": [
+      "tests/test_importer.py",
+      "tests/test_pricing.py",
+      "tests/test_report.py",
+      "tests/test_storage.py"
+    ],
+    "tests": [
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_storage test_pricing",
+        "result": "pass",
+        "summary": "the new storage and pricing tests alone on f36ec1c: 12 tests OK, 8 of them new"
+      },
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_importer test_report",
+        "result": "error",
+        "summary": "the decimal comma cases alone on f36ec1c: 6 tests, 3 errors, decimal.InvalidOperation at importer.py:28 (2) and report.py:23"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "fail",
+        "summary": "the gate, round 1 (gates.py --run) on 30fd250: exit 1 in 0.06 s, 18 tests, FAILED (errors=3), the three above alone; not run again"
+      }
+    ],
+    "publish": {
+      "title": "test: cover storage and the pricing rules no test held",
+      "body": "## Why\n\ntest-gap ranked `importer.py` first: `49bc16d` deleted the test of a decimal comma, the shop's export uses one, and the nightly import has failed since 2 October. `storage.py` holds finance's `total_cents` with no test, and pricing's `STAFF25` code and its half-up rounding shipped without one. Its first tests give every case an expected result written before the code ran; these tests assert those results, never what the code does today.\n\n## Tests\n\n| File | Test | Case | Expected result | On `f36ec1c` |\n|---|---|---|---|---|\n| `tests/test_storage.py` (new) | `test_round_trip_keeps_the_total_in_cents` | save A-1 at 10.80, read it back | `total_cents` 1080, the line at `\"4.50\"` | pass |\n|  | `test_cents_boundary` | a total of 0.29 | `total_cents` 29 | pass |\n|  | `test_a_re_import_replaces_the_order_and_its_lines` | A-1 with 2 lines, then with 1 | one order row, 1 line, 540 cents | pass |\n|  | `test_an_unknown_order_is_none` | `get_order(db, \"NOPE\")` | `None` | pass |\n| `tests/test_pricing.py` | `test_staff_discount` | 1 × 10.00, `STAFF25` | `9.00` | pass |\n|  | `test_rounds_half_up_at_the_cent` | 1 × 1.45, `STAFF25` | `1.31` (1.305 rounded half-up) | pass |\n|  | `test_a_lower_case_code_counts` | 1 × 10.00, `staff25` | `9.00` | pass |\n|  | `test_an_empty_order_costs_nothing` | no lines | `0.00` | pass |\n| `tests/test_importer.py` | `ParseAmountTest.test_decimal_comma` | `\"12,50\"` | `Decimal(\"12.50\")` | error |\n|  | `ReadOrdersTest.test_decimal_comma_in_export` | a made-up row at `4,50` × 2 | the line at 4.50, the order at 10.80 | error |\n| `tests/test_report.py` (new) | `ReadAdjustmentsTest.test_decimal_comma` | an adjustment of `-12,50` | `Decimal(\"-12.50\")` | error |\n\n## Fails today\n\n| Test | Where it fails | Bug candidate |\n|---|---|---|\n| `ParseAmountTest.test_decimal_comma` | `decimal.InvalidOperation` at `importer.py:28` | `parse_amount` hands the text to `Decimal`; the comma handling and its test went in `49bc16d` |\n| `ReadOrdersTest.test_decimal_comma_in_export` | `decimal.InvalidOperation` at `importer.py:28`, through `read_orders` | the same cause: the nightly import stops on the shop's export |\n| `ReadAdjustmentsTest.test_decimal_comma` | `decimal.InvalidOperation` at `report.py:23` | the same weakness in `read_adjustments`; the October file has `-8,40` |\n\nThese three are bug candidates for bug-hunt and stay as written: no product code changes here. The gate, the profile's test command, fails on them alone.\n\n## Left out\n\n| Case | Why |\n|---|---|\n| Adjustments for one day only | a Question in the test-gap record: finance decides whether the report keeps only the day's adjustments |\n| HTML in a CSV value comes out escaped | `daily_report` imports Jinja2 (report.py:28), which the gate's Python lacks; CI installs it first |\n| No orders and no adjustments file | the same: it renders through `daily_report` |\n\nNo work item is named, so there is no `Closes` line.",
+      "commands": [
+        "git push -u origin run/2026-11-30-0957-write-tests",
+        "gh pr create --base main --head run/2026-11-30-0957-write-tests --title \"test: cover storage and the pricing rules no test held\" --body-file -"
+      ]
+    }
+  },
+  "status": "needs-approval",
+  "next": {
+    "skill": "change-review",
+    "why": "Review the tests on run/2026-11-30-0957-write-tests against test-gap's expected results before the merge approval; the three that fail today go to bug-hunt."
+  },
+  "cost": {
+    "tokens": 0,
+    "money": 0,
+    "currency": "USD",
+    "minutes": 27
+  }
+}

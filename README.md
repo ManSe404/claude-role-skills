@@ -13,9 +13,10 @@ count, and each skill run ends in one self-contained web page you can read and s
 page beside it). The step record has its schema and check, and the report its renderer; the planner
 (`/workflows:plan <task>`) and the runner carry a first process template, the architecture assessment, from an
 approved plan through its steps, and its ten steps write a step record instead of a page, run in a process or alone;
-the executor skills `fix`, `write-docs` and `upgrade-deps` write a bug's fix, accepted documents and one dependency
-upgrade wave on a run branch of their own (in `bugfix`, `document-repo`, `plan-feature` and `plan-epic`), and the other
-executors are planned; the [roadmap](docs/roadmap.md) says in which
+the executor skills `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps` write a bug's fix, a task
+ticket, the first tests, accepted documents or one dependency upgrade wave on a run branch of their own (in the
+`bugfix`, `deliver-feature`, `document-repo`, `plan-feature` and `plan-epic` processes), and the other executors and
+the move of the remaining skills to records are planned; the [roadmap](docs/roadmap.md) says in which
 order.
 
 | Pack | For | Skills |
@@ -30,7 +31,7 @@ order.
 | [solutions-architect](docs/product/features/solutions-architect.md) | solutions architects, who join the specialists' work | solution-brief, solution-blueprint |
 | [data-analyst](docs/product/features/data-analyst.md) | data analysts | metric-spec, number-moved, number-reconcile, report-review |
 | [data-scientist](docs/product/features/data-scientist.md) | data scientists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment |
-| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above: the planner, the runner and the process templates (eleven so far, picked by the planner's rules), and seven fixed chains | plan, run, take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
+| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above: the planner, the runner and the process templates (twelve so far, picked by the planner's rules), and seven fixed chains | plan, run, take-over, ship-change, incident-run, data-incident, new-solution, platform-month, model-build |
 
 Every pack and tool with its status, and where each lives in the code: the
 [feature catalogue](docs/product/features/README.md). What comes next: [docs/roadmap.md](docs/roadmap.md).

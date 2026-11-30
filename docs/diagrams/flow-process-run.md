@@ -7,11 +7,14 @@ from the task to the report?
 
 ## Diagram
 
-Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, with eight process
+Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, with twelve process
 templates: the architecture assessment, the model build, the data incident, the platform month, ship a change, the
-incident run, the new solution and the bug fix; the steps of all eight write records
-([flow-skill-run.md](flow-skill-run.md)), the first executor skill, `fix`, writes a bug's fix on the run's branch in
-the bug fix and the incident run, the other executors are planned, and the `workflows` pack also runs fixed chains
+incident run, the new solution, plan a feature, plan an epic, the bug fix, deliver a feature and document a
+repository; the steps of all twelve write records ([flow-skill-run.md](flow-skill-run.md)), the executor skills write
+on the run's branch (`fix` a bug's fix in the bug fix and the incident run, `implement` a task ticket in deliver a
+feature, `write-docs` the documents a step drafted in document a repository, plan a feature and plan an epic,
+`write-tests` the first tests of a test-gap record and `upgrade-deps` one dependency upgrade wave, run alone),
+`iac-change` is planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
 
@@ -67,7 +70,7 @@ sequenceDiagram
   participant RF as Run folder
   participant R as Runner
   participant S as Analysis skills
-  participant X as Executor skills (fix built)
+  participant X as Executor skills (fix, implement, write-tests built)
   participant G as Gates
   participant RP as Report renderer
 

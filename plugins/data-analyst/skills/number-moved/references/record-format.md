@@ -362,9 +362,11 @@ script call stays as it is; only what the skill hands over changes. In one pull 
 
 ## Writing an executor skill
 
-An executor changes code, tests or documents on the run's branch (ADRs 0010, 0013): `fix` is the first, `write-docs`
-(the documents a step drafted) and `upgrade-deps` (one dependency upgrade wave) follow it, and `implement`,
-`write-tests` and `iac-change` (claude-role-skills, roadmap phase 5, item 2) come next. It is born on records, so the pattern above holds, steps 1 to 8: its section template, both ways to run
+An executor changes code, tests or documents on the run's branch (ADRs 0010, 0013): `fix` is the first,
+`implement` (a task ticket), `write-tests` (a test-gap record's first tests; a test that fails today stays failing
+and the step ends `needs-approval`), `write-docs` (the documents a step drafted) and `upgrade-deps` (one dependency
+upgrade wave) follow it, and so will `iac-change` (claude-role-skills, roadmap phase 5, item 2). It is born on
+records, so the pattern above holds, steps 1 to 8: its section template, both ways to run
 (at the task level for a change of one pull request), the header, the example and the eval. These hold besides, as
 `fix` shows them:
 
