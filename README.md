@@ -18,7 +18,7 @@ which order.
 
 | Pack | For | Skills |
 |---|---|---|
-| [software-engineering](docs/product/features/software-engineering.md) | software engineers | codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, change-review, docs-draft, incident-triage, postmortem |
+| [software-engineering](docs/product/features/software-engineering.md) | software engineers | codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem |
 | [ai-architect](docs/product/features/ai-architect.md) | AI solutions architects | ai-pattern, ai-stack, ai-architecture, ai-review |
 | [data-architect](docs/product/features/data-architect.md) | data architects | data-platform, data-model, data-map, data-review |
 | [data-engineer](docs/product/features/data-engineer.md) | data engineers who run a platform | source-profile, source-contract, pipeline-incident, data-quality, data-cost, data-migration, data-product |

@@ -9,10 +9,10 @@ Read in this order:
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
 | 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-29 |
-| 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-29 |
+| 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-30 |
 | 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-29 |
-| 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-29 |
-| 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-29 |
+| 2 | [product/features/README.md](product/features/README.md) | the feature catalogue: every pack, what every skill shares, the tools, with status and where each lives in the code | current | 2026-11-30 |
+| 3 | [product/features/software-engineering.md](product/features/software-engineering.md) | what each software-engineering skill is for and writes | current | 2026-11-30 |
 | 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-29 |
 | 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-29 |
 | 6 | [product/features/data-engineer.md](product/features/data-engineer.md) | the same for the data-engineer pack | current | 2026-11-16 |
@@ -21,11 +21,11 @@ Read in this order:
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-29 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-29 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-16 |
-| 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-29 |
+| 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-30 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, where pages go, and how to write a repository profile | current | 2026-11-29 |
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-29 |
 | 13b | [guides/running-a-process.md](guides/running-a-process.md) | how to plan, approve and carry out a process run in each of the three ways (the `run` skill, the workflow script, a Mission Control mission), and when to use which | current | 2026-11-29 |
-| 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-29 |
+| 14 | [roadmap.md](roadmap.md) | the status of each pack, the phases of the process system, the open decisions | current | 2026-11-30 |
 | 15 | [architecture/overview.md](architecture/overview.md) | the context, goals and constraints, how it is checked, what is open, and where each part of the architecture is described | current | 2026-11-29 |
 | 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report (partly built) | current | 2026-11-29 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-29 |
@@ -39,14 +39,14 @@ Read in this order:
 | 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-29 |
 | 20a | [architecture/risks.md](architecture/risks.md) | what could make it fail or hard to change, what holds each risk, and the debt | current | 2026-11-29 |
 | 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-29 |
-| 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-29 |
+| 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-30 |
 | 22a | [reference/configuration.md](reference/configuration.md) | every environment variable and configuration file, its default and the code that reads it | current | 2026-11-29 |
-| 22b | [reference/cli.md](reference/cli.md) | every shared script, tool and make target, with its commands, flags and exit codes | current | 2026-11-29 |
+| 22b | [reference/cli.md](reference/cli.md) | every shared script, tool and make target, with its commands, flags and exit codes | current | 2026-11-30 |
 | 22c | [reference/data-model.md](reference/data-model.md) | the file formats the repository defines, each with its schema, prose and check | current | 2026-11-29 |
 | 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-29 |
 | 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-29 |
 | 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-29 |
-| 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-29 |
+| 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-29 |
 | 24a | [guides/release.md](guides/release.md) | how a pack version moves: both manifests, the skills list, CI, and how people get it | current | 2026-11-29 |
 | 25 | [guides/testing.md](guides/testing.md) | unit tests, evals and the selection check | current | 2026-11-29 |

@@ -346,24 +346,33 @@
      "documentation"
     ],
     "intro": {
-     "en": "The dependencies and the security rules of the code review.",
-     "sr": "Zavisnosti i bezbednosna pravila pregleda koda."
+     "en": "The dependencies, a security review of the code, the threat model, and the security rules of the code review.",
+     "sr": "Zavisnosti, bezbednosni pregled koda, model pretnji i bezbednosna pravila pregleda koda."
     },
     "covered_by": "skills",
     "skills": [
+     "security-audit",
+     "threat-model",
      "dependency-audit",
      "code-audit",
      "change-review"
     ],
     "reads": [],
-    "not_covered": [
+    "not_covered": [],
+    "expects": [
      {
-      "en": "A security review of the code: code-audit and change-review hold the code against their security rules, which is not a review of its own.",
-      "sr": "Bezbednosni pregled koda: code-audit i change-review proveravaju kod prema svojim bezbednosnim pravilima, što nije poseban pregled."
+      "skill": "security-audit",
+      "text": {
+       "en": "A security review of the code (`security-audit`): the security rules of code-audit and change-review are not one.",
+       "sr": "Bezbednosni pregled koda (`security-audit`): bezbednosna pravila code-audit i change-review nisu poseban pregled."
+      }
      },
      {
-      "en": "A threat model.",
-      "sr": "Model pretnji."
+      "skill": "threat-model",
+      "text": {
+       "en": "A threat model (`threat-model`): no record of this run draws the trust boundaries and their threats.",
+       "sr": "Model pretnji (`threat-model`): nijedan zapis ovog pokretanja ne crta granice poverenja i njihove pretnje."
+      }
      }
     ]
    },
@@ -1035,13 +1044,15 @@
   "platform-month": "chain",
   "postmortem": "incident",
   "report-review": "review",
+  "security-audit": "review",
   "ship-change": "chain",
   "solution-blueprint": "map",
   "solution-brief": "report",
   "source-contract": "review",
   "source-profile": "review",
   "take-over": "chain",
-  "test-gap": "review"
+  "test-gap": "review",
+  "threat-model": "review"
  },
  "legend": [
   {
@@ -1644,6 +1655,10 @@
   "not_in_catalogue": {
    "en": "What no skill of the catalogue covers yet",
    "sr": "Šta još nijedna veština iz kataloga ne pokriva"
+  },
+  "not_in_run": {
+   "en": "What this run did not cover",
+   "sr": "Šta ovo pokretanje nije pokrilo"
   },
   "still_to_run": {
    "en": "Still to run",

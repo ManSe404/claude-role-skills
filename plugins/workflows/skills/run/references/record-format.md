@@ -200,7 +200,10 @@ chooses the situational sections from the records:
   the test it names, from `work.tests`) and the contract changes (`facts.contracts`). The task level has the change
   (`work`: branch, commit, files, whether it was taken back), its tests (`work.tests`) and its pull request
   (`work.pull_request`, with the profile's target branch and the plan's merge approval), in execution and, but for the
-  tests, in documentation;
+  tests, in documentation. An area may name `expects`, skills of the catalogue it needs, each with a sentence the
+  report adds under "What this run did not cover" while no record of that skill is in the run and the plan does not
+  still wait for it (the security area expects `security-audit` and `threat-model`); `not_covered` is what no skill
+  of the catalogue covers yet;
 - `reads`: what each `facts.<key>` a level reads draws, a table whose columns are keys of the fact's items. The keys
   that join pages (`components`, `data`, `regions`, `costs`) keep their page shape; `features` [{`name`, `status`,
   `tracker`}], `dependencies` [{`from`, `to`, `how`}], `criteria` [{`criterion`, `test`}] and `contracts`

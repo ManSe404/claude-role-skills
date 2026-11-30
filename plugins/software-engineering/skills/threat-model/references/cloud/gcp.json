@@ -1,0 +1,492 @@
+{
+  "provider": "gcp",
+  "label": "Google Cloud",
+  "terraform_prefixes": ["google_", "google-beta"],
+  "terraform_helpers": ["random_", "null_", "time_", "tls_", "local_", "terraform_", "archive_", "google_client_config", "google_client_openid_userinfo", "google_compute_zones", "google_compute_regions", "google_iam_policy"],
+  "provider_scope": {"project": "project", "region": "region"},
+  "scope_attrs": {
+    "project": {"attrs": ["project"]},
+    "region": {"attrs": ["region", "location", "zone"], "pattern": "(?P<value>[a-z]+-[a-z]+\\d+)(-[a-z])?"}
+  },
+  "location_level": "region",
+  "location_attrs": ["location", "zone", "region", "location_id"],
+  "levels": ["project", "network", "region", "subnetwork"],
+  "level_labels": {
+    "project": "Project",
+    "network": "VPC network",
+    "region": "Region",
+    "subnetwork": "Subnet"
+  },
+  "placement": [
+    {
+      "level": "network",
+      "tf": ["network", "network_interface.network", "settings.ip_configuration.private_network", "authorized_network", "networks.network", "template.vpc_access.network_interfaces.network"],
+      "target": "compute.googleapis.com/Network"
+    },
+    {
+      "level": "subnetwork",
+      "tf": ["subnetwork", "network_interface.subnetwork", "template.vpc_access.network_interfaces.subnetwork"],
+      "target": "compute.googleapis.com/Subnetwork"
+    }
+  ],
+  "not_traffic": [
+    "service_account",
+    "service_account.email",
+    "service_account_email",
+    "template.service_account",
+    "template.spec.service_account_name",
+    "service_config.service_account_email",
+    "node_config.service_account",
+    "push_config.oidc_token.service_account_email",
+    "kms_key_name",
+    "encryption_key_name",
+    "security_policy",
+    "ssl_policy",
+    "ssl_certificates",
+    "certificate_map",
+    "health_checks",
+    "template.vpc_access.connector",
+    "vpc_connector",
+    "service_config.vpc_connector",
+    "project",
+    "labels",
+    "depends_on"
+  ],
+  "traffic_reversed": [],
+  "secret_references": ["^projects/[^/]+/secrets/", "^sm://"],
+  "identifier_attrs": ["name", "secret_id", "secret", "role", "service", "account_id", "display_name", "description", "repository_id", "dataset_id", "table_id", "bucket_id"],
+  "types": {
+    "cloudresourcemanager.googleapis.com/Project": {"category": "scope", "kind": "ops", "label": "Project", "location": "global", "name": {"tf": "project_id"}, "tf": ["google_project"], "attrs": {}},
+    "serviceusage.googleapis.com/Service": {"category": "scope", "kind": "ops", "label": "Enabled API", "location": "global", "name": {"tf": "service"}, "tf": ["google_project_service"], "attrs": {}},
+    "compute.googleapis.com/Network": {"category": "network", "kind": "ops", "label": "VPC network", "location": "global", "tf": ["google_compute_network"], "attrs": {
+      "auto_subnets": {"tf": "auto_create_subnetworks"},
+      "routing_mode": {"tf": "routing_mode"}}},
+    "compute.googleapis.com/Subnetwork": {"category": "network", "kind": "ops", "label": "Subnet", "tf": ["google_compute_subnetwork"], "attrs": {
+      "cidr": {"tf": "ip_cidr_range"},
+      "private_google_access": {"tf": "private_ip_google_access"},
+      "flow_logs": {"tf": "log_config"}}},
+    "compute.googleapis.com/Firewall": {"category": "network", "kind": "guard", "label": "Firewall rule", "location": "global", "tf": ["google_compute_firewall"], "attrs": {
+      "direction": {"tf": "direction"},
+      "source": {"tf": "source_ranges"},
+      "allow": {"tf": "allow"},
+      "port": {"tf": "allow.ports"},
+      "protocol": {"tf": "allow.protocol"},
+      "target_tags": {"tf": "target_tags"},
+      "disabled": {"tf": "disabled"},
+      "logging": {"tf": "log_config"}}},
+    "compute.googleapis.com/Route": {"category": "network", "kind": "ops", "label": "Route", "location": "global", "tf": ["google_compute_route"], "attrs": {}},
+    "compute.googleapis.com/Router": {"category": "network", "kind": "ops", "label": "Cloud Router", "tf": ["google_compute_router"], "attrs": {}},
+    "compute.googleapis.com/RouterNat": {"category": "network", "kind": "channel", "label": "Cloud NAT", "tf": ["google_compute_router_nat"], "parent": {"tf": ["router"]}, "attrs": {
+      "logging": {"tf": "log_config.enable"}}},
+    "compute.googleapis.com/Address": {"category": "network", "kind": "channel", "label": "Address", "tf": ["google_compute_address"], "attrs": {
+      "address_type": {"tf": "address_type"},
+      "purpose": {"tf": "purpose"}}},
+    "compute.googleapis.com/GlobalAddress": {"category": "network", "kind": "channel", "label": "Global address", "location": "global", "tf": ["google_compute_global_address"], "attrs": {
+      "address_type": {"tf": "address_type"},
+      "purpose": {"tf": "purpose"}}},
+    "servicenetworking.googleapis.com/Connection": {"category": "network", "kind": "ops", "label": "Private services access", "location": "global", "tf": ["google_service_networking_connection"], "attrs": {}},
+    "compute.googleapis.com/NetworkPeering": {"category": "network", "kind": "ops", "label": "Network peering", "location": "global", "tf": ["google_compute_network_peering"], "attrs": {}},
+    "vpcaccess.googleapis.com/Connector": {"category": "network", "kind": "channel", "label": "Serverless VPC Access connector", "tf": ["google_vpc_access_connector"], "attrs": {
+      "cidr": {"tf": "ip_cidr_range"}}},
+    "dns.googleapis.com/ManagedZone": {"category": "network", "kind": "ops", "label": "DNS zone", "location": "global", "tf": ["google_dns_managed_zone"], "attrs": {
+      "visibility": {"tf": "visibility"}}},
+    "dns.googleapis.com/ResourceRecordSet": {"category": "network", "kind": "ops", "label": "DNS record", "location": "global", "tf": ["google_dns_record_set"], "parent": {"tf": ["managed_zone"]}, "attrs": {}},
+    "compute.googleapis.com/GlobalForwardingRule": {"category": "edge", "kind": "guard", "label": "Global forwarding rule", "location": "global", "tf": ["google_compute_global_forwarding_rule"], "attrs": {
+      "scheme": {"tf": "load_balancing_scheme"},
+      "port": {"tf": "port_range"}}},
+    "compute.googleapis.com/ForwardingRule": {"category": "edge", "kind": "guard", "label": "Forwarding rule", "tf": ["google_compute_forwarding_rule"], "attrs": {
+      "scheme": {"tf": "load_balancing_scheme"},
+      "port": {"tf": ["port_range", "ports"]}}},
+    "compute.googleapis.com/TargetHttpsProxy": {"category": "edge", "kind": "guard", "label": "HTTPS proxy", "location": "global", "tf": ["google_compute_target_https_proxy"], "attrs": {
+      "ssl_policy": {"tf": "ssl_policy"}}},
+    "compute.googleapis.com/TargetHttpProxy": {"category": "edge", "kind": "guard", "label": "HTTP proxy", "location": "global", "tf": ["google_compute_target_http_proxy"], "attrs": {}},
+    "compute.googleapis.com/UrlMap": {"category": "edge", "kind": "guard", "label": "URL map", "location": "global", "tf": ["google_compute_url_map"], "attrs": {
+      "https_redirect": {"tf": "default_url_redirect.https_redirect"}}},
+    "compute.googleapis.com/BackendService": {"category": "edge", "kind": "service", "label": "Backend service", "location": "global", "tf": ["google_compute_backend_service"], "attrs": {
+      "scheme": {"tf": "load_balancing_scheme"},
+      "protocol": {"tf": "protocol"},
+      "security_policy": {"tf": "security_policy"},
+      "logging": {"tf": "log_config.enable"}}},
+    "compute.googleapis.com/RegionBackendService": {"category": "edge", "kind": "service", "label": "Regional backend service", "tf": ["google_compute_region_backend_service"], "attrs": {
+      "scheme": {"tf": "load_balancing_scheme"},
+      "protocol": {"tf": "protocol"},
+      "security_policy": {"tf": "security_policy"},
+      "logging": {"tf": "log_config.enable"}}},
+    "compute.googleapis.com/NetworkEndpointGroup": {"category": "edge", "kind": "service", "label": "Network endpoint group", "tf": ["google_compute_region_network_endpoint_group", "google_compute_network_endpoint_group"], "attrs": {
+      "endpoint_type": {"tf": "network_endpoint_type"}}},
+    "compute.googleapis.com/SecurityPolicy": {"category": "edge", "kind": "guard", "label": "Cloud Armor policy", "location": "global", "tf": ["google_compute_security_policy"], "attrs": {}},
+    "compute.googleapis.com/SslPolicy": {"category": "edge", "kind": "guard", "label": "SSL policy", "location": "global", "tf": ["google_compute_ssl_policy"], "attrs": {
+      "min_tls": {"tf": "min_tls_version"},
+      "profile": {"tf": "profile"}}},
+    "compute.googleapis.com/SslCertificate": {"category": "secrets", "kind": "ops", "label": "SSL certificate", "location": "global", "tf": ["google_compute_managed_ssl_certificate", "google_compute_ssl_certificate"], "attrs": {
+      "private_key": {"tf": "private_key"}}},
+    "compute.googleapis.com/HealthCheck": {"category": "monitoring", "kind": "ops", "label": "Health check", "location": "global", "tf": ["google_compute_health_check", "google_compute_region_health_check"], "attrs": {}},
+    "apigateway.googleapis.com/Gateway": {"category": "edge", "kind": "service", "label": "API Gateway", "name": {"tf": "gateway_id"}, "tf": ["google_api_gateway_gateway"], "attrs": {}},
+    "run.googleapis.com/Service": {"category": "compute", "kind": "service", "label": "Cloud Run service", "tf": ["google_cloud_run_v2_service", "google_cloud_run_service"], "attrs": {
+      "ingress": {"tf": "ingress"},
+      "annotations": {"tf": "metadata.annotations"},
+      "invoker_iam_disabled": {"tf": "invoker_iam_disabled"},
+      "images": {"tf": ["template.containers[*].image", "template.spec.containers[*].image"]},
+      "settings": {"tf": ["template.containers[*].env", "template.spec.containers[*].env"], "shape": "settings"},
+      "service_account": {"tf": ["template.service_account", "template.spec.service_account_name"]},
+      "min_instances": {"tf": "template.scaling.min_instance_count"},
+      "max_instances": {"tf": "template.scaling.max_instance_count"},
+      "cpu": {"tf": "template.containers[*].resources.limits.cpu"},
+      "memory": {"tf": "template.containers[*].resources.limits.memory"}}},
+    "run.googleapis.com/ServiceIamMember": {"category": "identity", "kind": "guard", "label": "Cloud Run invoker grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_cloud_run_v2_service_iam_member", "google_cloud_run_v2_service_iam_binding", "google_cloud_run_service_iam_member", "google_cloud_run_service_iam_binding"], "parent": {"tf": ["name", "service"]}, "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "run.googleapis.com/Job": {"category": "compute", "kind": "service", "label": "Cloud Run job", "tf": ["google_cloud_run_v2_job"], "attrs": {
+      "images": {"tf": "template.template.containers[*].image"},
+      "settings": {"tf": "template.template.containers[*].env", "shape": "settings"},
+      "service_account": {"tf": "template.template.service_account"}}},
+    "cloudfunctions.googleapis.com/Function": {"category": "compute", "kind": "service", "label": "Cloud Function", "tf": ["google_cloudfunctions2_function"], "attrs": {
+      "ingress": {"tf": "service_config.ingress_settings"},
+      "settings": {"tf": "service_config.environment_variables", "shape": "settings"},
+      "service_account": {"tf": "service_config.service_account_email"},
+      "runtime": {"tf": "build_config.runtime"}}},
+    "cloudfunctions.googleapis.com/CloudFunction": {"category": "compute", "kind": "service", "label": "Cloud Function (1st gen)", "tf": ["google_cloudfunctions_function"], "attrs": {
+      "ingress": {"tf": "ingress_settings"},
+      "settings": {"tf": "environment_variables", "shape": "settings"},
+      "service_account": {"tf": "service_account_email"},
+      "http_trigger": {"tf": "trigger_http"},
+      "event_trigger": {"tf": "event_trigger"},
+      "runtime": {"tf": "runtime"}}},
+    "cloudfunctions.googleapis.com/FunctionIamMember": {"category": "identity", "kind": "guard", "label": "Cloud Functions invoker grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_cloudfunctions2_function_iam_member", "google_cloudfunctions2_function_iam_binding", "google_cloudfunctions_function_iam_member", "google_cloudfunctions_function_iam_binding"], "parent": {"tf": ["cloud_function"]}, "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "appengine.googleapis.com/Application": {"category": "compute", "kind": "service", "label": "App Engine application", "name": {"tf": "location_id"}, "tf": ["google_app_engine_application"], "attrs": {}},
+    "appengine.googleapis.com/Version": {"category": "compute", "kind": "service", "label": "App Engine version", "name": {"tf": "version_id"}, "tf": ["google_app_engine_standard_app_version", "google_app_engine_flexible_app_version"], "attrs": {
+      "settings": {"tf": "env_variables", "shape": "settings"},
+      "runtime": {"tf": "runtime"}}},
+    "compute.googleapis.com/Instance": {"category": "compute", "kind": "service", "label": "VM instance", "tf": ["google_compute_instance"], "attrs": {
+      "size": {"tf": "machine_type"},
+      "public_ip": {"tf": "network_interface.access_config"},
+      "images": {"tf": "boot_disk.initialize_params.image"},
+      "service_account": {"tf": "service_account.email"},
+      "scopes": {"tf": "service_account.scopes"},
+      "settings": {"tf": "metadata", "shape": "settings"},
+      "secure_boot": {"tf": "shielded_instance_config.enable_secure_boot"}}},
+    "compute.googleapis.com/InstanceTemplate": {"category": "compute", "kind": "ops", "label": "Instance template", "location": "global", "tf": ["google_compute_instance_template"], "attrs": {
+      "size": {"tf": "machine_type"},
+      "public_ip": {"tf": "network_interface.access_config"},
+      "images": {"tf": "disk.source_image"},
+      "service_account": {"tf": "service_account.email"},
+      "settings": {"tf": "metadata", "shape": "settings"}}},
+    "compute.googleapis.com/InstanceGroupManager": {"category": "compute", "kind": "service", "label": "Managed instance group", "name": {"tf": "name"}, "tf": ["google_compute_instance_group_manager"], "attrs": {
+      "target_size": {"tf": "target_size"}}},
+    "compute.googleapis.com/RegionInstanceGroupManager": {"category": "compute", "kind": "service", "label": "Regional managed instance group", "tf": ["google_compute_region_instance_group_manager"], "attrs": {
+      "target_size": {"tf": "target_size"}}},
+    "compute.googleapis.com/Autoscaler": {"category": "compute", "kind": "ops", "label": "Autoscaler", "tf": ["google_compute_autoscaler", "google_compute_region_autoscaler"], "parent": {"tf": ["target"]}, "attrs": {
+      "min": {"tf": "autoscaling_policy.min_replicas"},
+      "max": {"tf": "autoscaling_policy.max_replicas"}}},
+    "container.googleapis.com/Cluster": {"category": "compute", "kind": "service", "label": "GKE cluster", "tf": ["google_container_cluster"], "attrs": {
+      "private_endpoint": {"tf": "private_cluster_config.enable_private_endpoint"},
+      "private_nodes": {"tf": "private_cluster_config.enable_private_nodes"},
+      "master_authorized": {"tf": "master_authorized_networks_config"},
+      "autopilot": {"tf": "enable_autopilot"},
+      "workload_identity": {"tf": "workload_identity_config.workload_pool"},
+      "legacy_abac": {"tf": "enable_legacy_abac"},
+      "release_channel": {"tf": "release_channel.channel"},
+      "cluster_location": {"tf": "location"}}},
+    "container.googleapis.com/NodePool": {"category": "compute", "kind": "service", "label": "GKE node pool", "tf": ["google_container_node_pool"], "parent": {"tf": ["cluster"]}, "attrs": {
+      "size": {"tf": "node_config.machine_type"},
+      "node_count": {"tf": "node_count"},
+      "autoscaling": {"tf": "autoscaling"},
+      "service_account": {"tf": "node_config.service_account"},
+      "auto_upgrade": {"tf": "management.auto_upgrade"}}},
+    "artifactregistry.googleapis.com/Repository": {"category": "compute", "kind": "store", "label": "Artifact Registry repository", "name": {"tf": "repository_id"}, "tf": ["google_artifact_registry_repository"], "attrs": {
+      "format": {"tf": "format"},
+      "immutable_tags": {"tf": "docker_config.immutable_tags"},
+      "cleanup": {"tf": "cleanup_policies"}}},
+    "sqladmin.googleapis.com/Instance": {"category": "database", "kind": "store", "label": "Cloud SQL instance", "tf": ["google_sql_database_instance"], "attrs": {
+      "engine": {"tf": "database_version"},
+      "size": {"tf": "settings.tier"},
+      "availability": {"tf": "settings.availability_type"},
+      "storage_gb": {"tf": "settings.disk_size"},
+      "public_ip": {"tf": "settings.ip_configuration.ipv4_enabled"},
+      "authorized_networks": {"tf": "settings.ip_configuration.authorized_networks[*]"},
+      "ssl_mode": {"tf": "settings.ip_configuration.ssl_mode"},
+      "require_ssl": {"tf": "settings.ip_configuration.require_ssl"},
+      "backups": {"tf": "settings.backup_configuration.enabled"},
+      "point_in_time": {"tf": "settings.backup_configuration.point_in_time_recovery_enabled"},
+      "deletion_protection": {"tf": "deletion_protection"},
+      "password": {"tf": "root_password"}}},
+    "sqladmin.googleapis.com/Database": {"category": "database", "kind": "store", "label": "Cloud SQL database", "tf": ["google_sql_database"], "parent": {"tf": ["instance"]}, "attrs": {}},
+    "sqladmin.googleapis.com/User": {"category": "identity", "kind": "ops", "label": "Cloud SQL user", "tf": ["google_sql_user"], "parent": {"tf": ["instance"]}, "attrs": {
+      "password": {"tf": "password"}}},
+    "redis.googleapis.com/Instance": {"category": "database", "kind": "store", "label": "Memorystore for Redis", "tf": ["google_redis_instance"], "attrs": {
+      "tier": {"tf": "tier"},
+      "auth": {"tf": "auth_enabled"},
+      "transit_encryption": {"tf": "transit_encryption_mode"}}},
+    "spanner.googleapis.com/Instance": {"category": "database", "kind": "store", "label": "Spanner instance", "tf": ["google_spanner_instance"], "attrs": {
+      "config": {"tf": "config"}}},
+    "firestore.googleapis.com/Database": {"category": "database", "kind": "store", "label": "Firestore database", "tf": ["google_firestore_database"], "attrs": {
+      "point_in_time": {"tf": "point_in_time_recovery_enablement"},
+      "delete_protection": {"tf": "delete_protection_state"}}},
+    "bigquery.googleapis.com/Dataset": {"category": "database", "kind": "store", "label": "BigQuery dataset", "name": {"tf": "dataset_id"}, "tf": ["google_bigquery_dataset"], "attrs": {
+      "access": {"tf": "access[*]"}}},
+    "bigquery.googleapis.com/Table": {"category": "database", "kind": "store", "label": "BigQuery table", "name": {"tf": "table_id"}, "tf": ["google_bigquery_table"], "parent": {"tf": ["dataset_id"]}, "attrs": {
+      "deletion_protection": {"tf": "deletion_protection"}}},
+    "storage.googleapis.com/Bucket": {"category": "storage", "kind": "store", "label": "Cloud Storage bucket", "tf": ["google_storage_bucket"], "attrs": {
+      "storage_class": {"tf": "storage_class"},
+      "uniform_access": {"tf": "uniform_bucket_level_access"},
+      "public_access_prevention": {"tf": "public_access_prevention"},
+      "versioning": {"tf": "versioning.enabled"},
+      "lifecycle": {"tf": "lifecycle_rule"},
+      "logging": {"tf": "logging"},
+      "retention": {"tf": "retention_policy"}}},
+    "storage.googleapis.com/BucketIamMember": {"category": "storage", "kind": "guard", "label": "Bucket IAM grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_storage_bucket_iam_member", "google_storage_bucket_iam_binding"], "parent": {"tf": ["bucket"]}, "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "storage.googleapis.com/BucketAcl": {"category": "storage", "kind": "guard", "label": "Bucket ACL", "location": "global", "tf": ["google_storage_bucket_acl", "google_storage_default_object_acl", "google_storage_bucket_access_control", "google_storage_default_object_access_control"], "parent": {"tf": ["bucket"]}, "attrs": {
+      "predefined_acl": {"tf": "predefined_acl"},
+      "role_entity": {"tf": "role_entity"},
+      "entity": {"tf": "entity"}}},
+    "storage.googleapis.com/Object": {"category": "storage", "kind": "ops", "label": "Bucket object", "location": "global", "tf": ["google_storage_bucket_object"], "parent": {"tf": ["bucket"]}, "attrs": {}},
+    "file.googleapis.com/Instance": {"category": "storage", "kind": "store", "label": "Filestore instance", "tf": ["google_filestore_instance"], "attrs": {
+      "tier": {"tf": "tier"}}},
+    "secretmanager.googleapis.com/Secret": {"category": "secrets", "kind": "store", "label": "Secret Manager secret", "location": "global", "name": {"tf": "secret_id"}, "tf": ["google_secret_manager_secret"], "attrs": {
+      "rotation": {"tf": "rotation"}}},
+    "secretmanager.googleapis.com/SecretVersion": {"category": "secrets", "kind": "store", "label": "Secret version", "location": "global", "tf": ["google_secret_manager_secret_version"], "parent": {"tf": ["secret"]}, "attrs": {
+      "secret_data": {"tf": "secret_data"}}},
+    "secretmanager.googleapis.com/SecretIamMember": {"category": "identity", "kind": "guard", "label": "Secret IAM grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_secret_manager_secret_iam_member", "google_secret_manager_secret_iam_binding"], "parent": {"tf": ["secret_id"]}, "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "cloudkms.googleapis.com/KeyRing": {"category": "secrets", "kind": "store", "label": "KMS key ring", "tf": ["google_kms_key_ring"], "attrs": {}},
+    "cloudkms.googleapis.com/CryptoKey": {"category": "secrets", "kind": "store", "label": "KMS key", "tf": ["google_kms_crypto_key"], "parent": {"tf": ["key_ring"]}, "attrs": {
+      "rotation": {"tf": "rotation_period"}}},
+    "iam.googleapis.com/ServiceAccount": {"category": "identity", "kind": "ops", "label": "Service account", "location": "global", "name": {"tf": "account_id"}, "tf": ["google_service_account", "google_compute_default_service_account"], "attrs": {}},
+    "iam.googleapis.com/ServiceAccountKey": {"category": "identity", "kind": "ops", "label": "Service account key", "location": "global", "tf": ["google_service_account_key"], "attrs": {}},
+    "iam.googleapis.com/ServiceAccountIamMember": {"category": "identity", "kind": "ops", "label": "Service account IAM grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_service_account_iam_member", "google_service_account_iam_binding"], "parent": {"tf": ["service_account_id"]}, "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "cloudresourcemanager.googleapis.com/ProjectIamMember": {"category": "identity", "kind": "ops", "label": "Project IAM grant", "location": "global", "name": {"tf": "role"}, "tf": ["google_project_iam_member", "google_project_iam_binding"], "attrs": {
+      "role": {"tf": "role"},
+      "member": {"tf": ["member", "members"]}}},
+    "cloudresourcemanager.googleapis.com/ProjectIamAuditConfig": {"category": "monitoring", "kind": "ops", "label": "Audit log config", "location": "global", "name": {"tf": "service"}, "tf": ["google_project_iam_audit_config"], "attrs": {}},
+    "iam.googleapis.com/Role": {"category": "identity", "kind": "ops", "label": "Custom role", "location": "global", "name": {"tf": "role_id"}, "tf": ["google_project_iam_custom_role"], "attrs": {}},
+    "pubsub.googleapis.com/Topic": {"category": "messaging", "kind": "store", "label": "Pub/Sub topic", "location": "global", "tf": ["google_pubsub_topic"], "attrs": {}},
+    "pubsub.googleapis.com/Subscription": {"category": "messaging", "kind": "store", "label": "Pub/Sub subscription", "location": "global", "tf": ["google_pubsub_subscription"], "parent": {"tf": ["topic"]}, "attrs": {
+      "dead_letter": {"tf": "dead_letter_policy"},
+      "push_endpoint": {"tf": "push_config.push_endpoint"}}},
+    "cloudtasks.googleapis.com/Queue": {"category": "messaging", "kind": "store", "label": "Cloud Tasks queue", "tf": ["google_cloud_tasks_queue"], "attrs": {}},
+    "cloudscheduler.googleapis.com/Job": {"category": "messaging", "kind": "ops", "label": "Cloud Scheduler job", "tf": ["google_cloud_scheduler_job"], "attrs": {}},
+    "eventarc.googleapis.com/Trigger": {"category": "messaging", "kind": "ops", "label": "Eventarc trigger", "tf": ["google_eventarc_trigger"], "attrs": {}},
+    "logging.googleapis.com/LogBucket": {"category": "monitoring", "kind": "ops", "label": "Log bucket", "name": {"tf": "bucket_id"}, "tf": ["google_logging_project_bucket_config"], "attrs": {
+      "retention_days": {"tf": "retention_days"}}},
+    "logging.googleapis.com/LogSink": {"category": "monitoring", "kind": "ops", "label": "Log sink", "location": "global", "tf": ["google_logging_project_sink"], "attrs": {}},
+    "logging.googleapis.com/LogMetric": {"category": "monitoring", "kind": "ops", "label": "Log-based metric", "location": "global", "tf": ["google_logging_metric"], "attrs": {}},
+    "monitoring.googleapis.com/AlertPolicy": {"category": "monitoring", "kind": "ops", "label": "Alert policy", "location": "global", "name": {"tf": "display_name"}, "tf": ["google_monitoring_alert_policy"], "attrs": {}},
+    "monitoring.googleapis.com/UptimeCheckConfig": {"category": "monitoring", "kind": "ops", "label": "Uptime check", "location": "global", "name": {"tf": "display_name"}, "tf": ["google_monitoring_uptime_check_config"], "attrs": {}}
+  },
+  "inline_children": {},
+  "exposure": [
+    {"types": ["compute.googleapis.com/GlobalForwardingRule", "compute.googleapis.com/ForwardingRule"], "rules": [
+      {"state": "private", "when": {"attr": "scheme", "matches": "(?i)^internal"}, "why": "an internal load balancer"},
+      {"state": "public", "when": {"always": true}, "why": "an external load balancer front end; the scheme defaults to external"}]},
+    {"types": ["run.googleapis.com/Service"], "rules": [
+      {"state": "private", "passes_through": true, "when": {"any": [{"attr": "ingress", "matches": "(?i)INTERNAL_LOAD_BALANCER$"}, {"attr": "annotations", "matches": "(?i)^internal-and-cloud-load-balancing$"}]}, "why": "takes traffic only from a load balancer and its own network"},
+      {"state": "private", "when": {"any": [{"attr": "ingress", "matches": "(?i)INTERNAL_ONLY$"}, {"attr": "annotations", "matches": "(?i)^internal$"}]}, "why": "internal ingress only"},
+      {"state": "public", "anonymous": true, "when": {"any": [{"attr": "invoker_iam_disabled", "is": true}, {"child": "run.googleapis.com/ServiceIamMember", "where": {"attr": "member", "matches": "^allUsers$"}}]}, "why": "ingress from the internet, and anyone may call it without signing in"},
+      {"state": "public", "when": {"always": true}, "why": "ingress from the internet, the default; a call still needs an identity token unless allUsers may invoke it"}]},
+    {"types": ["cloudfunctions.googleapis.com/Function"], "rules": [
+      {"state": "private", "passes_through": true, "when": {"attr": "ingress", "matches": "(?i)^ALLOW_INTERNAL_AND_GCLB$"}, "why": "takes traffic only from a load balancer and its own network"},
+      {"state": "private", "when": {"attr": "ingress", "matches": "(?i)^ALLOW_INTERNAL_ONLY$"}, "why": "internal ingress only"},
+      {"state": "public", "anonymous": true, "when": {"child": "cloudfunctions.googleapis.com/FunctionIamMember", "where": {"attr": "member", "matches": "^allUsers$"}}, "why": "ingress from the internet, and anyone may call it without signing in"},
+      {"state": "public", "when": {"always": true}, "why": "ingress from the internet, the default; a call still needs an identity token unless allUsers may invoke it"}]},
+    {"types": ["cloudfunctions.googleapis.com/CloudFunction"], "rules": [
+      {"state": "private", "when": {"all": [{"attr": "event_trigger", "present": true}, {"attr": "http_trigger", "missing": true}]}, "why": "an event trigger and no HTTP trigger"},
+      {"state": "private", "passes_through": true, "when": {"attr": "ingress", "matches": "(?i)^ALLOW_INTERNAL_AND_GCLB$"}, "why": "takes traffic only from a load balancer and its own network"},
+      {"state": "private", "when": {"attr": "ingress", "matches": "(?i)^ALLOW_INTERNAL_ONLY$"}, "why": "internal ingress only"},
+      {"state": "public", "anonymous": true, "when": {"child": "cloudfunctions.googleapis.com/FunctionIamMember", "where": {"attr": "member", "matches": "^allUsers$"}}, "why": "ingress from the internet, and anyone may call it without signing in"},
+      {"state": "public", "when": {"always": true}, "why": "an HTTP trigger with ingress from the internet; a call still needs an identity token unless allUsers may invoke it"}]},
+    {"types": ["sqladmin.googleapis.com/Instance"], "rules": [
+      {"state": "private", "when": {"attr": "public_ip", "is": false}, "why": "no public IP: reachable only over its private network"},
+      {"state": "public", "when": {"all": [{"not": {"attr": "public_ip", "is": false}}, {"item_in": "authorized_networks", "where": [{"field": "value", "matches": "^(0\\.0\\.0\\.0/0|::/0)$"}]}]}, "why": "a public IP, and an authorised network admits every address"},
+      {"state": "restricted", "when": {"always": true}, "why": "a public IP, the default; only authorised networks and the Cloud SQL connectors can connect"}]},
+    {"types": ["storage.googleapis.com/Bucket"], "rules": [
+      {"state": "private", "when": {"attr": "public_access_prevention", "matches": "(?i)^enforced$"}, "why": "public access prevention is enforced"},
+      {"state": "public", "anonymous": true, "when": {"any": [
+        {"child": "storage.googleapis.com/BucketIamMember", "where": {"attr": "member", "matches": "^allUsers$"}},
+        {"child": "storage.googleapis.com/BucketAcl", "where": {"any": [{"attr": "predefined_acl", "matches": "(?i)^public"}, {"attr": "role_entity", "matches": ":allUsers$"}, {"attr": "entity", "matches": "^allUsers$"}]}}]}, "why": "an IAM grant or an ACL lets anyone read it without signing in"},
+      {"state": "public", "when": {"child": "storage.googleapis.com/BucketIamMember", "where": {"attr": "member", "matches": "^allAuthenticatedUsers$"}}, "why": "an IAM grant lets any Google account read it"},
+      {"state": "restricted", "when": {"always": true}, "why": "public access prevention is left to the organisation policy: nothing here keeps it closed"}]},
+    {"types": ["compute.googleapis.com/Instance"], "rules": [
+      {"state": "public", "when": {"all": [{"not": {"attr": "public_ip", "missing": true}}, {"any": [
+        {"refers": "compute.googleapis.com/Network", "where": {"referred_by": "compute.googleapis.com/Firewall", "where": {"all": [{"any": [{"attr": "direction", "missing": true}, {"attr": "direction", "matches": "(?i)^ingress$"}]}, {"attr": "allow", "present": true}, {"attr": "source", "matches": "^(0\\.0\\.0\\.0/0|::/0)$"}, {"not": {"attr": "disabled", "is": true}}]}}},
+        {"refers": "compute.googleapis.com/Subnetwork", "where": {"refers": "compute.googleapis.com/Network", "where": {"referred_by": "compute.googleapis.com/Firewall", "where": {"all": [{"any": [{"attr": "direction", "missing": true}, {"attr": "direction", "matches": "(?i)^ingress$"}]}, {"attr": "allow", "present": true}, {"attr": "source", "matches": "^(0\\.0\\.0\\.0/0|::/0)$"}, {"not": {"attr": "disabled", "is": true}}]}}}}]}]}, "why": "a public IP, and a firewall rule in its network admits every address (target tags are not compared)"},
+      {"state": "restricted", "when": {"not": {"attr": "public_ip", "missing": true}}, "why": "a public IP, limited by its network's firewall rules"},
+      {"state": "private", "passes_through": true, "when": {"always": true}, "why": "no public IP"}]},
+    {"types": ["container.googleapis.com/Cluster"], "rules": [
+      {"state": "private", "when": {"attr": "private_endpoint", "is": true}, "why": "the control plane has only a private endpoint"},
+      {"state": "restricted", "when": {"attr": "master_authorized", "present": true}, "why": "the control plane is public, limited to authorised networks"},
+      {"state": "public", "when": {"always": true}, "why": "the control plane endpoint is public unless it is private or limited"}]},
+    {"types": ["compute.googleapis.com/Address"], "rules": [
+      {"state": "private", "when": {"attr": "address_type", "matches": "(?i)^internal$"}, "why": "an internal address"},
+      {"state": "public", "when": {"always": true}, "why": "a reserved external address"}]},
+    {"types": ["compute.googleapis.com/GlobalAddress"], "rules": [
+      {"state": "private", "when": {"any": [{"attr": "address_type", "matches": "(?i)^internal$"}, {"attr": "purpose", "matches": "(?i)^(VPC_PEERING|PRIVATE_SERVICE_CONNECT)$"}]}, "why": "an internal range"},
+      {"state": "public", "when": {"always": true}, "why": "a reserved external address"}]},
+    {"types": ["apigateway.googleapis.com/Gateway", "appengine.googleapis.com/Application"], "rules": [
+      {"state": "public", "when": {"always": true}, "why": "a public URL; authentication still applies"}]},
+    {"types": ["redis.googleapis.com/Instance", "file.googleapis.com/Instance"], "rules": [
+      {"state": "private", "when": {"always": true}, "why": "reachable only inside its authorised network"}]},
+    {"types": ["bigquery.googleapis.com/Dataset"], "rules": [
+      {"state": "public", "anonymous": true, "when": {"item_in": "access", "where": [{"field": ["special_group", "iam_member"], "matches": "^allUsers$"}]}, "why": "an access entry lets anyone read it without signing in"},
+      {"state": "restricted", "when": {"always": true}, "why": "a Google API with no address in a network: every call needs an identity and a permission"}]},
+    {"types": ["pubsub.googleapis.com/Topic", "pubsub.googleapis.com/Subscription", "secretmanager.googleapis.com/Secret", "cloudkms.googleapis.com/KeyRing", "cloudkms.googleapis.com/CryptoKey", "artifactregistry.googleapis.com/Repository", "firestore.googleapis.com/Database", "spanner.googleapis.com/Instance"], "rules": [
+      {"state": "restricted", "when": {"always": true}, "why": "a Google API with no address in a network: every call needs an identity and a permission"}]}
+  ],
+  "boundaries": [
+    {"types": ["compute.googleapis.com/BackendService", "compute.googleapis.com/RegionBackendService"], "when": {"any": [{"refers": "compute.googleapis.com/SecurityPolicy"}, {"attr": "security_policy", "present": true}]}, "why": "a Cloud Armor policy filters what reaches its backends"}
+  ],
+  "export": {
+    "list_keys": ["results", "assets"],
+    "row_shapes": [
+      {
+        "requires": "assetType",
+        "id": "name",
+        "type": "assetType",
+        "id_parts": "^//(?P<id_service>[^/]+)/(?:projects/(?P<id_project>[^/]+)/)?(?:(?:locations|regions|zones)/(?P<id_location>(?P<id_region>[a-z]+-[a-z]+\\d+)(?:-[a-z])?|[^/]+)/)?(?:.*/)?(?P<id_name>[^/@]+)(?:@[^/]*)?$",
+        "name": ["id_name", "displayName"],
+        "location": ["location", "id_location"],
+        "scope": {"project": "id_project", "region": "id_region"}
+      }
+    ],
+    "not_listed": [
+      "compute.googleapis.com/RouterNat",
+      "compute.googleapis.com/NetworkPeering",
+      "servicenetworking.googleapis.com/Connection",
+      "dns.googleapis.com/ResourceRecordSet",
+      "serviceusage.googleapis.com/Service",
+      "run.googleapis.com/ServiceIamMember",
+      "cloudfunctions.googleapis.com/FunctionIamMember",
+      "sqladmin.googleapis.com/Database",
+      "sqladmin.googleapis.com/User",
+      "storage.googleapis.com/BucketIamMember",
+      "storage.googleapis.com/BucketAcl",
+      "storage.googleapis.com/Object",
+      "secretmanager.googleapis.com/SecretVersion",
+      "secretmanager.googleapis.com/SecretIamMember",
+      "iam.googleapis.com/ServiceAccount",
+      "iam.googleapis.com/ServiceAccountKey",
+      "iam.googleapis.com/ServiceAccountIamMember",
+      "cloudresourcemanager.googleapis.com/ProjectIamMember",
+      "cloudresourcemanager.googleapis.com/ProjectIamAuditConfig",
+      "appengine.googleapis.com/Version",
+      "monitoring.googleapis.com/AlertPolicy",
+      "monitoring.googleapis.com/UptimeCheckConfig",
+      "logging.googleapis.com/LogMetric"
+    ],
+    "ignore": [
+      {"type": "cloudresourcemanager.googleapis.com/Project", "why": "the project holds the estate; the code runs inside it"},
+      {"type": "serviceusage.googleapis.com/Service", "why": "many services are enabled by default"},
+      {"type": "compute.googleapis.com/Network", "name": "^default$", "why": "a new project has a default network"},
+      {"type": "compute.googleapis.com/Subnetwork", "name": "^default$", "why": "the default network makes a subnet in every region"},
+      {"type": "compute.googleapis.com/Firewall", "name": "^default-allow-", "why": "created with the default network"},
+      {"type": "compute.googleapis.com/Route", "why": "created by subnets and peerings"},
+      {"type": "compute.googleapis.com/Disk", "why": "a boot disk is created with its instance"},
+      {"type": "compute.googleapis.com/InstanceGroup", "why": "created by a managed instance group"},
+      {"type": "run.googleapis.com/Revision", "why": "every deployment of a service makes a revision"},
+      {"type": "iam.googleapis.com/ServiceAccount", "why": "an export names a service account by its number, the code by its id, so they are not compared"},
+      {"type": "monitoring.googleapis.com/AlertPolicy", "why": "named by a number in the export, so not compared"},
+      {"type": "monitoring.googleapis.com/UptimeCheckConfig", "why": "named by a number in the export, so not compared"},
+      {"type": "logging.googleapis.com/LogMetric", "why": "not compared, like the alert policies"},
+      {"type": "iam.googleapis.com/ServiceAccountKey", "why": "Google manages keys for every service account"},
+      {"type": "secretmanager.googleapis.com/SecretVersion", "why": "a version is named by its number"},
+      {"type": "cloudkms.googleapis.com/CryptoKeyVersion", "why": "a version is named by its number"},
+      {"type": "logging.googleapis.com/LogBucket", "name": "^_(Default|Required)$", "why": "every project has these"},
+      {"type": "logging.googleapis.com/LogSink", "name": "^_(Default|Required)$", "why": "every project has these"},
+      {"type": "artifactregistry.googleapis.com/Repository", "name": "^gcf-artifacts$", "why": "created by Cloud Functions"},
+      {"type": "storage.googleapis.com/Bucket", "name": "^(gcf-v2-(sources|uploads)-|run-sources-)|_cloudbuild$", "why": "created by Cloud Functions, Cloud Run or Cloud Build"}
+    ]
+  },
+  "checks": [
+    {"id": "sql-public-ip", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["sqladmin.googleapis.com/Instance"], "when": {"any": [{"attr": "public_ip", "is": true}, {"attr": "public_ip", "missing": true}]}, "what": "This database has a public IP address, the default."},
+    {"id": "sql-open-to-internet", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["sqladmin.googleapis.com/Instance"], "when": {"item_in": "authorized_networks", "where": [{"field": "value", "matches": "^(0\\.0\\.0\\.0/0|::/0)$"}]}, "what": "An authorised network opens this database to every address."},
+    {"id": "bucket-public-member", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["storage.googleapis.com/BucketIamMember"], "when": {"attr": "member", "matches": "^(allUsers|allAuthenticatedUsers)$"}, "what": "An IAM grant lets anyone, or any Google account, read this bucket."},
+    {"id": "bucket-public-acl", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["storage.googleapis.com/BucketAcl"], "when": {"any": [{"attr": "predefined_acl", "matches": "(?i)^public"}, {"attr": "role_entity", "matches": ":(allUsers|allAuthenticatedUsers)$"}, {"attr": "entity", "matches": "^(allUsers|allAuthenticatedUsers)$"}]}, "what": "A public ACL on a bucket."},
+    {"id": "bucket-no-public-access-prevention", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["storage.googleapis.com/Bucket"], "when": {"not": {"attr": "public_access_prevention", "matches": "(?i)^enforced$"}}, "what": "The code does not enforce public access prevention on this bucket."},
+    {"id": "invoker-all-users", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["run.googleapis.com/ServiceIamMember", "cloudfunctions.googleapis.com/FunctionIamMember"], "when": {"attr": "member", "matches": "^(allUsers|allAuthenticatedUsers)$"}, "what": "allUsers or allAuthenticatedUsers may call this service or function."},
+    {"id": "run-invoker-check-off", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["run.googleapis.com/Service"], "when": {"attr": "invoker_iam_disabled", "is": true}, "what": "The invoker check is off: anyone who reaches the service may call it."},
+    {"id": "gke-public-endpoint", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["container.googleapis.com/Cluster"], "when": {"all": [{"not": {"attr": "private_endpoint", "is": true}}, {"attr": "master_authorized", "missing": true}]}, "what": "The cluster's control plane is open to every address."},
+    {"id": "vm-public-ip", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/Instance", "compute.googleapis.com/InstanceTemplate"], "when": {"not": {"attr": "public_ip", "missing": true}}, "what": "Compute with a public IP address."},
+    {"id": "backend-no-cloud-armor", "family": "exposure", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/BackendService"], "when": {"all": [{"not": {"attr": "scheme", "matches": "(?i)^internal"}}, {"attr": "security_policy", "missing": true}]}, "what": "An internet-facing backend with no Cloud Armor policy in the code."},
+    {"id": "firewall-open-from-anywhere", "family": "network", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/Firewall"], "when": {"all": [{"any": [{"attr": "direction", "missing": true}, {"attr": "direction", "matches": "(?i)^ingress$"}]}, {"attr": "allow", "present": true}, {"not": {"attr": "disabled", "is": true}}, {"any": [{"attr": "port", "missing": true}, {"attr": "port", "matches": "^(?!(80|443)$)"}]}, {"attr": "source", "matches": "^(0\\.0\\.0\\.0/0|::/0)$"}]}, "what": "An inbound rule allows any address on a port other than 80 or 443."},
+    {"id": "secret-in-settings", "family": "secrets", "pillar": "Security, privacy, and compliance", "types": ["run.googleapis.com/Service", "run.googleapis.com/Job", "cloudfunctions.googleapis.com/Function", "cloudfunctions.googleapis.com/CloudFunction", "appengine.googleapis.com/Version", "compute.googleapis.com/Instance", "compute.googleapis.com/InstanceTemplate"], "when": {"secret_in": "settings"}, "what": "A value that looks like a secret sits in plain environment variables or metadata instead of a Secret Manager reference."},
+    {"id": "password-in-code", "family": "secrets", "pillar": "Security, privacy, and compliance", "types": ["sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com/User"], "when": {"attr": "password", "matches": "^<hidden"}, "what": "A database password is written in the code."},
+    {"id": "secret-value-in-code", "family": "secrets", "pillar": "Security, privacy, and compliance", "types": ["secretmanager.googleapis.com/SecretVersion"], "when": {"attr": "secret_data", "matches": "^<hidden"}, "what": "A secret's value is written in the code."},
+    {"id": "private-key-in-code", "family": "secrets", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/SslCertificate"], "when": {"attr": "private_key", "matches": "^<hidden"}, "what": "A certificate's private key is written in the code."},
+    {"id": "no-secret-rotation", "family": "secrets", "pillar": "Security, privacy, and compliance", "types": ["secretmanager.googleapis.com/Secret"], "when": {"attr": "rotation", "missing": true}, "what": "Nothing in the code rotates this secret (a rotation schedule only sends a notification: something must act on it)."},
+    {"id": "service-account-key", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["iam.googleapis.com/ServiceAccountKey"], "when": {"always": true}, "what": "A long-lived service account key: an attached service account or workload identity federation avoids it."},
+    {"id": "iam-basic-role", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["cloudresourcemanager.googleapis.com/ProjectIamMember"], "when": {"attr": "role", "matches": "^roles/(owner|editor)$"}, "what": "A basic role (Owner or Editor) is granted: it allows almost everything in the project."},
+    {"id": "iam-public-member", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["cloudresourcemanager.googleapis.com/ProjectIamMember"], "when": {"attr": "member", "matches": "^(allUsers|allAuthenticatedUsers)$"}, "what": "A project role is granted to everyone, or to every Google account."},
+    {"id": "default-service-account", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["run.googleapis.com/Service", "run.googleapis.com/Job", "cloudfunctions.googleapis.com/Function", "cloudfunctions.googleapis.com/CloudFunction", "container.googleapis.com/NodePool"], "when": {"any": [{"attr": "service_account", "missing": true}, {"attr": "service_account", "matches": "(-compute@developer|@appspot)\\.gserviceaccount\\.com$"}]}, "what": "Runs as a default service account, which often holds the Editor role."},
+    {"id": "vm-default-service-account", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/Instance", "compute.googleapis.com/InstanceTemplate"], "when": {"attr": "service_account", "matches": "-compute@developer\\.gserviceaccount\\.com$"}, "what": "Runs as the Compute Engine default service account, which often holds the Editor role."},
+    {"id": "uniform-access-off", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["storage.googleapis.com/Bucket"], "when": {"not": {"attr": "uniform_access", "is": true}}, "what": "Uniform bucket-level access is off, so an object ACL can open a single object."},
+    {"id": "gke-legacy-abac", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["container.googleapis.com/Cluster"], "when": {"attr": "legacy_abac", "is": true}, "what": "Legacy ABAC is on: it grants wide permissions outside RBAC."},
+    {"id": "gke-no-workload-identity", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["container.googleapis.com/Cluster"], "when": {"all": [{"attr": "workload_identity", "missing": true}, {"not": {"attr": "autopilot", "is": true}}]}, "what": "Workload Identity is off: pods act as the node's service account."},
+    {"id": "redis-no-auth", "family": "identity", "pillar": "Security, privacy, and compliance", "types": ["redis.googleapis.com/Instance"], "when": {"not": {"attr": "auth", "is": true}}, "what": "AUTH is off: anything in the network can use the cache."},
+    {"id": "sql-ssl-not-enforced", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["sqladmin.googleapis.com/Instance"], "when": {"all": [{"not": {"attr": "ssl_mode", "matches": "^(ENCRYPTED_ONLY|TRUSTED_CLIENT_CERTIFICATE_REQUIRED)$"}}, {"not": {"attr": "require_ssl", "is": true}}]}, "what": "The database accepts connections without TLS."},
+    {"id": "lb-default-ssl-policy", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/TargetHttpsProxy"], "when": {"attr": "ssl_policy", "missing": true}, "what": "No SSL policy: the default one allows TLS 1.0 and 1.1."},
+    {"id": "ssl-policy-old-tls", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/SslPolicy"], "when": {"any": [{"attr": "min_tls", "missing": true}, {"attr": "min_tls", "matches": "^TLS_1_[01]$"}]}, "what": "The SSL policy allows TLS below 1.2."},
+    {"id": "lb-plain-http", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["compute.googleapis.com/TargetHttpProxy"], "when": {"not": {"refers": "compute.googleapis.com/UrlMap", "where": {"attr": "https_redirect", "is": true}}}, "what": "A load balancer front end takes plain HTTP and does not redirect it to HTTPS."},
+    {"id": "redis-no-transit-encryption", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["redis.googleapis.com/Instance"], "when": {"not": {"attr": "transit_encryption", "matches": "^SERVER_AUTHENTICATION$"}}, "what": "Traffic to the cache is not encrypted."},
+    {"id": "kms-key-no-rotation", "family": "encryption", "pillar": "Security, privacy, and compliance", "types": ["cloudkms.googleapis.com/CryptoKey"], "when": {"attr": "rotation", "missing": true}, "what": "Nothing rotates this key."},
+    {"id": "no-flow-logs", "family": "monitoring", "pillar": "Operational excellence", "types": ["compute.googleapis.com/Subnetwork"], "when": {"attr": "flow_logs", "missing": true}, "what": "No flow logs record this subnet's traffic."},
+    {"id": "no-load-balancer-logs", "family": "monitoring", "pillar": "Operational excellence", "types": ["compute.googleapis.com/BackendService", "compute.googleapis.com/RegionBackendService"], "when": {"not": {"attr": "logging", "is": true}}, "what": "Logging is off: the load balancer keeps no record of the requests it served."},
+    {"id": "log-retention-short", "family": "monitoring", "pillar": "Operational excellence", "types": ["logging.googleapis.com/LogBucket"], "when": {"attr": "retention_days", "below": 30}, "what": "Logs are kept for less than 30 days."},
+    {"id": "unpinned-image", "family": "supply-chain", "pillar": "Operational excellence", "types": ["run.googleapis.com/Service", "run.googleapis.com/Job"], "when": {"attr": "images", "matches": "(:latest$|^[^:@]+$)"}, "what": "The image tag is not pinned, so a new revision can deploy different code."},
+    {"id": "image-tags-mutable", "family": "supply-chain", "pillar": "Operational excellence", "types": ["artifactregistry.googleapis.com/Repository"], "when": {"all": [{"attr": "format", "matches": "(?i)^docker$"}, {"not": {"attr": "immutable_tags", "is": true}}]}, "what": "A tag in this repository can be moved to a different image."},
+    {"id": "sql-zonal", "family": "resilience", "pillar": "Reliability", "types": ["sqladmin.googleapis.com/Instance"], "when": {"any": [{"attr": "availability", "missing": true}, {"attr": "availability", "matches": "(?i)^zonal$"}]}, "what": "This database runs in one zone."},
+    {"id": "sql-no-backups", "family": "resilience", "pillar": "Reliability", "types": ["sqladmin.googleapis.com/Instance"], "when": {"not": {"attr": "backups", "is": true}}, "what": "Automatic backups are off."},
+    {"id": "sql-no-point-in-time-recovery", "family": "resilience", "pillar": "Reliability", "types": ["sqladmin.googleapis.com/Instance"], "when": {"all": [{"attr": "engine", "matches": "^(POSTGRES|SQLSERVER)"}, {"not": {"attr": "point_in_time", "is": true}}]}, "what": "Point-in-time recovery is off: a restore goes back to the last backup."},
+    {"id": "sql-deletion-protection-off", "family": "resilience", "pillar": "Reliability", "types": ["sqladmin.googleapis.com/Instance"], "when": {"attr": "deletion_protection", "is": false}, "what": "Deletion protection is off: one apply can delete this database."},
+    {"id": "sql-shared-core", "family": "resilience", "pillar": "Reliability", "types": ["sqladmin.googleapis.com/Instance"], "when": {"attr": "size", "matches": "^db-(f1-micro|g1-small)$"}, "what": "A shared-core tier, which the Cloud SQL SLA does not cover."},
+    {"id": "bucket-no-versioning", "family": "resilience", "pillar": "Reliability", "types": ["storage.googleapis.com/Bucket"], "when": {"not": {"attr": "versioning", "is": true}}, "what": "An overwritten or deleted object is gone once the soft-delete window has passed."},
+    {"id": "subscription-no-dead-letter", "family": "resilience", "pillar": "Reliability", "types": ["pubsub.googleapis.com/Subscription"], "when": {"attr": "dead_letter", "missing": true}, "what": "A message that keeps failing has nowhere to go."},
+    {"id": "redis-basic-tier", "family": "resilience", "pillar": "Reliability", "types": ["redis.googleapis.com/Instance"], "when": {"any": [{"attr": "tier", "missing": true}, {"attr": "tier", "matches": "(?i)^basic$"}]}, "what": "A Basic tier cache has no replica: losing its zone loses the cache."},
+    {"id": "gke-zonal-cluster", "family": "resilience", "pillar": "Reliability", "types": ["container.googleapis.com/Cluster"], "when": {"attr": "cluster_location", "matches": "-[a-z]$"}, "what": "A zonal cluster: its control plane runs in one zone."},
+    {"id": "single-instance-group", "family": "resilience", "pillar": "Reliability", "types": ["compute.googleapis.com/InstanceGroupManager", "compute.googleapis.com/RegionInstanceGroupManager"], "when": {"attr": "target_size", "is": 1}, "what": "One instance: a restart is an outage."},
+    {"id": "old-machine-family", "family": "efficiency", "pillar": "Performance optimization", "types": ["compute.googleapis.com/Instance", "compute.googleapis.com/InstanceTemplate", "container.googleapis.com/NodePool", "sqladmin.googleapis.com/Instance"], "when": {"attr": "size", "matches": "^(db-)?(n1|f1|g1)-"}, "what": "A previous-generation machine family."},
+    {"id": "no-autoscaler-on-group", "family": "efficiency", "pillar": "Performance optimization", "types": ["compute.googleapis.com/InstanceGroupManager", "compute.googleapis.com/RegionInstanceGroupManager"], "when": {"not": {"referred_by": "compute.googleapis.com/Autoscaler"}}, "what": "This group has a fixed size: nothing in the code scales it."},
+    {"id": "repository-no-cleanup", "family": "cost", "pillar": "Cost optimization", "types": ["artifactregistry.googleapis.com/Repository"], "when": {"attr": "cleanup", "missing": true}, "what": "Old images pile up with nothing to delete them."},
+    {"id": "address-not-used", "family": "cost", "pillar": "Cost optimization", "types": ["compute.googleapis.com/Address", "compute.googleapis.com/GlobalAddress"], "when": {"all": [{"not": {"attr": "address_type", "matches": "(?i)^internal$"}}, {"not": {"attr": "purpose", "matches": "(?i)^(VPC_PEERING|PRIVATE_SERVICE_CONNECT)$"}}, {"not": {"referred_by": ["compute.googleapis.com/GlobalForwardingRule", "compute.googleapis.com/ForwardingRule", "compute.googleapis.com/Instance", "compute.googleapis.com/RouterNat"]}}]}, "what": "A reserved external address that nothing in the code uses: it is billed while it sits idle."},
+    {"id": "bucket-no-lifecycle", "family": "efficiency", "pillar": "Sustainability", "types": ["storage.googleapis.com/Bucket"], "when": {"attr": "lifecycle", "missing": true}, "what": "Nothing expires or moves this bucket's objects to a colder class, so what is stored only grows."},
+    {"id": "compute-not-on-arm", "family": "efficiency", "pillar": "Sustainability", "types": ["compute.googleapis.com/Instance", "compute.googleapis.com/InstanceTemplate", "container.googleapis.com/NodePool"], "when": {"not": {"attr": "size", "matches": "^(t2a|c4a|n4a)-"}}, "what": "Runs on x86: an Arm machine type does the same work with less energy where the workload allows it."}
+  ],
+  "prices": {
+    "api": "catalog",
+    "source": "Cloud Billing Catalog API v1, https://cloudbilling.googleapis.com/v1/services/SERVICE_ID/skus",
+    "key_env": "GOOGLE_CLOUD_PRICING_API_KEY",
+    "key_header": "X-Goog-Api-Key",
+    "key_hint": "The key is an API key of a Google Cloud project with the Cloud Billing API enabled; it reads public prices only",
+    "services_url": "https://cloudbilling.googleapis.com/v1/services",
+    "services_key": "services",
+    "service_id_field": "serviceId",
+    "service_name_field": "displayName",
+    "service_id_pattern": "^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$",
+    "items_url": "https://cloudbilling.googleapis.com/v1/services/{service}/skus",
+    "items_key": "skus",
+    "next_key": "nextPageToken",
+    "page_param": "pageToken",
+    "page_size_param": "pageSize",
+    "page_size": 5000,
+    "currency_param": "currencyCode",
+    "max_pages": 30,
+    "keep": {"category.usageType": "OnDemand"},
+    "regions": "serviceRegions",
+    "tiers": "pricingInfo.0.pricingExpression.tieredRates",
+    "row": {
+      "service": "category.serviceDisplayName",
+      "product": "category.resourceFamily",
+      "sku": "skuId",
+      "meter": "description",
+      "unit": "pricingInfo.0.pricingExpression.usageUnit",
+      "effective_from": "pricingInfo.0.effectiveTime"
+    },
+    "tier_row": {"tier_min": "startUsageAmount", "currency": "unitPrice.currencyCode"},
+    "money": {"units": "unitPrice.units", "nanos": "unitPrice.nanos"}
+  }
+}

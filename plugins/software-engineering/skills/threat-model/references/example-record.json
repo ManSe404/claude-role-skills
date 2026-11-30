@@ -1,0 +1,709 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1000-threat-model",
+  "step": "01",
+  "skill": "threat-model",
+  "version": "0.4.16",
+  "started": "2026-11-30T10:00:00+01:00",
+  "ended": "2026-11-30T10:38:00+01:00",
+  "input": {
+    "ask": "Draw the threat model of acme-logistics before a second depot connects to it.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-logistics at 432aa50: the Compose file, the API, the tracking worker and the web app; no infrastructure code",
+    "deployables": 5,
+    "routes": 11,
+    "routes_without_authentication": 11,
+    "published_ports": 3,
+    "consumers": 1,
+    "publishers": 5,
+    "crossings": 15,
+    "crossings_by_kind": {
+      "command-line": 2,
+      "from-queue": 1,
+      "ingress": 3,
+      "service-to-service": 2,
+      "to-outside": 2,
+      "to-queue": 1,
+      "to-store": 4
+    },
+    "assets": 6,
+    "threats": 15,
+    "skipped": 1,
+    "gaps": 10,
+    "partial": 2,
+    "controlled": 3,
+    "mitigations": 8,
+    "components": [
+      {
+        "id": "outside",
+        "label": "Outside callers",
+        "kind": "system",
+        "tech": "counters, and anyone the ports reach"
+      },
+      {
+        "id": "web",
+        "label": "Web app",
+        "kind": "service",
+        "tech": "Angular, ng serve on 4200"
+      },
+      {
+        "id": "api",
+        "label": "API",
+        "kind": "service",
+        "tech": "ASP.NET Core on 8080"
+      },
+      {
+        "id": "worker",
+        "label": "Tracking worker",
+        "kind": "service",
+        "tech": "Python, http.server on 8081 and a RabbitMQ consumer"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "store",
+        "tech": "PostgreSQL 16"
+      },
+      {
+        "id": "queue",
+        "label": "Message broker",
+        "kind": "store",
+        "tech": "RabbitMQ 3"
+      },
+      {
+        "id": "carrier",
+        "label": "Carrier API",
+        "kind": "system",
+        "tech": "HTTPS"
+      },
+      {
+        "id": "notify",
+        "label": "Notification API",
+        "kind": "system",
+        "tech": "HTTPS"
+      }
+    ],
+    "data": [
+      {
+        "name": "sender, recipient and delivery address",
+        "class": "personal",
+        "where": [
+          "shipments",
+          "GET /api/shipments"
+        ],
+        "rule": "no rule found in the repository"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "B1 S and T: the API answers anyone, so any caller can credit invoices and mark parcels delivered",
+      "where": {
+        "file": "src/Acme.Api/Program.cs",
+        "line": 18
+      },
+      "severity": "high",
+      "evidence": "No authentication is registered (Program.cs:10-19), no controller carries [Authorize], and docker-compose.yml:5 publishes 8080 on every host interface. threat_surface.py lists ten API routes, all `none`. Likelihood high (a plain request from anywhere the port reaches), impact high (invoices are money; delivered issues an invoice).",
+      "tag": "fact",
+      "fix": "M1 and M2.",
+      "status": "open"
+    },
+    {
+      "title": "B1 I: anyone can list a named recipient's shipments",
+      "where": {
+        "file": "src/Acme.Api/Controllers/ShipmentsController.cs",
+        "line": 21
+      },
+      "severity": "high",
+      "evidence": "GET /api/shipments?recipient=NAME returns ids, tracking numbers, the name and the status of every match. Names are personal data, and the ids are what the cancel, delivered and reweigh routes take. Likelihood high, impact high.",
+      "tag": "fact",
+      "fix": "M1, then M3.",
+      "status": "open"
+    },
+    {
+      "title": "B2 S and D: anyone can call the published worker, and each call costs a carrier request and may mail a customer again",
+      "where": {
+        "file": "worker/src/acme_worker/__main__.py",
+        "line": 20
+      },
+      "severity": "high",
+      "evidence": "Every POST /track makes a carrier request (tracking.py:19) and, for a delivered parcel, a notice to the customer (tracking.py:25). Nothing authenticates or limits the calls (do_POST checks only the path, :15), and docker-compose.yml:23 publishes the port. Spoofing the API is likely and harms little by itself (the worker writes the carrier's own answer); the repetition is likely and costs the carrier quota and customers' patience. Likelihood high, impact medium.",
+      "tag": "fact",
+      "fix": "M4.",
+      "status": "open"
+    },
+    {
+      "title": "B9 S: the API cannot tell the worker's tracking report from anyone's",
+      "where": {
+        "file": "worker/src/acme_worker/api_client.py",
+        "line": 7
+      },
+      "severity": "high",
+      "evidence": "The worker posts to /api/shipments/{id}/tracking with no credential, and the route accepts every caller (ShipmentsController.cs:62), moving a booked shipment to InTransit and publishing shipment.tracked (ShipmentService.cs:133-138). Likelihood high, impact medium.",
+      "tag": "fact",
+      "fix": "M5.",
+      "status": "open"
+    },
+    {
+      "title": "B1 R: nobody can show who credited an invoice or marked a parcel delivered",
+      "where": {
+        "file": "src/Acme.Logistics/Billing/BillingService.cs",
+        "line": 50
+      },
+      "severity": "medium",
+      "evidence": "CreditAsync sets `credited = true` and stores no actor or time; MarkDeliveredAsync records no actor either (ShipmentService.cs:107-119). Likelihood medium, impact medium.",
+      "tag": "fact",
+      "fix": "M6.",
+      "status": "open"
+    },
+    {
+      "title": "B1 D: a tracking read fans out to the worker and the carrier with no limit",
+      "where": {
+        "file": "src/Acme.Api/Controllers/ShipmentsController.cs",
+        "line": 56
+      },
+      "severity": "medium",
+      "evidence": "GET /api/shipments/{id}/tracking calls the worker (ShipmentService.cs:124), which calls the carrier; the carrier call has a 10 s timeout, nothing limits the rate. Likelihood medium (needs an id, which finding 2 hands out), impact medium.",
+      "tag": "fact",
+      "fix": "M4 for the rate; M1 for who may ask.",
+      "status": "open"
+    },
+    {
+      "title": "B2 T: a crafted id could steer the worker's requests to other paths of the carrier and the API",
+      "where": {
+        "file": "worker/src/acme_worker/tracking.py",
+        "line": 19
+      },
+      "severity": "medium",
+      "evidence": "The id from the request body reaches the carrier URL (tracking.py:19) and the API URL (api_client.py:8) unvalidated. Whether `../` survives depends on urllib3 and on the carrier answering 200 for the steered path. Likelihood medium, impact medium.",
+      "tag": "guess",
+      "fix": "M4.",
+      "status": "open"
+    },
+    {
+      "title": "B4 and B6 E: the API and the worker share one database user",
+      "where": {
+        "file": "docker-compose.yml",
+        "line": 25
+      },
+      "severity": "medium",
+      "evidence": "Both connection strings use the same user (docker-compose.yml:7 and :25), so code running in the exposed worker could read and change invoices. No such flaw was found, so the likelihood is low; the impact is high.",
+      "tag": "fact",
+      "fix": "M7.",
+      "status": "open"
+    },
+    {
+      "title": "B3 I: the web app runs Angular's development server on all interfaces",
+      "where": {
+        "file": "web/package.json",
+        "line": 6
+      },
+      "severity": "low",
+      "evidence": "`npm start` is `ng serve --host 0.0.0.0 --port 4200`, the image runs it (web/Dockerfile:7) and Compose publishes 4200. Whether production runs it this way is not in the repository. Likelihood medium, impact low.",
+      "tag": "guess",
+      "fix": "M8.",
+      "status": "open"
+    },
+    {
+      "title": "B5 to B11 S: one broker user for publishing and consuming",
+      "where": {
+        "file": "docker-compose.yml",
+        "line": 26
+      },
+      "severity": "low",
+      "evidence": "The API and the worker use the same broker user (docker-compose.yml:8 and :26), so either can publish any event. The broker publishes no port and the worker only logs a booked shipment today. Likelihood low, impact low; partial.",
+      "tag": "fact",
+      "fix": "M7.",
+      "status": "open"
+    }
+  ],
+  "decisions": [],
+  "open": [
+    "What sits in front of ports 8080, 8081 and 4200 where this runs? A gateway or a firewall would lower the likelihood of every B1 and B2 threat; ask whoever runs the hosts.",
+    "Who calls the API routes that have no screen (credit, delivered, cancel, reweigh)? They decide the roles of M2; ask the depot and billing.",
+    "Does production run the web app with `ng serve`? Ask whoever deploys it.",
+    "What is the carrier's request quota? It sets the impact of B2 D; ask the carrier's account owner."
+  ],
+  "verdict": {
+    "text": "Exposed: three ports are published and none of the eleven routes behind them asks who is calling, so the money and the personal data sit one plain request away. Close B1 first with authentication on every API route (M1), and stop publishing the worker's port (M4).",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Threat model",
+    "intro": "Drawn from acme-logistics at 432aa50: the Compose file, the API, the worker and the web app. The repository holds no infrastructure code, so what sits in front of the ports is open.",
+    "stats": [
+      {
+        "label": "Assets",
+        "value": 6,
+        "tone": "info"
+      },
+      {
+        "label": "Crossings",
+        "value": 15,
+        "note": "3 from outside, all without authentication",
+        "tone": "warn"
+      },
+      {
+        "label": "Threats",
+        "value": 15,
+        "note": "and 1 letter skipped with its reason",
+        "tone": "info"
+      },
+      {
+        "label": "Gaps",
+        "value": 10,
+        "note": "and 2 partial",
+        "tone": "bad"
+      },
+      {
+        "label": "Mitigations",
+        "value": 8,
+        "note": "2 features, 6 tasks",
+        "tone": "info"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "graph",
+        "title": "Trust boundaries",
+        "nodes": [
+          {
+            "id": "outside",
+            "label": "Outside callers",
+            "note": "counters and anyone the ports reach",
+            "group": "entry"
+          },
+          {
+            "id": "operator",
+            "label": "Operator",
+            "note": "starts the worker",
+            "group": "entry"
+          },
+          {
+            "id": "web",
+            "label": "Web app :4200",
+            "group": "module"
+          },
+          {
+            "id": "api",
+            "label": "API :8080",
+            "group": "module"
+          },
+          {
+            "id": "worker",
+            "label": "Tracking worker :8081",
+            "group": "module"
+          },
+          {
+            "id": "db",
+            "label": "PostgreSQL",
+            "note": "shipments, invoices",
+            "group": "data"
+          },
+          {
+            "id": "queue",
+            "label": "RabbitMQ",
+            "note": "acme.events",
+            "group": "data"
+          },
+          {
+            "id": "carrier",
+            "label": "Carrier API",
+            "group": "external"
+          },
+          {
+            "id": "notify",
+            "label": "Notification API",
+            "group": "external"
+          }
+        ],
+        "edges": [
+          {
+            "from": "outside",
+            "to": "api",
+            "label": "B1 HTTP, no authentication"
+          },
+          {
+            "from": "outside",
+            "to": "worker",
+            "label": "B2 HTTP, no authentication"
+          },
+          {
+            "from": "outside",
+            "to": "web",
+            "label": "B3 HTTP"
+          },
+          {
+            "from": "api",
+            "to": "db",
+            "label": "B4 SQL, shared user"
+          },
+          {
+            "from": "api",
+            "to": "queue",
+            "label": "B5, B10 AMQP publish, shared user"
+          },
+          {
+            "from": "worker",
+            "to": "db",
+            "label": "B6 SQL, shared user"
+          },
+          {
+            "from": "queue",
+            "to": "worker",
+            "label": "B7, B11 AMQP consume"
+          },
+          {
+            "from": "api",
+            "to": "worker",
+            "label": "B8 HTTP /track"
+          },
+          {
+            "from": "worker",
+            "to": "api",
+            "label": "B9 HTTP tracking report, no credential"
+          },
+          {
+            "from": "worker",
+            "to": "carrier",
+            "label": "B12 HTTPS"
+          },
+          {
+            "from": "worker",
+            "to": "notify",
+            "label": "B13 HTTPS"
+          },
+          {
+            "from": "operator",
+            "to": "worker",
+            "label": "B14, B15 command line"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Assets",
+        "columns": [
+          "Asset",
+          "Where it lives",
+          "What reaches it"
+        ],
+        "rows": [
+          [
+            "Senders, recipients and delivery addresses (personal data)",
+            "database, table shipments",
+            "B1 through the API; B6 the worker updates status"
+          ],
+          [
+            "Invoices and credits (money)",
+            "database, table invoices",
+            "B1: credit and delivered routes"
+          ],
+          [
+            "Shipment status, which drives invoicing and the customer's notice",
+            "database",
+            "B1 delivered and tracking routes; B2 through the worker; B9"
+          ],
+          [
+            "Database and broker credentials",
+            "docker-compose.yml",
+            "anyone who reads the repository; both services"
+          ],
+          [
+            "The carrier quota and the worker staying up",
+            "the carrier account, the worker",
+            "B2 and B1 tracking reads"
+          ],
+          [
+            "Customers' inboxes",
+            "the notification API",
+            "B2: a notice per delivered call"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Entry points",
+        "columns": [
+          "Entry",
+          "Deployable",
+          "How the caller is identified",
+          "Crossing"
+        ],
+        "rows": [
+          [
+            "10 routes under /api/invoices and /api/shipments (src/Acme.Api/Controllers/)",
+            "api",
+            "not at all",
+            "B1"
+          ],
+          [
+            "POST /track (worker/src/acme_worker/__main__.py:14)",
+            "worker",
+            "not at all",
+            "B2"
+          ],
+          [
+            "the web app, `ng serve` (web/package.json:6)",
+            "web",
+            "not at all; it calls the API from the browser",
+            "B3"
+          ],
+          [
+            "consumer of worker.booked (worker/src/acme_worker/tracking.py:41)",
+            "worker",
+            "the shared broker user",
+            "B11"
+          ],
+          [
+            "console script acme-worker (worker/pyproject.toml:12)",
+            "worker",
+            "whoever starts it",
+            "B14"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "STRIDE",
+        "columns": [
+          "Crossing",
+          "Letter",
+          "Threat",
+          "Likelihood and why",
+          "Impact and why",
+          "Control",
+          "Status"
+        ],
+        "rows": [
+          [
+            "B1 outside to API",
+            "S",
+            "Anyone acts as counter staff: the API asks no one who they are",
+            "high: port 8080 is published and a plain request works",
+            "high: money and personal data",
+            "none found (src/Acme.Api/Program.cs:18)",
+            "gap"
+          ],
+          [
+            "B1 outside to API",
+            "T",
+            "Anyone credits an invoice, marks a shipment delivered, cancels or reweighs",
+            "high: no identity and no role is checked",
+            "high: invoices are money, delivered issues an invoice",
+            "none found (src/Acme.Api/Controllers/InvoicesController.cs:32)",
+            "gap"
+          ],
+          [
+            "B1 outside to API",
+            "R",
+            "Nobody can show who credited an invoice or marked a parcel delivered",
+            "medium: it matters once something is disputed",
+            "medium: billing disputes cannot be settled",
+            "none found: CreditAsync stores no who or when (src/Acme.Logistics/Billing/BillingService.cs:50)",
+            "gap"
+          ],
+          [
+            "B1 outside to API",
+            "I",
+            "Anyone lists a named recipient's shipments, with ids that the changing routes take",
+            "high: a guessed name is enough",
+            "high: personal data of every recipient",
+            "none found (src/Acme.Api/Controllers/ShipmentsController.cs:21)",
+            "gap"
+          ],
+          [
+            "B1 outside to API",
+            "D",
+            "Each tracking read makes the API call the worker and the worker call the carrier, with no limit",
+            "medium: needs a known shipment id",
+            "medium: the carrier's quota and the worker's threads",
+            "a 10 s timeout on the carrier call (worker/src/acme_worker/tracking.py:19); no rate limit",
+            "partial"
+          ],
+          [
+            "B1 outside to API",
+            "E",
+            "Not modelled: with no identity there is no privilege to raise; it returns with the fix of S",
+            "",
+            "",
+            "",
+            "skipped"
+          ],
+          [
+            "B2 outside to worker",
+            "S",
+            "Anyone calls /track as if they were the API",
+            "high: port 8081 is published and the worker binds every interface",
+            "low: it writes only the carrier's own answer",
+            "none found (worker/src/acme_worker/__main__.py:14)",
+            "gap"
+          ],
+          [
+            "B2 outside to worker",
+            "D",
+            "Repeated calls cost a carrier request each and, for a delivered parcel, mail the customer each time",
+            "high: a loop of plain requests",
+            "medium: the carrier's quota and customers' inboxes",
+            "none found (worker/src/acme_worker/__main__.py:20)",
+            "gap"
+          ],
+          [
+            "B2 outside to worker",
+            "T",
+            "A crafted id steers the worker's carrier and API requests to other paths",
+            "medium: needs the carrier to answer for the steered path [guess]",
+            "medium: the API's credit route is one hop away",
+            "none found: the id is not validated (worker/src/acme_worker/tracking.py:19)",
+            "gap"
+          ],
+          [
+            "B3 outside to web",
+            "I",
+            "The web app runs Angular's development server on all interfaces",
+            "medium: whether this is how it runs in production is not in the repository",
+            "low: sources and maps of a counter app",
+            "none: `ng serve --host 0.0.0.0` (web/package.json:6)",
+            "gap"
+          ],
+          [
+            "B4, B6 API and worker to database",
+            "E",
+            "The API and the worker share one database user, so a flaw in the exposed worker reaches invoices too",
+            "low: needs code to run in the worker, and none was found",
+            "high: every table",
+            "none found: one user in both connection strings (docker-compose.yml:7, :25)",
+            "gap"
+          ],
+          [
+            "B5, B7, B10, B11 API and worker to broker",
+            "S",
+            "Whoever holds the one broker user can publish shipment events the worker consumes",
+            "low: the broker publishes no port",
+            "low: the worker only logs a booked shipment today (worker/src/acme_worker/tracking.py:38)",
+            "the broker is reachable only inside the Compose network (docker-compose.yml:39)",
+            "partial"
+          ],
+          [
+            "B9 worker to API",
+            "S",
+            "The API cannot tell the worker's tracking report from anyone's",
+            "high: the route is open to all (B1)",
+            "medium: moves a shipment to InTransit and publishes the event",
+            "none found: the worker sends no credential (worker/src/acme_worker/api_client.py:7)",
+            "gap"
+          ],
+          [
+            "B12 worker to carrier",
+            "S",
+            "Someone on the path poses as the carrier and answers delivered",
+            "low: the URL is https and requests checks certificates by default",
+            "medium: a wrong status and a wrong notice",
+            "TLS with certificate checks: https in docker-compose.yml:27, verify left on (worker/src/acme_worker/tracking.py:19)",
+            "controlled"
+          ],
+          [
+            "B13 worker to notification API",
+            "I",
+            "The shipment id leaves to the notification service",
+            "high: on every delivery",
+            "low: an id, no name or address",
+            "only the id and the template are sent (worker/src/acme_worker/notifications.py:11)",
+            "controlled"
+          ],
+          [
+            "B14, B15 operator to worker",
+            "E",
+            "The command line runs with the arguments of whoever starts it",
+            "low: it reads no arguments",
+            "low",
+            "main() reads no argv (worker/src/acme_worker/__main__.py:27)",
+            "controlled"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Mitigations to plan",
+        "columns": [
+          "Work item",
+          "Level",
+          "Closes",
+          "Done when"
+        ],
+        "rows": [
+          [
+            "M1 Require authentication on every API route, with a fallback policy and explicit opt-outs",
+            "feature: a new contract for every client",
+            "B1 S, T, I; B9 S with M5",
+            "a request without a token to each of the ten routes returns 401"
+          ],
+          [
+            "M2 Add roles for credit, delivered and reweigh",
+            "task",
+            "B1 T",
+            "a counter clerk's token gets 403 on credit; a billing token gets 204"
+          ],
+          [
+            "M3 Limit the shipment list to the caller's counter and return only what the screen shows",
+            "task",
+            "B1 I",
+            "a clerk of counter A sees none of counter B's shipments"
+          ],
+          [
+            "M4 Stop publishing the worker's port, check a credential shared with the API, validate the id as a UUID and rate-limit /track",
+            "task",
+            "B2 S, D, T; B1 D",
+            "/track from outside the Compose network fails; a non-UUID id gets 400; the 11th call in a minute gets 429"
+          ],
+          [
+            "M5 Give the worker its own credential for the tracking report",
+            "task",
+            "B9 S",
+            "a tracking report without the worker's credential returns 401"
+          ],
+          [
+            "M6 Record who credited, delivered and cancelled, and when",
+            "task",
+            "B1 R",
+            "every credit leaves a row with the user and the time"
+          ],
+          [
+            "M7 Give the API and the worker their own database and broker users with only the rights each needs, read from a secret store",
+            "feature: deployment changes in two deployables",
+            "B4, B6 E; B5 to B11 S",
+            "the worker's user cannot select from invoices"
+          ],
+          [
+            "M8 Serve the built web app from a static server, not `ng serve`",
+            "task",
+            "B3 I",
+            "the web image runs no Angular CLI"
+          ]
+        ]
+      },
+      {
+        "type": "list",
+        "title": "Assumptions",
+        "items": [
+          "Nothing outside the repository guards the ports: no gateway, VPN or firewall rule is in it. Every likelihood that rests on this is marked in `open`.",
+          "The carrier and notification hosts are placeholders in the repository; the real ones are taken to be HTTPS services outside Acme's control.",
+          "Elevation of privilege on B1 is not modelled while the API has no identity; it returns with M1 and M2."
+        ]
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "plan",
+    "why": "Eight mitigations wait to be planned: M1 and M7 are features, the rest tasks; the planner turns them into child plans after the person's yes."
+  },
+  "cost": {
+    "tokens": 178000,
+    "money": 2.4,
+    "currency": "USD",
+    "minutes": 38
+  }
+}
