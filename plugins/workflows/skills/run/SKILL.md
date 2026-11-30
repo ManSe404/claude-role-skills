@@ -57,10 +57,10 @@ the current repository, from `run_folder.py list <repo>`.
      runner never writes a step's record), keep its page's path for the summary, and go on; a later step that reads
      its record runs with the records there are, and its ask names the one missing;
    - a record with status `blocked`: step 8. Status `needs-approval`: ask the person and wait.
-6. Gates: after a step that a gate of the plan follows, run `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run
-   <repository or worktree> --run <folder>`. A fail goes back to that step's subagent with the output, then the gate
-   runs again; `blocked` (three failures in a row): step 8. A gate that names a step's verdict passes unless its tone
-   is `bad`. Before the first executor step of a plan, make the run's worktree from the target the remote holds (ADR
+6. Read each gate's `check` from the approved plan. For a step verdict, read that step record's tone. A `bad`
+   verdict returns the run to the planner (step 8) before another step. For a repository-command gate, run
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run <repository or worktree> --run <folder>`. Send a failure to the
+   step's subagent with its output and retry. Three consecutive failures block the run (step 8). Before the first executor step of a plan, make the run's worktree from the target the remote holds (ADR
    0013): `git -C <repository> fetch origin <git.target>` (it asks; a failure goes into `summary.md`), then
    `worktree.py create <repository> <run id>`. Refused: still start that step, with what it printed and never the
    checkout; the executor tries the worktree itself and, refused too, records the step `blocked` (step 5).

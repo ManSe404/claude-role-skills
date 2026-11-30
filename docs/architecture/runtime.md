@@ -104,7 +104,7 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    and listed in the run's `summary.md`
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
-5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
+5. **Gates.** A review or data-quality verdict gate reads the named step's record. A bad verdict hands the blocked run and the decision about the next plan to the planner. Only a repository-command gate invokes the gate script. After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
    the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is
    `blocked`, so the process stops and asks. A repository without the commands stops the process with what is
