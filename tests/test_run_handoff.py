@@ -67,7 +67,9 @@ def test_blocked_executor_keeps_saved_status_and_future_merge_owner(folder: Path
     assert "Saved run status: running." in line
     assert "02-code-audit.json (blocked) — next decision: /workflows:plan." in line
     assert "Approval point merge: pending, not yet due." in line
-    assert "You authorize the branch push and PR opening, and you perform the merge." in line
+    assert (
+        "The runner may push the branch and open the PR only after your merge approval. You perform the merge." in line
+    )
     assert "Recorded PR:" not in line
 
 
@@ -170,3 +172,87 @@ def test_solution_handoff_preserves_decisions_and_requirements_from_the_validate
     assert evidence["blueprint"]["requirements"] == data["facts"]["mandatory_requirements"]
     assert evidence["blueprint"]["findings"] == data["findings"]
     assert evidence["blueprint"]["decisions"] == data["decisions"]
+    rendered = markdown(folder)
+    assert "Mandatory requirements" in rendered and "Signed receipts" in rendered
+
+
+def markdown(folder: Path, *args: str) -> str:
+    before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(folder), "--markdown", *args], capture_output=True, text=True, timeout=10
+    )
+    assert result.returncode == 0, result.stdout or result.stderr
+    assert before == {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    return result.stdout
+
+
+def test_markdown_keeps_verdict_evidence_file_and_current_decision_before_future_merge(folder: Path) -> None:
+    record(folder)
+    write_plan(folder, merge="pending", after="03", executor=True)
+    path = folder / "records/00-plan.json"
+    plan = json.loads(path.read_text())
+    plan["approvals"].append({"point": "level", "status": "pending", "note": "After step 02."})
+    path.write_text(json.dumps(plan))
+    path = folder / "records/02-code-audit.json"
+    data = json.loads(path.read_text())
+    data["verdict"]["text"] = "The diagnostic confirms the defect. Restore the missing compatibility check."
+    found = data["findings"][0].copy()
+    found.update(
+        tag="fact", evidence="A stale reader rejects the ledger.", where={"file": "app.py", "line": 16}, severity="high"
+    )
+    data["findings"] = [found]
+    path.write_text(json.dumps(data))
+    (folder / "summary.md").write_text("Saved summary.")
+    (folder / "report.md").unlink(missing_ok=True)
+    rendered = markdown(folder)
+    assert rendered.index("Your level approval is due now after step 02.") < rendered.index("Approval point merge:")
+    assert "pending, not yet due" in rendered and "only after your merge approval" in rendered
+    assert "**code-audit**" in rendered and "[02-code-audit.json](" in rendered
+    assert data["verdict"]["text"] in rendered and "(app.py:16): A stale reader rejects the ledger." in rendered
+    assert "[summary.md](" in rendered and "[report.md](" not in rendered
+
+
+def test_markdown_distinguishes_material_in_the_record_from_a_destination_or_an_excerpt(folder: Path) -> None:
+    path = folder / "records/02-code-audit.json"
+    data = json.loads(path.read_text())
+    data["facts"] = {
+        "documents": ["docs/feature.md", "docs/proposed.md", "docs/excerpt.md"],
+        "diagrams": ["docs/flow.md"],
+        "criteria": [{"criterion": "A valid ledger is accepted", "test": "test_ledger"}],
+        "online": {"done": False},
+    }
+    data["section"]["blocks"] = [
+        {
+            "type": "code",
+            "title": "Flow",
+            "where": "docs/flow.md",
+            "code": "# Flow\n```mermaid\nflowchart LR\nA --> B\n```",
+        },
+        {"type": "code", "title": "Feature draft", "where": "docs/feature.md", "code": "# Ledger\n\nA retained draft."},
+        {
+            "type": "code",
+            "title": "Existing text",
+            "where": "docs/excerpt.md",
+            "start": 12,
+            "code": "Existing excerpt.",
+        },
+    ]
+    path.write_text(json.dumps(data))
+    result = markdown(folder)
+    assert "Drew these diagrams in the record: docs/flow.md." in result
+    assert "Wrote these drafts into the record: docs/feature.md." in result
+    assert "Referenced in the record: docs/excerpt.md, docs/proposed.md." in result
+    assert "1/1 acceptance criteria to a named test" in result and "The check ran offline." in result
+    assert "Existing excerpt." not in result and "A retained draft." not in result and "A --" not in result
+    data["facts"].pop("online")
+    path.write_text(json.dumps(data))
+    assert "offline" not in markdown(folder)
+
+
+def test_markdown_escapes_untrusted_record_text(folder: Path) -> None:
+    path = folder / "records/02-code-audit.json"
+    data = json.loads(path.read_text())
+    data["verdict"]["text"] = "User value ![image](https://example.com/p.png) <details> text"
+    path.write_text(json.dumps(data))
+    result = markdown(folder)
+    assert "![image](" not in result and "<details>" not in result

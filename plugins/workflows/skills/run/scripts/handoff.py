@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
+from urllib.parse import quote
 
 import render_page
+from design_handoff import design_markdown, inline
 from mission_from_plan import EXECUTORS, PROFILE_GATES
-from report import LANGUAGES, CannotRead, Refused, Run, language
+from report import LANGUAGES, SEVERITIES, CannotRead, Json, Refused, Run, _where, language
 from run_folder import approved, pending_approvals
 
 
@@ -54,6 +57,14 @@ def handoff(run: Run, lang: str) -> str:
             words(f"{block} — next decision: /workflows:plan.", f"{block} — sledeću odluku donosi /workflows:plan.")
         )
     plan = run.plan or {}
+    if status not in ("done", "cancelled") and not block:
+        due = [p for p in pending_approvals(plan, steps) if p["due"] and p["point"] != "merge"]
+        for approval in due:
+            point, after = approval["point"], approval["after"]
+            when = words(f" after step {after}", f" posle koraka {after}") if after else ""
+            parts.append(
+                words(f"Your {point} approval is due now{when}.", f"Sada je potrebno vaše odobrenje {point}{when}.")
+            )
     merge_points = [a for a in plan.get("approvals", []) if a["point"] == "merge"]
     for point in merge_points:
         state = point["status"]
@@ -72,8 +83,10 @@ def handoff(run: Run, lang: str) -> str:
         if any(step["skill"] in EXECUTORS for step in plan["steps"]):
             parts.append(
                 words(
-                    "You authorize the branch push and PR opening, and you perform the merge.",
-                    "Vi odobravate push grane i otvaranje PR-a, a spajanje obavljate vi.",
+                    "The runner may push the branch and open the PR only after your merge approval. "
+                    "You perform the merge.",
+                    "Runner može da pošalje granu i otvori PR tek posle vašeg odobrenja na tački merge. "
+                    "Spajanje obavljate vi.",
                 )
             )
         else:
@@ -104,15 +117,125 @@ def design_evidence(run: Run) -> dict[str, object]:
     return result
 
 
+def linked_file(path: Path) -> str:
+    return f"[{inline(path.name)}]({quote(path.as_posix(), safe='/')})"
+
+
+def recorded_outputs(record: Json, lang: str) -> list[str]:
+    """Describe only material held in this record; a mentioned destination is not proof of a repository write."""
+    facts = record["facts"]
+    blocks = [b for b in record["section"]["blocks"] if b["type"] == "code" and b.get("code", "").strip()]
+    clauses = []
+    declared: set[str] = set()
+    for key in ("diagrams", "documents"):
+        paths = facts.get(key, [])
+        if not isinstance(paths, list):
+            continue
+        for path in paths:
+            if isinstance(path, str) and path:
+                declared.add(path)
+    named_diagrams = facts.get("diagrams")
+    diagram_paths = named_diagrams if isinstance(named_diagrams, list) else []
+    diagrams, documents, embedded = [], [], []
+    for block in blocks:
+        path = block.get("where", "")
+        code = block["code"].strip()
+        if "start" in block:
+            continue  # A quoted source excerpt cannot establish authorship of the file.
+        fenced_diagram = re.search(r"^`{3,}mermaid\s*$", code, re.MULTILINE | re.IGNORECASE)
+        if path in diagram_paths and (
+            fenced_diagram
+            or re.match(r"^(flowchart|graph|sequenceDiagram|classDiagram|erDiagram|stateDiagram|C4\w*)\b", code)
+        ):
+            diagrams.append(path or block.get("title") or "Mermaid")
+        elif path and path in declared:
+            documents.append(path)
+        elif fenced_diagram or (path and Path(path).suffix.lower() == ".md" and code.startswith("#")):
+            embedded.append(path or block.get("title") or "Mermaid")
+    for paths, en, sr in (
+        (diagrams, "Drew these diagrams in the record", "U zapisu su nacrtani dijagrami"),
+        (documents, "Wrote these drafts into the record", "U zapisu su napisani nacrti"),
+        (embedded, "Also embedded in the record", "U zapisu se nalaze i"),
+    ):
+        if paths:
+            clauses.append(
+                (sr if lang == "sr" else en) + ": " + ", ".join(dict.fromkeys(inline(p) for p in paths)) + "."
+            )
+    references = sorted(declared.difference(diagrams, documents))
+    if references:
+        label = "U zapisu se pominju" if lang == "sr" else "Referenced in the record"
+        clauses.append(label + ": " + ", ".join(inline(p) for p in references) + ".")
+    criteria = facts.get("criteria")
+    if (
+        isinstance(criteria, list)
+        and criteria
+        and all(
+            isinstance(c, dict) and isinstance(c.get("criterion"), str) and c["criterion"].strip() for c in criteria
+        )
+    ):
+        tested = sum(isinstance(c.get("test"), str) and bool(c["test"].strip()) for c in criteria)
+        if lang == "sr":
+            clauses.append(f"Zapis povezuje {tested}/{len(criteria)} kriterijuma prihvatanja sa imenovanim testom.")
+        else:
+            clauses.append(f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test.")
+    online = facts.get("online")
+    if isinstance(online, dict) and isinstance(online.get("done"), bool):
+        if online["done"]:
+            clauses.append("Onlajn provera je izvršena." if lang == "sr" else "An online check ran.")
+        else:
+            clauses.append("Provera je bila oflajn." if lang == "sr" else "The check ran offline.")
+    return clauses
+
+
+def markdown_handoff(run: Run, lang: str) -> str:
+    """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
+    lines = [handoff(run, lang)]
+    for name, record in run.records:
+        link = linked_file(run.folder / "records" / name)
+        parts = [f"- **{record['skill']}** [{record['status']}] {link} — {inline(record['verdict']['text'])}"]
+        findings = sorted(record["findings"], key=lambda f: SEVERITIES.index(f["severity"]))
+        if findings:
+            main = findings[0]
+            where = inline(_where(main["where"]))
+            guess = (" (pretpostavka)" if lang == "sr" else " (unverified)") if main["tag"] == "guess" else ""
+            parts.append(f"{inline(main['title'])}{guess} ({where}): {inline(main['evidence'])}")
+            others = [inline(f["title"]) for f in findings[1:] if f["severity"] == "high" and f["tag"] == "fact"]
+            if others:
+                label = "Drugi nalazi visokog prioriteta" if lang == "sr" else "Other high-priority findings"
+                parts.append(label + ": " + " · ".join(others) + ".")
+        parts.extend(recorded_outputs(record, lang))
+        lines.append(" ".join(parts))
+    if run.plan:
+        saved = {record["step"] for _, record in run.records}
+        remaining = [f"{s['step']} {s['skill']}" for s in run.plan["steps"] if s["step"] not in saved]
+        if remaining:
+            label = "Bez zapisa koraka" if lang == "sr" else "No saved step record"
+            lines.append(label + ": " + ", ".join(remaining) + ".")
+    artifacts = [
+        linked_file(run.folder / n) for n in ("summary.md", "report.md", "report.html") if (run.folder / n).is_file()
+    ]
+    if artifacts:
+        lines.append(" · ".join(artifacts))
+    design = design_evidence(run)
+    if design and (section := design_markdown(design, lang)):
+        lines.append(section)
+    return "\n\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--lang", choices=LANGUAGES)
+    parser.add_argument("--markdown", action="store_true", help="print the final handoff in Markdown")
     args = parser.parse_args()
     try:
         run = Run(args.folder, render_page)
+        lang = language(run.data, args.lang)
+        if args.markdown:
+            print(markdown_handoff(run, lang))
+            return 0
         result: dict[str, object] = {
-            "handoff": handoff(run, language(run.data, args.lang)),
+            "handoff": handoff(run, lang),
             "records": [name for name, _ in run.records],
         }
         if design := design_evidence(run):

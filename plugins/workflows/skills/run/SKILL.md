@@ -91,9 +91,8 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-Before every final reply, including an early stop, run `python3 "${CLAUDE_SKILL_DIR}/scripts/handoff.py" <folder>` (use `--lang en` or `--lang sr` for the reply’s language). Include its `handoff` line in the reply and place each filename from `records` beside that step’s result. When it returns `design`, show the mandatory requirements and whether each is met or open, and the cross-specialist conflicts with their disposition. If validation fails, report the problems.
-The reply names the steps, their records, verdicts and decisive evidence (including any diagnostic and its location), missing records, summary, report and note when available. On a block, say what stopped, who takes over (`/workflows:plan` for step 8), and the persisted status if closing failed.
-For a plan with an executor, report the branch push, pull request (URL if opened) and merge separately, including actions never taken. Use observed command results and recorded `work.pull_request`; proposed `work.publish` commands and approval alone prove no action. Mark interrupted or otherwise unverified actions unknown. The handoff names the person who owns the merge.
+For every exit run `python3 "${CLAUDE_SKILL_DIR}/scripts/handoff.py" <folder> --markdown` (use `--lang en` or `--lang sr` for the reply’s language). Send its Markdown as the body of the final reply, including its approval and ownership lines. If validation fails, report the problems.
+Add the user’s specific decision, relevant case evidence or missing artifacts that the generated handoff could not establish. For executor plans, state what happened to the push, PR and merge separately using observed command results and recorded PR addresses. Label unverified actions unknown. An approval or proposed command alone establishes no publication.
 Use the plan's language (Serbian in Latin script). The run folder holds the records, `run.json`, `summary.md`, `report.md` and, at architecture and epic level, `report.html` (ADR 0022).
 
 ## Reads
