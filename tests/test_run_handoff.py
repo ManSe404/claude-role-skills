@@ -130,6 +130,27 @@ def test_complete_read_only_run_has_just_the_saved_status(folder: Path) -> None:
     set_state(folder, "done")
     assert read_handoff(folder) == "Saved run status: done."
     assert read_handoff(folder, "--lang", "sr") == "Sačuvani status procesa: done."
+    assert "Publication responsibilities" not in markdown(folder)
+
+
+@pytest.mark.parametrize("state", ["pending", "approved", "declined", ""])
+def test_markdown_names_publication_owners_without_guessing_results(folder: Path, state: str) -> None:
+    write_plan(folder, executor=True, merge=state)
+    pr = "https://example.com/pull/7" if state == "approved" else ""
+    record(folder, pr=pr)
+    en = markdown(folder)
+    assert "- Push the branch — the runner, only after your merge approval." in en
+    assert "- Open the pull request — the runner, only after your merge approval." in en
+    assert "- Merge the pull request — you decide and perform the merge." in en
+    assert ("Recorded PR: https://example.com/pull/7" in en) == bool(pr)
+    assert ("The saved plan has no merge approval point." in en) == (not state)
+    if state:
+        assert f"Approval point merge: {state}" in en
+    assert "was pushed" not in en and "was merged" not in en and "was not opened" not in en
+    assert "Publication responsibilities" not in read_handoff(folder)
+    sr = markdown(folder, "--lang", "sr")
+    assert "- Otvaranje PR-a — runner, tek posle vašeg odobrenja na tački merge." in sr
+    assert "vi odlučujete i obavljate spajanje" in sr
 
 
 def test_due_approval_and_cancelled_run(folder: Path) -> None:
@@ -264,6 +285,36 @@ def test_markdown_escapes_untrusted_record_text(folder: Path) -> None:
     path.write_text(json.dumps(data))
     result = markdown(folder)
     assert "![image](" not in result and "<details>" not in result
+
+
+def test_document_handoff_highlights_authored_files_and_leaves_references_in_the_step(folder: Path) -> None:
+    plan_path = folder / "records/00-plan.json"
+    plan = json.loads(plan_path.read_text())
+    plan["template"]["name"] = "document-repo"
+    plan_path.write_text(json.dumps(plan))
+    sample = json.loads((folder / "records/02-code-audit.json").read_text())
+    sample["input"]["reads"] = ["00-plan.json"]
+    diagram, mentioned, excerpt = "docs/views.md", "docs/backlog.md", "docs/prior.md"
+    sample.update(step="01", skill="arch-c4", facts={"diagrams": [diagram, mentioned, excerpt]})
+    source = {"type": "code", "where": diagram, "code": "flowchart LR\nReader --> Ledger"}
+    sample["section"]["blocks"] = [source, dict(source, where=excerpt, start=9)]
+    (folder / "records/01-arch-c4.json").write_text(json.dumps(sample))
+    drafts = ["docs/ledger.md", "docs/setup.md", "docs/contracts.md", "docs/operations.md"]
+    sample.update(step="03", skill="docs-draft", facts={"documents": [*drafts, mentioned, excerpt]})
+    sample["section"]["blocks"] = [
+        *[{"type": "code", "where": name, "code": "# Ledger\n\nA draft."} for name in drafts],
+        dict(source, where=excerpt, start=5),
+    ]
+    (folder / "records/03-docs-draft.json").write_text(json.dumps(sample))
+    sections = markdown(folder).split("\n\n")
+    assert sections[1].startswith(f"**arch-c4** — Drew these diagrams in the record (1): {diagram}. [01-arch-c4.json]")
+    assert sections[2].startswith("**docs-draft** — Wrote these drafts into the record (4):")
+    assert all(path in sections[2] for path in drafts[:3])
+    assert "(+1)" in sections[2] and "[03-docs-draft.json]" in sections[2]
+    assert all(path not in sections[1] + sections[2] for path in (mentioned, excerpt))
+    for name in ("arch-c4", "docs-draft"):
+        row = next(s for s in sections if s.startswith(f"- **{name}**"))
+        assert mentioned in row and excerpt in row and diagram not in row and drafts[0] not in row
 
 
 @pytest.mark.parametrize(("lang", "label"), [("en", "Draft saved in the step record"), ("sr", "Nacrt u zapisu")])

@@ -43,7 +43,7 @@ def blocking_evidence(run: Run, steps: set[str]) -> str | None:
     return None
 
 
-def handoff(run: Run, lang: str, *, planner_command: bool = False) -> str:
+def handoff(run: Run, lang: str, *, markdown: bool = False) -> str:
     """Distinguish the status on disk, the planner's next decision, and the person's publication authority."""
 
     def words(en: str, sr: str) -> str:
@@ -86,8 +86,9 @@ def handoff(run: Run, lang: str, *, planner_command: bool = False) -> str:
             else:
                 state = words("pending, due", "čeka odluku sada")
         parts.append(words(f"Approval point merge: {state}.", f"Tačka odobrenja merge: {state}."))
-    if merge_points:
-        if any(step["skill"] in EXECUTORS for step in plan["steps"]):
+    executor_plan = any(step["skill"] in EXECUTORS for step in plan.get("steps", []))
+    if merge_points and not (markdown and executor_plan):
+        if executor_plan:
             parts.append(
                 words(
                     "The runner may push the branch and open the PR only after your merge approval. "
@@ -103,7 +104,23 @@ def handoff(run: Run, lang: str, *, planner_command: bool = False) -> str:
         if url:
             parts.append(words(f"Recorded PR: {url}", f"Zabeležen PR: {url}"))
     message = " ".join(parts)
-    if planner_command and block:
+    if markdown and executor_plan:
+        roles = words(
+            "**Publication responsibilities**\n\n"
+            "- Push the branch — the runner, only after your merge approval.\n"
+            "- Open the pull request — the runner, only after your merge approval.\n"
+            "- Merge the pull request — you decide and perform the merge.",
+            "**Odgovornosti za objavljivanje**\n\n"
+            "- Slanje grane — runner, tek posle vašeg odobrenja na tački merge.\n"
+            "- Otvaranje PR-a — runner, tek posle vašeg odobrenja na tački merge.\n"
+            "- Spajanje PR-a — vi odlučujete i obavljate spajanje.",
+        )
+        if not merge_points:
+            message += " " + words(
+                "The saved plan has no merge approval point.", "Sačuvani plan nema tačku odobrenja merge."
+            )
+        message += "\n\n" + roles
+    if markdown and block:
         label = words("Continue with the planner", "Nastavak kod planera")
         argument = json.dumps(str(run.folder), ensure_ascii=False)
         message += f"\n\n**{label}**\n\n    /workflows:plan {argument}"
@@ -151,8 +168,8 @@ def linked_file(path: Path) -> str:
     return f"[{inline(path.name)}]({quote(path.as_posix(), safe='/')})"
 
 
-def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]]:
-    """Return the feature draft location and any other output evidenced by the record."""
+def recorded_outputs(record: Json, lang: str, link: str, *, document_run: bool) -> tuple[str, list[str]]:
+    """Return highlighted artifacts and other output evidenced by the record."""
     facts = record["facts"]
     blocks = [b for b in record["section"]["blocks"] if b["type"] == "code" and b.get("code", "").strip()]
     clauses = []
@@ -182,29 +199,36 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
             diagrams.append(path or block.get("title") or "Mermaid")
         elif record["skill"] == "feature-spec" and path in document_paths and Path(path).suffix.lower() == ".md":
             feature_drafts.append(path)
-        elif path and path in declared:
+        elif path and path in declared and (not document_run or path in document_paths):
             documents.append(path)
         elif fenced_diagram or (path and Path(path).suffix.lower() == ".md" and code.startswith("#")):
             embedded.append(path or block.get("title") or "Mermaid")
-    for paths, en, sr in (
-        (diagrams, "Drew these diagrams in the record", "U zapisu su nacrtani dijagrami"),
-        (documents, "Wrote these drafts into the record", "U zapisu su napisani nacrti"),
-        (embedded, "Also embedded in the record", "U zapisu se nalaze i"),
+    artifact_line = ""
+    for paths, en, sr, author in (
+        (diagrams, "Drew these diagrams in the record", "U zapisu su nacrtani dijagrami", "arch-c4"),
+        (documents, "Wrote these drafts into the record", "U zapisu su napisani nacrti", "docs-draft"),
+        (embedded, "Also embedded in the record", "U zapisu se nalaze i", None),
     ):
-        if paths:
-            clauses.append(
-                (sr if lang == "sr" else en) + ": " + ", ".join(dict.fromkeys(inline(p) for p in paths)) + "."
-            )
+        if not paths:
+            continue
+        label = sr if lang == "sr" else en
+        names = list(dict.fromkeys(inline(p) for p in paths))
+        if document_run and author == record["skill"]:
+            preview = ", ".join(names[:3])
+            if len(names) > 3:
+                preview += f" (+{len(names) - 3})"
+            artifact_line = f"**{author}** — {label} ({len(names)}): {preview}. {link}"
+        else:
+            clauses.append(label + ": " + ", ".join(names) + ".")
     references = sorted(declared.difference(diagrams, documents, feature_drafts))
     if references:
         label = "U zapisu se pominju" if lang == "sr" else "Referenced in the record"
         clauses.append(label + ": " + ", ".join(inline(p) for p in references) + ".")
     criteria = facts.get("criteria")
-    draft_line = ""
     if feature_drafts:
         displayed = ", ".join(dict.fromkeys(inline(path) for path in feature_drafts))
         label = "Nacrt u zapisu" if lang == "sr" else "Draft saved in the step record"
-        draft_line = f"**{label}** — {displayed} ({link})."
+        artifact_line = f"**{label}** — {displayed} ({link})."
     if (
         isinstance(criteria, list)
         and criteria
@@ -217,8 +241,8 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
             mapping = f"Zapis povezuje {tested}/{len(criteria)} kriterijuma prihvatanja sa imenovanim testom."
         else:
             mapping = f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test."
-        if draft_line:
-            draft_line += " " + mapping
+        if feature_drafts:
+            artifact_line += " " + mapping
         else:
             clauses.append(mapping)
     online = facts.get("online")
@@ -227,7 +251,7 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
             clauses.append("Onlajn provera je izvršena." if lang == "sr" else "An online check ran.")
         else:
             clauses.append("Provera je bila oflajn." if lang == "sr" else "The check ran offline.")
-    return draft_line, clauses
+    return artifact_line, clauses
 
 
 def checkout_summary(run: Run, repo: Path, lang: str) -> str:
@@ -277,7 +301,7 @@ def checkout_summary(run: Run, repo: Path, lang: str) -> str:
 
 def markdown_handoff(run: Run, lang: str, repo: Path | None = None) -> str:
     """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
-    lines = [handoff(run, lang, planner_command=True)]
+    lines = [handoff(run, lang, markdown=True)]
     if repo is not None:
         lines.append(checkout_summary(run, repo, lang))
     design = design_markdown(design_evidence(run), lang)
@@ -290,6 +314,7 @@ def markdown_handoff(run: Run, lang: str, repo: Path | None = None) -> str:
             label = "Prva zabeležena greška" if lang == "sr" else "First logged failure"
             lines.append(f"**{label}** — {detail}")
     step_lines = []
+    document_run = bool(run.plan and run.plan["template"]["name"] == "document-repo")
     for name, record in run.records:
         link = linked_file(run.folder / "records" / name)
         parts = [f"- **{record['skill']}** [{record['status']}] {link} — {inline(record['verdict']['text'])}"]
@@ -307,9 +332,9 @@ def markdown_handoff(run: Run, lang: str, repo: Path | None = None) -> str:
             if others:
                 label = "Drugi nalazi visokog prioriteta" if lang == "sr" else "Other high-priority findings"
                 parts.append(label + ": " + " · ".join(others) + ".")
-        draft_line, outputs = recorded_outputs(record, lang, link)
-        if draft_line:
-            lines.append(draft_line)
+        artifact_line, outputs = recorded_outputs(record, lang, link, document_run=document_run)
+        if artifact_line:
+            lines.append(artifact_line)
         parts.extend(outputs)
         step_lines.append(" ".join(parts))
     lines.extend(step_lines)
