@@ -301,8 +301,13 @@ def check_mermaid(block: list[tuple[int, str]], report: Report) -> None:
 
 
 def check(path: Path, name: str, lang: str | None, folder: Path) -> dict[str, Any]:
+    return check_document(path.read_text(encoding="utf-8"), str(path), name, lang, folder)
+
+
+def check_document(text: str, source: str, name: str, lang: str | None, folder: Path) -> dict[str, Any]:
+    """Validate a Markdown document from a file or a ticket body already held in memory."""
     _, expected = load_template(name, folder)
-    lines = outside_fences(path.read_text(encoding="utf-8").splitlines())
+    lines = outside_fences(text.splitlines())
     found = document_headings(lines)
 
     def score(candidate: str) -> tuple[int, bool]:
@@ -315,7 +320,7 @@ def check(path: Path, name: str, lang: str | None, folder: Path) -> dict[str, An
     for block in mermaid_blocks(lines):
         check_mermaid(block, report)
     return {
-        "file": str(path),
+        "file": source,
         "template": name,
         "lang": chosen,
         "ok": not report.problems,

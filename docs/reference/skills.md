@@ -9,7 +9,7 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.31 | 21 | nothing |
+| [software-engineering](#software-engineering) | 0.4.32 | 21 | nothing |
 | [ai-architect](#ai-architect) | 0.2.20 | 4 | nothing |
 | [ai-engineering](#ai-engineering) | 0.1.5 | 4 | nothing |
 | [data-architect](#data-architect) | 0.2.19 | 4 | nothing |

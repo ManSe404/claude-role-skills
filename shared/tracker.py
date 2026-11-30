@@ -68,7 +68,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -264,16 +263,17 @@ def first_title(checker: ModuleType, text: str) -> str | None:
 
 def body_problems(plan: Plan) -> list[str]:
     """Every task body to be sent must pass the task-ticket template and carry its title as the H1."""
+    return ticket_body_problems(plan, "task")
+
+
+def ticket_body_problems(plan: Plan, level: str) -> list[str]:
     checker = needed("doc_check")
     folder = checker.templates_dir()
     problems: list[str] = []
-    with tempfile.TemporaryDirectory(prefix="tracker-") as scratch:
-        for item in plan.items:
-            if item.level != "task" or item.id is not None:
-                continue
-            body = Path(scratch) / f"{item.key}.md"  # doc_check reads a file; the body is checked as it was planned
-            body.write_text(item.body, encoding="utf-8")
-            problems += task_problems(checker, item, checker.check(body, TASK_TEMPLATE, None, folder))
+    for item in plan.items:
+        if item.level == level and item.id is None:
+            result = checker.check_document(item.body, item.key, TASK_TEMPLATE, None, folder)
+            problems += task_problems(checker, item, result)
     return problems
 
 

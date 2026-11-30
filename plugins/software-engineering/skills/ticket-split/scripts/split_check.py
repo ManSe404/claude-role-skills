@@ -36,14 +36,12 @@ import importlib.util
 import json
 import re
 import sys
-import tempfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 BIG = 10
 ITEM_FILES = "docs/product/features/"
-TICKET_TEMPLATE = "task-ticket"
 
 
 class UsageError(Exception):
@@ -92,21 +90,6 @@ def mode_of(plan: Any) -> str:
     anchor = next((i for i in plan.items if i.key == plan.item_key), None) if plan.item_key else None
     anchor = anchor or next((i for i in plan.items if i.parent is None), None)
     return "epic" if anchor is not None and anchor.level == "epic" else "feature"
-
-
-def feature_body_problems(tracker: ModuleType, plan: Any) -> list[str]:
-    """Each feature body to be sent has the task ticket's sections and its title as the H1 (tracker.py checks tasks)."""
-    checker = tracker.needed("doc_check")
-    problems: list[str] = []
-    with tempfile.TemporaryDirectory(prefix="split-check-") as scratch:
-        for item in plan.items:
-            if item.level != "feature" or item.id is not None:
-                continue
-            body = Path(scratch) / f"{item.key}.md"
-            body.write_text(item.body, encoding="utf-8")
-            result = checker.check(body, TICKET_TEMPLATE, None, checker.templates_dir())
-            problems += tracker.task_problems(checker, item, result)
-    return problems
 
 
 def touched(boundary: ModuleType, repo: Path, paths: list[str]) -> dict[str, Any]:
@@ -196,7 +179,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
                 f'{item.key}: the level rule is not the ADR 0020 rule of a {item.level}: "{rules[item.level]}"'
             )
     if mode == "epic":
-        problems += feature_body_problems(tracker, plan)
+        problems += tracker.ticket_body_problems(plan, "feature")
         found, features = epic_items(boundary, repo, plan, owners)
         problems += found
     for item in plan.items:

@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -260,6 +261,20 @@ def shop(tmp_path: Path) -> Path:
 def split(tmp_path: Path, repo: Path, items: list[dict[str, Any]]) -> tuple[int, Any]:
     plan = {"item_file": "docs/product/features/a-feature.md", "item_key": "feat", "items": items}
     return run(SPLIT, str(plan_file(tmp_path, plan)), "--repo", str(repo))
+
+
+def test_split_validates_ticket_bodies_in_read_only_storage(
+    tmp_path: Path, shop: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    items = [FEATURE, task("data", "- `api/src/shop_api/app.py`")]
+    plan = plan_file(tmp_path, {"item_file": "docs/product/features/a-feature.md", "item_key": "feat", "items": items})
+
+    def deny_temporary_storage(*args: object, **kwargs: object) -> None:
+        raise PermissionError("read-only storage")
+
+    monkeypatch.setattr(tempfile, "TemporaryDirectory", deny_temporary_storage)
+    result = load(SPLIT).check(plan, shop, None)
+    assert result["ok"], result["problems"]
 
 
 def test_split_check_refuses_a_task_across_two_deployables(tmp_path: Path, shop: Path) -> None:
