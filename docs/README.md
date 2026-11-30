@@ -16,7 +16,7 @@ Read in this order:
 | 4 | [product/features/ai-architect.md](product/features/ai-architect.md) | the same for the ai-architect pack | current | 2026-11-30 |
 | 5 | [product/features/data-architect.md](product/features/data-architect.md) | the same for the data-architect pack | current | 2026-11-30 |
 | 6 | [product/features/data-engineer.md](product/features/data-engineer.md) | the same for the data-engineer pack | current | 2026-11-30 |
-| 7 | [product/features/data-analyst.md](product/features/data-analyst.md) | the same for the data-analyst pack | current | 2026-11-16 |
+| 7 | [product/features/data-analyst.md](product/features/data-analyst.md) | the same for the data-analyst pack | current | 2026-11-30 |
 | 8 | [product/features/data-scientist.md](product/features/data-scientist.md) | the same for the data-scientist pack | current | 2026-11-16 |
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-29 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-29 |
@@ -30,7 +30,7 @@ Read in this order:
 | 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report (partly built) | current | 2026-11-30 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-29 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-30 |
-| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the page | current | 2026-11-29 |
+| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the page | current | 2026-11-30 |
 | 19 | [diagrams/flow-workflow-chain.md](diagrams/flow-workflow-chain.md) | how a workflow runs its steps | current | 2026-11-29 |
 | 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the planned blocks | current | 2026-11-30 |
 | 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report (planned), with the ADRs | current | 2026-11-30 |

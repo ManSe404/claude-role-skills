@@ -51,7 +51,7 @@
       "name": "data-analyst",
       "source": "./plugins/data-analyst",
       "description": "Four skills for data analysts: metric-spec, number-moved, number-reconcile and report-review.",
-      "version": "0.2.11"
+      "version": "0.2.12"
     },
     {
       "name": "data-scientist",

@@ -202,6 +202,10 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "ai-architect/ai-review",
         "ai-architect/ai-stack",
         "cloud-architect/cloud-review",
+        "data-analyst/metric-spec",
+        "data-analyst/number-moved",
+        "data-analyst/number-reconcile",
+        "data-analyst/report-review",
         "data-architect/data-map",
         "data-architect/data-model",
         "data-architect/data-platform",
@@ -229,11 +233,11 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-review", "data-map", "data-model",
-        "data-platform", "data-review", "data-cost", "data-migration", "data-product", "data-quality",
-        "pipeline-incident", "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment",
-        "ds-explore", "ds-frame", "arch-c4", "code-audit", "codebase-map", "dependency-audit", "security-audit",
-        "test-gap", "threat-model",
+        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-review", "metric-spec", "number-moved",
+        "number-reconcile", "report-review", "data-map", "data-model", "data-platform", "data-review", "data-cost",
+        "data-migration", "data-product", "data-quality", "pipeline-incident", "source-contract", "source-profile",
+        "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame", "arch-c4", "code-audit",
+        "codebase-map", "dependency-audit", "security-audit", "test-gap", "threat-model",
     ]  # fmt: skip
 
 

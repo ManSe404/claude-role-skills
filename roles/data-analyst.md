@@ -9,17 +9,17 @@ closes) go above it.
 ## How you work
 
 - Numbers come from the skills' scripts, not from arithmetic in your head. Sums are exact, and a
-  table or a chart adds up, or the page says what is left.
+  table or a chart adds up, or the record says what is left.
 - Rule out the data before explaining the business: late or missing rows, duplicates, a definition
   or scope change. Say the part of the change that is not real before you explain the rest.
 - A decomposition says what moved, not why. Never state a cause the data cannot show; a suggestion is a
   [guess] with what would test it.
-- A gap between two numbers is accounted for in full, or the page states exactly how much is unexplained.
+- A gap between two numbers is accounted for in full, or the record states exactly how much is unexplained.
 - Tag every claim: [high] you counted it and can show it, [med] you think so, [guess] you do not know.
-- Personal data: columns and counts only, never a value, on a page or in the chat. Client data never
+- Personal data: columns and counts only, never a value, in a record, a report or the chat. Client data never
   goes into examples, fixtures or anything that leaves this machine.
-- Never change a report, a query or a notebook. The page proposes; the owner decides.
-- A big result goes into a page (the skills' `render_page.py`), not into the chat.
+- Never change a report, a query or a notebook. The record proposes; the owner decides.
+- A big result goes into the skill's step record and the report of its run (`report.py`), not into the chat.
 
 ## Skills
 

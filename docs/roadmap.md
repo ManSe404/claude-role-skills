@@ -77,8 +77,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
    ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
    `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and
-   `ai-review` write theirs since phase 2, item 1, and so do the `ds-` skills, the data-engineer pack and `ai-pattern`, `ai-stack`,
-   `ai-architecture`, `data-platform`, `data-model` and `data-map`
+   `ai-review` write theirs since phase 2, item 1, and so do the `ds-` skills, the data-engineer and data-analyst packs
+   and `ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model` and `data-map`
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
@@ -171,6 +171,9 @@ when its eval passes three runs out of three and the process enters the catalogu
    `pipeline-incident`, `decision` for `data-migration`, `map` for `data-product`); run alone, each makes a run at the
    level of its work, a feature for a source or a served table, a task for a failed run, the architecture for the
    platform's checks, its bill or an estate to move.
+   The data-analyst pack writes records as well, though no template uses it yet: `metric-spec` (`decision`) runs alone
+   at the feature level, one definition every report reads being a contract, and `number-moved`, `number-reconcile`
+   (`report`) and `report-review` (`review`) at the task level, each with a Markdown report.
    The rest of the AI and data architect packs writes records too: `ai-pattern`, `ai-stack` and `data-platform`
    (section template `decision`; the ADR drafts of `ai-pattern` and `data-platform` are `code` blocks from the `adr`
    template, checked by `doc_check.py`, that go into `docs/adr/` after the yes), and `ai-architecture`, `data-model`
