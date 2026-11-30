@@ -47,7 +47,7 @@ this page or on the open lines named in its item.
 | [data-engineer](product/features/data-engineer.md) | built; every skill writes a step record | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built; every skill writes a step record; no process template uses it yet | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
 | [data-scientist](product/features/data-scientist.md) | built; every skill writes a step record | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built: the planner `plan`, the runner `run` and the workflow script `run-plan`, fourteen process templates (below), the prompt nudge, and the seven chains, which stay until their templates' evals pass and still end in a chain page | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [workflows](product/features/workflows.md) | built: the planner `plan`, the runner `run` and the workflow script `run-plan`, fourteen process templates (below), the prompt nudge, `take-over`, which starts the planner with `architecture-assessment`, and the six chains, which stay until their templates' evals pass and still end in a chain page | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -104,7 +104,7 @@ Done. Every item is built and tested offline.
    is in `tests/data/runs/`. Every file names its schema version, `record/1`; a record's `work.rolled_back` says a
    change was taken back, `work.publish` holds the pull request an executor leaves for the runner and
    `work.pull_request` its address once opened ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). Every
-   skill of the ten role packs, the planner and the runner write records; only the seven workflow chains still end in a
+   skill of the ten role packs, the planner and the runner write records; only the six workflow chains still end in a
    chain page ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`, with the commit of `--git`),
    checks and adds each record (`add`), writes a step's measured cost (`cost`) and the address of the pull request the
@@ -155,7 +155,9 @@ Partial. The first process built end to end on the new model, an assessment on t
 read only: each a run planned with `plan`, approved and carried out by `run`, one subagent per step, ending in a report that passed its
 checks (problem and approach first; services, development, security and AI sections; security naming what the run
 did not cover; the Mermaid diagrams pass `doc_check.py`). The defects the pilots found and their follow-ups are fixed.
-Its eval passed three runs out of three on 2026-11-30. The run on the work repository, a .NET service and the first
+Its eval passed three runs out of three on 2026-11-30. The condition `exposed` now also counts a job table a worker
+polls, a watched or drop folder and a scheduled job, which `shared/entry_points.py` lists as `pollers`, so the plan on
+`acme-index` keeps `security-audit` and `threat-model`. The run on the work repository, a .NET service and the first
 with `security-audit` and `threat-model`, found the scripts reading .NET only in part. Fixed: `codebase-map` finds the
 .NET hosts and the settings read through IConfiguration and takes the C#, Java and Go module graph from
 `code_graph.py`; `containers.py` finds the deployables, target frameworks and test projects of a .NET repository
@@ -211,10 +213,9 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
 
 Partial: fourteen templates exist and the planner picks between them by its rules; one, `architecture-assessment`, is
 in the catalogue, and until three are, every choice is still the person's. Each template's steps, gates and approvals are in its TOML
-file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is still a
-chain: the architecture assessment's eval has passed, so the chain is next to become a thin wrapper that starts the
-planner with `architecture-assessment`, the guide following as a `docs-draft` run (the template does not write the
-onboarding guide). That changes the chain's page, its example and its eval case, so it is a change of its own.
+file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is done:
+it starts the planner with `architecture-assessment` and, after the report, offers the onboarding guide (which the
+template does not write) as a `docs-draft` run of its own; it writes no page or record of its own.
 
 1. **software-engineering, phase 2 and 3.** Replaced and not planned: the planner takes the place of the
    `engineering-lead` orchestrator; the connectors (reading first, posting last) stay a plan in the
@@ -273,7 +274,9 @@ takes; none needs code first.
    A template whose case passes three runs out of three moves from `status = "draft"` to `status = "catalogue"` in its
    TOML file, in a pull request that names the results (kept outside the repository). Done for
    `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
-   reply); the other thirteen wait. The first run also settled phase 2, item 4. The executors' own cases run per pack the same way (`plugins/software-engineering`,
+   reply); the other thirteen wait. The first run also settled phase 2, item 4. The condition `exposed` widened after
+   that run, so on `acme-index` the plan now keeps `security-audit` and `threat-model`: `plan-drafts-the-plan` and
+   `run-carries-out-the-plan` expect eight steps and wait for a rerun, and `take-over-starts-the-plan` for its first. The executors' own cases run per pack the same way (`plugins/software-engineering`,
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
 2. **The architecture-assessment pilot on a work repository.** Done 2026-11-30: piloted on a work repository, read
    only, from the work account (phase 2). Its report and findings stay with the owner, outside this repository.

@@ -3,7 +3,7 @@
   "run": "2026-11-30-1005-source-profile",
   "step": "01",
   "skill": "source-profile",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "started": "2026-11-30T10:05:00+01:00",
   "ended": "2026-11-30T10:33:00+01:00",
   "input": {

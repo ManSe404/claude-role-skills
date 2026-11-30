@@ -18,6 +18,7 @@ from conftest import ROOT, load, make_repo
 SCRIPT = ROOT / "shared" / "process_check.py"
 pc = load(SCRIPT)
 record_check = load(ROOT / "shared" / "record_check.py")
+ENTRY_POINTS = load(ROOT / "shared" / "entry_points.py")
 PROCESSES = ROOT / "plugins" / "workflows" / "processes"
 TEMPLATE = tomllib.loads((PROCESSES / "architecture-assessment.toml").read_text(encoding="utf-8"))
 MODEL_BUILD = tomllib.loads((PROCESSES / "model-build.toml").read_text(encoding="utf-8"))
@@ -836,6 +837,17 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
         ),
         ({"Dockerfile": "FROM python:3.12\nEXPOSE 8080\n"}, ["security-audit", "threat-model"]),
         ({"README.md": "The server listens on port 8080.\n"}, []),
+        # input a worker pulls (the eval's misses): a job table it polls, a folder files are dropped in, a schedule
+        (
+            {"worker.py": 'row = conn.execute("SELECT id, payload FROM jobs ORDER BY id LIMIT 1").fetchone()\n'},
+            ["security-audit", "threat-model"],
+        ),
+        (
+            {"intake.py": "for path in Path(settings.inbox).iterdir():\n    handle(path)\n"},
+            ["security-audit", "threat-model"],
+        ),
+        ({"pull.py": "scheduler.add_job(pull_rates, 'interval', hours=1)\n"}, ["security-audit", "threat-model"]),
+        ({"store.py": "rows = db.execute('SELECT * FROM chunks')\n", "README.md": "SELECT id FROM jobs\n"}, []),
     ],
 )
 def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
@@ -860,16 +872,77 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     assert record_check.check(plan, "plan", "00-plan.json", SCHEMAS, None)[0] == []
 
 
-def test_the_ai_condition_holds_on_the_fixture_that_calls_its_model_server_over_http(tmp_path: Path) -> None:
-    """The pilot added ai-review by hand on acme-index: its answers and embeddings come from HTTP model servers."""
+def test_the_ai_and_exposed_conditions_hold_on_the_eval_fixture(tmp_path: Path) -> None:
+    """The pilot added ai-review by hand on acme-index: its answers and embeddings come from HTTP model servers. The
+    eval's steps asked why the security review and the threat model were dropped there: its worker takes its jobs from
+    a table of the tenant's SQLite file, which anyone who can write that file fills."""
     build_fixture.build("acme-index", tmp_path / "acme-index")
     code, out = cli(*plan_args(tmp_path / "acme-index"))
     assert code == 0, out
     assert out["conditions"]["ai"]["holds"] is True
     assert out["conditions"]["ai"]["matched"] == ["src/acme_index/answers.py", "src/acme_index/embedder.py"]
-    assert [s["skill"] for s in out["plan"]["steps"]][-1] == "ai-review"
-    assert {d["skill"] for d in out["plan"]["deviations"]} == {"data-review", "cloud-review", "security-audit",
-                                                                "threat-model"}  # fmt: skip
+    assert out["conditions"]["exposed"]["holds"] is True
+    assert out["conditions"]["exposed"]["matched"] == ["src/acme_index/worker.py"]
+    assert [s["skill"] for s in out["plan"]["steps"]][-3:] == ["ai-review", "security-audit", "threat-model"]
+    assert {d["skill"] for d in out["plan"]["deviations"]} == {"data-review", "cloud-review"}
+
+
+# Every way in that shared/entry_points.py finds, with the list it is in and a poller's kind: the condition `exposed`
+# holds on each, so the planner keeps security-audit and threat-model wherever their finder has something to read.
+WAYS_IN: list[tuple[dict[str, str], str, str | None]] = [
+    ({"app.py": "@app.get('/orders')\ndef orders(): ...\n"}, "routes", None),
+    ({"worker.py": "channel.basic_consume(queue='orders', on_message_callback=handle)\n"}, "consumers", None),
+    ({"consumer.py": "consumer = KafkaConsumer('orders')\n"}, "consumers", None),
+    ({"tasks.py": "@shared_task\ndef send(order_id): ...\n"}, "consumers", None),
+    ({"function_app.py": "@app.queue_trigger(arg_name='msg', queue_name='orders', connection='Q')\ndef f(msg): ...\n"},
+     "consumers", None),
+    ({"Orders.cs": "public void Run([ServiceBusTrigger(\"orders\")] string message) { }\n"}, "consumers", None),
+    ({"worker.py": 'row = conn.execute("SELECT id, kind, payload FROM jobs ORDER BY id LIMIT 1").fetchone()\n'},
+     "pollers", "table"),
+    ({"relay.py": 'cur.execute("SELECT id FROM events WHERE sent IS NULL FOR UPDATE SKIP LOCKED")\n'}, "pollers",
+     "table"),
+    ({"claim.py": "job = Job.objects.select_for_update(skip_locked=True).first()\n"}, "pollers", "table"),
+    ({"listen.py": 'cur.execute("LISTEN new_orders")\n'}, "pollers", "table"),
+    ({"watch.py": "from watchdog.observers import Observer\n"}, "pollers", "folder"),
+    ({"intake.py": "for path in Path(settings.inbox).iterdir():\n    handle(path)\n"}, "pollers", "folder"),
+    ({"Watcher.cs": "var watcher = new FileSystemWatcher(dropFolder);\n"}, "pollers", "folder"),
+    ({"watch.js": "const watcher = chokidar.watch(incomingDir);\n"}, "pollers", "folder"),
+    ({"pull.py": "scheduler = BlockingScheduler()\nscheduler.add_job(pull_rates, 'interval', hours=1)\n"}, "pollers",
+     "schedule"),
+    ({"sync.ts": "cron.schedule('0 * * * *', pullOrders);\n"}, "pollers", "schedule"),
+    ({"Startup.cs": "RecurringJob.AddOrUpdate(\"rates\", () => PullRates(), Cron.Hourly);\n"}, "pollers", "schedule"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("files", "key", "kind"), WAYS_IN, ids=[f"{k}-{n}" for _, k, n in WAYS_IN])
+def test_the_exposed_condition_holds_wherever_entry_points_finds_a_way_in(
+    tmp_path: Path, files: dict[str, str], key: str, kind: str | None
+) -> None:
+    repo = make_repo(tmp_path / "repo", files)
+    found = ENTRY_POINTS.find(repo)
+    assert found[key], found
+    assert {p["kind"] for p in found["pollers"]} == ({kind} if kind else set())
+    exposed = pc.check_conditions(repo, {"exposed": TEMPLATE["conditions"]["exposed"]})["exposed"]
+    assert exposed["holds"] is True and exposed["matched"] == sorted(files)
+
+
+def test_a_repository_with_no_outside_input_still_drops_both(tmp_path: Path) -> None:
+    """A library with a command line: an import named like a queue, a SELECT from a table that is no queue, a folder
+    listed that is no drop folder, a page glob, and a README that quotes a job query."""
+    repo = make_repo(tmp_path / "repo", {
+        "src/lib/core.py": "from jobs import run\nrows = db.execute('SELECT * FROM chunks WHERE doc_id = ?')\n",
+        "src/lib/files.py": "for path in Path(root).iterdir():\n    print(path)\n",
+        "src/lib/cli.py": "import sys\n\nif __name__ == '__main__':\n    sys.exit(0)\n",
+        "site/pages.ts": "const pages = import.meta.glob('./pages/*.tsx');\n",
+        "README.md": "The worker polls the jobs table: SELECT id FROM jobs.\n",
+    })  # fmt: skip
+    found = ENTRY_POINTS.find(repo)
+    assert [k for k in ("routes", "listeners", "consumers", "pollers", "ports") if found[k]] == []
+    code, out = cli(*plan_args(repo))
+    assert code == 0, out
+    assert out["conditions"]["exposed"] == {"holds": False, "about": TEMPLATE["conditions"]["exposed"]["about"],
+                                            "matched": []}  # fmt: skip
+    assert {"security-audit", "threat-model"} <= {d["skill"] for d in out["plan"]["deviations"]}
 
 
 @pytest.mark.parametrize(

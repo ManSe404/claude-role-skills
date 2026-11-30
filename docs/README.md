@@ -23,7 +23,7 @@ this order:
 | 9 | [product/features/software-architect.md](product/features/software-architect.md) | the same for the software-architect pack | current | 2026-11-30 |
 | 10 | [product/features/cloud-architect.md](product/features/cloud-architect.md) | the same for the cloud-architect pack | current | 2026-11-30 |
 | 11 | [product/features/solutions-architect.md](product/features/solutions-architect.md) | the same for the solutions-architect pack | current | 2026-11-30 |
-| 12 | [product/features/workflows.md](product/features/workflows.md) | the process chains, the skills each one runs, and where they are going | current | 2026-11-30 |
+| 12 | [product/features/workflows.md](product/features/workflows.md) | the process system and its templates, take-over, the process chains, the skills each one runs, and where they are going | current | 2026-11-30 |
 | 13 | [guides/setup.md](guides/setup.md) | how to install the packs or copy the skills, where pages go, and how to write a repository profile | current | 2026-11-30 |
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-30 |
 | 13b | [guides/running-a-process.md](guides/running-a-process.md) | how to plan, approve and carry out a process run in each of the three ways (the `run` skill, the workflow script, a Mission Control mission), when to use which, and what each of the fourteen templates asks and where it stops | current | 2026-11-30 |

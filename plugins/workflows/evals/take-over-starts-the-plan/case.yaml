@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: take-over-starts-the-plan
+tags: [workflows, take-over, plan]
+plugins:
+  - ../..
+  - ../../../software-engineering
+  - ../../../ai-architect
+  - ../../../data-architect
+  - ../../../data-engineer
+  - ../../../software-architect
+  - ../../../cloud-architect
+  - ../../../solutions-architect
+  - ../../../data-analyst
+  - ../../../data-scientist
+  - ../../../ai-engineering
+context:
+  scaffold_script: fixture.sh

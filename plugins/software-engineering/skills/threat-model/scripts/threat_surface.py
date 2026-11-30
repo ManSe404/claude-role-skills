@@ -6,7 +6,7 @@ Usage: python3 threat_surface.py REPO
 
 - `deployables`: what runs, from containers.py (Compose services, their ports and what they depend on).
 - `entry_points`: routes with the authentication each declares, servers that listen, queue consumers and publishers,
-  published ports and command lines, from entry_points.py.
+  the tables, folders and schedules a worker polls, published ports and command lines, from entry_points.py.
 - `boundaries`: each candidate crossing of a trust boundary, with its kind and the places that show it:
     ingress            from outside to a deployable that publishes a port or answers routes
     cloud-ingress      from the internet to a public cloud resource, when the repository has infrastructure code
@@ -14,6 +14,7 @@ Usage: python3 threat_surface.py REPO
     service-to-service one deployable calling another by its service name
     to-store           a deployable using a database, cache, broker or object store
     to-queue, from-queue  publishing to a broker, consuming from one
+    polled             a worker taking its input from a table it polls, a folder it watches or a schedule that starts it
     to-outside         a call to a host outside the repository
     command-line       a console script or `__main__` module the operator runs
 - `assets`: the stores, the settings named like secrets (names only, never values) and the field names that look
@@ -52,7 +53,12 @@ PERSONAL = re.compile(
 )
 CODE = {".py", ".cs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".java", ".go", ".sql"}
 MAX_PLACES = 3
-ENTRY_KINDS = ("routes", "listeners", "consumers", "publishers", "ports", "commands", "auth_setup")
+ENTRY_KINDS = ("routes", "listeners", "consumers", "publishers", "pollers", "ports", "commands", "auth_setup")
+POLLED = {
+    "table": "takes its jobs from a table it polls",
+    "folder": "reads the files dropped in a folder it watches",
+    "schedule": "a scheduler starts it to pull its input",
+}
 
 
 def first_project(projects: list[dict[str, Any]]) -> str | None:
@@ -71,6 +77,14 @@ def boundary(
     kind: str, source: str, target: str, how: str, evidence: list[dict[str, Any]], **extra: Any
 ) -> dict[str, Any]:
     return {"kind": kind, "from": source, "to": target, "how": how, "evidence": evidence[:MAX_PLACES], **extra}
+
+
+def group_pollers(pollers: list[dict[str, Any]]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """The pollers by the deployable that runs them and the kind of input they take."""
+    out: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for item in pollers:
+        out[(str(item["deployable"]), str(item["kind"]))].append(item)
+    return out
 
 
 def outside_hosts(repo: Path, files: list[str], services: set[str]) -> dict[str, list[dict[str, Any]]]:
@@ -193,6 +207,11 @@ def surface(repo: Path) -> dict[str, Any]:
             how = f"{arrow} {', '.join(topics)}" if topics else arrow
             pair = (owner, broker) if kind == "to-queue" else (broker, owner)
             boundaries.append(boundary(kind, pair[0], pair[1], how, [where(i) for i in items]))
+    for (owner, kind), items in sorted(group_pollers(ep["pollers"]).items()):
+        polled = sorted({str(i["name"]) for i in items if i.get("name")})
+        source = f"{kind} {', '.join(polled)}" if polled else kind
+        target = owner if owner != "None" else repo.name
+        boundaries.append(boundary("polled", source, target, POLLED[kind], [where(i) for i in items]))
     hosts = outside_hosts(repo, files, names)
     folders = containers.owners({d["name"]: {"build": d["build"]} for d in deployables}, inv["projects"])
     for host, places in hosts.items():

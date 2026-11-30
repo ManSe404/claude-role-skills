@@ -106,7 +106,8 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
   it.
 - The `workflows` cases load other packs through `plugins:` in `case.yaml`, as the `solutions-architect` cases do.
   The process cases load all ten packs `workflows` depends on, which the architecture assessment's cases showed on
-  2026-11-30; the chain cases load only the packs their chain uses (`take-over` loads software-engineering alone), and
+  2026-11-30; `take-over-starts-the-plan` loads them too, since take-over only starts the planner; the chain cases load only the
+  packs their chain uses, and
   [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under `--plugin-dir`, so whether
   the chain cases load the pack at all is unverified until one runs.
 - In the eval sandbox shell commands cannot write files, so an executor in a process case cannot make the run's

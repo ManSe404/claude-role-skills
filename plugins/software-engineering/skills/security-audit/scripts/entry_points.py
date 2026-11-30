@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """List the ways into a repository's code: HTTP routes with the authorisation each declares, servers that listen,
-queue consumers and publishers, published ports and command lines.
+queue consumers and publishers, the tables, folders and schedules a worker polls, published ports and command lines.
 
 Usage: python3 entry_points.py [REPO]
 
@@ -19,9 +19,12 @@ to read, not a finding: a gateway, a proxy or a middleware the patterns miss may
 
 `auth_setup` lists where authentication is configured app-wide, and whether that guards every route. `listeners`
 are the servers the code starts and the address they bind; `consumers` and `publishers` the queue, topic and task
-calls; `ports` the ports a Dockerfile exposes, a Compose file publishes or a Kubernetes manifest opens; `commands` the
-console scripts and `__main__` modules. Every entry names its deployable when containers.py beside this script can
-tell (a Compose service with a build folder, following .NET project references).
+calls (a cloud function's queue trigger among them); `pollers` the input a worker pulls without a route or a broker:
+a database table it takes jobs from (`table`: a SELECT from a table named like a job queue, an outbox or an inbox,
+`FOR UPDATE SKIP LOCKED`, a Postgres `LISTEN`), a folder it watches or lists for dropped files (`folder`) and a job
+a scheduler starts (`schedule`); `ports` the ports a Dockerfile exposes, a Compose file publishes or a Kubernetes
+manifest opens; `commands` the console scripts and `__main__` modules. Every entry names its deployable when
+containers.py beside this script can tell (a Compose service with a build folder, following .NET project references).
 
 Test files are skipped, `.env` files are never opened and folders with those names are not walked. Read-only,
 standard library only, JSON on stdout; the one git call has a timeout.
@@ -511,21 +514,58 @@ CONSUMER = re.compile(
     r"|\bconsumer\.subscribe\(|\breceive_messages?\(|\breceiveMessage\(|ReceiveMessageAsync\(|ServiceBusProcessor"
     r"|CreateProcessor\(|get_(?:queue|subscription)_receiver\(|IConsumer<|@(?:app|celery)\.task|@shared_task"
     r"|\bpubsub\.p?subscribe\(|\bsubscriber\.subscribe\(|EventProcessorClient|EventHubConsumerClient"
+    r"|\b(?:Queue|ServiceBus|EventHub|EventGrid|Kafka|RabbitMQ)Trigger\b"
+    r"|\b(?:queue|service_bus_queue|service_bus_topic|event_hub_message|event_grid)_trigger\("
 )
 PUBLISHER = re.compile(
     r"\bbasic_publish\(|\bBasicPublish\(|\bsendToQueue\(|\bproducer\.(?:send|produce)\(|\bsend_messages?\("
     r"|SendMessageAsync\(|\bsendMessage\(|PublishAsync\(|\.publish\(|\.Publish\("
 )
 LITERAL = re.compile(r"""["'`]([\w.:/*#-]{2,})["'`]""")
+# Input a worker pulls without a route or a broker. A table is a job queue when its name says so (job, queue, outbox,
+# inbox) or the claim skips locked rows; a folder is a drop folder when a watcher reads it or its name says so.
+POLLERS = (
+    (
+        "table",
+        re.compile(
+            r"(?i:\bselect\b.*?\bfrom\s+)[\"'`\[]?(?P<name>\w*(?i:job|queue|outbox|inbox)\w*)"
+            r"|(?i:\bfor\s+update\s+skip\s+locked\b)|\bskip_locked\s*=\s*True\b"
+            r"|[\"'`]\s*LISTEN\s+(?P<channel>\w+)|\.notifies\b"
+        ),
+    ),
+    (
+        "folder",
+        re.compile(
+            r"\bFileSystemWatcher\b|\bFileSystemEventHandler\b"
+            r"|\b(?:from|import)\s+(?:watchdog|watchfiles|pyinotify|inotify\w*)\b|\bchokidar\b"
+            r"|\bfs\.(?:promises\.)?watch(?:File)?\(|\bawatch\(|\bINotify\(|\bBlobTrigger\b|\bblob_trigger\("
+            r"|^(?=.*\b(?:listdir|scandir|iterdir|glob|readdirSync|readdir|GetFiles|EnumerateFiles)\()"
+            r"(?=.*(?i:inbox|incoming|drop_?zone|drop_?dir|drop_?folder|hot_?folder|spool)).*"
+        ),
+    ),
+    (
+        "schedule",
+        re.compile(
+            r"\bschedule\.every\(|\b(?:Background|Blocking|AsyncIO|Twisted|Gevent|Tornado|Qt)Scheduler\("
+            r"|\b\w*sched\w*\.(?:add_job|scheduled_job)\(|@(?:\w+\.)?periodic_task\b|\bbeat_schedule\b"
+            r"|\bcron\.schedule\(|\bnew\s+CronJob\(|\bscheduleJob\(|@Cron\(|\bRecurringJob\.AddOrUpdate"
+            r"|\bWithCronSchedule\(|\bTimerTrigger\b|\btimer_trigger\("
+        ),
+    ),
+)
 EXPOSE = re.compile(r"^\s*EXPOSE\s+(.+)$", re.IGNORECASE)
 URL_PORT = re.compile(r"ASPNETCORE_URLS\s*[=:]\s*\"?([^\"\s]+)")
 K8S_KIND = re.compile(r"^\s*kind:\s*(Service|Ingress)\b", re.MULTILINE)
 K8S_TYPE = re.compile(r"^\s*type:\s*(LoadBalancer|NodePort)\b", re.MULTILINE)
 
 
-def queue_calls(rel: str, text: str, lang: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def queue_calls(
+    rel: str, text: str, lang: str
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """The queue consumers, the publishers and the pollers on each line of a code file."""
     consumers: list[dict[str, Any]] = []
     publishers: list[dict[str, Any]] = []
+    pollers: list[dict[str, Any]] = []
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if line.startswith(("#", "//", "*")):
@@ -538,7 +578,20 @@ def queue_calls(rel: str, text: str, lang: str) -> tuple[list[dict[str, Any]], l
         elif found := PUBLISHER.search(line):
             publishers.append({"file": rel, "line": number, "lang": lang, "call": found.group(0).strip("(."),
                                "name": name})  # fmt: skip
-    return consumers, publishers
+        elif poller := poll(line):
+            kind, found = poller
+            named = found.groupdict()
+            pollers.append({"file": rel, "line": number, "lang": lang, "kind": kind, "call": snippet(found.group(0)),
+                            "name": named.get("name") or named.get("channel") or name})  # fmt: skip
+    return consumers, publishers, pollers
+
+
+def poll(line: str) -> tuple[str, re.Match[str]] | None:
+    """The kind of input a line pulls (a table, a folder, a schedule) and the match, or None."""
+    for kind, pattern in POLLERS:
+        if found := pattern.search(line):
+            return kind, found
+    return None
 
 
 def config_ports(rel: str, text: str) -> list[dict[str, Any]]:
@@ -618,7 +671,7 @@ def find(repo: Path, inventory: dict[str, Any] | None = None) -> dict[str, Any]:
     folders = containers.owners(services, inv["projects"])
     files = list_files(repo)
     result: dict[str, list[dict[str, Any]]] = {
-        k: [] for k in ("routes", "listeners", "consumers", "publishers", "ports", "commands", "auth_setup")
+        k: [] for k in ("routes", "listeners", "consumers", "publishers", "pollers", "ports", "commands", "auth_setup")
     }
     unparsed: list[str] = []
     for rel in files:
@@ -647,9 +700,10 @@ def find(repo: Path, inventory: dict[str, Any] | None = None) -> dict[str, Any]:
             found = cs_entries(rel, text) if lang == "csharp" else js_entries(rel, text, lang)
             for key, items in found.items():
                 result[key] += items
-        consumers, publishers = queue_calls(rel, text, lang)
+        consumers, publishers, pollers = queue_calls(rel, text, lang)
         result["consumers"] += consumers
         result["publishers"] += publishers
+        result["pollers"] += pollers
     result["ports"] += compose_ports(repo, inv["compose_files"])
     for items in result.values():
         for item in items:

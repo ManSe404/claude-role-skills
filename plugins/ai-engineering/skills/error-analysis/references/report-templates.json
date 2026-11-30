@@ -1064,7 +1064,6 @@
   "solution-brief": "report",
   "source-contract": "review",
   "source-profile": "review",
-  "take-over": "chain",
   "test-gap": "review",
   "threat-model": "review",
   "ticket-split": "report",
