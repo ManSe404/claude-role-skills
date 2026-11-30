@@ -91,7 +91,7 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-For every exit run `python3 "${CLAUDE_SKILL_DIR}/scripts/handoff.py" <folder> --markdown` (use `--lang en` or `--lang sr` for the reply’s language). Send its Markdown as the body of the final reply, including its approval and ownership lines. Keep each finding beside its numbered record link, including in a table, so the reader can open the evidence for that step directly. If validation fails, report the problems.
+For every exit run `python3 "${CLAUDE_SKILL_DIR}/scripts/handoff.py" <folder> --markdown` (use `--lang en` or `--lang sr` for the reply’s language). When the caller supplied an original repository checkout, pass its path with `--repo` to report its actual Git status and commit. Send its Markdown as the body of the final reply, including its approval and ownership lines. Keep each finding beside its numbered record link, including in a table, so the reader can open the evidence for that step directly. If validation fails, report the problems.
 Add the user’s specific decision, relevant case evidence or missing artifacts that the generated handoff could not establish. For executor plans, state what happened to the push, PR and merge separately using observed command results and recorded PR addresses. Label unverified actions unknown. An approval or proposed command alone establishes no publication.
 Use the plan's language (Serbian in Latin script). The run folder holds the records, `run.json`, `summary.md`, `report.md` and, at architecture and epic level, `report.html` (ADR 0022).
 

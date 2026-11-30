@@ -20,7 +20,8 @@ template; a run of it goes from a plan the person approves to one report.
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
 An incident handoff puts the first observed failure’s time, redacted diagnostic and source frame near the top
-when the triage record holds them.
+when the triage record holds them. Given the original repository path, the handoff reads Git status and HEAD
+and says whether the checkout is clean at the commit pinned when the run started. A blocked step with a recorded corrective recommendation carries that evidence into the planner handoff.
 
 The planner and take-over open the approval request with the checked plan’s process name, level and recorded
 reason for that level. The plan checker supplies this heading after validation. When a design run ends, the runner

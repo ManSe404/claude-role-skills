@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import render_page
+import worktree
 from design_handoff import design_markdown, inline
 from mission_from_plan import EXECUTORS, PROFILE_GATES
 from report import LANGUAGES, SEVERITIES, CannotRead, Json, Refused, Run, _where, language
@@ -106,6 +107,24 @@ def handoff(run: Run, lang: str, *, planner_command: bool = False) -> str:
         label = words("Continue with the planner", "Nastavak kod planera")
         argument = json.dumps(str(run.folder), ensure_ascii=False)
         message += f"\n\n**{label}**\n\n    /workflows:plan {argument}"
+        source, _, _ = block.partition(" ")
+        for name, record in run.records:
+            if name == source:
+                proposal = next(
+                    (
+                        inline(f.get("fix"))
+                        for f in sorted(record["findings"], key=lambda item: SEVERITIES.index(item["severity"]))
+                        if f.get("status") == "open" and f["tag"] == "fact" and inline(f.get("fix"))
+                    ),
+                    "",
+                )
+                if proposal:
+                    decision = words(
+                        "The planner decides how to address this recorded recommendation",
+                        "Planer odlučuje kako da reši ovu preporuku iz zapisa",
+                    )
+                    message += f"\n\n{decision} — {proposal} {linked_file(run.folder / 'records' / name)}"
+                break
     return message
 
 
@@ -211,9 +230,56 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
     return draft_line, clauses
 
 
-def markdown_handoff(run: Run, lang: str) -> str:
+def checkout_summary(run: Run, repo: Path, lang: str) -> str:
+    """Compare the explicitly supplied checkout to the commit on the run, without refreshing the index."""
+    where = inline(str(repo))
+    try:
+        head = worktree.git(repo, "--no-optional-locks", "rev-parse", "--verify", "HEAD")
+        state = worktree.git(
+            repo,
+            "--no-optional-locks",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.quotepath=true",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--ignore-submodules=none",
+        )
+    except worktree.Refused:
+        head = state = None
+    if head is None or state is None or head.returncode or state.returncode:
+        return (
+            f"Git nije potvrdio stanje radne kopije {where}."
+            if lang == "sr"
+            else f"Git could not verify checkout {where}."
+        )
+    commit = head.stdout.strip()
+    if state.stdout:
+        return (
+            f"Radna kopija {where} ima lokalne izmene na {commit}."
+            if lang == "sr"
+            else f"Checkout {where} has local changes at {commit}."
+        )
+    if commit == run.data.get("commit"):
+        return (
+            f"Radna kopija {where} je čista na početnom commitu procesa {commit}."
+            if lang == "sr"
+            else f"Checkout {where} is clean at the run's original commit {commit}."
+        )
+    return (
+        f"Radna kopija {where} je čista na {commit}. Početni commit procesa se ne poklapa ili nije zabeležen."
+        if lang == "sr"
+        else f"Checkout {where} is clean at {commit}. The original run commit differs or was not recorded."
+    )
+
+
+def markdown_handoff(run: Run, lang: str, repo: Path | None = None) -> str:
     """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
     lines = [handoff(run, lang, planner_command=True)]
+    if repo is not None:
+        lines.append(checkout_summary(run, repo, lang))
     design = design_markdown(design_evidence(run), lang)
     if design:
         lines.append(design)
@@ -266,12 +332,15 @@ def main() -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--lang", choices=LANGUAGES)
     parser.add_argument("--markdown", action="store_true", help="print the final handoff in Markdown")
+    parser.add_argument("--repo", type=Path, help="verify this original checkout for a Markdown handoff")
     args = parser.parse_args()
+    if args.repo is not None and not args.markdown:
+        parser.error("--repo requires --markdown")
     try:
         run = Run(args.folder, render_page)
         lang = language(run.data, args.lang)
         if args.markdown:
-            print(markdown_handoff(run, lang))
+            print(markdown_handoff(run, lang, args.repo))
             return 0
         result: dict[str, object] = {
             "handoff": handoff(run, lang),

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import ROOT
+from conftest import ROOT, git, make_repo
 
 SCRIPT = ROOT / "plugins/workflows/skills/run/scripts/handoff.py"
 EXAMPLE = ROOT / "tests/data/runs/2026-11-29-1015-architecture-assessment"
@@ -326,3 +326,32 @@ def test_only_a_blocked_handoff_includes_the_planner_command_for_this_folder(fol
     assert "**Nastavak kod planera**\n\n    " + command in markdown(renamed, "--lang", "sr")
     set_state(renamed, "cancelled")
     assert command not in markdown(renamed)
+
+
+def test_checkout_summary_verifies_head_clean_dirty_and_unavailable(folder: Path, tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "ledger", {"data.txt": "ledger"})
+    manifest = folder / "run.json"
+    data = json.loads(manifest.read_text())
+    head = git(repo, "rev-parse", "HEAD").strip()
+    data["commit"] = head
+    manifest.write_text(json.dumps(data))
+    index = (repo / ".git/index").read_bytes()
+    assert f"is clean at the run's original commit {head}" in markdown(folder, "--repo", str(repo))
+    assert (repo / ".git/index").read_bytes() == index
+    data["commit"] = "a" * 40
+    manifest.write_text(json.dumps(data))
+    assert "original run commit differs" in markdown(folder, "--repo", str(repo))
+    (repo / "untracked.txt").write_text("pending")
+    assert "ima lokalne izmene" in markdown(folder, "--repo", str(repo), "--lang", "sr")
+    assert "could not verify checkout" in markdown(folder, "--repo", str(tmp_path / "absent"))
+
+
+def test_planner_gets_the_recommendation_from_the_record_that_blocked_the_plan(folder: Path) -> None:
+    write_plan(folder, after="02", gate="the verdict of 02-code-audit.json")
+    record(folder, tone="bad")
+    path = folder / "records/02-code-audit.json"
+    data = json.loads(path.read_text())
+    data["findings"][0].update(tag="fact", status="open", fix="Restore compatibility for the retained ledger.")
+    path.write_text(json.dumps(data))
+    result = markdown(folder)
+    assert "The planner decides how to address this recorded recommendation — Restore compatibility" in result
