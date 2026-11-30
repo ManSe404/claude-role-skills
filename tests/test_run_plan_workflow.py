@@ -290,6 +290,18 @@ def test_a_blocked_step_goes_back_to_the_planner(tmp_path: Path) -> None:
 
 
 @needs_node
+def test_a_bad_finding_does_not_block_the_next_planned_step(tmp_path: Path) -> None:
+    prep = prepared(tmp_path)
+    responses = happy(tmp_path, prep)
+    responses["status after 01"] = status(("01", "codebase-map"), tone="bad")
+    out = run(tmp_path, responses, args=prep["folder"])
+    assert "02 code-audit" in labels(out)
+    assert "send back" not in labels(out)
+    step = prompt(out, "01 codebase-map")
+    assert "outside the approved plan" in step and "record the step as blocked" in step
+
+
+@needs_node
 def test_a_step_with_neither_record_nor_page_goes_back_to_the_planner(tmp_path: Path) -> None:
     prep = prepared(tmp_path)
     responses = happy(tmp_path, prep)

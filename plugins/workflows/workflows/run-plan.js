@@ -281,7 +281,7 @@ function stepPrompt(prep, step, where, code, missing, base) {
           `The change to read is the run's branch: the range ${base || '<its base>'}...run/${prep.run} in the worktree ${where}${base ? '' : ` (worktree.py status ${prep.repo} ${prep.run} names the base)`}, every commit of the run, never HEAD~1 alone and never the repository's own checkout, which holds the target branch. A skill that reads a change (change-review, impact, docs-draft) takes that range.`,
         ]
       : []),
-    'Read nothing else of the run and decide nothing outside your skill: the plan is approved, and what it does not cover goes back to the planner.',
+    'Stay within your step. Record its findings for the planned steps and gates. If completing your step requires work outside the approved plan, record the step as blocked and explain the change the planner must consider.',
     'If your skill writes a page instead of a record, write no record for it and answer with the page path.',
     'Answer with the record path, the page path (empty when none), whether run_folder.py add took the record, and any problems.',
     EVIDENCE,

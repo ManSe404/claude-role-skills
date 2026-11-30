@@ -97,9 +97,9 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    checks with `record_check.py` before it lands; `run_folder.py status` says where the run stands, so any runner can
    continue it ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)). Steps that do not read each other's
    records run in parallel. The runner reads only the records, never a step's context, and never plans: a blocked
-   step, a blocked gate or an approval's note that sends the run back goes back to the planner, which proposes a new
-   run (inserting a step into a running plan is not built). A step's findings, however grave, and what an approval
-   reports done outside the run do not stop it: the later steps and the gates judge them. A step after an executor reads the change as the range
+   step, a blocked gate, an approval that sends the run back, or work requiring a change to the approved plan returns
+   to the planner. The planner proposes a new run. Within the approved plan, the later steps and gates assess findings
+   and verify work an approval reports done outside the run. A step after an executor reads the change as the range
    `<base>...run/<run-id>` in the worktree. A step whose skill writes a page instead is stopped with "needs a record"
    and listed in the run's `summary.md`
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),

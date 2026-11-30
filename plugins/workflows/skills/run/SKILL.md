@@ -75,9 +75,9 @@ the current repository, from `run_folder.py list <repo>`.
    `merge` point, show the checks, the review's verdict and each executor's `work.publish`; on the yes run its
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
-8. Stop and go back to the planner only when a step or a gate is blocked, or an approval's note sends the run back:
-   `run_folder.py close <folder> --status blocked` (unless it is), and say why, with `/workflows:plan` and the folder.
-   Not for a step's findings, however grave, or for what an approval reports done: the later steps and gates judge them.
+8. Continue to the planned steps and gates that judge a finding or verify work an approval reports done. Stop when a
+   step or gate blocks, an approval sends the run back, or finishing the task requires changing the approved plan.
+   Run `run_folder.py close <folder> --status blocked` unless already blocked. Give the reason and `/workflows:plan` with the folder.
 9. When every step has run: `run_folder.py status <folder>`, then compose the summary: the summary and the
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
