@@ -5,7 +5,7 @@ and `scripts/` folder of each `SKILL.md`. Do not edit it by hand: change the man
 regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill writes, in words, is in
 [product/features/](../product/features/).
 
-11 packs, 63 skills.
+11 packs, 64 skills.
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
@@ -15,11 +15,11 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 | [data-architect](#data-architect) | 0.2.15 | 4 | nothing |
 | [data-engineer](#data-engineer) | 0.1.11 | 7 | nothing |
 | [software-architect](#software-architect) | 0.3.16 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.16 | 3 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.17 | 4 | nothing |
 | [solutions-architect](#solutions-architect) | 0.2.15 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
 | [data-analyst](#data-analyst) | 0.2.13 | 4 | nothing |
 | [data-scientist](#data-scientist) | 0.2.13 | 5 | nothing |
-| [workflows](#workflows) | 0.1.22 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
+| [workflows](#workflows) | 0.1.23 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/chain_status.py` and `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, lets its changes through only in the run's worktree and refuses a push (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -107,13 +107,14 @@ Four skills for software architects: arch-style, arch-c4, arch-review and arch-e
 
 ## cloud-architect
 
-Three skills for cloud architects: cloud-map, cloud-design and cloud-review. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, and review it against the provider's Well-Architected pillars. Each counts with its own scripts and writes a step record, which the report of its run draws.
+Four skills for cloud architects: cloud-map, cloud-design, cloud-review and iac-change. They draw the cloud infrastructure that exists from code in a repository with no login or from a read-only export, compare a brief across options with real prices, review it against the provider's Well-Architected pillars, and write the fixes a review accepted into the infrastructure code on a run's own branch, checked offline and never applied. Each counts with its own scripts and writes a step record, which the report of its run draws.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
 | [cloud-design](../../plugins/cloud-architect/skills/cloud-design/SKILL.md)<br>`/cloud-architect:cloud-design [brief file or text] [saved price table]` | Decides what a system should run on in the cloud and compares up to two variants or two clouds, costed from each provider's price list, with an ADR draft. | Use before building or moving a system to the cloud, when a brief arrives or a platform such as AKS or App Service is being picked. | `record` (`decision`) | `cloud_rules.py` | `cloud_prices.py`, `doc_check.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [cloud-map](../../plugins/cloud-architect/skills/cloud-map/SKILL.md)<br>`/cloud-architect:cloud-map [repository] [saved export]` | Draws cloud infrastructure from Terraform, Bicep, ARM, CloudFormation or a saved export as nested boxes, with request flows, what the internet reaches and drift between code and account. | Use when you inherit cloud infrastructure or must explain it, from infrastructure code or a read-only export, with no cloud login. | `record` (`map`) | none | `cloud_inventory.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
 | [cloud-review](../../plugins/cloud-architect/skills/cloud-review/SKILL.md)<br>`/cloud-architect:cloud-review [repository] [saved export] [brief or requirements]` | Reviews cloud infrastructure code or a saved export against the provider's Well-Architected pillars, with problems tied to file:line or a resource and what to fix first. | Use before a release, an audit or a takeover of cloud infrastructure. | `record` (`review`) | none | `cloud_inventory.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py` | pre |
+| [iac-change](../../plugins/cloud-architect/skills/iac-change/SKILL.md)<br>`/cloud-architect:iac-change [cloud-review record, or a run folder and step]` | Writes the fixes a cloud review accepted into Terraform, Bicep, ARM or CloudFormation on the run's branch, checks them offline and against the review again, and leaves the pull request for the merge approval. | Use when cloud-review findings or a cloud-design decision are accepted and the infrastructure code must change. It never deploys; problems not yet found go to cloud-review. | `record` (`report`) | `iac_validate.py` | `cloud_inventory.py`, `gates.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `worktree.py` | pre + executor |
 
 ## solutions-architect
 
@@ -149,7 +150,7 @@ Five skills for data scientists: ds-frame, ds-explore, ds-dataset, ds-evaluate a
 
 ## workflows
 
-The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature, plan-epic and bugfix, the first whose run changes code, on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
+The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature, plan-epic, bugfix, the first whose run changes code, on its own branch, and cloud-fix, which changes infrastructure code the same way; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|

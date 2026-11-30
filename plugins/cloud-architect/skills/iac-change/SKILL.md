@@ -69,9 +69,9 @@ run folder, a step number, the records to read and the run's worktree; the scope
 13. In a process, answer with the record's path: the runner runs the gates, `cloud-review` on the branch and, after
     the merge approval, the commands. Alone, write `RUN_FOLDER/summary.md` (what changed and closed, what waits, three
     to six sentences), `run_folder.py close RUN_FOLDER --status done`, `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py"
-    RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where `report.md` is. Then ask whether to push; on the
-    person's yes, in their own message, run `work.publish.commands` in WORKTREE (the body on the standard input of
-    `--body-file -`). The merge and the apply are theirs; then `worktree.py remove REPO RUN_ID`.
+    RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where `report.md` is (Markdown only at the task level). Then
+    ask whether to push; on the person's yes, in their own message, run `work.publish.commands` in WORKTREE (the body
+    on the standard input of `--body-file -`). The merge and the apply are theirs; then `worktree.py remove REPO RUN_ID`.
 
 ## Output
 

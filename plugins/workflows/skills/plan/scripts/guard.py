@@ -29,8 +29,8 @@ An executor never touches a cloud account either: the cloud command lines (az, a
 like), terraform or tofu plan, apply, destroy, import, refresh, state, output and console, and a read of a state,
 variable or parameter file or of a credentials folder in the home folder (~/.aws, ~/.azure, ~/.config/gcloud,
 ~/.terraform.d, ~/.kube) are refused (ADR 0013). Going online otherwise asks, as for every skill, so `terraform init`
-that fetches providers runs only on the person's click. The worktree root's variable and default and the form of a run id come
-from worktree.py beside this script, the one place that names them.
+that fetches providers runs only on the person's click. The worktree root's variable and default and the form of a run
+id come from worktree.py beside this script, the one place that names them.
 
 After the user's next message the guard steps aside, so what a skill does "after the yes" runs under the normal
 permission rules. The skill's turn is recorded per session in a small state file in the temp folder, and it is set
@@ -99,7 +99,9 @@ ACCOUNT_COMMANDS = {
     "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "helm", "pulumi", "cdk", "cdktf", "sam", "azd", "eksctl", "doctl",
 }  # fmt: skip
 IAC_PROGRAMS = {"terraform", "tofu"}
-IAC_ACCOUNT = {"plan", "apply", "destroy", "import", "refresh", "state", "output", "console", "taint", "untaint", "login"}
+IAC_ACCOUNT = {
+    "plan", "apply", "destroy", "import", "refresh", "state", "output", "console", "taint", "untaint", "login",
+}  # fmt: skip
 SECRET_SUFFIXES = (".tfstate", ".tfstate.backup", ".tfvars", ".tfvars.json", ".bicepparam")
 SECRET_HOMES = (".aws", ".azure", ".config/gcloud", ".terraform.d", ".kube")
 NETWORK_CODE = re.compile(r"\burllib\.request\b|\brequests\.(get|post|put|head|Session)\b|\bhttp\.client\b|\bsocket\.")

@@ -64,9 +64,9 @@ Section template: `review`. `section` holds what only the review shows: `title` 
 the commit and the export, `stats` (findings by severity, hits confirmed of hits read, pillars affected, public
 resources) and titled `blocks` in this order: Where they sit (`nested`, the problem spots flagged), By pillar (table:
 pillar, findings, highest severity, the one to fix first), Findings closed (table, only on a branch after
-`iac-change`), Code and deployment (table, only with an export), Order of
-the fixes (list), What to leave alone (list), What this review did not cover (list), Assumptions (list). The rest goes
-in the record's own fields, never in a block:
+`iac-change`), Code and deployment (table, only with an export), Order of the fixes (list), What to leave alone
+(list), What this review did not cover (list), Assumptions (list). The rest goes in the record's own fields, never in
+a block:
 
 - `findings`: high first, each with its place (a file and line, or `{"document": "<export file>"}` for a resource
   that exists only in the export, named in the evidence), its pillar first in the evidence, the fix and what makes it

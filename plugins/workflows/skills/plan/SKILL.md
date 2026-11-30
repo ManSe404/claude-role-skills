@@ -50,11 +50,11 @@ folder.
    work for this repository in the person's words, to specify and plan: "finance needs day totals from our API",
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
    or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
-   scheduled data load: "the nightly load failed"), `period` (a period that closes on a platform: "October has
-   closed"), or `repository` (a repository with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
-   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `request` and
-   `work-item` at epic (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace`
-   (`bugfix`), `alert` (`incident-run`) and `run-records` at task; `list` is the source.
+   scheduled data load), `period` (a period that closes on a platform: "October has closed"), `infra-findings` (cloud
+   review findings to carry out in the infrastructure code), or `repository` (a repository with no earlier run:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). The templates answer: `repository`,
+   `period` and `brief` at architecture, `request` and `work-item` at epic and feature, `table` at feature, `diff`,
+   `stack-trace` (`bugfix`), `alert`, `run-records` and `infra-findings` (`cloud-fix`) at task; `list` is the source.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
    - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, why: kind, level;

@@ -51,8 +51,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import cloud_inventory  # noqa: E402  (the skill's copy, beside this script)
-import gates  # noqa: E402
+import cloud_inventory
+import gates
 
 DEFAULT_TIMEOUT = 600.0
 # The variables that carry cloud or registry credentials; a validator never sees them.
@@ -311,8 +311,8 @@ def cmd_run(worktree: Path, files: Files, args: argparse.Namespace) -> tuple[dic
     results = run_all(worktree, validators(worktree, files, args.online), args.timeout)
     ran = [r for r in results if "result" in r]
     failed = [r["name"] for r in ran if not r["passed"]]
-    not_run = [{"name": r["name"], "command": r["command"], "status": r["status"], "why": r["why"]} for r in results]
-    not_run = [n for n in not_run if n["status"] in ("missing", "skipped")]
+    keys = ("name", "command", "status", "why")
+    not_run = [{k: r[k] for k in keys} for r in results if r["status"] in ("missing", "skipped")]
     status = "failed" if failed else "passed" if ran else "none-ran"
     output: dict[str, Any] = {"status": status, "worktree": str(worktree), "files": vars(files), "validators": results}
     output["tests"] = [{"command": r["command"], "result": r["result"], "summary": r["summary"]} for r in ran]
@@ -352,7 +352,9 @@ def hits_of(data: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
 
 
 def broken(data: dict[str, Any]) -> dict[str, str]:
-    return {str(u.get("file")): str(u.get("detail")) for u in data.get("unresolved", []) if u.get("kind") == "parse-error"}
+    return {
+        str(u.get("file")): str(u.get("detail")) for u in data.get("unresolved", []) if u.get("kind") == "parse-error"
+    }
 
 
 def cmd_closes(before_path: Path, after_path: Path) -> tuple[dict[str, Any], int]:
@@ -368,7 +370,8 @@ def cmd_closes(before_path: Path, after_path: Path) -> tuple[dict[str, Any], int
         keys = ("family", "check", "pillar", "resource", "name", "what")
         return {k: hit.get(k) for k in keys} | {"where": place(hit)}
 
-    closed, unparsed = [], []
+    closed: list[dict[str, Any]] = []
+    unparsed: list[dict[str, Any]] = []
     for key, hit in old.items():
         if key in new:
             continue
@@ -376,14 +379,20 @@ def cmd_closes(before_path: Path, after_path: Path) -> tuple[dict[str, Any], int
         (unparsed if hit.get("file") in newly_broken else closed).append(entry)
     kept = [short(hit) | {"now": place(new[key])} for key, hit in old.items() if key in new]
     added = [short(hit) for key, hit in new.items() if key not in old]
-    output = {"closed": closed, "kept": kept, "new": added, "not_parsed": newly_broken, "hidden_by_parse": unparsed}
-    output["counts"] = {"before": len(old), "after": len(new), "closed": len(closed), "kept": len(kept)}
-    output["counts"] |= {"new": len(added), "not_parsed": len(newly_broken)}
+    output: dict[str, Any] = {"closed": closed, "kept": kept, "new": added, "not_parsed": newly_broken}
+    output["hidden_by_parse"] = unparsed
+    output["counts"] = {
+        "before": len(old),
+        "after": len(new),
+        "closed": len(closed),
+        "kept": len(kept),
+        "new": len(added),
+        "not_parsed": len(newly_broken),
+    }
     bad = bool(added or newly_broken)
     output["status"] = "failed" if bad else "ok"
-    output["message"] = (
-        f"{len(closed)} hit(s) gone, {len(kept)} kept, {len(added)} new"
-        + (f"; {len(newly_broken)} file(s) no longer parse, so their hits are not closed" if newly_broken else "")
+    output["message"] = f"{len(closed)} hit(s) gone, {len(kept)} kept, {len(added)} new" + (
+        f"; {len(newly_broken)} file(s) no longer parse, so their hits are not closed" if newly_broken else ""
     )
     return output, 1 if bad else 0
 
