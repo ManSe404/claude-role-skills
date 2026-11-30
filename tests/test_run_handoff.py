@@ -270,7 +270,7 @@ def test_handoff_separates_test_evidence_from_operational_signoff(folder: Path) 
     path.write_text(json.dumps(record))
     result = markdown(folder)
     assert "1/5 acceptance criteria to a named test" in result
-    assert "Named manual tests: 1" in result and "Check commands: 1" in result
+    assert "Named manual tests: 1" in result and "Declared check commands: 1" in result
     assert "Criteria with unconfirmed test references: 2" in result
 
 

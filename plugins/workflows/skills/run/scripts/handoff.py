@@ -202,7 +202,7 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
         else:
             mapping = f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test."
         for kind, en, sr in (
-            ("command", "Check commands", "Komande za proveru"),
+            ("command", "Declared check commands", "Navedene komande za proveru"),
             ("manual", "Named manual tests", "Imenovani ručni testovi"),
             ("unspecified", "Criteria with unconfirmed test references", "Kriterijumi sa nepotvrđenom vezom do testa"),
         ):

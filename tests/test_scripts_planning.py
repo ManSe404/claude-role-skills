@@ -192,6 +192,7 @@ def test_spec_check_refuses_what_the_rules_forbid(tmp_path: Path, old: str, new:
         ("`approval` in `finance.xlsx`", False),
         ("`docs/decisions.md#sign-off`", False),
         ("case `odbij duplikat` u `prijem/provere.t`", True),
+        ("case `Zatvori porudžbinu` u `isporuka/Provere`", True),
         ("Manual `summary` — review the totals → sign-off", False),
         ("`LedgerTests.RejectsDuplicate` (new)", True),
         ("`orders: stored credit` in `spec/ledger.feature`", True),

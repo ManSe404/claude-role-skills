@@ -11,7 +11,7 @@ Evidence = Literal["named", "command", "manual", "unspecified"]
 SELECTOR = re.compile(r"[\w./-]+::[^\s`]+|(?:\w+\.)*[A-Z]\w*#\w+|[\w.]+(?:Tests?|Specs?)\.[\w.]+")
 TEST_NAME = re.compile(r"(?:test_|spec_)\w+|(?:[Tt]est|[Ss]pec)[A-Z]\w*|\w+_(?:test|spec)")
 # A quoted name plus its source also covers descriptive test names and framework-specific identifiers.
-LOCATED_NAME = re.compile(r"^(?:(test|case|scenario|slučaj)\s+)?`[^`]+`\s+(?:in|u)\s+`([^`]+\.\w+(?::\d+)?)`", re.I)
+LOCATED_NAME = re.compile(r"^(?:(test|case|scenario|slučaj)\s+)?`[^`]+`\s+(?:in|u)\s+`([^`\n]+)`", re.I)
 TEST_SOURCE = re.compile(r"(?:^|[/_.-])(?:tests?|specs?|features?)(?:[/_.-]|$)|(?:Test|Spec)s?\.")
 MANUAL = re.compile(r"^(?:manual|ručni|rucni)\s+`[^`]+`\s*[—\u2013-]\s*(\S.*?)\s*→\s*(\S.*)$", re.I)
 COMMAND_LABEL = re.compile(r"^(?:command|komanda)\s+`[^`\n]+`(?:\s|$)", re.I)
