@@ -14,7 +14,9 @@ the commands and their flags are in [reference/cli.md](../reference/cli.md#the-p
 
 The planner sets the level, picks the template, drafts the plan, checks it and shows it to you with its cost: the
 steps in order, which run together, the steps it dropped and why, the gates and the approvals. It makes the run folder,
-`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`, outside the repository. Nothing has run yet.
+`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`, outside the repository. Nothing has run yet. Which template answers which
+task is in [The templates](#the-templates) below; while every template is a draft, the planner proposes the one its
+rule matches and your yes starts it by name.
 
 ## 2. Approve
 
@@ -38,11 +40,17 @@ later one or a session left running on its own.
 `/workflows:run <run folder>` (or the planner starts it after your yes). The runner starts each step in its own
 subagent with the records it reads, adds each record, writes each step's tokens into its record with
 `run_folder.py cost` (the Agent tool gives the runner each subagent's usage, which the subagent cannot see), runs the
-gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. At the
-`level` point of `plan-feature` or `plan-epic`, give your yes with your name: the runner then writes the item file you
-approved into the repository and runs `tracker.py apply` on the split's `work-items.json` with that name, which writes
-to the tracker only when the profile's `tracker.write` is `approved` ([ADR 0021](../adr/0021-the-tracker-writer.md)).
-It suits a short run: you see each step end and can answer at once. Its context stays small, because it reads only the records ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. Before the
+first executor step it makes the run's worktree (`worktree.py`), where the executor commits on `run/<run-id>`; a step
+after it reads the change as `<base>...run/<run-id>`, not your checkout. At the `level` point of `plan-feature` or
+`plan-epic`, give your yes with your name: the runner runs `tracker.py apply --links-later` on the split's
+`work-items.json` with that name, which writes to the tracker only when the profile's `tracker.write` is `approved`
+([ADR 0021](../adr/0021-the-tracker-writer.md)), and `write-docs` then writes the item file with those links on the
+run's branch. At the `merge` point it shows the checks, the review's verdict and the pull request the executor wrote;
+on your yes it pushes the branch, opens the pull request and writes its address into the executor's record
+(`run_folder.py published`), so the report shows it. Merging stays yours. It suits a short run: you see each step end
+and can answer at once. Its context stays small, because it reads only the records
+([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 
 ### Way 2: the workflow script
 
@@ -51,14 +59,20 @@ It suits a short run: you see each step end and can answer at once. Its context 
 progress. It does what the runner does, with the steps of a parallel group running at the same time:
 
 1. one agent reads where the run stands (`run_folder.py status`) and checks the plan against its template
-   (`process_check.py check-plan`); for a plan that changes code another makes the run's worktree (`worktree.py`);
+   (`process_check.py check-plan`); for a plan with an executor step another makes the run's worktree
+   (`worktree.py`); an approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
+   your branch and not a worktree made from the target;
 2. one agent per step, with the step's skill, the run's ask, the records it reads and the record it writes, which it
-   adds with `run_folder.py add`;
+   adds with `run_folder.py add`; a step after the executor reads the run's branch as `<base>...run/<run-id>`;
 3. after each group, `run_folder.py status` checks that every step's record was added;
 4. the gates the plan names, after their step: `gates.py`, or a step's verdict;
 5. after a yes at the `level` point, one agent runs `tracker.py apply --links-later` on `work-items.json` with the
    name of the approval, before `write-docs` writes the item file on the run's branch with the links;
-6. at the end `summary.md` from the records, the run closed when every step has its record, then `report.py`.
+6. after a yes at the `merge` point, one agent runs the executor's `work.publish` commands (the push and
+   `gh pr create`) in the worktree and writes the address into its record with `run_folder.py published`, before the
+   next step or the report;
+7. at the end `summary.md` from the records, the run closed when every step has its record and no approval waits,
+   then `report.py`.
 
 A workflow takes no input once it runs, so the script stops where the runner would ask: at an approval point, a
 blocked step, a step that left no record, or a gate that failed three times or cannot run. It returns a status and
@@ -86,8 +100,9 @@ Ask the `run` skill to write it (in this repository, `python3 shared/mission_fro
 | In the mission | From the plan |
 |---|---|
 | `name`, `goal` | the run id, and the plan's ask |
-| `branch` | `run/<run-id>` when the plan changes code; none for a read-only plan, so Mission Control takes the branch checked out at the start |
+| `branch` | `run/<run-id>` when the plan holds an executor step; none for a read-only plan (an approval alone, such as `ship-change`'s wait for your merge, makes none), so Mission Control takes the branch checked out at the start |
 | a criterion per step | its record exists, passes `record_check.py`, was added to the run and ended done (`mission_from_plan.py check --step NN`) |
+| a criterion per approval during the run | after the step it follows (the scope of `bugfix` or `data-incident`, the level of `plan-feature`, the merge): your yes is recorded in the plan (`check --approval POINT --after NN`); only `run_folder.py approve` with your yes passes it, so the mission is not done while the run waits for you |
 | a criterion per gate command | the gate's command (the profile's commands for a gate on them), run as it is on the commit |
 | a criterion per verdict gate | the step's verdict is not bad (`check --verdict NN`) |
 | a criterion for the report | `report.md` exists, and `report.html` at the architecture and epic level |
@@ -113,6 +128,10 @@ When to start it:
 The run is done when `mission-control status` exits 0 with no warning lines. Finishing the mission is yours, after you
 have looked.
 
+A run that stops for you in the middle stays one mission: its approval criterion fails until you give the yes, and
+the steps after it fail until they have run. A second mission file is not needed, because the criteria read the run
+folder, which changes as the run goes on.
+
 What a mission cannot do yet:
 
 - Mission Control sees commits, not the run folder: a record added after the last commit is seen at the next commit,
@@ -135,3 +154,29 @@ Whichever way you start, the run folder is the hand-over: `run_folder.py status 
 their records, and every way skips them. What is not tried yet: no mission has run in Mission Control on a real run,
 and the workflow script has run only offline in the tests, with every agent answered from a scenario
 ([roadmap](../roadmap.md#phase-3-the-pilot-in-mission-control)).
+
+## The templates
+
+Fourteen templates, in `plugins/workflows/processes/`. Every run first stops for your yes to the plan; the table says
+where else it stops and what you decide there. A step marked "when" runs only when the repository (or, for
+`new-solution`, the brief's framing) has what it names; the plan says which steps it dropped and why. The executors
+change files only on `run/<run-id>` in the run's worktree; after your merge yes the runner pushes that branch and
+opens the pull request, and merging stays yours. Every template is a draft until its eval passes
+([roadmap](../roadmap.md#the-process-templates)).
+
+| Template | Ask it, for example | Steps | Where it stops for you | Ends in |
+|---|---|---|---|---|
+| `architecture-assessment` | "assess this repository before we take it over", "preuzimamo ovaj repo, proceni ga" | codebase-map, arch-c4, code-audit with dependency-audit, test-gap; data-review, cloud-review and ai-review when the repository has data, cloud or AI code; security-audit and threat-model when it takes outside input | the plan only | a read-only report, HTML beside the Markdown |
+| `platform-month` | "October has closed on the data platform: do the monthly review" | data-quality with data-cost, then data-product when a served table gained consumers | the plan only | a read-only report: what to stop, what to fix, who decides |
+| `model-build` | "do we need a model for churn", "napravi EDA za ovu tabelu" | ds-frame, ds-explore, then ds-dataset and ds-evaluate when there is a split or predictions, ds-experiment when there is an experiment | the plan only | a read-only report with the call: ship, do not ship or inconclusive |
+| `new-solution` | "here is the client brief for a claims platform" | solution-brief; ai-pattern, data-platform and arch-style for the areas the brief needs; ai-stack after ai-pattern (a "nothing to pick" record when no model is needed); cloud-design; solution-blueprint; arch-review with threat-model | after solution-brief: you confirm the framing and its areas | a report with the joined design, its conflicts and its ADR drafts, which reach the repository only on your yes |
+| `plan-epic` | "plan the order tracking epic across the API, the web shop and the app" | codebase-map when the repository has no map, impact, feature-spec (the epic file), ticket-split in its epic mode (the features), write-docs | after feature-spec (the epic file), after ticket-split (the cut into features, then the tracker writer), and the merge of the epic file | the epic file on the run's branch and its pull request; each feature is then planned with `plan-feature` |
+| `plan-feature` | "finance needs the day's totals from our API; plan it" | codebase-map when the repository has no map, impact, feature-spec, ticket-split, estimate, write-docs | after feature-spec (the feature file), after estimate (the tasks and their ranges, then the tracker writer), and the merge of the feature file | the feature file on the run's branch and its pull request; each task is then built with `deliver-feature` |
+| `document-repo` | "document this repository", "dokumentuj repo" | codebase-map, arch-c4, docs-draft (the whole docs set), write-docs | after docs-draft (you accept the drafts and the moves), and the merge | the docs set on the run's branch, old documents moved with `git mv`, and its pull request |
+| `ship-change` | "review this pull request before I merge it", "pregledaj ovaj PR" | impact, change-review with bug-hunt when a test report fails, docs-draft, then release when the repository releases by tags | when it releases by tags: after docs-draft, until you have merged your branch | a report on your own branch; change-review's request changes stops the run before the documents |
+| `bugfix` | "the import crashes on my machine with this traceback, fix it", "test_importer pada od jutros, popravi" | bug-hunt, fix (gated by the repository's checks), change-review (gated by its verdict) | after bug-hunt (you accept the root cause and the fix), and the merge | the fix with its regression test on the run's branch and its pull request |
+| `incident-run` | "prod is down, the payment API returns 500", "stigao je alarm za bazu" | incident-triage, bug-hunt, fix (gated by the checks), change-review (gated by its verdict), postmortem | after bug-hunt (the cause and the fix; the mitigation stays yours), and the merge, before the postmortem | the fix's pull request, then the postmortem, which reaches the repository on your yes |
+| `deliver-feature` | "build ticket 42 of the approved feature" | implement (gated by the checks), change-review (gated by its verdict) | the merge | one task ticket built with a test per criterion on the run's branch, and its pull request; one run per ticket, in the feature plan's order |
+| `dependency-upgrade` | "upgrade the dependencies", "ažuriraj zavisnosti" | dependency-audit, upgrade-deps (gated by the checks), change-review (gated by its verdict) | after dependency-audit (you name the wave, the first by default), and the merge | one upgrade wave on the run's branch and its pull request; each later wave is a run of its own |
+| `cloud-fix` | "the cloud review is in; fix F5 and F18 in the Terraform" | cloud-review, iac-change (gated by the checks), cloud-review again on the branch (gated on the findings closed) | after cloud-review (you name the findings to fix), and the merge | the infrastructure change on the run's branch and its pull request; nothing is planned or applied against an account |
+| `data-incident` | "the nightly load failed; the run records are in ops/" | pipeline-incident, source-contract when the repository holds a contract, data-quality (its verdict is the gate) | after pipeline-incident (you approve the workaround, and the team reruns the load) | a report: the root cause, the workaround and which tables are safe; the fix itself goes through `bugfix` |

@@ -2,7 +2,7 @@
 
 ## Question
 
-What happens from a request to the page, and where does the guard hook act?
+What happens from a request to the step record and its report, and where does the guard hook act?
 
 ## Diagram
 
@@ -12,8 +12,9 @@ sequenceDiagram
   participant CC as Claude Code
   participant G as scripts/guard.py (hook)
   participant S as the skill's scripts
-  participant R as scripts/render_page.py
-  participant P as Pages folder
+  participant RF as scripts/run_folder.py
+  participant RP as scripts/report.py
+  participant P as Run folder
 
   U->>CC: a request, or /PACK:SKILL
   CC->>CC: pick the skill by its description and when_to_use, load SKILL.md, register its hooks
@@ -27,21 +28,24 @@ sequenceDiagram
       G-->>CC: the output with e-mail addresses, IBANs and JMBGs removed
     end
   end
-  CC->>P: write SKILL-DATE.json
-  CC->>R: PAGE.json -o PAGE.html, and --md -o PAGE.md for a note
-  R->>P: the page and the note, one self-contained file each
-  CC->>R: --index on the pages folder
-  R->>P: index.html
-  CC-->>U: the verdict and where to open the page
+  CC->>RF: new REPO SKILL --level L --git REPO (run alone; in a process the runner gave the folder)
+  RF->>P: run.json with the repository's commit
+  CC->>P: records/NN-SKILL.json, checked with record_check.py
+  CC->>RF: add FOLDER RECORD.json
+  CC->>P: summary.md (run alone)
+  CC->>RF: close FOLDER --status done (run alone)
+  CC->>RP: FOLDER --summary FOLDER/summary.md (run alone)
+  RP->>P: report.md, and report.html at the architecture and epic level
+  CC-->>U: the verdict and where to open the report
   U->>CC: next message: the guard steps aside, normal permissions apply
 ```
 
 ## Notes
 
 The guard runs on every tool call during the turn that invoked the skill. The data skills (guard called with
-`personal`) also pass Bash and Read output through the guard after the call. The steps in words are in
-[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today). A skill moved to step records (the steps of
-every process template, the ten of the architecture assessment among them, and the packs moved so far) ends
-differently: instead of rendering a page, it writes its record into a run folder and, run alone, makes a run of one
-step and renders that run's report with `report.py`
-([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)).
+`personal`) also pass Bash and Read output through the guard after the call; an executor's guard runs in `executor`
+mode, which lets a change through only in the run's worktree. The steps in words are in
+[architecture/runtime.md](../architecture/runtime.md#a-skill-run-today). Every skill of the ten role packs runs this
+way ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)); in a process the runner
+makes the run folder, and the step only writes and adds its record. The seven chains still end in a page, drawn by
+`render_page.py` into the pages folder ([flow-workflow-chain.md](flow-workflow-chain.md)).

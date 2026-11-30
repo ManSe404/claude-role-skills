@@ -56,17 +56,21 @@ and comes only with the plugin.
 Type `/workflows:plan <task>` (for example `/workflows:plan architecture assessment of this repository`). The planner
 sets the level, picks the process template, writes the plan into a run folder under the pages folder and shows it
 with its cost; nothing runs until you say yes. On your yes it records the approval and starts `/workflows:run` with
-the run folder, which carries the plan out step by step and ends in a summary and the report. With the `workflows`
-plugin installed, a plain request that reads as such work (a bug, a review, documentation, an incident, a brief) gets
-a nudge toward the planner; small edits stay with Claude. The planner picks the process by the kind of input and the
+the run folder, which carries the plan out step by step and ends in a summary and the report; a run that changes
+code works on its own branch in a worktree and stops for your merge approval before it pushes and opens the pull
+request. The fourteen templates, and where each stops for you, are in
+[running-a-process.md](running-a-process.md#the-templates). With the `workflows` plugin installed, a plain request
+that reads as such work (a bug, a review, documentation, an incident, a brief, a dependency upgrade) gets a nudge
+toward the planner; small edits stay with Claude. The planner picks the process by the kind of input and the
 level; every process is a draft until its eval passes, so it proposes the one its rules point to and your yes starts
 it, or you name the process in the task.
 
-## Where the pages go
+## Where the records and reports go
 
 Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<repo>/` when the variable is not set.
-Each page sits next to its JSON, so a later run can compare. Every run refreshes `index.html` in the pages folder,
-which lists every page under it, and every run of a process, `<repo>/runs/<run-id>/`, with a link to its report.
+Every run, of a process or of one skill alone, is a run folder, `<repo>/runs/<run-id>/`, with its records, its
+summary and its report; a chain's page sits next to its JSON, so a later run can compare. `render_page.py --index`
+writes `index.html` in the pages folder, which lists every page and every run under it, with a link to its report.
 
 `CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
 ([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set
@@ -77,9 +81,10 @@ the code that reads it: [reference/configuration.md](../reference/configuration.
 
 The process system reads one profile per repository: its git flow, the language of its documents and reports, the
 coding standard, the work tracker and whether a process may write to it, and the gate commands
-([ADR 0018](../adr/0018-the-repository-profile.md)). No skill reads it yet; the gate script (`shared/gates.py`) takes
-`gates.commands` from it, the tracker writer (`shared/tracker.py`) takes `tracker`, and the executor skills and the
-report renderer will. `shared/profile.py` builds it from three layers, each overriding the one before field by field (a
+([ADR 0018](../adr/0018-the-repository-profile.md)). The run records it in `run.json`; the gate script
+(`shared/gates.py`) takes `gates.commands` from it, the tracker writer (`shared/tracker.py`) `tracker`, the report
+renderer `language.reports`, the worktree helper `git.target`, and the executor skills the commit convention and the
+work-item reference. `shared/profile.py` builds it from three layers, each overriding the one before field by field (a
 table such as `tracker.types` key by key, a list such as `gates.commands` whole):
 
 1. **The built-in default**, [shared/profile-default.toml](../../shared/profile-default.toml): the GitHub flow.

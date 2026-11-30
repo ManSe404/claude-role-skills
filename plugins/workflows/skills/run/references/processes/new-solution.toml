@@ -65,7 +65,7 @@ steps = [
 
 # The blueprint joins the run's records (join_facts.py on the run folder), names every conflict with the side it
 # recommends and orders what to do first: the plan the children start from. The epics themselves are planned when the
-# person asks; the skills that split them (feature-spec, ticket-split) are planned (roadmap phase 5).
+# person asks, each in a plan-epic or plan-feature run of its own (feature-spec, ticket-split).
 [phases.plan]
 steps = [
   { skill = "solution-blueprint", reads = ["solution-brief", "ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"] },

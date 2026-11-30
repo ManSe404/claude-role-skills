@@ -4,12 +4,13 @@ For a person or an agent who will work on this repository. Each step links the d
 page only gives the order.
 
 1. **What and why.** Read [product/vision.md](../product/vision.md) and the [glossary](../product/glossary.md):
-   the role packs are the catalogue of steps, and the process system (partly built: the planner, the runner, thirteen templates and the executor skills `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`) composes them.
+   the role packs are the catalogue of steps, and the process system (built: the planner, the runner, fourteen templates, all drafts until their evals pass, and the
+   executor skills `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`) composes them.
 2. **The rules.** Read [CLAUDE.md](../../CLAUDE.md): the layout, the rules for a skill, the checks.
 3. **Set up and check.** `make install`, then `make check` ([development.md](development.md)). Everything is offline
    and needs no key.
-4. **See a page.** Render an example and open it in a browser:
-   `python3 shared/render_page.py plugins/ai-architect/skills/ai-architecture/references/example.json -o "$(mktemp -d)/page.html"`.
+4. **See a report.** Render the example run's report outside the repository and open `report.html` in a browser:
+   `d="$(mktemp -d)" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$d/" && python3 shared/report.py "$d/2026-11-29-1015-architecture-assessment" --html yes`.
 5. **Run a skill's scripts on a fixture.** Build one, then run the scripts a skill's Steps name:
    `python3 fixtures/build_fixture.py acme-orders "$(mktemp -d)/acme-orders"`; the commands are in
    [reference/cli.md](../reference/cli.md) and in the skill's `SKILL.md`.

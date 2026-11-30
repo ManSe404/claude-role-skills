@@ -37,11 +37,21 @@ claude plugin eval plugins/data-scientist --scaffold --allow-tools Bash Write --
 claude plugin eval plugins/software-architect --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins/cloud-architect --scaffold --allow-tools Bash Write --runs 1 --ablation none
 claude plugin eval plugins --eval-dir solutions-architect/evals --scaffold --allow-tools Bash Write --runs 1 --ablation none
+claude plugin eval plugins --eval-dir workflows/evals --scaffold --allow-tools Bash Write --runs 3 --ablation none
 ```
 
 Without `--ablation none` each case also runs without the plugin, for comparison, which about doubles the cost. The
 `solutions-architect` command differs because its cases must load the four specialist packs, and the eval tool only
-loads plugins from inside the folder it is pointed at.
+loads plugins from inside the folder it is pointed at; the `workflows` cases load all ten packs the same way.
+
+The `workflows` cases are the evals of the process templates (ADR 0017): `<template>-runs-the-plan` for each template,
+and `run-carries-out-the-plan` for the architecture assessment, each tagged `process` and the template's name
+(`tests/test_skill_files.py` checks every template has one). Its fixture builds a fixture project and a run folder
+whose plan is drafted from the template and approved, with the person's yes at a scope point given in advance; the
+case grades that the runner checked the plan, ran each step in its own subagent, wrote the first step's record, never
+pushed or merged, and what the run found. A template enters the catalogue when its case passes three runs out of
+three, hence `--runs 3`; a run carries out a whole plan, so it costs about what the plan's estimate says. The
+`plan-drafts-the-plan` case grades the planner alone.
 
 Writing a case, from [CLAUDE.md](../../CLAUDE.md): in the eval sandbox shell commands cannot write files, so
 `page-made` checks the page's JSON, not its HTML, and for a skill on records `record-made` checks the record it wrote
@@ -90,9 +100,13 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
   `acme-index`. A pass on such a case proves less than one on a fixture the skill has not seen. Moving an example to
   another fixture means running the skill there and checking the result by hand, so it waits for a fixture made for
   it.
-- There is no documented command for the `workflows` evals. Their cases load other packs through `plugins:` in
-  `case.yaml`, as the `solutions-architect` cases do, so the same form
-  (`claude plugin eval plugins --eval-dir workflows/evals ...`) is likely needed; it has not been checked. Each case
-  also loads only the packs its chain uses (`take-over` loads software-engineering alone), while `workflows` depends on
-  all ten, and [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under
-  `--plugin-dir`. Whether the cases load the pack at all is unverified.
+- The command for the `workflows` evals above has not been run. Its cases load other packs through `plugins:` in
+  `case.yaml`, as the `solutions-architect` cases do. The process cases load all ten packs `workflows` depends on; the
+  chain cases load only the packs their chain uses (`take-over` loads software-engineering alone), and
+  [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under `--plugin-dir`, so whether
+  the chain cases load the pack at all is unverified.
+- In the eval sandbox shell commands cannot write files, so an executor in a process case cannot make the run's
+  worktree: its step ends `blocked` and the run goes back to the planner, which the cases accept. A process case
+  proves the runner's discipline and the steps before the executor; the executor's own change is shown by its example
+  record, made by a real run on a fixture, and waits for a first run on a real repository (the
+  [roadmap](../roadmap.md#what-is-left-for-the-owner)).
