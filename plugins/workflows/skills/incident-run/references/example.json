@@ -2,7 +2,7 @@
   "skill": "incident-run",
   "archetype": "chain",
   "title": "acme-orders: incident run",
-  "subtitle": "The incident run chain on acme-orders: each step's page, what it found, what is still open, and whether the chain is done.",
+  "subtitle": "The incident run chain on acme-orders: each step's record, what it found, what is still open, and whether the chain is done.",
   "meta": {
     "project": "acme-orders",
     "date": "2026-11-11",
@@ -49,22 +49,22 @@
           "items": [
             {
               "title": "incident-triage · 2026-11-11 · risk",
-              "where": "incident-triage-2026-11-11.json",
+              "where": "runs/2026-11-11-0900-incident-triage/records/01-incident-triage.json",
               "text": "Severity 2: the daily import has exited with an error since 06:00; 1,340 orders not imported; the last change before it is 49bc16d."
             },
             {
               "title": "bug-hunt · 2026-11-11 · ok",
-              "where": "bug-hunt-2026-11-11.json",
+              "where": "runs/2026-11-11-0930-bug-hunt/records/01-bug-hunt.json",
               "text": "Root cause: 49bc16d removed decimal-comma parsing and its test; prices like 12,50 raise. Regression test written."
             },
             {
               "title": "change-review · 2026-11-11 · ok",
-              "where": "change-review-2026-11-11.json",
+              "where": "runs/2026-11-11-1000-change-review/records/01-change-review.json",
               "text": "The fix restores the parser and the test; one medium finding on logging."
             },
             {
               "title": "postmortem · 2026-11-11 · watch",
-              "where": "postmortem-2026-11-11.json",
+              "where": "runs/2026-11-11-1030-postmortem/records/01-postmortem.json",
               "text": "Timeline with sources; four actions, one without an owner."
             }
           ]

@@ -22,6 +22,9 @@ TEMPLATE = tomllib.loads((PROCESSES / "architecture-assessment.toml").read_text(
 MODEL_BUILD = tomllib.loads((PROCESSES / "model-build.toml").read_text(encoding="utf-8"))
 DATA_INCIDENT = tomllib.loads((PROCESSES / "data-incident.toml").read_text(encoding="utf-8"))
 PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(encoding="utf-8"))
+SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding="utf-8"))
+INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
+NAMES = ["architecture-assessment", "data-incident", "incident-run", "model-build", "platform-month", "ship-change"]
 SCHEMAS = record_check.Schemas(ROOT / "shared")
 SKILLS = {p.parent.name for p in ROOT.glob("plugins/*/skills/*/SKILL.md")}
 RUN = "2026-11-29-2200-architecture-assessment"
@@ -58,9 +61,7 @@ def test_every_template_passes_and_names_its_file() -> None:
     code, out = cli("check")
     assert code == 0, out
     assert out["catalogue"]["found"] and out["catalogue"]["skills"] == len(SKILLS)
-    assert [Path(t["file"]).name for t in out["templates"]] == [
-        "architecture-assessment.toml", "data-incident.toml", "model-build.toml", "platform-month.toml"
-    ]  # fmt: skip
+    assert [Path(t["file"]).name for t in out["templates"]] == [f"{name}.toml" for name in NAMES]
     assert all(t["warnings"] == [] for t in out["templates"])
 
 
@@ -169,6 +170,50 @@ def test_the_platform_month_template_is_an_assessment_at_the_architecture_level(
     assert problems(PLATFORM_MONTH, "platform-month.toml") == []
 
 
+def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() -> None:
+    """A change brought to the merge is execution at the task level (ADRs 0011, 0020); the review's verdict is the gate
+    (ADR 0017), and the run changes nothing while no executor exists (ADR 0013)."""
+    steps = pc.steps_of(SHIP_CHANGE)
+    assert [(s["skill"], s["phase"]) for s in steps] == [
+        ("impact", "assess"),
+        ("change-review", "check"),
+        ("bug-hunt", "check"),
+        ("docs-draft", "check"),
+    ]
+    assert {s["skill"]: s.get("parallel_group") for s in steps if "parallel_group" in s} == {
+        "change-review": "review",
+        "bug-hunt": "review",
+    }
+    assert {s["skill"]: s["when"] for s in steps if "when" in s} == {"bug-hunt": "failing"}
+    assert (SHIP_CHANGE["family"], SHIP_CHANGE["level"], SHIP_CHANGE["inputs"]) == ("execution", "task", ["diff"])
+    assert SHIP_CHANGE["changes_code"] is False and "no executor" in SHIP_CHANGE["phases"]["do"]["none"].lower()
+    assert SHIP_CHANGE["gates"] == [{"name": "review verdict", "after": "change-review", "check": "change-review"}]
+    assert SHIP_CHANGE["report"]["base"] == "execution"
+    assert problems(SHIP_CHANGE, "ship-change.toml") == []
+
+
+def test_the_incident_run_template_waits_for_the_fix_and_ends_in_the_postmortem() -> None:
+    """The fix is the person's (ADR 0013): the run waits for its branch and for the merge; the postmortem writes the
+    document of a real incident (ADR 0014) in the report phase, after the fix's review passed its gate."""
+    steps = pc.steps_of(INCIDENT_RUN)
+    assert [(s["skill"], s["phase"]) for s in steps] == [
+        ("incident-triage", "assess"),
+        ("bug-hunt", "assess"),
+        ("change-review", "check"),
+        ("postmortem", "report"),
+    ]
+    assert steps[-1]["reads"] == ["incident-triage", "bug-hunt", "change-review"]
+    assert (INCIDENT_RUN["family"], INCIDENT_RUN["level"]) == ("execution", "task")
+    assert INCIDENT_RUN["inputs"] == ["alert", "stack-trace"]
+    assert [(a["point"], a.get("after")) for a in INCIDENT_RUN["approvals"]] == [
+        ("plan", None),
+        ("scope", "bug-hunt"),
+        ("merge", "change-review"),
+    ]
+    assert INCIDENT_RUN["gates"] == [{"name": "fix verdict", "after": "change-review", "check": "change-review"}]
+    assert problems(INCIDENT_RUN, "incident-run.toml") == []
+
+
 def test_an_unknown_skill_is_refused() -> None:
     data = changed()
     data["phases"]["assess"]["steps"][0]["skill"] = "map-everything"
@@ -249,11 +294,10 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
-    assert code == 0 and [p["name"] for p in out["processes"]] == [
-        "architecture-assessment", "data-incident", "model-build", "platform-month"
-    ]  # fmt: skip
+    assert code == 0 and [p["name"] for p in out["processes"]] == NAMES
     assert out["start_by_name"] is True and out["catalogue_size"] == 0
     assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
+    assert "choice" not in out  # without an input and a level there is nothing to choose
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
     assert cli("list", "--input", "table", "--level", "feature")[1]["matched"] == ["model-build"]  # research input
     assert cli("list", "--input", "table", "--level", "architecture")[1]["rule"] == "none"  # a model service: ask
@@ -261,8 +305,74 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "run-records", "--level", "feature")[1]["rule"] == "none"  # the contract changes: ask
     assert cli("list", "--input", "period", "--level", "architecture")[1]["matched"] == ["platform-month"]  # a month
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["rule"] == "one"  # a period is not a repo
-    out = cli("list", "--input", "stack-trace", "--level", "task")[1]
-    assert (out["rule"], out["matched"]) == ("none", [])
+
+
+# The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
+# skill fires). Each task, in English or Serbian, with the kind of input and the level the planner sets for it, and
+# what the rule then gives. The kind and the level are the model's reading of the task (plan, steps 3 and 4); the
+# template is the script's.
+RULE_EXAMPLES = [
+    ("assess this repo's architecture", "repository", "architecture", ["architecture-assessment"], "name"),
+    (
+        "preuzimamo ovaj repo od drugog tima, proceni ga",
+        "repository",
+        "architecture",
+        ["architecture-assessment"],
+        "name",
+    ),
+    ("do we need a model for churn", "table", "feature", ["model-build"], "name"),
+    ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"], "name"),
+    ("review this pull request before I merge it", "diff", "task", ["ship-change"], "name"),
+    ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"], "name"),
+    ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "name"),
+    ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"], "name"),
+    ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"], "name"),
+    ("here is the stack trace from the nightly job in production", "stack-trace", "task", ["incident-run"], "name"),
+    ("evo stack trace-a iz produkcije, šta je problem", "stack-trace", "task", ["incident-run"], "name"),
+    # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
+    ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
+    ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
+    ("evo brifa od klijenta, šta dalje", "brief", "architecture", [], "person"),
+    ("implement ticket 42", "work-item", "task", [], "person"),
+]
+
+
+@pytest.mark.parametrize(
+    ("task", "kind", "level", "matched", "choice"), RULE_EXAMPLES, ids=[e[0] for e in RULE_EXAMPLES]
+)
+def test_the_planner_rule_picks_the_template_for_each_kind_and_level(
+    task: str, kind: str, level: str, matched: list[str], choice: str
+) -> None:
+    code, out = cli("list", "--input", kind, "--level", level)
+    assert code == 0
+    assert (out["matched"], out["choice"]) == (matched, choice), task
+    if choice == "person":
+        assert out["candidates"], "the planner proposes two from the templates nearest to the task"
+
+
+def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_level() -> None:
+    out = cli("list", "--input", "diff", "--level", "feature")[1]
+    assert (out["rule"], out["choice"], out["candidates"]) == ("none", "person", ["ship-change", "model-build"])
+    out = cli("list", "--input", "work-item", "--level", "task")[1]
+    assert out["candidates"] == ["data-incident", "incident-run", "ship-change"]
+
+
+def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choose(tmp_path: Path) -> None:
+    """ADR 0017: a draft runs only when the person starts it by name; ADR 0015: the planner chooses once three
+    processes are in the catalogue."""
+    for name in NAMES:
+        text = (PROCESSES / f"{name}.toml").read_text(encoding="utf-8")
+        if name in ("architecture-assessment", "incident-run", "ship-change"):
+            text = text.replace('status = "draft"', 'status = "catalogue"')
+        (tmp_path / f"{name}.toml").write_text(text, encoding="utf-8")
+    code, out = cli("list", "--processes", str(tmp_path), "--input", "diff", "--level", "task")
+    assert code == 0 and out["catalogue_size"] == 3 and out["start_by_name"] is False
+    assert (out["matched"], out["choice"]) == (["ship-change"], "rule")
+    out = cli("list", "--processes", str(tmp_path), "--input", "table", "--level", "feature")[1]
+    assert (out["matched"], out["choice"]) == (["model-build"], "name")  # still a draft
+    (tmp_path / "ship-change.toml").unlink()
+    out = cli("list", "--processes", str(tmp_path), "--input", "alert", "--level", "task")[1]
+    assert out["catalogue_size"] == 2 and out["choice"] == "name"  # in the catalogue, but fewer than three
 
 
 def test_two_matching_templates_are_several(tmp_path: Path) -> None:
@@ -274,6 +384,7 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
     (tmp_path / "system-review.toml").write_text(second, encoding="utf-8")
     code, out = cli("list", "--processes", str(tmp_path), "--input", "repository", "--level", "architecture")
     assert code == 0 and out["rule"] == "several" and out["catalogue_size"] == 1
+    assert (out["choice"], out["candidates"]) == ("person", ["architecture-assessment", "system-review"])
 
 
 # ---------------------------------------------------------------------------- the plan
@@ -441,6 +552,59 @@ def test_the_platform_month_plan_writes_a_guide_only_when_consumers_can_be_read(
     if kept:
         assert steps[2]["reads"] == ["00-plan.json", "01-data-quality.json", "02-data-cost.json"]
     assert out["plan"]["gates"] == [] and [a["point"] for a in out["plan"]["approvals"]] == ["plan"]
+
+
+@pytest.mark.parametrize(
+    ("files", "bug_hunt"),
+    [
+        ({"src/app.py": "x = 1\n"}, False),
+        (
+            {"build/test-results/junit.xml": '<testsuite tests="3" failures="1"><failure message="x"/></testsuite>'},
+            True,
+        ),
+        ({"reports/pytest.xml": '<testsuite errors="0" failures="0" tests="3"></testsuite>'}, False),
+        ({"TestResults/run.trx": '<UnitTestResult outcome="Failed" />'}, True),
+    ],
+)
+def test_the_ship_change_plan_runs_bug_hunt_only_on_a_failing_test(
+    tmp_path: Path, files: dict[str, str], bug_hunt: bool
+) -> None:
+    repo = make_repo(tmp_path / "repo", files)
+    args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1000-ship-change", "--ask", "pregledaj ovaj PR"]
+    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft started by name.")
+    assert code == 0, out
+    plan = out["plan"]
+    skills = [s["skill"] for s in plan["steps"]]
+    assert skills == ["impact", "change-review", *(["bug-hunt"] if bug_hunt else []), "docs-draft"]
+    assert plan["gates"] == [{"name": "review verdict", "after": "02", "check": "the verdict of 02-change-review.json"}]
+    assert plan["family"] == "execution" and plan["level"]["name"] == "task"
+    if bug_hunt:
+        assert plan["steps"][1]["parallel"] == plan["steps"][2]["parallel"] == "review"
+        assert plan["steps"][3]["reads"] == [
+            "00-plan.json", "01-impact.json", "02-change-review.json", "03-bug-hunt.json",
+        ]  # fmt: skip
+    else:
+        assert "parallel" not in plan["steps"][1] and plan["deviations"][0]["skill"] == "bug-hunt"
+
+
+def test_the_incident_plan_waits_for_the_fix_and_the_merge_before_the_postmortem(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n"})
+    args = ["plan", "incident-run", str(repo), "--run", "2026-11-30-1000-incident-run", "--ask", "prod is down"]
+    args += ["--level-rule", "The fix is one pull request in one service (ADR 0020: task).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "The rule (alert, task) points to incident-run, a draft started by name.")
+    assert code == 0, out
+    plan = out["plan"]
+    assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
+        ("01", "incident-triage", "assess"),
+        ("02", "bug-hunt", "assess"),
+        ("03", "change-review", "check"),
+        ("04", "postmortem", "report"),
+    ]
+    notes = {a["point"]: a.get("note", "") for a in plan["approvals"]}
+    assert notes["scope"].startswith("After step 02 (02-bug-hunt.json).")
+    assert notes["merge"].startswith("After step 03 (03-change-review.json).")
+    assert plan["gates"][0]["check"] == "the verdict of 03-change-review.json"
 
 
 def test_the_plan_numbers_the_steps_and_their_reads(tmp_path: Path) -> None:

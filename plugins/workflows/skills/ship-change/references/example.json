@@ -2,7 +2,7 @@
   "skill": "ship-change",
   "archetype": "chain",
   "title": "acme-orders: ship a change",
-  "subtitle": "The ship a change chain on acme-orders: each step's page, what it found, what is still open, and whether the chain is done.",
+  "subtitle": "The ship a change chain on acme-orders: each step's record, what it found, what is still open, and whether the chain is done.",
   "meta": {
     "project": "acme-orders",
     "date": "2026-11-11",
@@ -49,22 +49,22 @@
           "items": [
             {
               "title": "impact · 2026-11-11 · watch",
-              "where": "impact-2026-11-11.json",
+              "where": "runs/2026-11-11-0900-impact/records/01-impact.json",
               "text": "calculate_total gains a currency; nine callers, two public surfaces, the finance export reads the column it changes."
             },
             {
               "title": "change-review · 2026-11-11 · risk",
-              "where": "change-review-2026-11-11.json",
+              "where": "runs/2026-11-11-0930-change-review/records/01-change-review.json",
               "text": "One high finding: the finance export still sums total_cents as EUR; one test fails on a rounding case."
             },
             {
               "title": "bug-hunt · 2026-11-11 · ok",
-              "where": "bug-hunt-2026-11-11.json",
+              "where": "runs/2026-11-11-1000-bug-hunt/records/01-bug-hunt.json",
               "text": "The failing test is a real bug: HALF_UP applied before the currency conversion. Regression test written."
             },
             {
               "title": "docs-draft · 2026-11-11 · ok",
-              "where": "docs-draft-2026-11-11.json",
+              "where": "runs/2026-11-11-1030-docs-draft/records/01-docs-draft.json",
               "text": "Changelog entry and docs/finance-export.md updated for the currency column."
             }
           ]
