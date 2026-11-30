@@ -3,6 +3,7 @@
 
 Usage, from the `hooks:` block of a SKILL.md:
     python3 guard.py pre SKILL [personal]     on PreToolUse
+    python3 guard.py pre SKILL executor       on PreToolUse, for an executor skill (ADR 0013)
     python3 guard.py post SKILL personal      on PostToolUse
 
 It reads the hook's JSON on stdin and prints a decision as JSON, or prints nothing and lets the call through.
@@ -17,6 +18,15 @@ Only during the turn in which Claude invoked the skill:
 - With `personal` (the data skills): reading a data file whose header names a personal column with Read, cat, head and
   the like is refused, because the skill's scripts print counts instead; e-mail addresses, IBANs and JMBGs are removed
   from shell and Read output before Claude sees them; a Write or Edit that would put one on a page is refused.
+
+With `executor` (the skills that change code, ADR 0013), a change needs no click but stays on the run's branch: a
+Write, Edit or NotebookEdit, and a shell command that changes files, git or the installed packages, pass inside a run's
+worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, ADR 0019), the pages folder or a temp folder, and are refused
+anywhere else, the person's own working copy among them. A git push, every gh call that talks to GitHub, and the git
+commands that leave or rewrite the run's branch (merge, rebase, pull, switch, branch, tag, worktree, checkout -b) are
+refused wherever they run: the runner pushes and opens the pull request after the person's merge approval (ADR 0017).
+Going online otherwise asks, as for every skill. The worktree root's variable and default and the form of a run id come
+from worktree.py beside this script, the one place that names them.
 
 After the user's next message the guard steps aside, so what a skill does "after the yes" runs under the normal
 permission rules. The skill's turn is recorded per session in a small state file in the temp folder, and it is set
@@ -68,8 +78,11 @@ GIT_ONLINE = {"push", "pull", "fetch", "clone", "ls-remote", "submodule"}
 GIT_READ_FORMS = {
     "stash": {"list", "show"},
     "tag": {"-l", "--list"},
-    "branch": {"-a", "-r", "-l", "--list", "-v", "-vv"},
+    "branch": {"-a", "-r", "-l", "--list", "-v", "-vv", "--show-current"},
 }
+# What an executor never runs, even in its worktree: these publish the run's branch or leave it (ADRs 0013, 0017).
+BRANCH_MOVES = {"push", "pull", "merge", "rebase", "switch", "branch", "tag", "worktree", "clone"}
+NEW_BRANCH_FLAGS = {"-b", "-B", "--orphan", "--detach"}
 INSTALLERS = {
     ("pip", "install"), ("pip3", "install"), ("pip", "uninstall"), ("uv", "add"), ("uv", "remove"), ("uv", "sync"),
     ("npm", "install"), ("npm", "i"), ("npm", "ci"), ("npm", "uninstall"),
@@ -200,10 +213,33 @@ def page_file(path: Path, skill: str) -> bool:
     return name.startswith(f"{skill}-") and path.suffix in (".json", ".html") and DATE.search(name) is not None
 
 
-def may_write(path: Path | None, skill: str, cwd: Path, env: dict[str, str]) -> bool:
+def run_worktree(path: Path | None, env: dict[str, str]) -> Path | None:
+    """The run's worktree a path lies in, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/ (ADR 0019), or None.
+
+    The variable, its default and the form of a run id are worktree.py's, a copy beside this script in every executor.
+    """
+    if path is None:
+        return None
+    import worktree  # the executor's copy, in the same folder
+
+    value = env.get(worktree.ROOT_VARIABLE)
+    home = Path(env.get("HOME") or Path.home())
+    root = (Path(expand(value, env)).expanduser() if value else home / worktree.DEFAULT_ROOT).resolve()
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        return None
+    if len(parts) >= 2 and worktree.RUN_ID.match(parts[1]):
+        return root / parts[0] / parts[1]
+    return None
+
+
+def may_write(path: Path | None, skill: str, cwd: Path, env: dict[str, str], executor: bool = False) -> bool:
     if path is None or str(path).startswith("/dev/"):
         return True
     if page_file(path, skill):
+        return True
+    if executor and run_worktree(path, env) is not None:
         return True
     return any(inside(path, root) for root in [pages_dir(env, cwd), *temp_roots(env)])
 
@@ -317,29 +353,33 @@ def subcommand(args: list[str]) -> tuple[str, list[str], str | None]:
     return (args[i], args[i + 1 :], folder) if i < len(args) else ("", [], folder)
 
 
-def change_in(simple: Simple, skill: str, cwd: Path, env: dict[str, str]) -> str | None:
-    """Why this simple command changes something outside the page and temp folders, or None."""
+def change_in(simple: Simple, skill: str, cwd: Path, env: dict[str, str], executor: bool = False) -> str | None:
+    """Why this simple command changes something outside the page and temp folders (and, for an executor, the run's
+    worktree), or None."""
     words, here = simple
     for target in redirect_targets(words):
-        if not may_write(resolve(target, here, env), skill, cwd, env):
+        if not may_write(resolve(target, here, env), skill, cwd, env, executor):
             return f"it writes to {target}"
     name, args = command_name(words)
     first = next((a for a in args if not a.startswith("-")), "")
+    in_worktree = executor and run_worktree(here, env) is not None
     if name == "git":
         sub, rest, folder = subcommand(args)
-        if folder is not None and may_write(resolve(folder, here, env), skill, cwd, env):
+        if folder is not None and may_write(resolve(folder, here, env), skill, cwd, env, executor):
+            return None
+        if folder is None and in_worktree:
             return None
         # A bare `git tag` or `git branch` lists, a bare `git stash` saves.
         if sub in GIT_READ_FORMS and ((not rest and sub != "stash") or (rest and rest[0] in GIT_READ_FORMS[sub])):
             return None
         return f"it runs git {sub}" if sub in GIT_CHANGES or sub == "stash" else None
     if (name, first) in INSTALLERS or (name == "uv" and first == "pip" and "install" in args):
-        return f"it runs {name} {first}"
+        return None if in_worktree else f"it runs {name} {first}"
     if name in ("python", "python3") and args[:3] in (["-m", "pip", "install"], ["-m", "pip", "uninstall"]):
-        return "it installs packages"
+        return None if in_worktree else "it installs packages"
     if name in ("sed", "perl") and any(re.fullmatch(r"-[a-zA-Z]*i.*", a) or a.startswith("--in-place") for a in args):
         for target in plain_args(args)[1:]:
-            if not may_write(resolve(target, here, env), skill, cwd, env):
+            if not may_write(resolve(target, here, env), skill, cwd, env, executor):
                 return f"it edits {target} in place"
         return None
     if name in PATH_CHANGERS:
@@ -349,8 +389,26 @@ def change_in(simple: Simple, skill: str, cwd: Path, env: dict[str, str]) -> str
         if name in ("chmod", "chown") and targets:
             targets = targets[1:]
         for target in targets:
-            if not may_write(resolve(target, here, env), skill, cwd, env):
+            if not may_write(resolve(target, here, env), skill, cwd, env, executor):
                 return f"it runs {name} on {target}"
+    return None
+
+
+def leaves_the_branch(simple: Simple) -> str | None:
+    """Why a command would publish the run's branch or leave it, which an executor never does (ADRs 0013, 0017)."""
+    name, args = command_name(simple[0])
+    if name == "gh":
+        first = next((a for a in args if not a.startswith("-")), "")
+        if first in GH_OFFLINE or not first or any(a in ("-h", "--help") for a in args):
+            return None
+        return f"it runs gh {first}"
+    if name != "git":
+        return None
+    sub, rest, _ = subcommand(args)
+    if sub in GIT_READ_FORMS and sub != "stash" and (not rest or rest[0] in GIT_READ_FORMS[sub]):
+        return None
+    if sub in BRANCH_MOVES or (sub == "checkout" and NEW_BRANCH_FLAGS & set(rest)):
+        return f"it runs git {sub}"
     return None
 
 
@@ -497,7 +555,19 @@ def decision(kind: str, reason: str) -> dict[str, Any]:
     return {"hookSpecificOutput": output}
 
 
-def pre(event: dict[str, Any], skill: str, personal: bool, env: dict[str, str]) -> dict[str, Any] | None:
+def executor_words(skill: str, env: dict[str, str]) -> str:
+    import worktree  # the executor's copy, in the same folder
+
+    root = f"${worktree.ROOT_VARIABLE}" if env.get(worktree.ROOT_VARIABLE) else f"~/{worktree.DEFAULT_ROOT}"
+    return (
+        f"{skill} is an executor: it changes code only in the run's worktree, {root}/<repo>/<run-id>/, on the "
+        "branch run/<run-id> (ADRs 0013, 0019), and writes its record in the pages folder"
+    )
+
+
+def pre(
+    event: dict[str, Any], skill: str, personal: bool, env: dict[str, str], executor: bool = False
+) -> dict[str, Any] | None:
     if not in_skill_turn(event, skill, record=True):
         return None
     tool = str(event.get("tool_name") or "")
@@ -520,6 +590,13 @@ def pre(event: dict[str, Any], skill: str, personal: bool, env: dict[str, str]) 
                     "Use counts and column names instead.",
                 )
         path = resolve(target, cwd, env) if target else None
+        if executor:
+            if may_write(path, skill, cwd, env, executor):
+                return None
+            return decision(
+                "deny",
+                f"{executor_words(skill, env)}. {target} is outside it: work in the path worktree.py create printed.",
+            )
         if not may_write(path, skill, cwd, env):
             return decision(
                 "ask",
@@ -555,6 +632,17 @@ def pre(event: dict[str, Any], skill: str, personal: bool, env: dict[str, str]) 
                     why = code_reads_personal(args[args.index("-c") + 1], here, env)
                     if why:
                         return decision("deny", f"{skill} never shows rows with personal columns: {why}.")
+    if executor:
+        for pipeline in pipelines:
+            for simple in pipeline:
+                why = leaves_the_branch(simple)
+                if why:
+                    return decision(
+                        "deny",
+                        f"{skill} never pushes, opens a pull request or merges, and never leaves the run's branch: "
+                        f"{why}. The runner runs the record's publish commands after the person's merge approval "
+                        "(ADR 0017).",
+                    )
     for pipeline in pipelines:
         for simple in pipeline:
             why = online_in(simple)
@@ -564,7 +652,9 @@ def pre(event: dict[str, Any], skill: str, personal: bool, env: dict[str, str]) 
         return decision("ask", f"{yes}: the code in this command opens a network connection. Allow it now?")
     for pipeline in pipelines:
         for simple in pipeline:
-            why = change_in(simple, skill, cwd, env)
+            why = change_in(simple, skill, cwd, env, executor)
+            if why and executor:
+                return decision("deny", f"{executor_words(skill, env)}: {why}, outside it.")
             if why:
                 return decision("ask", f"{yes}: {why}. Allow it now?")
     return None
@@ -604,15 +694,18 @@ def post(event: dict[str, Any], skill: str) -> dict[str, Any] | None:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) < 2 or args[0] not in ("pre", "post"):
-        print("usage: guard.py pre|post SKILL [personal]", file=sys.stderr)
+        print("usage: guard.py pre|post SKILL [personal|executor]", file=sys.stderr)
         return 1
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         event = json.loads(sys.stdin.read() or "{}")
         env = dict(os.environ)
         skill = bare(args[1])
-        personal = "personal" in args[2:]
-        result = pre(event, skill, personal, env) if args[0] == "pre" else post(event, skill) if personal else None
+        personal, executor = "personal" in args[2:], "executor" in args[2:]
+        if args[0] == "pre":
+            result = pre(event, skill, personal, env, executor)
+        else:
+            result = post(event, skill) if personal else None
     except Exception as error:  # a guard that crashes must not block the user's work
         print(f"guard.py: {type(error).__name__}: {error}", file=sys.stderr)
         return 1

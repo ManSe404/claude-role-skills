@@ -1,0 +1,249 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-06-1215-fix",
+  "step": "01",
+  "skill": "fix",
+  "version": "0.4.21",
+  "started": "2026-11-06T12:15:00+01:00",
+  "ended": "2026-11-06T12:38:00+01:00",
+  "input": {
+    "ask": "Write the fix for issue #14 that the bug-hunt record of run 2026-11-06-1100-bug-hunt recommends for acme-orders. I accept its root cause and option B, the strict amount parser.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-orders at f36ec1c (main): option B of the bug-hunt run 2026-11-06-1100-bug-hunt, written on run/2026-11-06-1215-fix",
+    "record_read": "runs/2026-11-06-1100-bug-hunt/records/01-bug-hunt.json",
+    "base": "main at f36ec1c",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-orders/2026-11-06-1215-fix",
+    "gates_from": "the run's profile: gates.commands of the named profile acme, the test suite alone (acme-orders has no make targets, linter or type checker)",
+    "files_changed": 4,
+    "lines_added": 57,
+    "lines_removed": 5,
+    "tests_before": 7,
+    "tests_added": 4,
+    "tests_after": 11,
+    "regression_tests": 2,
+    "regression_failure_on_base": "2 errors, decimal.InvalidOperation raised at src/acme_orders/importer.py:28",
+    "gate_rounds": 1,
+    "export_check": "python -m acme_orders check on the repository's local copy of orders-2026-10-02.csv prices 6 orders, A-1045 at 34.20"
+  },
+  "findings": [
+    {
+      "title": "`ACME_VAT_RATE=0,20` still stops every command at startup",
+      "where": {
+        "file": "src/acme_orders/config.py",
+        "line": 28
+      },
+      "severity": "low",
+      "evidence": "`Decimal(os.environ.get(\"ACME_VAT_RATE\", ...))` is the third place with the weakness bug-hunt found. Option B, the fix accepted, names the importer and the adjustments report, not the configuration, so this change leaves it as it is.",
+      "tag": "fact",
+      "fix": "Read it with `importer.parse_amount`, or drop the unused setting, in a change of its own.",
+      "status": "open"
+    },
+    {
+      "title": "The parser now refuses what it used to misread",
+      "where": {
+        "file": "src/acme_orders/importer.py",
+        "line": 32
+      },
+      "severity": "info",
+      "evidence": "`1,234`, `1.234,50` and three decimals no longer pass: the import stops with `<file> line N, order X: not an amount: '1,234'` instead of reading 1.234. Every amount in the 2 October export and the October adjustments has two decimals at most, so neither file is refused.",
+      "tag": "fact",
+      "status": "accepted",
+      "reason": "Option B chose it: a thousands separator is refused rather than guessed."
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Fix",
+      "chosen": "Option B of the bug-hunt record: one strict amount parser, used by the importer and the adjustments report, and parse errors that name the line and the order",
+      "because": "the person accepted it in the ask; it is the fewest lines that make both regression tests pass and mend `report.read_adjustments`, broken by the same weakness"
+    },
+    {
+      "title": "Amounts the parser refuses",
+      "chosen": "a thousands separator and more than two decimals",
+      "because": "`1,234` could be one thousand or 1.234; the shop and the adjustments file write two decimals at most"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "Whether older exports hold amounts the stricter parser now refuses: run `python -m acme_orders check` on a few of them before the deploy (bug-hunt's fix options).",
+    "The backfill of orders-2026-10-02.csv and the days after it, and whether the cron runs `import --notify`: operations after the deploy, as the bug-hunt record says."
+  ],
+  "verdict": {
+    "text": "Fixed on `run/2026-11-06-1215-fix` in one commit, `650e75b`: bug-hunt's two regression tests failed on `f36ec1c` with the root cause's `InvalidOperation` at `importer.py:28` and pass now, and the gate passed in its first round, 11 tests. Nothing is pushed: the review and the person's merge approval come first.",
+    "tone": "ok"
+  },
+  "section": {
+    "title": "Fix",
+    "intro": "The pull request of the fix for issue #14: `run/2026-11-06-1215-fix`, from `main` at `f36ec1c`.",
+    "stats": [
+      {
+        "label": "Files changed",
+        "value": 4,
+        "note": "2 source, 2 test",
+        "tone": "info"
+      },
+      {
+        "label": "Lines",
+        "value": "+57 −5",
+        "note": "the source: +17 −5; the tests: +40",
+        "tone": "info"
+      },
+      {
+        "label": "Regression tests",
+        "value": 2,
+        "note": "error on f36ec1c, pass on 650e75b",
+        "tone": "ok"
+      },
+      {
+        "label": "Tests",
+        "value": 11,
+        "note": "7 before, 4 added",
+        "tone": "ok"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 1,
+        "note": "passed the first time",
+        "tone": "ok"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Problem",
+        "text": "The nightly order import has failed since 2 October. The export of that day prices order A-1045 as `12,50`; `parse_amount` hands the text straight to `Decimal`, so the import stops on `decimal.InvalidOperation` and saves nothing. `report --adjustments` fails the same way on the October adjustments file, which has `-8,40`."
+      },
+      {
+        "type": "text",
+        "title": "Cause",
+        "text": "`49bc16d` (\"importer: simplify amount parsing\", 30 September) removed the comma-to-point replacement from `parse_amount` and deleted the test that covered it, so the suite stayed green. Traced and reproduced in the bug-hunt run `2026-11-06-1100-bug-hunt`: the 2 October file imports 6 orders at `d22ee8f` and fails on `f36ec1c`."
+      },
+      {
+        "type": "table",
+        "title": "Change",
+        "columns": [
+          "File",
+          "What"
+        ],
+        "rows": [
+          [
+            "`src/acme_orders/importer.py`",
+            "`parse_amount` accepts `12.50`, `12,50` and `-8,40` and refuses any other form, a thousands separator among them, with a `ValueError` that names the value; `read_orders` adds the file line and the order to that error"
+          ],
+          [
+            "`src/acme_orders/report.py`",
+            "`read_adjustments` reads its amounts with `importer.parse_amount`"
+          ],
+          [
+            "`tests/test_importer.py`",
+            "bug-hunt's two regression tests, and a thousands separator refused with its line and order"
+          ],
+          [
+            "`tests/test_report.py`",
+            "new: the adjustments total with `-8,40`"
+          ]
+        ]
+      },
+      {
+        "type": "code",
+        "title": "Change: the source",
+        "where": "650e75b",
+        "code": "diff --git a/src/acme_orders/importer.py b/src/acme_orders/importer.py\nindex 226a914..043cf4f 100644\n--- a/src/acme_orders/importer.py\n+++ b/src/acme_orders/importer.py\n@@ -1,12 +1,17 @@\n \"\"\"Imports the shop's daily order export (CSV, ';' separated) into the database.\"\"\"\n \n import csv\n+import re\n from dataclasses import dataclass, field\n from datetime import datetime\n from decimal import Decimal\n \n from acme_orders import pricing, storage\n \n+# An amount as the shop and the adjustments file write it: 12.50, 12,50 or -8,40. A thousands separator is refused\n+# rather than guessed, because 1,234 could be either.\n+AMOUNT = re.compile(r\"-?\\d+(?:[.,]\\d{1,2})?\")\n+\n \n @dataclass\n class Line:\n@@ -25,7 +30,10 @@ class Order:\n \n \n def parse_amount(value):\n-    return Decimal(value.strip())\n+    text = value.strip()\n+    if not AMOUNT.fullmatch(text):\n+        raise ValueError(f\"not an amount: {value!r}\")\n+    return Decimal(text.replace(\",\", \".\"))\n \n \n def parse_line(row):\n@@ -39,7 +47,8 @@ def parse_line(row):\n def read_orders(path):\n     orders = {}\n     with open(path, newline=\"\", encoding=\"utf-8\") as fh:\n-        for row in csv.DictReader(fh, delimiter=\";\"):\n+        reader = csv.DictReader(fh, delimiter=\";\")\n+        for row in reader:\n             order = orders.get(row[\"order_id\"])\n             if order is None:\n                 order = Order(\n@@ -49,7 +58,10 @@ def read_orders(path):\n                     discount_code=(row.get(\"discount_code\") or \"\").strip().upper() or None,\n                 )\n                 orders[order.order_id] = order\n-            order.lines.append(parse_line(row))\n+            try:\n+                order.lines.append(parse_line(row))\n+            except ValueError as exc:\n+                raise ValueError(f\"{path} line {reader.line_num}, order {row['order_id']}: {exc}\") from exc\n     return list(orders.values())\n \n \ndiff --git a/src/acme_orders/report.py b/src/acme_orders/report.py\nindex 95ed81f..88b3283 100644\n--- a/src/acme_orders/report.py\n+++ b/src/acme_orders/report.py\n@@ -3,7 +3,7 @@\n import csv\n from decimal import Decimal\n \n-from acme_orders import pricing\n+from acme_orders import importer, pricing\n \n TEMPLATE = \"\"\"<h1>Orders {{ day }}</h1>\n <table>\n@@ -20,7 +20,7 @@ def read_adjustments(path):\n     total = Decimal(\"0\")\n     with open(path, newline=\"\", encoding=\"utf-8\") as fh:\n         for row in csv.DictReader(fh, delimiter=\";\"):\n-            total += Decimal(row[\"amount\"].strip())\n+            total += importer.parse_amount(row[\"amount\"])\n     return total\n \n "
+      },
+      {
+        "type": "table",
+        "title": "Tests",
+        "columns": [
+          "Test",
+          "On f36ec1c",
+          "On 650e75b"
+        ],
+        "rows": [
+          [
+            "`ParseAmountTest.test_decimal_comma` (regression)",
+            "error: `InvalidOperation` at `importer.py:28`",
+            "pass"
+          ],
+          [
+            "`ReadOrdersTest.test_reads_prices_with_decimal_comma` (regression)",
+            "error: `InvalidOperation` at `importer.py:28`",
+            "pass"
+          ],
+          [
+            "`ReadOrdersTest.test_a_thousands_separator_is_refused_with_its_line_and_order`",
+            "error: `InvalidOperation`",
+            "pass"
+          ],
+          [
+            "`ReadAdjustmentsTest.test_reads_amounts_with_decimal_comma`",
+            "error: `InvalidOperation` at `report.py:23`",
+            "pass"
+          ],
+          [
+            "The suite, the gate",
+            "7 tests pass",
+            "11 tests pass"
+          ],
+          [
+            "The 2 October export, `python -m acme_orders check`",
+            "stops at A-1045 (bug-hunt)",
+            "6 orders priced, A-1045 at 34.20"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "Closes #14, the profile's `work_item_ref` with the issue the ask names; the commit's body carries the same line."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-06-1215-fix",
+    "commit": "650e75b",
+    "files": [
+      "src/acme_orders/importer.py",
+      "src/acme_orders/report.py",
+      "tests/test_importer.py",
+      "tests/test_report.py"
+    ],
+    "tests": [
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_importer.ParseAmountTest.test_decimal_comma test_importer.ReadOrdersTest.test_reads_prices_with_decimal_comma",
+        "result": "fail",
+        "summary": "on f36ec1c, before the change: 2 errors, decimal.InvalidOperation raised at src/acme_orders/importer.py:28, the root cause"
+      },
+      {
+        "command": "env PYTHONPATH=src:tests python3 -m unittest test_importer.ParseAmountTest.test_decimal_comma test_importer.ReadOrdersTest.test_reads_prices_with_decimal_comma",
+        "result": "pass",
+        "summary": "on 650e75b: 2 tests OK"
+      },
+      {
+        "command": "env PYTHONPATH=src python3 -m unittest discover -s tests",
+        "result": "pass",
+        "summary": "the gate, round 1 (gates.py --run): exit 0 in 0.06 s, 11 tests OK"
+      }
+    ],
+    "publish": {
+      "title": "fix: accept a decimal comma in amounts again and name a bad one",
+      "body": "## Problem\n\nThe nightly order import has failed since 2 October. The export of that day prices order A-1045 as `12,50`; `parse_amount` hands the text straight to `Decimal`, so the import stops on `decimal.InvalidOperation` and saves nothing. `report --adjustments` fails the same way on the October adjustments file, which has `-8,40`.\n\n## Cause\n\n`49bc16d` (\"importer: simplify amount parsing\", 30 September) removed the comma-to-point replacement from `parse_amount` and deleted the test that covered it, so the suite stayed green. Traced and reproduced in the bug-hunt run `2026-11-06-1100-bug-hunt`: the 2 October file imports 6 orders at `d22ee8f` and fails on `f36ec1c`.\n\n## Change\n\n| File | What |\n|---|---|\n| `src/acme_orders/importer.py` | `parse_amount` accepts `12.50`, `12,50` and `-8,40` and refuses any other form, a thousands separator among them, with a `ValueError` that names the value; `read_orders` adds the file line and the order to that error |\n| `src/acme_orders/report.py` | `read_adjustments` reads its amounts with `importer.parse_amount` |\n| `tests/test_importer.py` | bug-hunt's two regression tests, and a thousands separator refused with its line and order |\n| `tests/test_report.py` | new: the adjustments total with `-8,40` |\n\n## Tests\n\n| Test | On `f36ec1c` | On this branch |\n|---|---|---|\n| `ParseAmountTest.test_decimal_comma` (regression) | error: `InvalidOperation` at `importer.py:28` | pass |\n| `ReadOrdersTest.test_reads_prices_with_decimal_comma` (regression) | error: `InvalidOperation` at `importer.py:28` | pass |\n| `ReadOrdersTest.test_a_thousands_separator_is_refused_with_its_line_and_order` | error: `InvalidOperation` | pass |\n| `ReadAdjustmentsTest.test_reads_amounts_with_decimal_comma` | error: `InvalidOperation` at `report.py:23` | pass |\n| The suite, the gate | 7 tests pass | 11 tests pass |\n| The 2 October export, `python -m acme_orders check` | stops at A-1045 (bug-hunt) | 6 orders priced, A-1045 at 34.20 |\n\nThe gate is the profile's test command, `env PYTHONPATH=src python3 -m unittest discover -s tests`; it passed in the first round.\n\nCloses #14",
+      "commands": [
+        "git push -u origin run/2026-11-06-1215-fix",
+        "gh pr create --base main --head run/2026-11-06-1215-fix --title \"fix: accept a decimal comma in amounts again and name a bad one\" --body-file -"
+      ]
+    }
+  },
+  "status": "done",
+  "next": {
+    "skill": "change-review",
+    "why": "Review the diff on run/2026-11-06-1215-fix against bug-hunt's root cause before the merge approval."
+  },
+  "cost": {
+    "tokens": 96000,
+    "money": 1.3,
+    "currency": "USD",
+    "minutes": 23
+  }
+}

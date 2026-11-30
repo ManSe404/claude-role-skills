@@ -70,9 +70,10 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 - Scripts: Python 3.11+, standard library only, read-only, JSON on stdout, referenced as
   `${CLAUDE_SKILL_DIR}/scripts/<name>.py`. Every outbound call has a timeout and is opt-in.
 - Every SKILL.md frontmatter has the `hooks:` block that runs `scripts/guard.py` (a copy of `shared/guard.py`), with
-  `personal` for the skills that ship `data_profile.py`. `tests/test_skill_files.py` holds its exact form. The
-  command looks for the guard in the plugin, the project and `~/.claude`, and exits 0 when it is missing: a script
-  python cannot open exits 2, and exit 2 blocks the call. `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
+  `personal` for the skills that ship `data_profile.py` and `executor` for the executor skills.
+  `tests/test_skill_files.py` holds its exact form. The command looks for the guard in the plugin, the project and
+  `~/.claude`, and exits 0 when it is missing: a script python cannot open exits 2, and exit 2 blocks the call.
+  `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
   the report is rendered from the records (ADRs 0010, 0012, 0014, 0022). The planner (`plan`) and the runner (`run`)
@@ -86,6 +87,13 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   copies them, `references/example-record.json` replaces `example.json`, the eval's `page-made` becomes
   `record-made`, and the pack's patch version moves. A document the repository keeps goes into the record whole, as
   a `code` block, and into the repository only after the person's yes.
+- A skill that changes code is an executor (ADR 0013) and follows "Writing an executor skill" in
+  `shared/record-format.md`, as `fix` does: the line `Executor skill: ...` after the job, the hook in executor mode
+  (changes pass only in the run's worktree; a push, `gh` and leaving the branch are refused), the worktree from
+  `worktree.py`, `gates.py` before and after the change, `blocked` after three failures in a row with the change taken
+  back (`work.rolled_back`), `work` with branch, commit, files and tests, the pull request's description as its
+  section, and the push and the pull request in `work.publish`, which the runner runs after the person's merge
+  approval: an executor never pushes, opens a pull request or merges.
 - A page is JSON rendered by `render_page.py`; `references/example.json` is the filled example (a skill on records
   has `references/example-record.json`), produced by running the skill on the fixture and then checked by hand. A text-only skill renders the note
   (`--md`) first and the page beside it; `shared/page-format.md` lists those skills.

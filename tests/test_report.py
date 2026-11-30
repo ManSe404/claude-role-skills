@@ -589,6 +589,30 @@ def test_the_task_sections_show_the_change_its_tests_and_its_pull_request(tmp_pa
     )
 
 
+def test_a_pull_request_an_executor_wrote_waits_for_the_merge_approval(tmp_path: Path) -> None:
+    """An executor never opens its pull request (ADR 0013): its record's work.publish holds the title, the body and
+    the commands the runner runs after the person's merge approval (ADR 0017), and the report says it waits."""
+    folder = example(tmp_path)
+    at_level(folder, "task", "execution")
+    change(
+        folder / "records" / "00-plan.json", lambda d: d["approvals"].append({"point": "merge", "status": "pending"})
+    )
+    push = f"git push -u origin run/{RUN_ID}"
+    publish = {"title": "fix: keep the old version", "body": "## Problem\n\nx", "commands": [push]}
+    work = {k: v for k, v in WORK.items() if k != "pull_request"} | {"publish": publish}
+    add(folder, record("06", "fix", findings=[], work=work))
+    _, markdown = rendered(folder)
+    pull = markdown.split(". Pull request of the change\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "| 06 | not opened yet: “fix: keep the old version” waits for the merge approval |"
+        " `run/2026-11-29-1015-architecture-assessment` | `main` | pending |" in pull
+    )
+    chapter = markdown.split("### Push and pull request, run after the person's merge approval\n", 1)[1]
+    assert push in chapter.split("\n### ", 1)[0]
+    _, serbian = rendered(folder, "--lang", "sr")
+    assert "još nije otvoren: „fix: keep the old version“ čeka odobrenje spajanja" in serbian
+
+
 # ---------------------------------------------------------------------------- the language
 
 
@@ -958,7 +982,8 @@ def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, 
     level = found.group(1)
     made = run(str(scripts / "run_folder.py"), "new", "acme", skill.name, "--level", level)
     folder = Path(made["folder"])
-    record["run"] = made["run"]
+    # The run id is new, and an executor's branch and publish commands carry it (run/<run-id>), so it moves everywhere.
+    record = json.loads(json.dumps(record).replace(record["run"], made["run"]))
     source = write(folder / "records" / f"01-{skill.name}.json", record)
     assert run(str(scripts / "run_folder.py"), "add", str(folder), str(source))["warnings"] == []
     (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")

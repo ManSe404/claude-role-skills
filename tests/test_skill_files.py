@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from conftest import ALL_SKILLS, ROOT, load
+from conftest import ALL_SKILLS, EXECUTOR_SKILLS, ROOT, load
 
 SECTIONS = ["## Steps", "## Output", "## Reads", "## Writes", "## Never"]
 IDS = [f"{p.parent.parent.name}/{p.name}" for p in ALL_SKILLS]
@@ -74,6 +74,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/docs-draft",
         "software-engineering/estimate",
         "software-engineering/feature-spec",
+        "software-engineering/fix",
         "software-engineering/impact",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
@@ -246,7 +247,7 @@ def test_every_skill_is_guarded_by_its_own_hook(skill: Path) -> None:
     there is none: a script that cannot be opened makes python exit 2, which would block every call."""
     hooks = frontmatter((skill / "SKILL.md").read_text("utf-8"))["hooks"]
     personal = (skill / "scripts" / "data_profile.py").is_file()
-    flag = " personal" if personal else ""
+    flag = " personal" if personal else " executor" if skill in EXECUTOR_SKILLS else ""
     path = f'"$d/skills/{skill.name}/scripts/guard.py"'
     roots = '"$CLAUDE_PLUGIN_ROOT" "$CLAUDE_PROJECT_DIR/.claude" "$HOME/.claude"'
     for mode in ("pre", "post") if personal else ("pre",):
@@ -255,6 +256,35 @@ def test_every_skill_is_guarded_by_its_own_hook(skill: Path) -> None:
     assert '"Skill|Read|Write|Edit|MultiEdit|NotebookEdit|Bash|WebFetch|WebSearch"' in hooks
     assert ("PostToolUse" in hooks) == personal
     assert (skill / "scripts" / "guard.py").is_file()
+
+
+def test_the_executors_are_the_skills_built_so_far() -> None:
+    """ADR 0013: the executor skills, roadmap phase 5 item 2; each new one joins this list."""
+    assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == ["software-engineering/fix"]
+
+
+@pytest.mark.parametrize("skill", EXECUTOR_SKILLS, ids=[s.name for s in EXECUTOR_SKILLS])
+def test_an_executor_follows_the_executor_pattern(skill: Path) -> None:
+    """ "Writing an executor skill" in shared/record-format.md: the worktree, the gates before and after, three failures
+    and blocked with the change taken back, the pull request written into work.publish and run by the runner after the
+    merge approval, the description as its section, and its guard in executor mode beside worktree.py."""
+    text = (skill / "SKILL.md").read_text("utf-8")
+    for script in ("worktree.py", "gates.py", "profile.py", "record_check.py", "run_folder.py", "report.py"):
+        assert f'"${{CLAUDE_SKILL_DIR}}/scripts/{script}"' in text, script
+        assert (skill / "scripts" / script).is_file(), script
+    assert (skill / "scripts" / "guard.py").is_file() and f"pre {skill.name} executor" in text
+    words = ["worktree.py create", "--run RUN_FOLDER", "`blocked`", "work.rolled_back", "work.publish", "merge"]
+    words += ["Section template: `report`", f"new <repo> {skill.name} --level task", "Writing an executor skill"]
+    for word in words:
+        assert word in text, word
+    record = json.loads((skill / "references" / "example-record.json").read_text("utf-8"))
+    work = record["work"]
+    assert work["branch"] == f"run/{record['run']}" and work["commit"] and work["files"] and work["tests"]
+    assert "pull_request" not in work, "the executor never opens its pull request"
+    assert any(c.startswith(f"git push -u origin {work['branch']}") for c in work["publish"]["commands"])
+    assert re.fullmatch(rf"\$CLAUDE_WORKTREES_DIR/[\w.-]+/{record['run']}", record["facts"]["worktree"])
+    assert record["next"]["skill"] == "change-review"
+    assert any("merge approval" in item for item in record["open"])
 
 
 @pytest.mark.parametrize("where", ["plugin", "project", "personal", "nowhere"])

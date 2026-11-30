@@ -1,6 +1,6 @@
 # Software engineering
 
-The daily work on code: map a repository you do not know, find what a change reaches, trace a failure to its cause, pick the tests to write first, audit dependencies and code, review the code's security and model its threats, review a change, write documents from the code, handle an incident from triage to the write-up, and plan new work: specify it, split it into tasks, give each a range of days and prepare the release. Install it as `software-engineering@claude-role-skills`; the skills are called as `/software-engineering:<skill>`.
+The daily work on code: map a repository you do not know, find what a change reaches, trace a failure to its cause, pick the tests to write first, audit dependencies and code, review the code's security and model its threats, review a change, write documents from the code, handle an incident from triage to the write-up, plan new work: specify it, split it into tasks, give each a range of days and prepare the release, and write a bug's fix on a branch of its own. Install it as `software-engineering@claude-role-skills`; the skills are called as `/software-engineering:<skill>`.
 
 | Skill | Use it when | It writes |
 |---|---|---|
@@ -20,6 +20,7 @@ The daily work on code: map a repository you do not know, find what a change rea
 | [ticket-split](../../../plugins/software-engineering/skills/ticket-split/SKILL.md) | a feature file is ready and its work must be cut into tasks | a step record, not a page: the tasks in build order, each one pull request in one deployable with no contract beyond the feature's, every criterion proved by a task, each ticket from the task-ticket template, and the work-item plan `tracker.py` reads (parents first, each level with its rule) as `work-items.json` in the run folder; `split_check.py` runs the tracker writer's own checks and the task rule; the feature file's Plan table filled after the yes, and the command that writes the plan to the tracker given to the person, never run |
 | [estimate](../../../plugins/software-engineering/skills/estimate/SKILL.md) | the tasks of a feature are cut and someone asks how long they take | a step record, not a page: a range of days for each task, never a point, with its basis: the middle half of earlier changes to the same files or folders when git or a saved pull-request export knows how long they took, else a size table, widened by each unknown (a code file no test names, a new file, a contract surface, a module many import); `estimate_facts.py` counts with `boundary.py` and `code_graph.py`, and what the data cannot say goes to the open items |
 | [release](../../../plugins/software-engineering/skills/release/SKILL.md) | a release is about to be cut or a version tagged | a step record, not a page: the commits since the last tag with their type (Conventional Commits, or read from the diff and tagged), the merged pull requests, the version bump by semver, the changelog entry in the repository's format, the checks to run before (the repository's own and one per risk, such as a test removed in the range) and the rollback steps (the previous release, what a redeploy does not undo); `release_facts.py` gathers them offline; the changelog and the version written after the yes, never a commit, tag or push |
+| [fix](../../../plugins/software-engineering/skills/fix/SKILL.md) | a bug-hunt record's root cause and fix are accepted and the change must be written | the change itself, not a report about it: the first executor skill ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). It works only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on `run/<run-id>`, made with `worktree.py` when the runner has not; it runs the gates on the unchanged base, adds the regression test and shows it fail for the root cause, writes the smallest change that makes it pass, commits in the profile's convention with its `work_item_ref`, and runs the gates again with retries, `blocked` after three failures in a row with its change taken back (`work.rolled_back`). Its record's `work` holds the branch, the commit, the files and every test with its result, its section is the pull request's description, and `work.publish` holds the push and the pull request's commands, which the runner runs after the person's merge approval; it never pushes, opens a pull request or merges. Its guard runs in executor mode: a change outside the worktree, a push, `gh` and leaving the branch are refused |
 
 `code-audit` reviews code that exists and `change-review` a change to it; a design that is not built yet goes to
 `arch-review`. `security-audit` reads the code for what an attacker gains, with the security rules it shares with
@@ -30,7 +31,9 @@ record, and the user sends them.
 lasting description of an epic or feature, `ticket-split` cuts a feature into tasks and the work-item plan that the
 tracker writer writes once the person approves it, `estimate` gives each task a range with its basis, and `release`
 prepares the next version for the person to cut. The level rules they apply live in one shared script,
-`boundary.py`.
+`boundary.py`. `fix` is the one skill that changes code, and only on the run's branch: `bug-hunt` proves the cause,
+the person accepts it and the fix, `fix` writes it and `change-review` reviews its diff; the pattern every executor
+follows is "Writing an executor skill" in [record-format.md](../../../shared/record-format.md#writing-an-executor-skill).
 
 Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
 in a process it adds it to the runner's run, and run alone it makes a run of one step (with the repository's commit in
@@ -39,11 +42,11 @@ in a process it adds it to the runner's run, and run alone it makes a run of one
 (`codebase-map`, `code-audit`, `dependency-audit`, `test-gap`, `security-audit`, `threat-model`) run at the
 architecture level, with the HTML report beside the Markdown; the skills of one change, one failure, one document or
 one incident (`impact`, `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`) run at the task
-level, Markdown only, and so does `release`; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
+level, Markdown only, and so do `release` and `fix`, whose report is its pull request's description; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
 give their document in the record and a short report around it. The first six are the steps of the architecture
 assessment; `impact`, `change-review`, `bug-hunt` and `docs-draft` are the steps of `ship-change`, and
-`incident-triage`, `bug-hunt`, `change-review` and `postmortem` those of `incident-run`
-([workflows.md](workflows.md#the-process-system)). The four planning skills are in no template yet: `feature-spec` and
+`incident-triage`, `bug-hunt`, `fix`, `change-review` and `postmortem` those of `incident-run`, and `bug-hunt`, `fix`
+and `change-review` those of `bugfix` ([workflows.md](workflows.md#the-process-system)). The four planning skills are in no template yet: `feature-spec` and
 `ticket-split` fit the decide and plan phases of a feature-level process.
 
 ## More

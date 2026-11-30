@@ -620,8 +620,8 @@
     ],
     "not_covered": [
      {
-      "en": "Changing code: the executor skills (`fix`, `implement`, `write-tests`, `write-docs`) are planned (roadmap phase 5).",
-      "sr": "Menjanje koda: izvršne veštine (`fix`, `implement`, `write-tests`, `write-docs`) su planirane (roadmap, faza 5)."
+      "en": "Changing code other than a bug fix: the executor skills `implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change` are planned (roadmap phase 5); `fix` writes a bug's fix.",
+      "sr": "Menjanje koda osim ispravke greške: izvršne veštine `implement`, `write-tests`, `write-docs`, `upgrade-deps` i `iac-change` su planirane (roadmap, faza 5); `fix` piše ispravku greške."
      }
     ]
    },
@@ -1037,6 +1037,7 @@
   "error-analysis": "review",
   "estimate": "report",
   "feature-spec": "decision",
+  "fix": "report",
   "impact": "review",
   "incident-run": "chain",
   "incident-triage": "incident",
@@ -2041,6 +2042,14 @@
   "merge.none": {
    "en": "not in the plan",
    "sr": "nije u planu"
+  },
+  "publish": {
+   "en": "Push and pull request, run after the person's merge approval",
+   "sr": "Push i pull request, pokreću se posle korisnikovog odobrenja spajanja"
+  },
+  "publish.waiting": {
+   "en": "not opened yet: “{title}” waits for the merge approval",
+   "sr": "još nije otvoren: „{title}“ čeka odobrenje spajanja"
   }
  },
  "nouns": {

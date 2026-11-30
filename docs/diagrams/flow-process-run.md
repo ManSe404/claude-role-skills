@@ -7,11 +7,11 @@ from the task to the report?
 
 ## Diagram
 
-Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, and the first process
-template is the architecture assessment, the second the model build, the third the data incident, the fourth the
-platform month and the fifth the new solution; the steps of all five write records
-([flow-skill-run.md](flow-skill-run.md)), the
-executor skills are planned, and the `workflows` pack also runs fixed chains
+Partly built: the planner, the run folder, the runner, the gates and the report renderer exist, with eight process
+templates: the architecture assessment, the model build, the data incident, the platform month, ship a change, the
+incident run, the new solution and the bug fix; the steps of all eight write records
+([flow-skill-run.md](flow-skill-run.md)), the first executor skill, `fix`, writes a bug's fix on the run's branch in
+the bug fix and the incident run, the other executors are planned, and the `workflows` pack also runs fixed chains
 ([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
 
@@ -67,7 +67,7 @@ sequenceDiagram
   participant RF as Run folder
   participant R as Runner
   participant S as Analysis skills
-  participant X as Executor skills (planned)
+  participant X as Executor skills (fix built)
   participant G as Gates
   participant RP as Report renderer
 
@@ -85,11 +85,16 @@ sequenceDiagram
     R-->>PL: a blocked step or gate goes back to the planner
     PL-->>P: a new plan or a change of scope waits for approval
   end
-  opt task level
-    X->>X: change code on the run's branch, in a worktree
-    X->>G: make lint typecheck test, then change-review
-    G-->>X: red: back to the change, at most three rounds, then stop and ask
-    X->>RF: step record with the work: branch, commit, files, tests
+  opt a task that changes code
+    R->>X: the step, the records it reads and the run's worktree
+    X->>G: gates.py on the unchanged base
+    X->>X: the regression test, the smallest change, a commit on run/<run-id>
+    X->>G: gates.py, the profile's commands
+    G-->>X: red: back to the change, at most three rounds, then blocked and taken back
+    X->>RF: step record with the work: branch, commit, files, tests, the pull request it wrote
+    R->>G: the gates again, then change-review's verdict
+    P->>RF: approve the merge (run_folder.py approve --point merge)
+    R->>R: push run/<run-id> and open the pull request (work.publish)
   end
   RP->>RF: read the run's records
   RP-->>P: one report: Markdown, HTML, a line in the person's notes

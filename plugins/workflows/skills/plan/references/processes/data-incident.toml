@@ -4,9 +4,10 @@
 # skill, which stays until this template's eval passes (ADR 0022).
 #
 # Family: execution. The run ends when a failed load is running again and its tables are checked, which is the
-# question of the execution base: what was changed, how it was checked, and whether it is done (ADR 0014). No
-# executor skill writes the fix yet (fix is planned, roadmap phase 5), so the team carries out the workaround the
-# person approved and the run changes nothing itself; the Changes section says so.
+# question of the execution base: what was changed, how it was checked, and whether it is done (ADR 0014). No step
+# writes the load's fix: the executor fix works from a bug-hunt record in a bugfix run of its own, which the planner
+# proposes when the person asks, so the team carries out the workaround the person approved and the run changes
+# nothing itself; the Changes section says so.
 # Level: task. A failed load is fixed by one pull request in one deployable, the loader or its SQL, with no new
 # contract (ADR 0020): the workaround reruns what exists. When the fix needs the source's contract changed (a new
 # contract, feature) or another team's system, a higher level matches, no template answers it, and the planner
@@ -53,7 +54,7 @@ steps = [
 none = "The narrow fix and the fix that closes the weakness everywhere are in pipeline-incident's record; the planner turns the chosen one into a plan of its own when the person asks."
 
 [phases.do]
-none = "No executor skill writes the fix yet (fix is planned, roadmap phase 5): the team carries out the workaround the person approved and reruns the load, outside the run."
+none = "No step writes the load's fix here: the executor fix works from a bug-hunt record in a bugfix run of its own, which the planner proposes when the person asks. The team carries out the workaround the person approved and reruns the load, outside the run."
 
 [phases.check]
 steps = [
@@ -91,6 +92,6 @@ name = "tables"
 title = "The tables after the rerun"
 from = ["data-quality"]
 not_covered = [
-  "The fix itself: no executor skill writes it yet (fix is planned, roadmap phase 5), so the team's change and its pull request are not part of this run.",
+  "The fix itself: no step of this run writes it; a bugfix run of its own does, when the person asks, so the team's change and its pull request are not part of this run.",
   "The postmortem: a real production incident gets one of its own, in the documentation family, written from these records after the fix (ADR 0014).",
 ]

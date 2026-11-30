@@ -341,7 +341,7 @@ def _holds(record: Json, field: str) -> bool:
     if field == "work.tests":
         return bool(work.get("tests"))
     if field == "work.pull_request":
-        return "pull_request" in work
+        return "pull_request" in work or "publish" in work
     return field.startswith("facts.") and bool(_items(record, field.split(".", 1)[1]))
 
 
@@ -666,7 +666,7 @@ class Report:
                     f"`{done['commit']}`" if "commit" in done else "",
                     len(done["files"]),
                     summary or w("none"),
-                    done.get("pull_request", ""),
+                    self.pull_request_of(done),
                 ]
             )
             tests += [
@@ -994,12 +994,20 @@ class Report:
         approvals = self.run.plan["approvals"] if self.run.plan else []
         merge = ", ".join(a["status"] for a in approvals if a["point"] == "merge") or w("merge.none")
         rows = [
-            [_step_link(r), r["work"]["pull_request"], f"`{r['work']['branch']}`", into, merge]
+            [_step_link(r), self.pull_request_of(r["work"]), f"`{r['work']['branch']}`", into, merge]
             for _, r in found
-            if "pull_request" in r.get("work", {})
+            if {"pull_request", "publish"} & set(r.get("work", {}))
         ]
         columns = self.col("step", "pull_request", "branch", "into", "merge")
         return [{"type": "table", "title": w("pull_requests"), "columns": columns, "rows": rows}] if rows else []
+
+    def pull_request_of(self, work: Json) -> str:
+        """The pull request's address, or the title of the one an executor wrote that waits for the merge approval."""
+        if "pull_request" in work:
+            return str(work["pull_request"])
+        if "publish" in work:
+            return self.w("publish.waiting", title=work["publish"]["title"])
+        return ""
 
     def chapter(self, name: str, record: Json) -> Json:
         """One step's section, drawn by its skill's section template."""
@@ -1059,8 +1067,8 @@ class Report:
         items: list[list[Json]] = [[w("kv.branch"), f"`{work['branch']}`"]]
         if "commit" in work:
             items.append([w("kv.commit"), f"`{work['commit']}`"])
-        if "pull_request" in work:
-            items.append([w("kv.pull_request"), work["pull_request"]])
+        if {"pull_request", "publish"} & set(work):
+            items.append([w("kv.pull_request"), self.pull_request_of(work)])
         if "rolled_back" in work:
             back = work["rolled_back"]
             items.append([w("kv.taken_back"), w("rolled_value", at=back["at"], commit=back["commit"], why=back["why"])])
@@ -1071,6 +1079,9 @@ class Report:
             rows = [[f"`{t['command']}`", t["result"], t.get("summary", "")] for t in work["tests"]]
             columns = self.col("command", "result", "summary")
             blocks.append({"type": "table", "title": w("tests"), "columns": columns, "rows": rows})
+        if "publish" in work and "pull_request" not in work:
+            code = "\n".join(work["publish"]["commands"])
+            blocks.append({"type": "code", "title": w("publish"), "code": code})
         return blocks
 
     # -- the records, last

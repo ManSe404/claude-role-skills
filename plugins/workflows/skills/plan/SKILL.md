@@ -43,16 +43,16 @@ folder.
    yes/no question one team acts on is one capability, feature; a model that would be a new deployable or outside
    system is architecture; a brief across areas is a new solution (new deployables, choices between technologies),
    architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
-4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace or an error from a
-   running system), `alert` (an alert, or a live service misbehaving), `brief` (a client brief for a solution across
-   areas, AI, data, software or cloud; a question inside one area goes to that area's skill), `work-item` (an issue
-   or ticket), `table` (a data file or table with a yes/no question or a target: exploratory analysis, a prediction,
-   "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed scheduled data
-   load or transformation: a run id, or a job and a day, "the nightly load failed"), `period` (a period that closes
-   on a platform: "the monthly review of the data platform", "October has closed"), or `repository` (a repository
-   with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). The templates
-   answer: `repository`, `period` and `brief` at architecture, `table` at feature, `diff`, `alert` or `stack-trace`
-   and `run-records` at task; `list` is the source.
+4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace, an error or a
+   failing test whose cause reproduces outside production: a test, a script, a local or CI run; a bug fix),
+   `alert` (an alert, a live service misbehaving, or a trace from production during an incident), `brief` (a client
+   brief for a solution across areas, AI, data, software or cloud; a question inside one area goes to that area's
+   skill), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question or a target: EDA, a
+   prediction, "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
+   scheduled data load or transformation, "the nightly load failed"), `period` (a period that closes on a platform,
+   "October has closed"), or `repository` (one with no earlier run: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py"
+   list <repo>` shows none). The templates answer: `repository`, `period` and `brief` at architecture, `table` at
+   feature, `diff`, `stack-trace`, `alert` and `run-records` at task; `list` is the source.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
    - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, the why naming

@@ -13,7 +13,8 @@ What the check reports:
 - problems (exit 1): every place the file breaks the schema, with its JSON path (a misspelt field is an unknown
   field, not dropped); then what JSON Schema cannot say: a step that ends before it starts, a record that reads a
   record written after it, a file named for another step or skill, work done on a branch other than the run's, a
-  change taken back outside the step's own time or by its own commit, a plan whose steps read a step that comes
+  change taken back outside the step's own time or by its own commit, a pull request left for the runner whose
+  commands do not push the run's branch or merge or force, a plan whose steps read a step that comes
   later or one in their own parallel group, a gate after a step the plan does not have, a swap without the skill it
   replaces, a plan marked done before the person approved it, a run id that does not end in its process (or its
   process and -N); and, when render_page.py sits beside this script, what it finds in the section's blocks (edge
@@ -38,6 +39,7 @@ import importlib.util
 import json
 import math
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -288,6 +290,44 @@ def _rollback(data: Json, errs: list[str]) -> None:
         )
 
 
+def _merges_or_forces(argv: list[str]) -> bool:
+    """A gh pr merge, a git merge, or a push that forces (--force, -f, a +refspec)."""
+    program = Path(argv[0]).name if argv else ""
+    words = [w for w in argv[1:] if not w.startswith("-")]
+    if program == "gh":
+        return words[:2] == ["pr", "merge"]
+    if program != "git":
+        return False
+    if "merge" in words[:1]:
+        return True
+    pushing = "push" in argv
+    return pushing and any(w in ("-f", "--force") or w.startswith(("--force", "+")) for w in argv[1:])
+
+
+def _publish(data: Json, errs: list[str]) -> None:
+    """The pull request an executor leaves for the runner pushes the run's branch, and nothing in it merges or forces
+    (ADRs 0013, 0017)."""
+    publish = data["work"].get("publish")
+    if publish is None:
+        return
+    branch = f"run/{data['run']}"
+    pushes = False
+    for i, command in enumerate(publish["commands"]):
+        where = f"record.work.publish.commands[{i}]"
+        try:
+            argv = shlex.split(command)
+        except ValueError as exc:
+            errs.append(f"{where}: cannot be split into words: {exc}")
+            continue
+        if not any(branch in word for word in argv):
+            errs.append(f"{where}: names no {branch}; the runner publishes the run's branch and nothing else")
+        if _merges_or_forces(argv):
+            errs.append(f"{where}: merges or forces; the merge stays the person's and nothing is forced (ADR 0013)")
+        pushes = pushes or (bool(argv) and Path(argv[0]).name == "git" and "push" in argv)
+    if not pushes:
+        errs.append(f"record.work.publish.commands: no git push of {branch}")
+
+
 def record_problems(data: Json, name: str, renderer: Any | None) -> tuple[list[str], list[str]]:
     errs: list[str] = []
     warns: list[str] = []
@@ -299,6 +339,7 @@ def record_problems(data: Json, name: str, renderer: Any | None) -> tuple[list[s
     if "work" in data:
         _branch(data["work"], "record.work", data["run"], errs)
         _rollback(data, errs)
+        _publish(data, errs)
     if renderer is None:
         warns.append("record.section: render_page.py is not beside this script; block cross-references not checked")
         return errs, warns

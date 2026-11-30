@@ -4,28 +4,32 @@
 # which stays until this template's eval passes (ADR 0022).
 #
 # Family: execution. The run answers an incident and brings its fix to the merge, as a bug fix is execution at the
-# task level (ADR 0011). The mitigation and the fix are the person's: nothing here runs against production, and no
-# executor exists yet (ADR 0013, roadmap phase 5), so the do phase has no step and the run waits for the person twice.
+# task level (ADR 0011). The mitigation is the person's: nothing here runs against production (ADR 0013). The fix is the
+# executor fix's, on the run's branch in the run's worktree, once the person accepted the root cause and the fix at the
+# scope approval; the repository's checks gate it, change-review's verdict gates the merge approval, and after that
+# approval the runner pushes the branch and opens the pull request with the commands in the fix's record (ADR 0017).
+# The person merges it and resolves the incident; the postmortem waits for that.
 # The postmortem is the documentation of a real incident (ADR 0014): the postmortem step writes the document into its
 # record, the report draws it in that step's chapter, and it goes into docs/operations/postmortems/ on the person's yes.
 # Level: task, the fix is one pull request in one service with no new contract (ADR 0020). An incident whose fix
 # crosses services or changes a contract is a feature or architecture; then no template matches and the planner
 # proposes two.
-# Inputs: an alert, and a stack trace from a running system. ADR 0015 names a bug fix for a stack trace; that
-# template needs the executor fix (roadmap phase 5), so until it exists a stack trace starts this run, whose bug-hunt
-# step is that analysis.
-# Gate: the verdict of change-review on the fix (ADR 0017); request changes goes back to the planner before the merge.
+# Input: an alert, a live service misbehaving, or a stack trace from production during an incident. A stack trace or a
+# failing test whose cause reproduces outside production is a bug fix (ADR 0015) and starts bugfix.
+# Gates: the repository's checks after fix, three failures in a row at most, and the verdict of change-review on its
+# diff (ADR 0017); request changes goes back to the planner before the merge.
 
 name = "incident-run"
 family = "execution"
 level = "task"
 status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
-summary = "Run an incident from the alert to its write-up: triage it from the logs, trace the first error to its root cause, review the fix the person makes against that cause, and write the postmortem once the fix is merged and the incident resolved. Nothing runs against production; the postmortem goes into the repository on the person's yes. Ends in one report."
-inputs = ["alert", "stack-trace"]
-changes_code = false
+summary = "Run an incident from the alert to its write-up: triage it from the logs, trace the first error to its root cause, write the fix the person accepts on the run's own branch until the repository's checks pass, review it against that cause, push it and open its pull request on the person's merge approval, and write the postmortem once the fix is merged and the incident resolved. Nothing runs against production; the postmortem goes into the repository on the person's yes. Ends in one report."
+inputs = ["alert"]
+changes_code = true
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
 gates = [
+  { name = "the repository's checks", after = "fix", check = "gates" },
   { name = "fix verdict", after = "change-review", check = "change-review" },
 ]
 
@@ -41,19 +45,22 @@ none = "The mitigation is the person's choice among the triage's options, run by
 [phases.plan]
 none = "A task has no children (ADR 0011); the postmortem's actions become work items through the tracker writer when the person asks (ADR 0021)."
 
+# The mitigation stays the person's, from the triage's options; the executor writes the lasting fix on the run's branch.
 [phases.do]
-none = "The mitigation and the fix are the person's: no executor exists yet (ADR 0013, roadmap phase 5). The runner waits at the scope approval until the person names the fix's branch."
+steps = [
+  { skill = "fix", reads = ["incident-triage", "bug-hunt"] },
+]
 
 [phases.check]
 steps = [
-  { skill = "change-review", reads = ["incident-triage", "bug-hunt"] },
+  { skill = "change-review", reads = ["incident-triage", "bug-hunt", "fix"] },
 ]
 
 # The write-up of the incident is this process's report to its readers: the postmortem document (ADR 0014), from the
-# records of the triage, the cause and the fix's review.
+# records of the triage, the cause, the fix and its review.
 [phases.report]
 steps = [
-  { skill = "postmortem", reads = ["incident-triage", "bug-hunt", "change-review"] },
+  { skill = "postmortem", reads = ["incident-triage", "bug-hunt", "fix", "change-review"] },
 ]
 
 [[approvals]]
@@ -63,12 +70,12 @@ note = "The person confirms the level (the fix is one pull request in one servic
 [[approvals]]
 point = "scope"
 after = "bug-hunt"
-note = "The fix is the person's: the runner waits until the person names the fix's branch or range, which change-review then reviews against the root cause."
+note = "The person accepts bug-hunt's root cause and the fix it recommends, or names another of its options; fix writes only the fix accepted here. The mitigation stays the person's."
 
 [[approvals]]
 point = "merge"
 after = "change-review"
-note = "The person merges the fix and resolves the incident, and gives the detected, mitigated and resolved times; the postmortem waits for them."
+note = "The person approves the push and the pull request after the review, and the runner runs the commands in the fix's record (work.publish). The person merges it, resolves the incident and gives the detected, mitigated and resolved times; the postmortem waits for them."
 
 [report]
 base = "execution"
@@ -87,8 +94,8 @@ from = ["bug-hunt"]
 [[report.sections]]
 name = "fix"
 title = "The fix"
-from = ["change-review"]
-not_covered = ["Writing the fix: the executor fix is planned (roadmap phase 5); the person makes it on a branch."]
+from = ["fix", "change-review"]
+not_covered = ["Deploying the fix: the person's, after the merge, as the mitigation before it was."]
 
 [[report.sections]]
 name = "postmortem"

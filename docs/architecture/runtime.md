@@ -61,9 +61,9 @@ session). The process system replaces them with templates the planner composes f
 ## A run of the process system (partly built)
 
 See [the process run diagram](../diagrams/flow-process-run.md). Of the parts below, the entry, the plan, the run
-folder, the runner, the gate script and the report renderer exist, with seven templates, `architecture-assessment`,
-`model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run` and `new-solution`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
-the executor skills do not exist
+folder, the runner, the gate script and the report renderer exist, with eight templates, `architecture-assessment`,
+`model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution` and `bugfix`, whose steps all write records (a step that writes a page instead is stopped with "needs a record"), and
+of the executor skills only `fix` exists
 ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 0).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
@@ -106,8 +106,9 @@ the executor skills do not exist
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
    ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner writes the summary into `summary.md`
-   and calls `report.py` with it. At the task level the run also ends in a pull
-   request, which the person merges. A run of one skill ends the same way, with that skill's section. Built:
+   and calls `report.py` with it. At the task level a run that changes code also ends in a pull
+   request: the executor writes it into its record (`work.publish`), the runner pushes the branch and opens it after
+   the person's merge approval, and the person merges it. A run of one skill ends the same way, with that skill's section. Built:
    `report.py RUN_FOLDER` checks every record with `record_check.py`, fills the templates of
    `shared/report-templates.json` and draws the report through `render_page.py`, in the profile's report language
    ([shared/record-format.md](../../shared/record-format.md#the-report)). A change an executor took back
@@ -136,6 +137,6 @@ the executor skills do not exist
 | Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` moves to the report layer. Skills move one by one, when a process takes them in ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
 | `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
-| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with seven templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run and the new solution; the chains stay until each template's eval passes) |
-| The guard on every skill | The guard on analysis skills; executor skills are bounded by the run's worktree instead ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
+| Seven fixed chains in `workflows` | Process templates, the planner and the runner in `workflows` (built, with eight templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run, the new solution and the bug fix; the chains stay until each template's eval passes) |
+| The guard on every skill | The guard on analysis skills asks; an executor skill's guard asks nothing and holds it to the run's worktree instead, refusing every change outside it and any push ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |
