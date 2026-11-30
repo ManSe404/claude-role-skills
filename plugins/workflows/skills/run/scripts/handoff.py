@@ -42,7 +42,7 @@ def blocking_evidence(run: Run, steps: set[str]) -> str | None:
     return None
 
 
-def handoff(run: Run, lang: str) -> str:
+def handoff(run: Run, lang: str, *, planner_command: bool = False) -> str:
     """Distinguish the status on disk, the planner's next decision, and the person's publication authority."""
 
     def words(en: str, sr: str) -> str:
@@ -101,7 +101,12 @@ def handoff(run: Run, lang: str) -> str:
         url = record.get("work", {}).get("pull_request")
         if url:
             parts.append(words(f"Recorded PR: {url}", f"Zabeležen PR: {url}"))
-    return " ".join(parts)
+    message = " ".join(parts)
+    if planner_command and block:
+        label = words("Continue with the planner", "Nastavak kod planera")
+        argument = json.dumps(str(run.folder), ensure_ascii=False)
+        message += f"\n\n**{label}**\n\n    /workflows:plan {argument}"
+    return message
 
 
 def design_evidence(run: Run) -> dict[str, object]:
@@ -208,7 +213,7 @@ def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]
 
 def markdown_handoff(run: Run, lang: str) -> str:
     """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
-    lines = [handoff(run, lang)]
+    lines = [handoff(run, lang, planner_command=True)]
     design = design_markdown(design_evidence(run), lang)
     if design:
         lines.append(design)

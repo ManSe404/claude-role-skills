@@ -315,3 +315,14 @@ def test_markdown_handoff_exposes_first_logged_failure_separately(folder: Path) 
         )
         assert result.returncode == 0, result.stdout
         assert f"**{label}** — 2030-05-10T06:15:00Z · TimeoutError · worker.py:9 in refresh" in result.stdout
+
+
+def test_only_a_blocked_handoff_includes_the_planner_command_for_this_folder(folder: Path) -> None:
+    renamed = folder.rename(folder.with_name('A "quoted" run'))
+    command = "/workflows:plan " + json.dumps(str(renamed), ensure_ascii=False)
+    assert command not in markdown(renamed)
+    record(renamed, status="blocked")
+    assert "**Continue with the planner**\n\n    " + command in markdown(renamed)
+    assert "**Nastavak kod planera**\n\n    " + command in markdown(renamed, "--lang", "sr")
+    set_state(renamed, "cancelled")
+    assert command not in markdown(renamed)
