@@ -5,7 +5,7 @@ Usage:
     python3 process_check.py check [TEMPLATE.toml ...]
     python3 process_check.py list [--input KIND] [--level LEVEL]
     python3 process_check.py plan NAME REPO --run RUN_ID --ask TEXT --level-rule TEXT --chosen-by name|rule|person
-                                  --why TEXT [--version V] [-o PLAN.json]
+                                  --why TEXT [--record RECORD.json] [--version V] [-o PLAN.json]
     python3 process_check.py check-plan PLAN.json
     Options of every command: --processes DIR (the templates), --catalogue DIR (the packs whose skills are steps).
 
@@ -36,7 +36,10 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
   reason, the steps numbered in order with the record files they read, the parallel groups, gates and approvals, and
   the estimate, under the schema version record_check.py writes to (ADR 0026). Status needs-approval. It is checked
   with record_check.py before it is printed; -o writes it to a file that does not exist yet, the only thing this
-  script ever writes, so an added plan is never overwritten.
+  script ever writes, so an added plan is never overwritten. --record is the record of a planning step (ADR 0015;
+  solution-brief for a brief), checked with record_check.py: each item of its `facts.areas` whose `area` is a
+  condition of the template decides that condition by its `needed`, its `why` the reason of a step dropped for it,
+  instead of the files.
 - check-plan: a plan with record_check.py, then against its template: family and level, every step a skill of the
   catalogue in a phase of the template, every template step present or dropped or swapped by a deviation, every
   added step an add or swap deviation, the template's gates and approval points present.
@@ -316,6 +319,28 @@ def pack_version(option: str | None, processes: Path) -> str | None:
     return None
 
 
+def decide_by_record(
+    held: dict[str, dict[str, Any]], record: Json, name: str
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """The conditions a planning step's record decides (its facts.areas), and warnings for what it does not decide."""
+    facts = record.get("facts") if isinstance(record.get("facts"), dict) else {}
+    areas = [a for a in facts.get("areas", []) if isinstance(a, dict)] if isinstance(facts.get("areas"), list) else []
+    out = dict(held)
+    warns: list[str] = []
+    for area in areas:
+        key, needed = area.get("area"), area.get("needed")
+        if not isinstance(key, str) or not isinstance(needed, bool):
+            warns.append(f"record: an item of facts.areas without an `area` name and a true or false `needed`: {area}")
+        elif key not in held:
+            warns.append(f"record: the area {key} is not a condition of this template ({', '.join(held) or 'none'})")
+        else:
+            why = area.get("why") if isinstance(area.get("why"), str) else ""
+            out[key] = {**held[key], "holds": needed, "matched": [], "decided_by": name, "why": why}
+    if not any("decided_by" in c for c in out.values()):
+        warns.append(f"record: {name} decides no condition of this template; the files decided them")
+    return out, warns
+
+
 def draft_plan(
     template: Json, held: dict[str, dict[str, Any]], args: argparse.Namespace, version: str, schema: str
 ) -> Json:
@@ -324,7 +349,11 @@ def draft_plan(
     kept, deviations = [], []
     for step in steps_of(template):
         condition = step.get("when")
-        if condition and not held[condition]["holds"]:
+        if condition and not held[condition]["holds"] and "decided_by" in held[condition]:
+            said = held[condition]["why"] or "no reason given"
+            why = f"{held[condition]['decided_by']} calls the area `{condition}` not needed: {said}"
+            deviations.append({"action": "drop", "skill": step["skill"], "why": why})
+        elif condition and not held[condition]["holds"]:
             why = f"The repository has no {held[condition]['about']}; no file matches the condition `{condition}`."
             deviations.append({"action": "drop", "skill": step["skill"], "why": why})
         else:
@@ -521,9 +550,17 @@ def cmd_plan(ctx: Context, args: argparse.Namespace) -> dict[str, Any]:
     if version is None:
         return {"ok": False, "problems": ["version: no plugin.json of the workflows pack found; pass --version"]}
     held = check_conditions(repo, template.get("conditions", {}))
+    decided: list[str] = []
+    if args.record:
+        record = read_record(args.record)
+        errs, _ = ctx.record_check.check(record, "record", args.record.name, ctx.schemas, None)
+        if errs:
+            return {"ok": False, "template": str(path), "problems": [f"record: {e}" for e in errs]}
+        held, decided = decide_by_record(held, record, args.record.name)
     plan = draft_plan(template, held, args, version, ctx.record_check.schema_version(ctx.schemas))
     problems, warnings = ctx.record_check.check(plan, "plan", "00-plan.json", ctx.schemas, None)
     problems = list(problems) + plan_against_template(plan, template, ctx.skills)
+    warnings = [*warnings, *decided]
     if args.out and args.out.exists():
         problems.append(f"-o: {args.out} exists; a plan is never written over another (write it elsewhere and add it)")
     out: dict[str, Any] = {"ok": not problems, "template": str(path), "conditions": held, "plan": plan}
@@ -532,6 +569,16 @@ def cmd_plan(ctx: Context, args: argparse.Namespace) -> dict[str, Any]:
         args.out.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         out["written"] = str(args.out)
     return out
+
+
+def read_record(path: Path) -> Json:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise CannotRead(f"{path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CannotRead(f"{path}: not a record (a JSON object)")
+    return data
 
 
 def cmd_check_plan(ctx: Context, plan_file: Path) -> dict[str, Any]:
@@ -577,6 +624,7 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("--level-rule", required=True, help="the rule that set the level (ADR 0020)")
     plan.add_argument("--chosen-by", required=True, choices=("name", "rule", "person"))
     plan.add_argument("--why", required=True, help="the rule, or the person's reason")
+    plan.add_argument("--record", type=Path, metavar="RECORD.json", help="a planning step's record; its areas decide")
     plan.add_argument("--version", help="the workflows pack's version (default: its plugin.json)")
     plan.add_argument("-o", "--out", type=Path, metavar="PLAN.json", help="write the plan to this file")
     check_plan = commands.add_parser("check-plan", parents=[common], help="check a plan against its template")

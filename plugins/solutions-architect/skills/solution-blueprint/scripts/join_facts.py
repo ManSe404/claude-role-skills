@@ -3,10 +3,12 @@
 
 Usage: python3 join_facts.py PATH [PATH ...] [--today YYYY-MM-DD] [--stale-days N] [--expect SKILL,SKILL]
 
-PATH is a page JSON file, a step record, or a folder of pages (not searched below the first level, except for the
-step records of its runs, runs/<run-id>/records/NN-<skill>.json). A specialist on step records (record-format.md)
-writes no page: its record stands in for one, its `facts` with its own `decisions` and `open`, dated the day it
-ended, named <run-id>/<file>. When a skill has both, the newer wins by its day, and on the same day the record.
+PATH is a page JSON file, a step record, a folder of pages (not searched below the first level, except for the
+step records of its runs, runs/<run-id>/records/NN-<skill>.json), or one run folder (it holds run.json and records/),
+whose step records alone are read, so a process joins its own run and nothing else. A specialist on step records
+(record-format.md) writes no page: its record stands in for one, its `facts` with its own `decisions` and `open`,
+dated the day it ended, named <run-id>/<file>. When a skill has both, the newer wins by its day, and on the same day
+the record. A blueprint, page or record, is never an input.
 The output has the pages read, the facts merged with their source page, the costs per currency, and the conflicts.
 
 A conflict is a place to read, not a verdict: the script shows where two pages say different things and
@@ -119,7 +121,10 @@ def _dicts(value: Any) -> list[Json]:
 
 def _list_files(paths: Iterable[Path]) -> Iterator[Path]:
     for path in paths:
-        if path.is_dir():
+        if path.is_dir() and (path / "run.json").is_file() and (path / "records").is_dir():
+            # One run folder (record-format.md): the step records of this run alone, the plan left out.
+            yield from sorted(p for p in (path / "records").glob("*.json") if STEP_RECORD.match(p.name))
+        elif path.is_dir():
             yield from sorted(path.glob("*.json"))
             yield from sorted(p for p in path.glob("runs/*/records/*.json") if STEP_RECORD.match(p.name))
         elif path.is_file():
@@ -159,6 +164,9 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
             continue
         if _is_record(data):
             name = f"{_str(data.get('run')) or file.parent.parent.name}/{file.name}"
+            if data["skill"] == OWN_SKILL:
+                skipped.append({"file": name, "why": "an earlier blueprint is not an input"})
+                continue
             raw.append(
                 Page(name, file.as_posix(), data["skill"], _str(data.get("ended"))[:10], _record(data), "record")
             )
@@ -727,7 +735,7 @@ def join(paths: list[Path], today: dt.date, stale_days: int, expect: list[str] |
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Join the facts of specialist pages and list their conflicts.")
-    parser.add_argument("paths", nargs="+", type=Path, help="page JSON files or folders of them")
+    parser.add_argument("paths", nargs="+", type=Path, help="pages, step records, folders of pages, or one run folder")
     parser.add_argument("--today", help="YYYY-MM-DD, for staleness; defaults to today")
     parser.add_argument("--stale-days", type=int, default=STALE_COST_DAYS, help="a cost older than this is stale")
     parser.add_argument("--expect", help="comma-separated skills that must have run")

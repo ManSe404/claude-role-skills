@@ -1,0 +1,131 @@
+# The new solution: a client brief across areas, from its framing to one reviewed design (ADRs 0015, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the new-solution workflow skill,
+# which stays until this template's eval passes (ADR 0022).
+#
+# Family: decision and plan. The specialists rule options out and recommend a choice in each area (ADR 0007), the
+# blueprint joins those choices into one solution and says what to do first, and the reviews check the design before
+# anyone builds it: the question of the decision-and-plan base, what was chosen and what it rests on (ADR 0014).
+# Level: architecture. A new solution across areas holds the rules of ADR 0011 at once: new deployables, outside
+# systems, where data lives, a choice between technologies, decisions that deserve an ADR (ADR 0020). Its report has
+# a page beside the Markdown (ADR 0022).
+
+name = "new-solution"
+family = "decision-and-plan"
+level = "architecture"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Take a client brief across AI, data, software and cloud to one reviewed design: frame it once with the shared facts, let the specialists of the areas it names decide each area, join their decisions into one solution with its conflicts and what to do first, and review the design and its threats. Changes nothing; ends in one report."
+inputs = ["brief"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# No code, so no code gate (ADR 0017). The old chain's rule for done (no open high conflict in the blueprint, no bad
+# review verdict) is what the report leads with: the blueprint's conflicts are its findings, and the reviews' verdicts
+# are on top. A design the reviews call bad goes back to the specialists in a new run, which the person starts.
+gates = []
+
+# solution-brief is the planning step of a brief (ADR 0015): its record names the areas that apply (facts.areas), and
+# each area decides its specialists. A script cannot tell from a brief's words which areas it needs ("no AI" names AI,
+# and a brief silent on hosting leaves hosting open, which needs cloud-design), so the files only say that there is a
+# brief: drafted without the record, the plan keeps every specialist, and the scope approval after the framing
+# settles it. Drafted with the record (process_check.py plan --record, once a framing exists), its areas decide.
+[conditions.ai]
+about = "brief whose framing names the AI area (language understanding, drafting, reading documents, a chat): solution-brief's facts.areas when the plan is drafted with its record"
+files = ["**/brief.md", "**/brief.txt", "**/*[-_]brief.md", "**/*[-_]brief.txt", "**/briefs/*.md", "**/briefs/*.txt"]
+
+[conditions.data]
+about = "brief whose framing names the data area (reporting over several sources, history, analytics, a warehouse or lake): solution-brief's facts.areas when the plan is drafted with its record"
+files = ["**/brief.md", "**/brief.txt", "**/*[-_]brief.md", "**/*[-_]brief.txt", "**/briefs/*.md", "**/briefs/*.txt"]
+
+[conditions.software]
+about = "brief whose framing names the software area (custom software with several business areas or teams): solution-brief's facts.areas when the plan is drafted with its record"
+files = ["**/brief.md", "**/brief.txt", "**/*[-_]brief.md", "**/*[-_]brief.txt", "**/briefs/*.md", "**/briefs/*.txt"]
+
+[conditions.cloud]
+about = "brief whose framing names the cloud area (hosting or a region still open, the running cost to know): solution-brief's facts.areas when the plan is drafted with its record"
+files = ["**/brief.md", "**/brief.txt", "**/*[-_]brief.md", "**/*[-_]brief.txt", "**/briefs/*.md", "**/briefs/*.txt"]
+
+[phases.assess]
+steps = [
+  { skill = "solution-brief" },
+]
+
+# The specialists, by the routing of solution-brief (references/routing.md). ai-pattern, data-platform and arch-style
+# decide separate areas from the brief's shared facts, so they run at once (ADR 0023). ai-stack needs the pattern; a
+# template never skips a step on a verdict, so when ai-pattern rules every model out, ai-stack's record says there is
+# nothing to pick. cloud-design comes last, because it hosts and costs what all the others decide.
+[phases.decide]
+steps = [
+  { skill = "ai-pattern", reads = ["solution-brief"], parallel_group = "areas", when = "ai" },
+  { skill = "data-platform", reads = ["solution-brief"], parallel_group = "areas", when = "data" },
+  { skill = "arch-style", reads = ["solution-brief"], parallel_group = "areas", when = "software" },
+  { skill = "ai-stack", reads = ["solution-brief", "ai-pattern"], when = "ai" },
+  { skill = "cloud-design", reads = ["solution-brief", "ai-pattern", "data-platform", "arch-style", "ai-stack"], when = "cloud" },
+]
+
+# The blueprint joins the run's records (join_facts.py on the run folder), names every conflict with the side it
+# recommends and orders what to do first: the plan the children start from. The epics themselves are planned when the
+# person asks; the skills that split them (feature-spec, ticket-split) are planned (roadmap phase 5).
+[phases.plan]
+steps = [
+  { skill = "solution-blueprint", reads = ["solution-brief", "ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"] },
+]
+
+[phases.do]
+none = "A decision and plan changes nothing: the ADR drafts stay in the specialists' records until the person's yes, and building the solution is the children's work."
+
+# The reviews a design needs before it is approved: arch-review reads the design and its ADR drafts, threat-model its
+# trust boundaries. The code reviews (ai-review, data-review, cloud-review) need code, which a new solution has not.
+[phases.check]
+steps = [
+  { skill = "arch-review", reads = ["solution-brief", "ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design", "solution-blueprint"], parallel_group = "reviews" },
+  { skill = "threat-model", reads = ["solution-brief", "ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design", "solution-blueprint"], parallel_group = "reviews" },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level, the template and the specialists before any step runs: the areas of solution-brief's record when the plan was drafted with it, else every specialist, which the scope approval settles."
+
+[[approvals]]
+point = "scope"
+after = "solution-brief"
+note = "The person reads the brief framed once: the shared facts, the assumptions, the questions it could not ask and who it sends. The specialists start from these facts. When it sends a specialist the plan dropped, or calls a planned one not needed, the run goes back to the planner, which drafts a new run with its record (a step cannot be added to or dropped from a running plan)."
+
+[report]
+base = "decision-and-plan"
+
+[[report.sections]]
+name = "services"
+title = "Services"
+from = ["solution-brief", "arch-style", "solution-blueprint", "arch-review"]
+not_covered = [
+  "The drawing of each area (ai-architecture, data-model, arch-c4): the blueprint draws the whole solution once, and each drawing is a run of its own when the person asks.",
+  "Reviews of code (code-audit, ai-review, data-review, cloud-review): a new solution has no code yet; the architecture assessment reviews it once it is built.",
+]
+
+[[report.sections]]
+name = "security"
+title = "Security"
+from = ["threat-model"]
+not_covered = ["A security review of the code (security-audit): a new solution has no code yet."]
+
+[[report.sections]]
+name = "data"
+title = "Data"
+from = ["data-platform"]
+when = "data"
+
+[[report.sections]]
+name = "cloud"
+title = "Cloud"
+from = ["cloud-design"]
+when = "cloud"
+
+[[report.sections]]
+name = "ai"
+title = "AI"
+from = ["ai-pattern", "ai-stack"]
+when = "ai"

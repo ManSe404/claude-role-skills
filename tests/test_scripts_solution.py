@@ -372,6 +372,39 @@ def test_a_record_and_a_page_of_one_skill_the_newer_wins_and_the_record_on_the_s
     assert [d["chosen"] for d in join(tmp_path)["merged"]["decisions"]] == ["later"]
 
 
+def test_a_run_folder_joins_its_own_records_and_no_earlier_blueprint(tmp_path: Path) -> None:
+    """In a process the blueprint joins the run it is a step of: given one run folder, the script reads that run's
+    step records alone (not the plan, not another run of the same project), and a blueprint's record is never an
+    input. The brief's record names who had to run."""
+    run = "2026-11-30-0900-new-solution"
+    brief = write_record(
+        tmp_path,
+        run,
+        "solution-brief",
+        "2026-11-30T09:20:00+01:00",
+        facts={"specialists": ["ai-pattern", "cloud-design"]},
+    )
+    write_record(tmp_path, run, "ai-pattern", "2026-11-30T09:40:00+01:00", facts={"regions": [{"name": "EU"}]})
+    folder = brief.parent.parent
+    (folder / "run.json").write_text('{"schema": "record/1"}', encoding="utf-8")
+    (folder / "records" / "00-plan.json").write_text('{"schema": "record/1", "skill": "plan"}', encoding="utf-8")
+    write_record(tmp_path, "2026-11-29-0900-cloud-design", "cloud-design", "2026-11-29T09:30:00+01:00")
+    write_record(tmp_path, "2026-11-29-1000-solution-blueprint", "solution-blueprint", "2026-11-29T10:30:00+01:00")
+    joined = join(folder)
+    assert sorted(p["skill"] for p in joined["pages"]["read"]) == ["ai-pattern", "solution-brief"]
+    assert joined["pages"]["brief_page"] == f"{run}/01-solution-brief.json"
+    assert joined["pages"]["missing_skills"] == ["cloud-design"]
+    assert joined["pages"]["skipped"] == [] and joined["pages"]["invalid"] == []
+    whole = join(tmp_path)  # the project's pages folder reads every run, and skips the earlier blueprint
+    assert {p["skill"] for p in whole["pages"]["read"]} == {"ai-pattern", "cloud-design", "solution-brief"}
+    assert whole["pages"]["skipped"] == [
+        {
+            "file": "2026-11-29-1000-solution-blueprint/01-solution-blueprint.json",
+            "why": "an earlier blueprint is not an input",
+        }
+    ]
+
+
 def test_a_run_over_the_real_example_pages_and_records_does_not_crash() -> None:
     pages = sorted(str(p) for p in ROOT.glob("plugins/*/skills/*/references/example.json"))
     records = sorted(str(p) for p in ROOT.glob("plugins/*/skills/*/references/example-record.json"))

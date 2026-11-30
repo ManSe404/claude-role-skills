@@ -77,8 +77,8 @@ flowchart LR
   and `shared/gates.py` exist and are tested; the planner and the runner (`plan`, `run` in `workflows`) write the plan
   and the summary into the run folder, and the skills moved to records (the ten steps of the architecture
   assessment, the five of the model build, the seven of the data-engineer pack and the rest of the AI, data,
-  software and cloud architect packs so far) write their step record there
-  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). The process templates (four so far) are copied into
+  software, cloud and solutions architect packs so far) write their step record there
+  ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). The process templates (five so far) are copied into
   the `plan` and `run` skills by the sync; the prompt hook ships with the `workflows` plugin
   ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)).
 - Two more ways carry out the same plan ([guides/running-a-process.md](../guides/running-a-process.md)): the workflow

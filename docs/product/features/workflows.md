@@ -11,7 +11,7 @@ template; a run of it goes from a plan the person approves to one report.
 
 | Part | What it does | Where |
 |---|---|---|
-| [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses (research, such as an EDA or a model request on a table, beside the level whose decision it feeds), picks the template by its rules, the kind of input (a repository, a diff, a stack trace, an alert, a brief, a work item, a table with a yes/no question or a target, the run records of a failed data load, or a period that closes on a platform) and the level, through `process_check.py list` (a draft template it proposes, and the person's yes starts it by name; when no rule or two rules match it proposes two, with reason and cost, and waits), drafts the plan from the template, checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
+| [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses (research, such as an EDA or a model request on a table, beside the level whose decision it feeds), picks the template by its rules, the kind of input (a repository, a diff, a stack trace, an alert, a brief across areas, a work item, a table with a yes/no question or a target, the run records of a failed data load, or a period that closes on a platform) and the level, through `process_check.py list` (a draft template it proposes, and the person's yes starts it by name; when no rule or two rules match it proposes two, with reason and cost, and waits), drafts the plan from the template (for a brief already framed, from `solution-brief`'s record with `--record`), checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
 | [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add`, runs the gates, waits at approvals, goes back to the planner when a step or a gate is blocked, and ends with a `summary.md` and the report (`report.py`, in the profile's report language); it never plans | `plugins/workflows/skills/run/` |
 | Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps depend on, the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
 | [run-plan](../../../plugins/workflows/workflows/run-plan.js) | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan <run folder>`, for long runs with parallel steps: one agent per step, a parallel group at once, `run_folder.py status` after each group, the gates, a stop at every approval point (run it again after the person's yes; recorded steps are skipped), `report.py` at the end; it never plans or approves | `plugins/workflows/workflows/` |
@@ -75,13 +75,29 @@ the incident into its record ([ADR 0014](../../adr/0014-reports-are-rendered-fro
 person's. ADR 0015 names a bug fix for a stack trace; that template waits for the executor `fix`, so until then a stack
 trace starts this run.
 
-The planner picks between the six by its rules: `process_check.py list --input <kind> --level <level>` gives the
-template that answers that kind at that level (`repository` and `period` at architecture, `table` at feature, `diff`,
+The seventh template is `new-solution`, decision and plan at the architecture level: a client brief across areas takes
+`solution-brief`, which frames it once with the shared facts and names the areas it needs (AI, data, software,
+cloud), then waits at the scope approval, where the person reads that framing and answers what it could not ask. The
+specialists of the named areas follow: `ai-pattern`, `data-platform` and `arch-style` together, then `ai-stack` on the
+pattern, then `cloud-design`, which hosts and costs what all of them decide; then `solution-blueprint` joins the run's
+records, names every conflict with the side it recommends and says what to do first; then `arch-review` and
+`threat-model` review the design together. `solution-brief` is the planning step of a brief
+([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md)): a script cannot tell from a brief's words which areas
+it needs, so a plan drafted before the framing keeps every specialist, and a plan drafted with the framing's record
+(`process_check.py plan --record`) keeps the specialists of the areas it names and drops the others with its reasons.
+When the framing names other areas than the plan, the run goes back to the planner, which drafts a new run from that
+record. The level is architecture because a new solution brings new deployables, where data lives and choices between
+technologies ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)). It changes nothing and has no gate: the ADR
+drafts stay in the specialists' records until the person's yes, and the code reviews wait for code. Its report has a
+page beside the Markdown. All nine steps write records.
+
+The planner picks between the seven by its rules: `process_check.py list --input <kind> --level <level>` gives the
+template that answers that kind at that level (`repository`, `period` and `brief` at architecture, `table` at feature, `diff`,
 `alert` or `stack-trace` and `run-records` at task) and what to do with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All six are drafts until their
-evals pass, so today every choice by rule is a proposal the person confirms.
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All seven are drafts until
+their evals pass, so today every choice by rule is a proposal the person confirms.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
@@ -89,7 +105,7 @@ approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: every step of the six templates writes a record and adds it to the run; a step whose skill writes a
+What waits: every step of the seven templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
 proposes a new run instead; and no template has passed its eval, so none is in the catalogue and the planner's rules
@@ -107,19 +123,18 @@ says what was found and whether the chain is done.
 | [ship-change](../../../plugins/workflows/skills/ship-change/SKILL.md) | a branch is ready to be checked, fixed and documented; its template now exists | impact, change-review, bug-hunt when a test fails, docs-draft, each on records |
 | [incident-run](../../../plugins/workflows/skills/incident-run/SKILL.md) | an alert fires and the team wants triage, cause, fix and write-up; its template now exists | incident-triage, bug-hunt, change-review, postmortem, each on records |
 | [data-incident](../../../plugins/workflows/skills/data-incident/SKILL.md) | a scheduled load failed; its template now exists | pipeline-incident, source-contract when the source changed, data-quality after the rerun, each on records |
-| [new-solution](../../../plugins/workflows/skills/new-solution/SKILL.md) | a brief spans several areas and must end in one reviewed solution | solution-brief, the specialists it names, solution-blueprint, the reviews |
+| [new-solution](../../../plugins/workflows/skills/new-solution/SKILL.md) | a brief spans several areas and must end in one reviewed solution; its template now exists | solution-brief, the specialists it names, solution-blueprint, the reviews, each on records |
 | [platform-month](../../../plugins/workflows/skills/platform-month/SKILL.md) | a month closes on a data platform; its template now exists | data-quality, data-cost, data-product, each on records |
 | [model-build](../../../plugins/workflows/skills/model-build/SKILL.md) | someone asks for a prediction; its template now exists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment, each on records |
 
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
-for the processes to come). A step whose skill writes records, every specialist and every review in `new-solution`
-and every step of the six other chains, has no page:
+for the processes to come). A step whose skill writes records, every step of the seven chains, has no page:
 `chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
 two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
-`solution-blueprint` joins those records as it joins pages: `join_facts.py` reads the step records in the pages
-folder's runs, their `facts` with the record's decisions and open items. The chain ends
+`solution-blueprint` joins those records: `join_facts.py` reads the step records in the pages folder's runs, their
+`facts` with the record's decisions and open items, and older pages beside them. The chain ends
 in one page and note: each step's
 verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
 Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
@@ -131,7 +146,7 @@ above), not the chains.
 
 Each chain becomes a template as its process is rebuilt, and stays a skill until then
 ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); the `model-build`, `data-incident`,
-`platform-month`, `ship-change` and `incident-run` chains give way to their templates, which exist, once each
+`platform-month`, `ship-change`, `incident-run` and `new-solution` chains give way to their templates, which exist, once each
 template's eval passes. `take-over` stays a chain until the architecture assessment's eval passes: the template runs
 its first four steps and more but not the onboarding guide, so it then becomes a thin wrapper that starts the planner
 with `architecture-assessment`, and the guide follows the report as a `docs-draft` run of its own. The steps move from pages to records, and the report renderer draws one report per

@@ -17,8 +17,8 @@ once, in [reference/data-model.md](../reference/data-model.md); the variables th
   counts, never a value of a personal column and never sample rows. For the skills that ship `data_profile.py`, the
   guard refuses a raw read of a file whose header names a personal column and removes e-mail addresses, IBANs and
   JMBGs from shell and Read output ([crosscutting.md](crosscutting.md#the-guard-hook)).
-- **Earlier pages:** a workflow step, `solution-blueprint` and `postmortem` read earlier pages' JSON, never their
-  prose.
+- **Earlier pages and records:** a workflow step, `solution-blueprint` and `postmortem` read earlier pages' JSON or
+  step records, never their prose.
 
 Everything Claude reads goes into the model's context through the person's Claude Code session; see
 [reference/ai.md](../reference/ai.md).
@@ -77,9 +77,14 @@ example run folder is in `tests/data/runs/`. The planner writes the plan record,
 architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,
 `cloud-review`, `ai-review`, `security-audit`, `threat-model`), the five of the model build (the `ds-` skills), the
 seven skills of the data-engineer pack, the steps of the data incident and the platform month among them, the four of
-the data-analyst pack, the four of the ai-engineering pack and the rest of the AI, data, software and cloud architect packs (`ai-pattern`, `ai-stack`,
+the data-analyst pack, the four of the ai-engineering pack, the rest of the software-engineering pack (`impact`,
+`bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`, the steps of ship a change and the incident
+run), the rest of the AI, data, software and cloud architect packs (`ai-pattern`, `ai-stack`,
 `ai-architecture`, `data-platform`, `data-model`, `data-map`, `arch-style`, `arch-review`, `arch-evolve`,
-`cloud-map`, `cloud-design`) write their step records; the runner stops any other step, which wrote a page, with
-"needs a record" (roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins pages: their `facts`
-keep the page shape. `run.json` holds the commit the repository was at when `run_folder.py new --git` made the run, so
+`cloud-map`, `cloud-design`) and the solutions-architect pack (`solution-brief`, `solution-blueprint`, the steps of the
+new solution with the specialists and two reviews) write their step records; the runner stops any other step, which
+wrote a page, with "needs a record" (roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins
+pages: their `facts` keep the page shape, and given one run folder it joins that run's records alone. `solution-brief`'s
+record names the areas a brief needs (`facts.areas`), which `process_check.py plan --record` turns into the specialist
+steps of a plan. `run.json` holds the commit the repository was at when `run_folder.py new --git` made the run, so
 the report of a run of one skill names it.

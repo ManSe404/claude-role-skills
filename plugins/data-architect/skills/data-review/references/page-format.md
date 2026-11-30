@@ -32,20 +32,19 @@ and status, linked to its `report.html`, or to `report.md` when it has no page; 
 
 ## A note instead of a page
 
-Six skills end in a note: `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem` and
-`solution-brief`. Their result is text, tables and findings, which belongs
-in a vault, a wiki or a pull request as Markdown. They write the same JSON, render the note first and the page beside
-it, and say the note's path at the end:
+No skill ends in a note any more. Eleven did, because their result is text, tables and findings, which belongs in a
+vault, a wiki or a pull request as Markdown: `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`,
+`postmortem`, `dependency-audit`, `test-gap`, `ai-stack`, `source-profile`, `pipeline-incident` and `solution-brief`.
+They moved to step records (`record-format.md`), and the report of their run is the note now, `report.md`, with
+`report.html` beside it. A skill that draws a page may still add a note when the request asks for one: it writes the
+same JSON, renders the note first and the page beside it, and says the note's path at the end:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/render_page.py" PAGE.json --md -o PAGE.md
 ```
 
-`dependency-audit`, `test-gap`, `ai-stack`, `source-profile` and `pipeline-incident` ended in a note too until they
-moved to step records (`record-format.md`): the report of their run is the note now, `report.md`, with `report.html` beside it. Any other skill may add a note the
-same way when the request asks for one. Text, tables, lists, findings, code and
-steps come out as Markdown; a graph, flowchart, architecture, model or chart comes out as its table, so a page with
-a drawing is still the page. Write the JSON once; the page and the note are two drawings of it.
+Text, tables, lists, findings, code and steps come out as Markdown; a graph, flowchart, architecture, model or chart
+comes out as its table, so a page with a drawing is still the page. Write the JSON once; the page and the note are two drawings of it.
 
 ## Several pages, one header
 

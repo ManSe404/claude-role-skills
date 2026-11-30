@@ -175,10 +175,16 @@ python3 shared/process_check.py list --input repository --level architecture   #
 python3 shared/process_check.py list --input table --level feature              # research: model-build
 python3 shared/process_check.py list --input run-records --level task           # a failed load: data-incident
 python3 shared/process_check.py list --input period --level architecture        # a month: platform-month
+python3 shared/process_check.py list --input brief --level architecture         # a brief across areas: new-solution
 python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
   --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
+python3 shared/process_check.py plan new-solution SOLUTION_FOLDER --run 2026-11-30-1000-new-solution \
+  --ask "The claims brief." --level-rule "A new solution." --chosen-by rule --why "A brief across areas." \
+  --record plugins/solutions-architect/skills/solution-brief/references/example-record.json   # its areas decide
 python3 tools/sync_shared.py
 ```
+
+`SOLUTION_FOLDER` is a folder that holds the brief as `brief.md`; without `--record` the plan keeps every specialist.
 
 The run folder takes the person's yes with `run_folder.py approve FOLDER --by person`; try it on a scratch
 `CLAUDE_PAGES_DIR` as below. The prompt hook of the pack is `plugins/workflows/hooks/prompt_nudge.py` with
