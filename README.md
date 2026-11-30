@@ -13,8 +13,9 @@ count, and each skill run ends in one self-contained web page you can read and s
 page beside it). The step record has its schema and check, and the report its renderer; the planner
 (`/workflows:plan <task>`) and the runner carry a first process template, the architecture assessment, from an
 approved plan through its steps, and its ten steps write a step record instead of a page, run in a process or alone;
-the first executor skill, `fix`, writes a bug's fix on a run branch of its own in the `bugfix` process, and the other
-executors and the move of the remaining skills to records are planned; the [roadmap](docs/roadmap.md) says in which
+the executor skills `fix`, `implement` and `write-tests` write a bug's fix, a task ticket or the first tests on a run
+branch of their own (in the `bugfix` and `deliver-feature` processes), and the other executors and the move of the
+remaining skills to records are planned; the [roadmap](docs/roadmap.md) says in which
 order.
 
 | Pack | For | Skills |

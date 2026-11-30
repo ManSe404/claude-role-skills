@@ -1042,6 +1042,7 @@
   "feature-spec": "decision",
   "fix": "report",
   "impact": "review",
+  "implement": "report",
   "incident-run": "chain",
   "incident-triage": "incident",
   "llm-eval": "decision",
@@ -1066,7 +1067,8 @@
   "test-gap": "review",
   "threat-model": "review",
   "ticket-split": "report",
-  "trace-review": "review"
+  "trace-review": "review",
+  "write-tests": "report"
  },
  "legend": [
   {

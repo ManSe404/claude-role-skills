@@ -3,7 +3,7 @@
   "run": "2026-11-10-0900-code-audit",
   "step": "01",
   "skill": "code-audit",
-  "version": "0.4.22",
+  "version": "0.4.23",
   "started": "2026-11-10T09:00:00+01:00",
   "ended": "2026-11-10T09:46:00+01:00",
   "input": {
