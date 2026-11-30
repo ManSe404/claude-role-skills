@@ -201,6 +201,8 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "ai-architect/ai-pattern",
         "ai-architect/ai-review",
         "ai-architect/ai-stack",
+        "cloud-architect/cloud-design",
+        "cloud-architect/cloud-map",
         "cloud-architect/cloud-review",
         "data-analyst/metric-spec",
         "data-analyst/number-moved",
@@ -223,6 +225,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "data-scientist/ds-explore",
         "data-scientist/ds-frame",
         "software-architect/arch-c4",
+        "software-architect/arch-evolve",
+        "software-architect/arch-review",
+        "software-architect/arch-style",
         "software-engineering/code-audit",
         "software-engineering/codebase-map",
         "software-engineering/dependency-audit",
@@ -233,11 +238,12 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "workflows/run",
     ]
     assert [s.name for s in SECTION_SKILLS] == [
-        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-review", "metric-spec", "number-moved",
-        "number-reconcile", "report-review", "data-map", "data-model", "data-platform", "data-review", "data-cost",
-        "data-migration", "data-product", "data-quality", "pipeline-incident", "source-contract", "source-profile",
-        "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame", "arch-c4", "code-audit",
-        "codebase-map", "dependency-audit", "security-audit", "test-gap", "threat-model",
+        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "cloud-design", "cloud-map", "cloud-review",
+        "metric-spec", "number-moved", "number-reconcile", "report-review", "data-map", "data-model", "data-platform",
+        "data-review", "data-cost", "data-migration", "data-product", "data-quality", "pipeline-incident",
+        "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
+        "arch-c4", "arch-evolve", "arch-review", "arch-style", "code-audit", "codebase-map", "dependency-audit",
+        "security-audit", "test-gap", "threat-model",
     ]  # fmt: skip
 
 

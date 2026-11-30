@@ -1002,31 +1002,39 @@ def test_the_c4_example_carries_its_mermaid_diagrams_whole_and_checked(tmp_path:
 
 ADR_SKILLS = [
     ROOT / "plugins" / p / "skills" / s
-    for p, s in (("ai-architect", "ai-pattern"), ("data-architect", "data-platform"))
+    for p, s in (
+        ("ai-architect", "ai-pattern"),
+        ("data-architect", "data-platform"),
+        ("software-architect", "arch-style"),
+        ("software-architect", "arch-evolve"),
+        ("cloud-architect", "cloud-design"),
+    )
 ]
 
 
 @pytest.mark.parametrize("skill", ADR_SKILLS, ids=[s.name for s in ADR_SKILLS])
-def test_a_decision_example_carries_its_adr_draft_whole_and_checked(tmp_path: Path, skill: Path) -> None:
-    """The deciding skills put the ADR draft into their record as one code block from the `adr` template
-    (record-format.md, "A document for the repository"): its place is under docs/adr/, the decision names it, and it
-    passes doc_check."""
+def test_a_decision_example_carries_its_adr_drafts_whole_and_checked(tmp_path: Path, skill: Path) -> None:
+    """The deciding skills put each ADR draft into their record as one code block from the `adr` template
+    (record-format.md, "A document for the repository"; arch-evolve has three): its place is under docs/adr/ with the
+    number its title carries, a decision names it, and it passes doc_check."""
     record = read(skill / "references" / "example-record.json")
     codes = [
         b for b in record["section"]["blocks"] if b["type"] == "code" and b.get("where", "").startswith("docs/adr/")
     ]
-    assert len(codes) == 1
-    place = codes[0]["where"]
-    assert re.fullmatch(r"docs/adr/\d{4}-[a-z0-9-]+\.md", place), place
-    assert [d["adr"] for d in record["decisions"] if "adr" in d] == [place]
-    path = tmp_path / place.rsplit("/", 1)[1]
-    path.write_text(codes[0]["code"], encoding="utf-8")
-    proc = subprocess.run(
-        [sys.executable, str(skill / "scripts" / "doc_check.py"), str(path), "--template", "adr"],
-        capture_output=True, text=True, check=False, timeout=60,
-    )  # fmt: skip
-    result = json.loads(proc.stdout)
-    assert result["ok"] and result["warnings"] == [], result
+    places = [b["where"] for b in codes]
+    assert places and len(set(places)) == len(places)
+    assert {d["adr"] for d in record["decisions"] if "adr" in d} == set(places)
+    for block in codes:
+        number = re.fullmatch(r"docs/adr/(\d{4})-[a-z0-9-]+\.md", block["where"])
+        assert number and block["code"].startswith(f"# {number.group(1)}. "), block["where"]
+        path = tmp_path / block["where"].rsplit("/", 1)[1]
+        path.write_text(block["code"], encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(skill / "scripts" / "doc_check.py"), str(path), "--template", "adr"],
+            capture_output=True, text=True, check=False, timeout=60,
+        )  # fmt: skip
+        result = json.loads(proc.stdout)
+        assert result["ok"] and result["warnings"] == [], (path.name, result)
 
 
 MAP_SKILLS = [

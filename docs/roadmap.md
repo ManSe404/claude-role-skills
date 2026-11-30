@@ -39,8 +39,8 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 | [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), and security-audit and threat-model (phase 5, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
 | [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
 | [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
-| [software-architect](product/features/software-architect.md) | built | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
-| [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
+| [software-architect](product/features/software-architect.md) | built; every skill writes a step record (phase 2, item 1) | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
+| [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud; every skill writes a step record (phase 2, item 1) | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
 | [solutions-architect](product/features/solutions-architect.md) | built | [solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md) |
 | [data-engineer](product/features/data-engineer.md) | built; every skill writes a step record (phase 2, item 1) | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
@@ -152,10 +152,13 @@ when its eval passes three runs out of three and the process enters the catalogu
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
    [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
-1. **The pilot's steps write records.** Done: all eight steps of the architecture assessment write a step record,
+1. **The pilot's steps write records.** Done: all ten steps of the architecture assessment write a step record (five
+   of them run only when their condition holds, the two security steps among them, born on records in phase 5,
+   item 1),
    add it to the runner's run folder or, run alone, make a run of one step, whose `run.json` holds the repository's
    commit (`run_folder.py new --git`), and render its report: `codebase-map` and `arch-c4` (section template `map`),
-   `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and `ai-review` (`review`). `arch-c4`
+   `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review`, `ai-review`, `security-audit` and
+   `threat-model` (`review`). `arch-c4`
    also writes the context, container and flow diagrams in Mermaid, checked by `doc_check.py`, into its record and,
    after the yes, into `docs/diagrams/`; the records of the three conditional reviews carry `facts.data`,
    `facts.components` and `facts.regions`, which the report's Data, Cloud and AI sections read, and the AI condition of
@@ -181,11 +184,17 @@ when its eval passes three runs out of three and the process enters the catalogu
    report draws). Run alone, each makes an architecture-level run with an HTML report. `solution-blueprint` reads the
    step records in the pages folder's runs as it reads pages (`join_facts.py`), so the `new-solution` chain still
    joins `ai-pattern`, `ai-stack` and `data-platform`.
+   The rest of the software-architect and cloud-architect packs writes records too (section templates `decision` for
+   `arch-style`, `arch-evolve` and `cloud-design`, `review` for `arch-review`, `map` for `cloud-map`), each run alone
+   at the architecture level: the ADR drafts of the three decisions stay in the record as `code` blocks checked by
+   `doc_check.py`, named by their decisions and written into `docs/adr/` only after the yes, `cloud-map` keeps its
+   nested drawing as a block of its section, and `cloud-design`'s costs keep the date and source of their price table.
+   With them every deciding skill `solution-blueprint` expects writes a record, and the join reads all five.
    The moved skills close the gaps their archetype warns about (from phase 1, item 6): `codebase-map`'s record has
    `facts.components`, and `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items in the
-   record's `open`, `ds-experiment` and `data-migration` their calls in the record's `decisions`, and `ai-stack` its
-   variants in a `decision` block. Still open: `facts.open` on the review pages of `bug-hunt` and `impact`, and a
-   `decision` block on `metric-spec` and `arch-evolve`.
+   record's `open`, `ds-experiment`, `data-migration` and `arch-evolve` their calls in the record's `decisions`, and
+   `ai-stack` its variants in a `decision` block. Still open: `facts.open` on the review pages of `bug-hunt` and
+   `impact`, and a `decision` block on `metric-spec`.
 2. **`facts` on the pages a workflow reads.** Partly done: `incident-triage`, `docs-draft` and `postmortem` write
    `facts`, and `change-review`'s example page has it although its `SKILL.md` does not ask for it; the records of
    `codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` carry their open items, which

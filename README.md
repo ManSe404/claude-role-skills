@@ -12,7 +12,7 @@ The skills exist today and are the catalogue of steps: scripts do the counting, 
 count, and each skill run ends in one self-contained web page you can read and share (or a Markdown note with the
 page beside it). The step record has its schema and check, and the report its renderer; the planner
 (`/workflows:plan <task>`) and the runner carry a first process template, the architecture assessment, from an
-approved plan through its steps, and its eight steps write a step record instead of a page, run in a process or alone;
+approved plan through its steps, and its ten steps write a step record instead of a page, run in a process or alone;
 the executor skills and the move of the other skills to records are planned; the [roadmap](docs/roadmap.md) says in
 which order.
 

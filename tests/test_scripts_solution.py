@@ -378,7 +378,7 @@ def test_a_run_over_the_real_example_pages_and_records_does_not_crash() -> None:
     assert len(pages) + len(records) >= 19
     joined: dict[str, Any] = run_json(JOIN, *pages, *records, "--today", TODAY)
     kinds = {p["skill"]: p["kind"] for p in joined["pages"]["read"]}
-    assert {kinds[s] for s in ("ai-pattern", "ai-stack", "data-platform")} == {"record"}
+    assert {kinds[s] for s in join_facts.DECIDING_SKILLS} == {"record"}, "every deciding skill writes records"
     assert joined["pages"]["invalid"] == []
     assert all(p["has_facts"] for p in joined["pages"]["read"] if p["kind"] == "record")
     assert all(c["type"] and c["pages"] for c in joined["conflicts"])

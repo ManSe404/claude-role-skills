@@ -19,8 +19,8 @@ out. It reads their `facts`, and it says when something is missing rather than g
 inside one area, use that area's skill.
 
 Input: the project's pages folder (default `${CLAUDE_PAGES_DIR:-$HOME/claude-pages}/<project>/`, or the folder the
-user names), whose runs hold the records of the specialists on step records (`ai-pattern`, `ai-stack`,
-`data-platform`), and the client brief when there is one. Default: ask where the pages are.
+user names), whose runs hold the records of the specialists, all on step records now (`ai-pattern`, `ai-stack`,
+`data-platform`, `arch-style`, `cloud-design`), and the client brief when there is one. Default: ask where the pages are.
 
 ## Steps
 

@@ -1,0 +1,1115 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1020-arch-review",
+  "step": "01",
+  "skill": "arch-review",
+  "version": "0.3.14",
+  "started": "2026-11-30T10:20:00+01:00",
+  "ended": "2026-11-30T11:02:00+01:00",
+  "input": {
+    "ask": "Review the design of parcel booking v2 in acme-design before we approve it: the proposal, the quality goals and the ADRs. The goal that matters most is fast booking. Don't change anything.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "Parcel booking v2 at Acme Logistics, design documents at commit 7c061c4 (no code exists yet)",
+    "documents": 7,
+    "adrs": 4,
+    "adrs_accepted": 3,
+    "adrs_proposed": 1,
+    "parts": 14,
+    "links": 45,
+    "links_waiting": 28,
+    "links_async": 9,
+    "links_unknown": 8,
+    "data_written": 8,
+    "data_with_two_writers": 1,
+    "promises_listed": 39,
+    "promises_without_mechanism": 3,
+    "quality_goal_lines": 11,
+    "quality_goal_lines_without_number": 4,
+    "goals_without_number": 1,
+    "stated_latencies": 14,
+    "open_items_listed": 10,
+    "open_decisions": 4,
+    "contradictions": 3,
+    "components": [
+      {
+        "id": "web",
+        "label": "Web app",
+        "tech": "not stated",
+        "kind": "channel"
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile app",
+        "tech": "Android and iOS",
+        "kind": "channel"
+      },
+      {
+        "id": "booking",
+        "label": "Booking service",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "pricing",
+        "label": "Pricing service",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "gateway",
+        "label": "Carrier Gateway",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "tracking",
+        "label": "Tracking service",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "billing",
+        "label": "Billing service",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "address",
+        "label": "Address Validator",
+        "tech": "not stated",
+        "kind": "service"
+      },
+      {
+        "id": "dataservice",
+        "label": "Data Service",
+        "tech": "REST over all tables",
+        "kind": "store"
+      },
+      {
+        "id": "pricingdb",
+        "label": "Pricing database",
+        "tech": "SQL",
+        "kind": "store"
+      },
+      {
+        "id": "broker",
+        "label": "Message broker",
+        "tech": "not chosen (ADR-0004)",
+        "kind": "store"
+      }
+    ],
+    "assumptions": [
+      "The 400–800 ms carrier quote time is a typical range, so the p95 is at or above 800 ms.",
+      "The payment notice arrives within minutes of the charge, long before delivery.",
+      "Carrier scans identify a parcel by the carrier's tracking number from the label."
+    ]
+  },
+  "findings": [
+    {
+      "title": "The Book call cannot meet 500 ms at p95: it waits on a 400–800 ms carrier quote",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 174
+      },
+      "severity": "high",
+      "evidence": "The booking waits, in order: the Address Validator, up to 50 ms (`proposal.md:174`); the Pricing service (`:175`), which reads the contract discount through the Data Service (`:113`) and waits for the Carrier Gateway (`:176`), which waits for the carrier, 400–800 ms (`:126`). Then the booking is written through the Data Service (`:178`) and `ShipmentBooked` is published (`:179`). [high]\n\nStated times only: 50 + 400 = **450 ms** at the carrier's best, 50 + 800 = **850 ms** at its worst, before any of the network hops, the Data Service write and the publish. The goal is **500 ms at p95** (`quality-goals.md:8`), measured from request to confirmation (`:17`). A p95 sits at the slow end of the carrier's range, so the design misses the goal by up to 1.7× before counting a single hop. [high]\n\nThe goal at `proposal.md:27` puts the carrier's live quote in the confirmation, so with this flow the two goals cannot both hold. [high]",
+      "tag": "fact",
+      "fix": "Take the carrier out of the Book call: ask for the live quote when the form is complete (a review step), hold it under a quote id with an expiry, and let `POST /bookings` reference the quote id. The Book call then waits on the Address Validator, one write and a publish. Call the Address Validator and Pricing in parallel rather than in turn. If that is not acceptable, agree a new number for Fast booking with its owner, Jelena Savkov.\n\n**Safe when:** the carriers honour a quote for the expiry chosen (check the contracts, which this project may not change, `proposal.md:34`), the quote id is bound to the parcel's weight, zone and carrier, and the commercial team agrees what happens when a quote expires before Book.",
+      "status": "open"
+    },
+    {
+      "title": "`shipments.status` has two writers, and the payment notice overwrites where the parcel is",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 215
+      },
+      "severity": "high",
+      "evidence": "§8 lists two writers for one field: `shipments.status` | Tracking service, Billing service (`proposal.md:215`). Tracking sets in transit and delivered from scans (`:186`); Billing sets invoiced (`:195`) and paid (`:196`). [high]\n\nThe card is charged right after the confirmation (`:192`), so the payment notice arrives while the parcel is still travelling, possibly before Tracking has created the shipment from `ShipmentBooked` [med]. The sequence is then paid → in transit (next scan) → delivered → invoiced: the field ends at invoiced for a parcel that was paid, and meanwhile the tracking page (`:188`) showed paid instead of where the parcel is. [high]\n\nThe Data Service API is `PATCH /tables/{table}` for every service (`:249`), so nothing enforces the owners in §8 either. [high]",
+      "tag": "fact",
+      "fix": "Split the field: Tracking owns the journey (booked, in transit, delivered); Billing owns the payment state (charged, invoiced, paid) in its own record. The tracking page reads the first, finance the second.\n\n**Safe when:** decided before either team builds against the shared field, and the store only lets the one owner write each field.",
+      "status": "open"
+    },
+    {
+      "title": "\"Never charged twice\" has no mechanism, and the retries make a second charge likely",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 192
+      },
+      "severity": "high",
+      "evidence": "\"If the charge call times out after 2 seconds, the Booking service retries the charge, up to three times\" (`proposal.md:198`), then \"A customer is never charged twice for one booking\" (`:200`; goal owned by Ivana Kerac, `quality-goals.md:12`). [high]\n\nA timeout does not say whether the charge happened: Billing may have charged the card and answered late. Neither §7.3 nor `POST /charges` (`:247`) names an idempotency key, and Billing's own timeout towards the provider is not stated. With a provider answering in 3 s, one booking sends up to **4** charge requests, each of which may succeed. [high]\n\nAfter the retries \"the Billing service e-mails the customer a payment link\" (`:199`), but it is Booking that decided the charge failed; if Billing was the slow part, the customer can pay the link on top. [high] The charge is also a call made after the confirmation (`:192`) with no durable record: if the Booking service stops in between, nobody charges and no link goes out. [med]",
+      "tag": "fact",
+      "fix": "Use the booking number as the idempotency key on `POST /charges`. Billing records the charge under that key before calling the provider (unique on booking number), passes the same key to the provider, and on a repeat returns the stored result instead of charging again. Better: Billing starts the charge from `ShipmentBooked` and owns the retries and the payment-link decision, so Booking no longer calls Billing at all.\n\n**Safe when:** the current payment provider (kept, `proposal.md:36`) accepts an idempotency key or a lookup by merchant reference. Check this before approving.",
+      "status": "open"
+    },
+    {
+      "title": "Accepted ADR-0003 has Tracking poll Booking; the proposal has it consume events, and polling never sees a scan",
+      "where": {
+        "document": "design/adr/0003-tracking-polls-booking.md",
+        "line": 3
+      },
+      "severity": "high",
+      "evidence": "ADR-0003 is **accepted** (`:3`): \"The Tracking service polls the REST API of the Booking service every minute, at `GET /bookings/changes?since=`\" (`:20`), with the benefit that it \"does not depend on the event format or on a broker\" (`:25`). [high]\n\nThe proposal, which names the ADRs as its decisions (`proposal.md:8`), has Tracking receive every status change from the broker (`:134`), create the shipment on `ShipmentBooked` (`:184`) and update status from `CarrierScan` (`:186`). Accepted ADR-0001 also has the services exchange events through a broker (`:20`). `GET /bookings/changes` is not in the interfaces table (§10). [high]\n\nPolling the Booking service cannot meet ADR-0003's own context, \"every status change of a shipment\" (`:9`): scans go to the Carrier Gateway (`proposal.md:127`), never to Booking. Built as accepted, the tracking page never moves past booked and the 2-minute tracking goal (`quality-goals.md:13`) fails. [high]",
+      "tag": "fact",
+      "fix": "Write a new ADR, \"Tracking consumes events\", superseding ADR-0003, and mark ADR-0003 superseded. Keep what ADR-0003 valued: decide how long events are kept so Tracking can replay after an outage (ADR-0004's open question, `:27`).\n\n**Safe when:** both the tracking and booking teams build from the new ADR; the event rules in the events finding below are part of it.",
+      "status": "open"
+    },
+    {
+      "title": "ADR-0002's Data Service puts a fifth team into every release and onto every request",
+      "where": {
+        "document": "design/adr/0002-central-data-service.md",
+        "line": 17
+      },
+      "severity": "high",
+      "evidence": "v2 exists because \"every release waits for all four\" teams (`proposal.md:14`), and ADR-0001 promises \"Each team releases its service on its own schedule\" (`:24`). ADR-0002 puts every table except tariffs behind one Data Service run by the data team (`:17-19`): \"A new table, a new column or a new query is a request in the data team's backlog, released with the Data Service every two weeks\" (`proposal.md:147`). Any feature that stores something new waits for a fifth team's release. [high]\n\n\"The Data Service is on the path of every request that reads or writes data\" (`ADR-0002:25`): five services call it (`proposal.md:89-93`), the Book call twice, and it has no availability target. [high]\n\nIts API is `GET` and `PATCH /tables/{table}` (`proposal.md:249`): services still depend on tables and columns, the problem ADR-0002 set out to fix (`:11`). Two calls share no transaction, so Billing's invoice and status writes (`proposal.md:194-195`) and Booking's write and publish (`:178-179`) can half-happen, and an outbox is impossible because no service has a store of its own. [high]",
+      "tag": "fact",
+      "fix": "Supersede ADR-0002: each service owns its tables in its own schema (they can share one database server) and reads no other service's schema; data crosses by API or event. Keep ADR-0002's real aim, every schema change reviewed, by making the data team a required reviewer of every migration.\n\nIf ADR-0002 stays, the design must add transactions or an outbox inside the Data Service, per-table write permissions matching §8, an availability target, and ADR-0001's \"own schedule\" must be reworded.\n\n**Safe when:** decided now. Nothing is built, so nothing has to move; after January 2027 every service is written against the Data Service API.",
+      "status": "open"
+    },
+    {
+      "title": "Events: order is expected from a broker not yet chosen, and duplicates and lost publishes are not handled",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 231
+      },
+      "severity": "high",
+      "evidence": "\"The Tracking service relies on the message broker to deliver the events of one shipment in the order they were published\" (`proposal.md:232`), while \"Which broker product we run is to be decided later\" (`:234`; ADR-0004 `:21`). The three options differ on exactly this [med]. Publish order would not be enough anyway: the Gateway publishes in the order callbacks arrive, not the order the carrier scanned [med].\n\nNothing says what a consumer does with a duplicate. Billing issues the invoice when `ShipmentDelivered` arrives (`:194`); a redelivered event or a second delivered scan gives a second invoice. [high]\n\nThe booking is written (`:178`), then `ShipmentBooked` is published (`:179`), as two steps. If the publish fails, the booking stays confirmed but Tracking never creates the shipment: no `ShipmentDelivered`, so no invoice. [high]",
+      "tag": "fact",
+      "fix": "Make consumers independent of order and duplicates so that any broker works. Every event gets an id. Tracking applies a scan only if its time (already in every event, `:231`) is later than the shipment's current status, and delivered never goes back. Billing issues at most one invoice per shipment (a unique key). Publish through an outbox written in the same transaction as the booking, which depends on the ADR-0002 decision.\n\n**Safe when:** the event time is the carrier's scan time, not the time the Gateway received the callback.",
+      "status": "open"
+    },
+    {
+      "title": "No timeout or fallback for the carriers or the payment provider",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 175
+      },
+      "severity": "high",
+      "evidence": "The only timeouts in the documents are the Address Validator's 50 ms (`:153`) and the charge call's 2 s (`:198`). Booking → Pricing → Carrier Gateway → carrier are three nested waits (`:175-177`) with no timeout at any hop, and nothing says what the customer sees when a carrier does not answer. Billing → Payment provider (`:139`) has none either. [high]\n\nScans arrive as callbacks (`:127`). Nothing says whether a carrier retries when the Gateway is down, or how a missed scan is noticed. A lost delivered scan means no `ShipmentDelivered`, so no invoice (`:194`). [high]\n\nThe Address Validator shows the design knows how: a budget, a fallback and a flag for a person (`:153-155`). [high]",
+      "tag": "fact",
+      "fix": "For each outside dependency write down the timeout, the retry and what the user sees. Timeouts shrink inwards (carrier < Gateway < Pricing < Booking) so no caller gives up before its callee. When a quote fails: offer another carrier, or confirm at the tariff estimate, which is a rule for the commercial team. For scans: get each carrier's callback retry policy, and add a check that asks the carrier's scan API about shipments with no scan for a set time.\n\n**Safe when:** the commercial team agrees which price applies when the live quote fails.",
+      "status": "open"
+    },
+    {
+      "title": "No flow registers the parcel with the carrier or makes its label",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 170
+      },
+      "severity": "medium",
+      "evidence": "Booking (§7.1) asks the carrier for a quote only; no step tells the carrier the parcel exists. The Gateway \"writes each label to `labels`\" (`:129`) but no flow asks for one, and its only endpoint is `POST /quotes` (`:245`). Counter staff print labels (`:166`), yet whether label printing moves to the Gateway is an open question (`:291`). [high]\n\nThe label carries the carrier's tracking number (`:304`), which is what a carrier's scan refers to [med]; without it the Gateway cannot put the shipment number on a `CarrierScan` (`:231`). The first rollout step is three counters (`:270`).",
+      "tag": "fact",
+      "fix": "Add the step: on `ShipmentBooked`, the Gateway registers the shipment with the carrier and stores the label, the carrier's tracking number and the mapping it needs for scans. Keep it out of the Book call, which already misses its goal. Add the label endpoint to §10 and decide where the counter prints.\n\n**Safe when:** decided before the January counter step.",
+      "status": "open"
+    },
+    {
+      "title": "Availability and scale have no number, and no load is sized anywhere",
+      "where": {
+        "document": "design/quality-goals.md",
+        "line": 9
+      },
+      "severity": "medium",
+      "evidence": "\"The platform must be highly available and scale for peak season\" (`:9`) has no percentage and no load. Peak season has dates (`:24`) but no bookings per hour, and nothing estimates what web and mobile booking add to today's counter volume. Fast booking's p95 is taken \"over all bookings of a day\" (`:17`), which hides the peak hour. The Data Service and the broker are on every path and have no target. [high]",
+      "tag": "fact",
+      "fix": "Per journey (book, tracking page, invoices): an availability number, the peak load it must hold (bookings per minute at the busiest hour), and p95 per hour rather than per day.\n\n**Safe when:** the figures come from the counter app's own peak, which runs from mid-November (`:24`); this season can be measured now, before v2 goes live.",
+      "status": "open"
+    },
+    {
+      "title": "The broker is still undecided two months before go-live, and the teams have not run one",
+      "where": {
+        "document": "design/adr/0004-message-broker.md",
+        "line": 3
+      },
+      "severity": "medium",
+      "evidence": "ADR-0004 is Proposed: \"To be decided later, after the platform team has tried each option\" (`:21`). All services go live in January 2027 (`proposal.md:270`), and \"The teams have not run a message broker before\" (`:285`). The \"small interface of their own\" (`:22`) hides the client API, not the delivery guarantees. Of its open questions, night on-call (`:26`) is already answered by §12, \"the platform team covers nights and weekends\" (`proposal.md:266`); retention for replay (`:27`) is needed once Tracking consumes events. [high]",
+      "tag": "fact",
+      "fix": "Set a date for the decision that leaves time for a trial and runbooks before January, record the night on-call from §12 in the ADR, and decide retention. Once the event rules above are in place, the choice is about operations only.\n\n**Safe when:** the trial covers a redelivery and a consumer restart, not only the happy path.",
+      "status": "open"
+    },
+    {
+      "title": "Going back to the counter app has no path for parcels already booked in v2",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 270
+      },
+      "severity": "medium",
+      "evidence": "\"Until June 2027 the counter app stays ready to take bookings again\" (`:276`). From January, bookings at three counters live in v2's Data Service while the counter app keeps its own database (`:13`). Nothing says who tracks and invoices parcels booked in v2 if you switch back, or how finance sees both systems' invoices for those months. [high] While both systems book, the carriers' scan callbacks have to reach both [guess].",
+      "tag": "fact",
+      "fix": "Write the rollback rule: switching back stops new bookings in v2 only; v2's Tracking and Billing keep running for parcels already booked there until they are delivered and invoiced. Say how finance reports across both systems from January to June.\n\n**Safe when:** v2's Tracking and Billing can run with booking switched off.",
+      "status": "open"
+    },
+    {
+      "title": "Inbound callbacks from carriers and the payment provider are not authenticated",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 255
+      },
+      "severity": "medium",
+      "evidence": "§11 covers customers, staff, service tokens and cards. Scan callbacks (`:127`) and payment notices (`:50`) come in from outside, and §11 says nothing about them. A forged delivered scan would issue an invoice (`:194`); a forged payment notice would mark a shipment paid (`:196`). [high]",
+      "tag": "fact",
+      "fix": "Verify each callback as its sender allows (signature, shared secret or mutual TLS), and accept a scan only for a tracking number the Gateway issued.\n\n**Safe when:** each carrier's and the provider's callback security has been checked; some may offer only an IP allow-list.",
+      "status": "open"
+    },
+    {
+      "title": "Cash at the counter is not designed, and the counters go first",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 293
+      },
+      "severity": "medium",
+      "evidence": "\"Do cash payments at the counter go through the Billing service as well?\" is open (`:293`). The charge flow always charges a card (`:192`), and the first rollout step puts walk-in customers at three counters on v2 (`:270`). [high]",
+      "tag": "fact",
+      "fix": "Decide before January: either Billing records a cash payment, so there is still one invoice flow, or the first counter step serves card payers only.",
+      "status": "open"
+    },
+    {
+      "title": "Contract discounts have no named writer and sit in another team's table",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 113
+      },
+      "severity": "low",
+      "evidence": "Pricing reads the contract discount from `customers` (`:113`), which only Booking writes (`:213`). Nobody is named to enter contract terms; the commercial team sets tariffs only (`:44`). The read also adds a Data Service call to the Book call. [high]",
+      "tag": "fact",
+      "fix": "Keep contract discounts with the tariffs in the Pricing database, entered in the same admin page, so a quote reads nothing from `customers`. Check that no personal data comes with them (`:260`).",
+      "status": "open"
+    },
+    {
+      "title": "The tracking goal has no percentile and depends on an unstated carrier delay",
+      "where": {
+        "document": "design/quality-goals.md",
+        "line": 13
+      },
+      "severity": "low",
+      "evidence": "\"A carrier scan shows on the tracking page within 2 minutes\" (`:13`), measured from the carrier's scan time (`:20`). It has no percentile, and the carriers' delay before they send a callback is not stated anywhere. [high]",
+      "tag": "fact",
+      "fix": "Add a percentile, and either measure from the moment the Gateway receives the callback or state each carrier's callback delay.",
+      "status": "open"
+    },
+    {
+      "title": "The interfaces table misses endpoints the design relies on",
+      "where": {
+        "document": "design/proposal.md",
+        "line": 236
+      },
+      "severity": "low",
+      "evidence": "§10 has no `GET /bookings/changes` (ADR-0003 `:20`), no label endpoint, no scan callback, no payment notice endpoint and no tariff admin. [high]",
+      "tag": "fact",
+      "fix": "Add them once the tracking and label decisions are taken, with the callbacks' authentication.",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "How booking meets 500 ms at p95",
+      "chosen": "Recommended: live quote before Book, held under a quote id",
+      "because": "the carrier quote alone is 400–800 ms"
+    },
+    {
+      "title": "Where services keep their data",
+      "chosen": "Recommended: supersede ADR-0002, one schema per service, data team reviews migrations",
+      "because": "the central Data Service makes every data change wait for a fifth team and is on every request"
+    },
+    {
+      "title": "How Tracking learns of bookings and scans",
+      "chosen": "Recommended: supersede ADR-0003 with events",
+      "because": "polling the Booking service never sees a carrier scan"
+    },
+    {
+      "title": "Owner of shipments.status",
+      "chosen": "Recommended: Tracking owns the journey, Billing owns payment state",
+      "because": "the payment notice arrives while the parcel travels and overwrites its status"
+    },
+    {
+      "title": "Charge retries",
+      "chosen": "Recommended: booking number as idempotency key, Billing owns retries",
+      "because": "a retry after a timeout can charge again"
+    },
+    {
+      "title": "Message broker",
+      "chosen": "Not chosen; decide after consumers no longer rely on order",
+      "because": "the three options differ on ordering"
+    }
+  ],
+  "open": [
+    "ADR-0004 is still Proposed: which broker, and how long events are kept for replay (`adr/0004-message-broker.md:21`, `:27`).",
+    "Who is on call for the broker at night (`adr/0004-message-broker.md:26`)?",
+    "Does label printing at the counter move from the counter app to the Carrier Gateway (`proposal.md:291`)?",
+    "Who answers customers about a charge outside office hours (`proposal.md:292`)?",
+    "Do cash payments at the counter go through the Billing service as well (`proposal.md:293`)?",
+    "Does the current payment provider accept an idempotency key on a charge?",
+    "How long do the carriers honour a live quote?"
+  ],
+  "verdict": {
+    "text": "Not as it is: the Book call waits on a 400–800 ms carrier quote against a 500 ms p95 goal, an accepted ADR contradicts how Tracking gets its data, and two promises customers rely on (no double charge, one owner of shipment status) have no mechanism. Decide first how booking gets the live quote, whether ADR-0002's central Data Service stays, and supersede ADR-0003; most other findings follow from those three.",
+    "tone": "bad"
+  },
+  "section": {
+    "title": "Architecture review",
+    "intro": "The seven design documents of parcel booking v2 at commit 7c061c4: the proposal, the quality goals, four ADRs and the README. No code exists yet, so this reviews the documents only. Every finding was read in the documents; a line in the inventory was a place to look, not a finding.",
+    "stats": [
+      {
+        "label": "Documents",
+        "value": 7,
+        "note": "proposal, quality goals, 4 ADRs, README",
+        "tone": "info"
+      },
+      {
+        "label": "Parts",
+        "value": 14,
+        "note": "10 components, 1 store, 3 outside systems",
+        "tone": "info"
+      },
+      {
+        "label": "Promises without a mechanism",
+        "value": 3,
+        "note": "no double charge, event order, rollback",
+        "tone": "bad"
+      },
+      {
+        "label": "Goals without a number",
+        "value": 1,
+        "note": "availability and scale",
+        "tone": "warn"
+      },
+      {
+        "label": "Contradictions",
+        "value": 3,
+        "note": "ADR-0003, ADR-0002 vs ADR-0001, live quote vs 500 ms",
+        "tone": "bad"
+      },
+      {
+        "label": "Open decisions",
+        "value": 4,
+        "note": "ADR-0004 and three questions in §16",
+        "tone": "warn"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "architecture",
+        "title": "The design as written",
+        "zones": [
+          {
+            "id": "people",
+            "label": "People and apps"
+          },
+          {
+            "id": "services",
+            "label": "Services"
+          },
+          {
+            "id": "data",
+            "label": "Data and events"
+          },
+          {
+            "id": "outside",
+            "label": "Outside systems"
+          }
+        ],
+        "components": [
+          {
+            "id": "customer",
+            "label": "Customers",
+            "zone": "people",
+            "kind": "user",
+            "note": "Book, pay and follow parcels."
+          },
+          {
+            "id": "staff",
+            "label": "Counter staff",
+            "zone": "people",
+            "kind": "user",
+            "note": "Book for walk-in customers and print labels."
+          },
+          {
+            "id": "commercial",
+            "label": "Commercial team",
+            "zone": "people",
+            "kind": "human",
+            "note": "Sets tariffs in the Pricing admin page."
+          },
+          {
+            "id": "web",
+            "label": "Web app",
+            "zone": "people",
+            "kind": "channel",
+            "note": "Booking, tracking and invoices; counter role adds labels."
+          },
+          {
+            "id": "mobile",
+            "label": "Mobile app",
+            "zone": "people",
+            "kind": "channel",
+            "note": "Android and iOS, from May 2027."
+          },
+          {
+            "id": "booking",
+            "label": "Booking service",
+            "zone": "services",
+            "kind": "service",
+            "flag": "bad",
+            "note": "Takes a booking, checks the address, gets the price, confirms, then charges.",
+            "details": [
+              [
+                "Why flagged",
+                "The Book call waits on a 400–800 ms carrier quote against 500 ms p95; it retries charges with no idempotency key."
+              ],
+              [
+                "Team",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "id": "address",
+            "label": "Address Validator",
+            "zone": "services",
+            "kind": "service",
+            "note": "Register in memory, 50 ms budget with a fallback.",
+            "details": [
+              [
+                "Fails how",
+                "After 50 ms the address is accepted as typed and flagged for staff."
+              ],
+              [
+                "Team",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "id": "pricing",
+            "label": "Pricing service",
+            "zone": "services",
+            "kind": "service",
+            "flag": "warn",
+            "note": "Tariff plus live carrier quote; tariff alone for the estimate.",
+            "details": [
+              [
+                "Why flagged",
+                "Waits on the Gateway with no timeout; reads contract discounts from another team's table."
+              ],
+              [
+                "Team",
+                "pricing"
+              ]
+            ]
+          },
+          {
+            "id": "gateway",
+            "label": "Carrier Gateway",
+            "zone": "services",
+            "kind": "service",
+            "flag": "warn",
+            "note": "Only part that talks to the carriers: quotes, labels, scans.",
+            "details": [
+              [
+                "Why flagged",
+                "No timeout or fallback towards carriers; no flow creates labels; callbacks not authenticated."
+              ],
+              [
+                "Team",
+                "pricing"
+              ]
+            ]
+          },
+          {
+            "id": "tracking",
+            "label": "Tracking service",
+            "zone": "services",
+            "kind": "service",
+            "flag": "bad",
+            "note": "Keeps shipment status, serves the tracking page.",
+            "details": [
+              [
+                "Why flagged",
+                "Accepted ADR-0003 says it polls Booking; the proposal says events. Relies on broker ordering."
+              ],
+              [
+                "Team",
+                "tracking"
+              ]
+            ]
+          },
+          {
+            "id": "billing",
+            "label": "Billing service",
+            "zone": "services",
+            "kind": "service",
+            "side_effect": true,
+            "flag": "bad",
+            "note": "Charges cards, issues invoices, follows payments.",
+            "details": [
+              [
+                "Why flagged",
+                "Second writer of shipments.status; no duplicate handling for invoices or charges."
+              ],
+              [
+                "Team",
+                "billing"
+              ]
+            ]
+          },
+          {
+            "id": "dataservice",
+            "label": "Data Service",
+            "zone": "data",
+            "kind": "store",
+            "flag": "bad",
+            "note": "Every table except tariffs, behind GET and PATCH /tables/{table}.",
+            "details": [
+              [
+                "Why flagged",
+                "On every request, no availability target, no transactions; every data change waits for its two-week release."
+              ],
+              [
+                "Team",
+                "data"
+              ]
+            ]
+          },
+          {
+            "id": "pricingdb",
+            "label": "Pricing database",
+            "zone": "data",
+            "kind": "store",
+            "note": "Table tariffs, read through a 15-minute cache."
+          },
+          {
+            "id": "broker",
+            "label": "Message broker",
+            "zone": "data",
+            "kind": "store",
+            "flag": "warn",
+            "note": "Product not chosen (ADR-0004, Proposed).",
+            "details": [
+              [
+                "Why flagged",
+                "Tracking relies on its ordering, which the options do not share."
+              ],
+              [
+                "Team",
+                "platform"
+              ]
+            ]
+          },
+          {
+            "id": "carriers",
+            "label": "Carrier APIs",
+            "zone": "outside",
+            "kind": "system",
+            "flag": "warn",
+            "note": "Brzopak, Kolibri Kurir, Tranzit Plus. Quote 400–800 ms.",
+            "details": [
+              [
+                "Fails how",
+                "Not stated."
+              ]
+            ]
+          },
+          {
+            "id": "payment",
+            "label": "Payment provider",
+            "zone": "outside",
+            "kind": "system",
+            "side_effect": true,
+            "flag": "warn",
+            "note": "Charges cards, sends payment notices.",
+            "details": [
+              [
+                "Fails how",
+                "Not stated; idempotency support not checked."
+              ]
+            ]
+          },
+          {
+            "id": "postal",
+            "label": "Postal register",
+            "zone": "outside",
+            "kind": "system",
+            "note": "Streets and house numbers, loaded nightly."
+          }
+        ],
+        "links": [
+          {
+            "from": "customer",
+            "to": "web",
+            "label": "book, follow",
+            "trust": "untrusted"
+          },
+          {
+            "from": "customer",
+            "to": "mobile",
+            "label": "book, follow",
+            "trust": "untrusted"
+          },
+          {
+            "from": "staff",
+            "to": "web",
+            "label": "counter role"
+          },
+          {
+            "from": "commercial",
+            "to": "pricing",
+            "label": "tariffs"
+          },
+          {
+            "from": "web",
+            "to": "booking",
+            "label": "REST, waits"
+          },
+          {
+            "from": "mobile",
+            "to": "booking",
+            "label": "REST, waits"
+          },
+          {
+            "from": "web",
+            "to": "tracking",
+            "label": "REST, waits"
+          },
+          {
+            "from": "mobile",
+            "to": "tracking",
+            "label": "REST, waits"
+          },
+          {
+            "from": "booking",
+            "to": "address",
+            "label": "waits ≤50 ms"
+          },
+          {
+            "from": "booking",
+            "to": "pricing",
+            "label": "quote, waits"
+          },
+          {
+            "from": "pricing",
+            "to": "gateway",
+            "label": "quote, waits"
+          },
+          {
+            "from": "pricing",
+            "to": "pricingdb",
+            "label": "SQL, cached"
+          },
+          {
+            "from": "gateway",
+            "to": "carriers",
+            "label": "HTTPS, waits"
+          },
+          {
+            "from": "carriers",
+            "to": "gateway",
+            "label": "scan callback",
+            "trust": "untrusted"
+          },
+          {
+            "from": "booking",
+            "to": "billing",
+            "label": "charge, 2 s"
+          },
+          {
+            "from": "billing",
+            "to": "payment",
+            "label": "charge, waits"
+          },
+          {
+            "from": "payment",
+            "to": "billing",
+            "label": "payment notice",
+            "trust": "untrusted"
+          },
+          {
+            "from": "booking",
+            "to": "broker",
+            "label": "ShipmentBooked"
+          },
+          {
+            "from": "gateway",
+            "to": "broker",
+            "label": "CarrierScan"
+          },
+          {
+            "from": "broker",
+            "to": "tracking",
+            "label": "status events"
+          },
+          {
+            "from": "tracking",
+            "to": "broker",
+            "label": "Delivered evt"
+          },
+          {
+            "from": "broker",
+            "to": "billing",
+            "label": "Delivered evt"
+          },
+          {
+            "from": "booking",
+            "to": "dataservice",
+            "label": "REST, waits"
+          },
+          {
+            "from": "pricing",
+            "to": "dataservice",
+            "label": "REST, waits"
+          },
+          {
+            "from": "gateway",
+            "to": "dataservice",
+            "label": "REST, waits"
+          },
+          {
+            "from": "tracking",
+            "to": "dataservice",
+            "label": "REST, waits"
+          },
+          {
+            "from": "billing",
+            "to": "dataservice",
+            "label": "REST, waits"
+          },
+          {
+            "from": "address",
+            "to": "postal",
+            "label": "nightly load"
+          }
+        ],
+        "flows": [
+          {
+            "id": "book",
+            "title": "Book a parcel (§7.1)",
+            "steps": [
+              {
+                "from": "web",
+                "to": "booking",
+                "text": "The client sends the booking; the clock for the 500 ms p95 goal starts."
+              },
+              {
+                "from": "booking",
+                "to": "address",
+                "text": "Address check, waits up to 50 ms, then accepts the address as typed."
+              },
+              {
+                "from": "booking",
+                "to": "pricing",
+                "text": "Waits for the final price."
+              },
+              {
+                "from": "pricing",
+                "to": "dataservice",
+                "text": "Reads the contract discount from customers: another waiting hop."
+              },
+              {
+                "from": "pricing",
+                "to": "gateway",
+                "text": "Waits for the live quote, no timeout stated."
+              },
+              {
+                "from": "gateway",
+                "to": "carriers",
+                "text": "Carrier quote: 400–800 ms. With the address check, 450–850 ms before any hop."
+              },
+              {
+                "from": "booking",
+                "to": "dataservice",
+                "text": "Writes bookings."
+              },
+              {
+                "from": "booking",
+                "to": "broker",
+                "text": "Publishes ShipmentBooked, a separate step from the write: no outbox."
+              },
+              {
+                "from": "booking",
+                "to": "billing",
+                "text": "After the confirmation, charges the card; on a 2 s timeout retries up to three times, with no idempotency key."
+              }
+            ]
+          },
+          {
+            "id": "track",
+            "title": "Track a parcel (§7.2)",
+            "steps": [
+              {
+                "from": "broker",
+                "to": "tracking",
+                "text": "ShipmentBooked arrives (ADR-0003 says polling instead)."
+              },
+              {
+                "from": "tracking",
+                "to": "dataservice",
+                "text": "Creates the shipment."
+              },
+              {
+                "from": "carriers",
+                "to": "gateway",
+                "text": "Scan callback, not authenticated, no retry policy stated."
+              },
+              {
+                "from": "gateway",
+                "to": "broker",
+                "text": "Publishes CarrierScan; order relied on from a broker not chosen."
+              },
+              {
+                "from": "broker",
+                "to": "tracking",
+                "text": "CarrierScan arrives."
+              },
+              {
+                "from": "tracking",
+                "to": "dataservice",
+                "text": "Sets shipments.status: in transit or delivered."
+              },
+              {
+                "from": "tracking",
+                "to": "broker",
+                "text": "Publishes ShipmentDelivered."
+              },
+              {
+                "from": "web",
+                "to": "tracking",
+                "text": "The tracking page reads the status."
+              }
+            ]
+          },
+          {
+            "id": "charge",
+            "title": "Charge and invoice (§7.3)",
+            "steps": [
+              {
+                "from": "booking",
+                "to": "billing",
+                "text": "Charge request after the confirmation."
+              },
+              {
+                "from": "billing",
+                "to": "payment",
+                "text": "Charges the card; Billing's timeout not stated."
+              },
+              {
+                "from": "payment",
+                "to": "billing",
+                "text": "Payment notice, likely while the parcel is in transit."
+              },
+              {
+                "from": "billing",
+                "to": "dataservice",
+                "text": "Sets shipments.status to paid: the second writer of that field."
+              },
+              {
+                "from": "broker",
+                "to": "billing",
+                "text": "ShipmentDelivered arrives; no duplicate handling."
+              },
+              {
+                "from": "billing",
+                "to": "dataservice",
+                "text": "Writes the invoice, then sets status to invoiced: two calls, no transaction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "columns": [
+          "Statement",
+          "Where",
+          "Mechanism or number",
+          "Status"
+        ],
+        "rows": [
+          [
+            "A booking is confirmed in under 500 ms at p95",
+            "quality-goals.md:8",
+            "The Book call waits on a 400–800 ms carrier quote; 450–850 ms before any hop",
+            "Not met by the design"
+          ],
+          [
+            "The final price, with the carrier's live quote, in the confirmation",
+            "proposal.md:27",
+            "The live quote is fetched inside the Book call",
+            "Conflicts with the 500 ms goal"
+          ],
+          [
+            "Highly available and scales for peak season",
+            "quality-goals.md:9",
+            "None: no percentage, no load",
+            "No number"
+          ],
+          [
+            "Quotes at most 15 minutes behind the tariff table",
+            "quality-goals.md:10, proposal.md:118",
+            "Read-through cache, 15-minute expiry; accepted 2026-10-29",
+            "Has a mechanism"
+          ],
+          [
+            "Address check adds at most 50 ms",
+            "quality-goals.md:11, proposal.md:153-155",
+            "50 ms budget, address accepted as typed and flagged for staff",
+            "Has a mechanism"
+          ],
+          [
+            "A customer is never charged twice for one booking",
+            "quality-goals.md:12, proposal.md:200",
+            "None; the charge is retried after a timeout with no key",
+            "No mechanism"
+          ],
+          [
+            "A carrier scan shows within 2 minutes",
+            "quality-goals.md:13",
+            "Events (proposal) or polling Booking (ADR-0003), which never sees scans; no percentile",
+            "Contradicted"
+          ],
+          [
+            "Each team releases on its own schedule",
+            "proposal.md:28, ADR-0001:24",
+            "Services per team, but every data change waits for the Data Service's two-week release",
+            "Undercut by ADR-0002"
+          ],
+          [
+            "Events of one shipment arrive in publish order",
+            "proposal.md:232",
+            "Left to a broker not yet chosen",
+            "No mechanism"
+          ],
+          [
+            "Invoices are issued without work at the counter",
+            "proposal.md:30",
+            "Invoice on ShipmentDelivered; no dedupe, a lost scan or publish means no invoice",
+            "Partly"
+          ],
+          [
+            "The counter app stays ready to take bookings again until June 2027",
+            "proposal.md:276",
+            "None for parcels already booked in v2",
+            "No mechanism"
+          ],
+          [
+            "Card numbers never reach Acme",
+            "proposal.md:259",
+            "The provider keeps cards; Billing stores a payment token",
+            "Has a mechanism"
+          ],
+          [
+            "Breaking changes get a new version in the path",
+            "proposal.md:253",
+            "Path versioning, old version kept until clients move",
+            "Has a mechanism"
+          ]
+        ],
+        "title": "Promises and goals"
+      },
+      {
+        "type": "table",
+        "columns": [
+          "Scenario",
+          "What the design does",
+          "What stops it"
+        ],
+        "rows": [
+          [
+            "Peak-season evening, one carrier's quote API hangs",
+            "Each booking for that carrier waits in Booking → Pricing → Gateway with no timeout at any hop and no stated message to the customer. Waiting requests hold capacity in three services, which slows bookings for the other two carriers as well [med]. If that carrier's scan callbacks stop too, its delivered parcels are not invoiced.",
+            "No timeout per hop, no fallback price, no peak load to size for."
+          ],
+          [
+            "The payment provider answers in 3 s for an hour",
+            "Booking times out at 2 s and retries up to three times: up to 4 charge requests per booking, each of which may succeed. Then Billing e-mails a payment link that the customer may also pay.",
+            "No idempotency key on `POST /charges` or towards the provider; Booking, not Billing, decides that the charge failed."
+          ],
+          [
+            "The Data Service is down for ten minutes, or its release goes wrong",
+            "Booking cannot write bookings, Pricing cannot read discounts, Tracking cannot store scans, Billing cannot invoice: every flow stops at once. Nothing says whether events consumed in that window are retried or lost.",
+            "The Data Service is on every path (ADR-0002:25), with no availability target and no way to degrade."
+          ]
+        ],
+        "title": "Quality scenarios"
+      },
+      {
+        "type": "list",
+        "title": "Decide before approval",
+        "ordered": true,
+        "items": [
+          "**How the Book call meets its goal.** Live quote before Book, held under a quote id, or a new number for Fast booking. Owners: Jelena Savkov, with the commercial team on quote validity.",
+          "**Keep or supersede ADR-0002.** This decides whether outboxes and transactions are possible and whether ADR-0001's independent release holds, so it comes before any service is built.",
+          "**How Tracking learns of bookings and scans.** Supersede ADR-0003 with events, including how long events are kept for replay.",
+          "**One owner for `shipments.status`.** Split the journey (Tracking) from the payment state (Billing).",
+          "**Charge idempotency.** The booking number as the key, provider support confirmed, Billing owning retries and the payment link. Owner: Ivana Kerac.",
+          "**Event rules any broker satisfies.** Event id, ordering by event time, monotonic status, at most one invoice per shipment, outbox."
+        ]
+      },
+      {
+        "type": "list",
+        "title": "Then change the design",
+        "ordered": true,
+        "items": [
+          "Availability and peak load numbers, measured on the counter app during the peak season that starts now.",
+          "The carrier registration and label step, and cash at the counter, before the January counter step.",
+          "A timeout, a retry and what the user sees, for every outside dependency.",
+          "Authentication for scan callbacks and payment notices.",
+          "The rollback rule for parcels already booked in v2.",
+          "Contract discounts moved to Pricing; a percentile on the tracking goal; §10 completed."
+        ]
+      },
+      {
+        "type": "list",
+        "title": "Can wait",
+        "items": [
+          "**The broker product (ADR-0004)**, once consumers no longer depend on order, with a fixed date that leaves time for a trial before January.",
+          "**Who answers customers about a charge outside office hours** (`proposal.md:292`): a support question, not an architecture one."
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Services by team (ADR-0001).** Argued from four teams that block each other; the problem is the data decision around it, not the split.",
+          "**The Address Validator's 50 ms budget.** A timeout, a fallback and a flag for staff: the model the other dependencies should follow.",
+          "**The tariff cache with 15 minutes of staleness.** Accepted by its owner, with a reason (tariffs change weekly and take effect on Monday).",
+          "**The estimate from the tariff alone while the customer types.** It keeps the carrier out of the form.",
+          "**The Carrier Gateway as the only part that talks to carriers.** Keep it; it needs timeouts and the label step, not a different shape.",
+          "**Cards stay with the provider; Billing holds a token.**",
+          "**Path versioning for breaking changes.**",
+          "**The rollout in steps with four weeks without a severe incident between them.**"
+        ],
+        "title": "What to leave alone"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Code.** None exists yet (`README.md:4`); this reviews the seven documents only.",
+          "**Load and cost.** The documents give no peak figures and no cost, so nothing was sized or priced.",
+          "**The carriers' and the payment provider's own terms.** Idempotency keys, quote validity, callback retries and callback security are not in the repo and must be checked with them.",
+          "**Security beyond §11.** No threat model was done; the callback finding is what the documents themselves show.",
+          "**Operations in detail.** Deployment, observability, backups and cluster capacity are described in one paragraph (§12) and were not reviewed further.",
+          "**The Web and Mobile apps' own design** and the user experience."
+        ],
+        "title": "What this review did not cover"
+      },
+      {
+        "type": "list",
+        "title": "Assumptions",
+        "items": [
+          "The 400–800 ms carrier time is a typical range, so the p95 is at or above 800 ms.",
+          "The payment notice arrives within minutes of the charge, long before delivery.",
+          "Carriers identify a scanned parcel by their own tracking number from the label."
+        ]
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "arch-c4",
+    "why": "Once ADR-0002 and ADR-0003 are decided, draw the revised design in C4 with the flows of booking, tracking and charging, so the teams build from one picture."
+  },
+  "cost": {
+    "tokens": 198000,
+    "money": 2.7,
+    "currency": "USD",
+    "minutes": 42
+  }
+}
