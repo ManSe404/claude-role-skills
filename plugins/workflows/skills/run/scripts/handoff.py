@@ -127,8 +127,8 @@ def linked_file(path: Path) -> str:
     return f"[{inline(path.name)}]({quote(path.as_posix(), safe='/')})"
 
 
-def recorded_outputs(record: Json, lang: str) -> list[str]:
-    """Describe only material held in this record; a mentioned destination is not proof of a repository write."""
+def recorded_outputs(record: Json, lang: str, link: str) -> tuple[str, list[str]]:
+    """Return the feature draft location and any other output evidenced by the record."""
     facts = record["facts"]
     blocks = [b for b in record["section"]["blocks"] if b["type"] == "code" and b.get("code", "").strip()]
     clauses = []
@@ -142,7 +142,9 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
                 declared.add(path)
     named_diagrams = facts.get("diagrams")
     diagram_paths = named_diagrams if isinstance(named_diagrams, list) else []
-    diagrams, documents, embedded = [], [], []
+    diagrams, documents, embedded, feature_drafts = [], [], [], []
+    named_documents = facts.get("documents")
+    document_paths = named_documents if isinstance(named_documents, list) else []
     for block in blocks:
         path = block.get("where", "")
         code = block["code"].strip()
@@ -154,6 +156,8 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
             or re.match(r"^(flowchart|graph|sequenceDiagram|classDiagram|erDiagram|stateDiagram|C4\w*)\b", code)
         ):
             diagrams.append(path or block.get("title") or "Mermaid")
+        elif record["skill"] == "feature-spec" and path in document_paths and Path(path).suffix.lower() == ".md":
+            feature_drafts.append(path)
         elif path and path in declared:
             documents.append(path)
         elif fenced_diagram or (path and Path(path).suffix.lower() == ".md" and code.startswith("#")):
@@ -167,11 +171,16 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
             clauses.append(
                 (sr if lang == "sr" else en) + ": " + ", ".join(dict.fromkeys(inline(p) for p in paths)) + "."
             )
-    references = sorted(declared.difference(diagrams, documents))
+    references = sorted(declared.difference(diagrams, documents, feature_drafts))
     if references:
         label = "U zapisu se pominju" if lang == "sr" else "Referenced in the record"
         clauses.append(label + ": " + ", ".join(inline(p) for p in references) + ".")
     criteria = facts.get("criteria")
+    draft_line = ""
+    if feature_drafts:
+        displayed = ", ".join(dict.fromkeys(inline(path) for path in feature_drafts))
+        label = "Nacrt u zapisu" if lang == "sr" else "Draft saved in the step record"
+        draft_line = f"**{label}** — {displayed} ({link})."
     if (
         isinstance(criteria, list)
         and criteria
@@ -181,16 +190,20 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
     ):
         tested = sum(isinstance(c.get("test"), str) and bool(c["test"].strip()) for c in criteria)
         if lang == "sr":
-            clauses.append(f"Zapis povezuje {tested}/{len(criteria)} kriterijuma prihvatanja sa imenovanim testom.")
+            mapping = f"Zapis povezuje {tested}/{len(criteria)} kriterijuma prihvatanja sa imenovanim testom."
         else:
-            clauses.append(f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test.")
+            mapping = f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test."
+        if draft_line:
+            draft_line += " " + mapping
+        else:
+            clauses.append(mapping)
     online = facts.get("online")
     if isinstance(online, dict) and isinstance(online.get("done"), bool):
         if online["done"]:
             clauses.append("Onlajn provera je izvršena." if lang == "sr" else "An online check ran.")
         else:
             clauses.append("Provera je bila oflajn." if lang == "sr" else "The check ran offline.")
-    return clauses
+    return draft_line, clauses
 
 
 def markdown_handoff(run: Run, lang: str) -> str:
@@ -202,6 +215,7 @@ def markdown_handoff(run: Run, lang: str) -> str:
             detail = " · ".join(text for key in ("time", "diagnostic", "location") if (text := inline(first.get(key))))
             label = "Prva zabeležena greška" if lang == "sr" else "First logged failure"
             lines.append(f"**{label}** — {detail}")
+    step_lines = []
     for name, record in run.records:
         link = linked_file(run.folder / "records" / name)
         parts = [f"- **{record['skill']}** [{record['status']}] {link} — {inline(record['verdict']['text'])}"]
@@ -215,8 +229,12 @@ def markdown_handoff(run: Run, lang: str) -> str:
             if others:
                 label = "Drugi nalazi visokog prioriteta" if lang == "sr" else "Other high-priority findings"
                 parts.append(label + ": " + " · ".join(others) + ".")
-        parts.extend(recorded_outputs(record, lang))
-        lines.append(" ".join(parts))
+        draft_line, outputs = recorded_outputs(record, lang, link)
+        if draft_line:
+            lines.append(draft_line)
+        parts.extend(outputs)
+        step_lines.append(" ".join(parts))
+    lines.extend(step_lines)
     if run.plan:
         saved = {record["step"] for _, record in run.records}
         remaining = [f"{s['step']} {s['skill']}" for s in run.plan["steps"] if s["step"] not in saved]

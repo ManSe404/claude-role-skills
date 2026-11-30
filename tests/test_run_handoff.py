@@ -263,6 +263,34 @@ def test_markdown_escapes_untrusted_record_text(folder: Path) -> None:
     assert "![image](" not in result and "<details>" not in result
 
 
+@pytest.mark.parametrize(("lang", "label"), [("en", "Draft saved in the step record"), ("sr", "Nacrt u zapisu")])
+def test_feature_spec_draft_and_test_mapping_precede_step_details(folder: Path, lang: str, label: str) -> None:
+    path = folder / "records/03-feature-spec.json"
+    record = json.loads((folder / "records/02-code-audit.json").read_text())
+    draft, target = "docs/ledger.md", "docs/referenced.md"
+    record.update(skill="feature-spec", step="03")
+    record["facts"] = {
+        "documents": [draft, target],
+        "criteria": [{"criterion": "Stores totals", "test": "test_totals"}, {"criterion": "Handles refunds"}],
+    }
+    block = {"type": "code", "where": draft, "code": "# Ledger\n\n## Plan\nA saved draft."}
+    record["section"]["blocks"] = [block]
+    path.write_text(json.dumps(record))
+    paragraphs = markdown(folder, "--lang", lang).split("\n\n")
+    assert paragraphs[1].startswith(f"**{label}** — {draft} ([{path.name}](")
+    assert "1/2" in paragraphs[1] and target not in paragraphs[1]
+    assert paragraphs[2].startswith("- **code-audit**")
+    row = next(p for p in paragraphs if p.startswith("- **feature-spec**"))
+    assert target in row and draft not in row and "1/2" not in row
+
+    record["section"]["blocks"] = [dict(block, start=4)]
+    path.write_text(json.dumps(record))
+    rendered = markdown(folder, "--lang", lang)
+    assert label not in rendered
+    row = next(p for p in rendered.split("\n\n") if p.startswith("- **feature-spec**"))
+    assert draft in row and target in row and "1/2" in row
+
+
 def test_markdown_handoff_exposes_first_logged_failure_separately(folder: Path) -> None:
     source = folder / "records/02-code-audit.json"
     data = json.loads(source.read_text())
