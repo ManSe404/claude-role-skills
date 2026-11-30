@@ -57,8 +57,9 @@ sets the level, picks the process template, writes the plan into a run folder un
 with its cost; nothing runs until you say yes. On your yes it records the approval and starts `/workflows:run` with
 the run folder, which carries the plan out step by step and ends in a summary and the report. With the `workflows`
 plugin installed, a plain request that reads as such work (a bug, a review, documentation, an incident, a brief) gets
-a nudge toward the planner; small edits stay with Claude. Until three processes are in the catalogue, name the
-process in the task.
+a nudge toward the planner; small edits stay with Claude. The planner picks the process by the kind of input and the
+level; every process is a draft until its eval passes, so it proposes the one its rules point to and your yes starts
+it, or you name the process in the task.
 
 ## Where the pages go
 

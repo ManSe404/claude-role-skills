@@ -30,7 +30,7 @@ planned ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md
 - **Processes defined in the `workflows` pack.** A template per process (one family at one level), a planner skill
   that drafts the run's plan from it, and a runner skill that carries the approved plan out, each step in its own
   subagent ([ADR 0011](../adr/0011-two-axes-family-and-level.md), [ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
-  [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run` and four templates, `architecture-assessment`, `model-build`, `data-incident` and `platform-month`.
+  [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run` and six templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change` and `incident-run`, the planner picking between them by its rules.
 - **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
   repository; the process renders one report from the records
   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
@@ -91,9 +91,7 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 - The process system is partly built: the step record has its schema and check (`shared/record-schema.json`,
   `shared/record_check.py`), the run folder its script (`shared/run_folder.py`), the report its renderer and
   templates (`shared/report.py`, `shared/report-templates.json`), and the planner and the runner (`plan`, `run` in
-  `workflows`) carry four templates, `architecture-assessment`, `model-build`, `data-incident` and `platform-month`; all their steps write a record,
+  `workflows`) carry six templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`,
+  `ship-change` and `incident-run`; all their steps write a record,
   and the runner stops a step that wrote a page instead with "needs a record"; the run's worktree helper (`shared/worktree.py`) waits for a template that changes code
   ([roadmap.md](../roadmap.md)).
-- `chain_status.py` reads a page's open items only from `facts.open` (a record's from its `open`), and `impact` and
-  `bug-hunt`, which `ship-change` and `incident-run` run, write no `facts`
-  ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).

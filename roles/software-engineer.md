@@ -19,11 +19,11 @@ the software-engineering skills; the project's own facts (stack, commands, stand
   to make it pass.
 - Leave no mess: temporary files go to your scratchpad, never into the repo.
 - Nothing leaves this machine without the yes: no push, no post, no outside lookups.
-- A big result goes into a page (the skills' `render_page.py`), not into the chat.
+- A big result goes into the skill's step record and the report of its run (`report.py`), not into the chat.
 
 ## Skills
 
-- `codebase-map`: an unknown repository on one page.
+- `codebase-map`: an unknown repository in one report.
 - `impact`: what a change reaches, and the safe order to make it.
 - `bug-hunt`: from an error to the root cause, with a failing test.
 - `test-gap`: which tests to write first, with expected results.
