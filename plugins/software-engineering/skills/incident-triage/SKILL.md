@@ -87,7 +87,8 @@ steps (list). The rest goes in the record's own fields, never in a block:
   each with its file and line, `fact` when read in the log and the code, `guess` for a candidate not yet proven;
 - `decisions`: the severity, with the facts that set it;
 - `open`: what the logs cannot show yet, each with who could answer; never a cause before `bug-hunt` has one;
-- `verdict`: the severity and the one thing to do first, in two sentences;
+- `verdict`: give the severity, then the first observed error (time, redacted exception or message, source location when known)
+  and the next action. Carry that evidence into the handoff, including when the incident is still open;
 - `facts`: `scope` (the service, the window and the commit), the counts of `incident_timeline.py` (runs and their
   outcomes, error signatures, deploys, commits in the window, ids as counts) and `assumptions`;
 - `next`: `bug-hunt` with the first error's trace, the log and the repository;

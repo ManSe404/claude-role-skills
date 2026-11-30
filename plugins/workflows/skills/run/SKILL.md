@@ -91,10 +91,9 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md`, `report.md`
-and, at the architecture and epic level, `report.html`. The reply says which steps ran and the record each wrote, the
-summary, where the report and the summary are, the note line, the steps that need a record and what is still open. No
-page of its own (ADR 0022). Write in the language of the plan's ask; Serbian in Latin script.
+Every final reply, including an early stop, names the steps, their records, verdicts and decisive evidence (including any diagnostic and its location), missing records, summary, report and note when available. On a block, say what stopped, who takes over (`/workflows:plan` for step 8), and the persisted status if closing failed.
+For a plan with an executor, report the branch push, pull request (URL if opened) and merge separately, including actions never taken. Use observed command results and recorded `work.pull_request`; proposed `work.publish` commands and approval alone prove no action. Mark interrupted or otherwise unverified actions unknown. Merging stays with the person.
+Use the plan's language (Serbian in Latin script). The run folder holds the records, `run.json`, `summary.md`, `report.md` and, at architecture and epic level, `report.html` (ADR 0022).
 
 ## Reads
 

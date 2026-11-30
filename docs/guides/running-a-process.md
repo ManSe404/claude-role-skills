@@ -51,7 +51,10 @@ your yes with your name: the runner runs `tracker.py apply --links-later` on the
 ([ADR 0021](../adr/0021-the-tracker-writer.md)), and `write-docs` then writes the item file with those links on the
 run's branch. At the `merge` point it shows the checks, the review's verdict and the pull request the executor wrote;
 on your yes it pushes the branch, opens the pull request and writes its address into the executor's record
-(`run_folder.py published`), so the report shows it. Merging stays yours. It suits a short run: you see each step end
+(`run_folder.py published`), so the report shows it. Even when the run stops early, its reply accounts for the
+branch push, pull request and merge separately. An interrupted publish can leave an outcome unknown. When a blocked
+run could not be closed on disk, the reply gives the recorded status and the handoff to the planner. Merging stays yours.
+It suits a short run: you see each step end
 and can answer at once. Its context stays small, because it reads only the records
 ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 
