@@ -16,7 +16,7 @@
 name = "platform-month"
 family = "assessment"
 level = "architecture"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # Codex CLI eval 3/3 at a1278c0 (ADR 0017)
 summary = "Review one closed period on a data platform. Apply the same dates to quality, cost and consumer activity. Report each reviewed table’s usability at period end, the costed options and their owners, and a consumer guide for a served table that gained consumers. The review is read-only."
 inputs = ["period"]
 changes_code = false

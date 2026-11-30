@@ -21,7 +21,7 @@
 name = "bugfix"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # Codex CLI eval 3/3 at a1278c0 (ADR 0017)
 summary = "Fix one bug from a stack trace or a failing test: trace it to its root cause with a failing test, wait for the person to accept the cause and the fix, write the smallest fix with the regression test on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. Ends in one report."
 inputs = ["stack-trace"]
 changes_code = true

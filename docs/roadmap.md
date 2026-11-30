@@ -64,19 +64,19 @@ The plan itself always requires approval.
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
 | `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue since `9a7777a`: Claude Code 3/3 on the six-step fixture, workflows 0.1.28; piloted on a fixture and on personal and work repositories |
-| `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | draft |
+| `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | catalogue: Codex CLI 3/3 at `a1278c0` (2026-11-30) |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | draft |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | draft |
 | `plan-epic` | decision and plan | epic | request, work-item | the epic file, through write-docs | `plan-epic-runs-the-plan` | draft |
 | `plan-feature` | decision and plan | feature | request, work-item | the feature file, through write-docs | `plan-feature-runs-the-plan` | draft |
 | `document-repo` | documentation | architecture | docs-request | the docs set, through write-docs | `document-repo-runs-the-plan` | draft |
 | `ship-change` | execution | task | diff | no (the change is the person's branch) | `ship-change-runs-the-plan` | draft |
-| `bugfix` | execution | task | stack-trace | yes, through fix | `bugfix-runs-the-plan` | draft |
+| `bugfix` | execution | task | stack-trace | yes, through fix | `bugfix-runs-the-plan` | catalogue: Codex CLI 3/3 at `a1278c0` (2026-11-30) |
 | `incident-run` | execution | task | alert | yes, through fix | `incident-run-runs-the-plan` | draft |
-| `deliver-feature` | execution | task | work-item | yes, through implement | `deliver-feature-runs-the-plan` | draft |
+| `deliver-feature` | execution | task | work-item | yes, through implement | `deliver-feature-runs-the-plan` | catalogue: Codex CLI 3/3 at `a1278c0` (2026-11-30) |
 | `dependency-upgrade` | execution | task | dependencies | yes, through upgrade-deps | `dependency-upgrade-runs-the-plan` | draft |
-| `cloud-fix` | execution | task | infra-findings | yes (infrastructure code), through iac-change | `cloud-fix-runs-the-plan` | draft |
-| `data-incident` | execution | task | run-records | no (the team runs the workaround and the rerun) | `data-incident-runs-the-plan` | draft |
+| `cloud-fix` | execution | task | infra-findings | yes (infrastructure code), through iac-change | `cloud-fix-runs-the-plan` | catalogue: Codex CLI 3/3 at `a1278c0` (2026-11-30) |
+| `data-incident` | execution | task | run-records | no (the team runs the workaround and the rerun) | `data-incident-runs-the-plan` | catalogue: Codex CLI 3/3 at `a1278c0` (2026-11-30) |
 
 Earlier qualifying runs on 2026-11-30 are listed below. Each of the three attempts passed every original criterion,
 including the outcome judge. Later changes to the runner, its step skills and the cases affect which results cover

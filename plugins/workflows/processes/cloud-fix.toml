@@ -24,7 +24,7 @@
 name = "cloud-fix"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # Codex CLI eval 3/3 at a1278c0 (ADR 0017)
 summary = "Fix accepted cloud findings in the infrastructure code: review the estate, wait for the person to name the findings to fix, write the change on the run's own branch until the repository's checks and the offline validators pass, review the branch again until the accepted findings are closed, and after the person's merge approval push the branch and open the pull request. Nothing is planned or applied against a cloud account. Ends in one report."
 inputs = ["infra-findings"]
 changes_code = true
