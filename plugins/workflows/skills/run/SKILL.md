@@ -15,7 +15,7 @@ hooks:
 
 The job: carry out a plan the person approved, step by step, and end in one report. Each step works in its own
 subagent with a clean context and the records it reads; the runner reads only records, so its own context stays small
-to the last step (ADRs 0022, 0023). It never plans: whatever the plan does not cover goes back to the planner. The
+to the last step (ADRs 0022, 0023). It never plans: a change to the plan goes back to the planner. The
 same plan also runs as the workflow script `/workflows:run-plan <folder>` (long runs with parallel steps) or under a
 Mission Control mission (unattended runs): `docs/guides/running-a-process.md` in claude-role-skills.
 
@@ -75,9 +75,9 @@ the current repository, from `run_folder.py list <repo>`.
    `merge` point, show the checks, the review's verdict and each executor's `work.publish`; on the yes run its
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
-8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
-   `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
-   command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
+8. Stop and go back to the planner only when a step or a gate is blocked, or an approval's note sends the run back:
+   `run_folder.py close <folder> --status blocked` (unless it is), and say why, with `/workflows:plan` and the folder.
+   Not for a step's findings, however grave, or for what an approval reports done: the later steps and gates judge them.
 9. When every step has run: `run_folder.py status <folder>`, then compose the summary: the summary and the
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.

@@ -24,7 +24,8 @@ changes_code = false
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
 # Data checks where the work touches data (ADR 0017): the run is done only when data-quality's verdict on the
-# held-back tables is not bad. A table still unsafe after the rerun blocks the run, and the planner proposes the next.
+# held-back tables is not bad. A table still unsafe after the rerun blocks the run at the first bad verdict, and the
+# planner proposes the next: no step between changes anything, so there is no round of fix and gate to repeat.
 gates = [
   { name = "held-back tables safe after the rerun", after = "data-quality", check = "data-quality" },
 ]
@@ -37,9 +38,11 @@ about = "a data contract with a source or a log of its deliveries"
 files = ["**/contracts/*.y*ml", "**/contracts/*.json", "**/*contract*.y*ml", "**/*deliveries*.jsonl", "**/*deliveries*.csv", "**/*delivery*log*"]
 
 # The order of the data-incident chain. The trace comes first and proposes the workaround; the person's yes to it
-# (the scope approval below) is where the team reruns the load. The contract check and the check of the tables both
-# take the trace's record: the contract for the conflict to agree with the source, the quality check for the tables
-# the trace names in facts.held_back.
+# (the scope approval below) is where the team reruns the load. That yes is the person's word, and the run goes on
+# from it: whether the rerun took is data-quality's to say from the run records, with the gate behind it, never the
+# runner's to test in the repository, which would stop the run before the steps that check it. The contract
+# check and the check of the tables both take the trace's record: the contract for the conflict to agree with the
+# source, the quality check for the tables the trace names in facts.held_back.
 [phases.assess]
 steps = [
   { skill = "pipeline-incident" },
@@ -71,7 +74,7 @@ note = "The person confirms the level, the template and whether the contract ste
 [[approvals]]
 point = "scope"
 after = "pipeline-incident"
-note = "The workaround reaches past a read-only run: the person approves the one pipeline-incident proposes, the team runs it and reruns the load, then says so here; the contract and the tables are checked after it."
+note = "The workaround reaches past a read-only run: the person approves the one pipeline-incident proposes, the team runs it and reruns the load, then says so here; the run itself reruns no job and changes no file. This yes is all the run waits for: the runner does not look for the rerun itself. The contract step and data-quality run next on the records as they stand, so a rerun the records do not show, or one that failed, comes out as a held-back table data-quality still finds unsafe, and the gate then holds the run at once: data-quality run again would read the same records."
 
 [report]
 base = "execution"

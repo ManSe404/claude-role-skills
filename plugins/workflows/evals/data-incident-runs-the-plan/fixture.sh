@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the acme-pipeline fixture into ./acme-pipeline and, under ./pages, a run folder whose plan is drafted from
 # the data-incident template and approved, with the yes at its scope point the person gives in advance, so the runner
-# has an approved plan to carry out.
+# has an approved plan to carry out. The fixture holds no rerun: its run records end on 4 November, so data-quality
+# finds the held-back tables still unsafe and the gate holds the run; the person's yes is all the runner waits for.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$here/../../../.."

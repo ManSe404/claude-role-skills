@@ -157,6 +157,11 @@ def test_the_data_incident_template_is_execution_at_the_task_level() -> None:
     ]
     points = [(a["point"], a.get("after")) for a in DATA_INCIDENT["approvals"]]
     assert points == [("plan", None), ("scope", "pipeline-incident")]
+    # The yes at the scope point is all the run waits for: data-quality and the gate, not the runner, say whether the
+    # rerun took, and the run itself reruns nothing.
+    scope = DATA_INCIDENT["approvals"][1]["note"]
+    assert "all the run waits for" in scope and "does not look for the rerun" in scope
+    assert "reruns no job and changes no file" in scope and "the gate then holds the run at once" in scope
     not_covered = " ".join(DATA_INCIDENT["report"]["sections"][-1]["not_covered"])
     assert "bugfix run of its own" in not_covered and "postmortem" in not_covered and "ADR 0014" in not_covered
     assert problems(DATA_INCIDENT, "data-incident.toml") == []

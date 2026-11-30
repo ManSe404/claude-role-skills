@@ -89,7 +89,7 @@ folder.
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
     <folder>`, or a Mission Control mission). On changes, draft again with `-o` into the scratch folder and `add`
     that file: a new plan replaces one waiting for approval. On a no, `run_folder.py close <folder> --status cancelled`.
-11. When `run` sends a run back (a step blocked, a gate failed three times, something the plan does not cover), read
+11. When `run` sends a run back (a step or a gate blocked, or an approval's note that sends the run back), read
     `run_folder.py status <folder>`. A step cannot be inserted into a running plan yet: propose a new run with the
     steps still needed, its ask naming the blocked run, and wait for the yes.
 
