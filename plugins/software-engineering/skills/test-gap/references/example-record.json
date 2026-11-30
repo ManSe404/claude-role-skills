@@ -3,7 +3,7 @@
   "run": "2026-11-06-1000-test-gap",
   "step": "01",
   "skill": "test-gap",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "started": "2026-11-06T10:00:00+01:00",
   "ended": "2026-11-06T10:41:00+01:00",
   "input": {
@@ -214,12 +214,12 @@
           [
             4,
             "`pricing.py`",
-            7,
+            6,
             27.1,
             "money",
             4,
             "named by test_pricing (4 tests)",
-            "**Moved up 3.** It is the core money logic and changes often. `STAFF25` shipped without a test, no test covers the half-up rounding boundary, and the `ACME_VAT_RATE` setting is ignored (hard-coded `0.20`) [high]."
+            "**Moved up 2.** It is the core money logic and changes often. `STAFF25` shipped without a test, no test covers the half-up rounding boundary, and the `ACME_VAT_RATE` setting is ignored (hard-coded `0.20`) [high]."
           ],
           [
             5,
@@ -244,9 +244,9 @@
           [
             7,
             "`notify.py`",
-            8,
+            7,
             22.2,
-            "outside calls, personal data",
+            "outside calls, personal data; 'auth' is the mail API key in its header",
             1,
             "none",
             "Sends e-mail to customers. `requests.post` has no timeout, so the import can hang [high]. It is small (11 lines)."
@@ -254,12 +254,12 @@
           [
             8,
             "`server.py`",
-            6,
-            30.0,
+            8,
+            20.0,
             "outside surface (HTTP)",
             1,
             "none",
-            "**Moved down 2.** It is read-only, and the `money` hit is only `cents / 100`. A query string is treated as part of the order id. It has no auth and binds `0.0.0.0` while serving customer e-mails: that is a security question, not a test gap [med]."
+            "It is read-only. A query string is treated as part of the order id. It has no auth and binds `0.0.0.0` while serving customer e-mails: that is a security question, not a test gap [med]."
           ],
           [
             null,

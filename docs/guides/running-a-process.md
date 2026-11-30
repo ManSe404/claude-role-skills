@@ -36,8 +36,9 @@ later one or a session left running on its own.
 ### Way 1: the run skill
 
 `/workflows:run <run folder>` (or the planner starts it after your yes). The runner starts each step in its own
-subagent with the records it reads, adds each record, runs the gates, stops and asks at every approval point in the
-session, and ends with `summary.md` and the report. It suits a short run: you see each step end and can answer at
+subagent with the records it reads, adds each record, writes each step's tokens into its record with
+`run_folder.py cost` (the Agent tool gives the runner each subagent's usage, which the subagent cannot see), runs the
+gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. It suits a short run: you see each step end and can answer at
 once. Its context stays small, because it reads only the records ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 
 ### Way 2: the workflow script
@@ -57,7 +58,9 @@ progress. It does what the runner does, with the steps of a parallel group runni
 A workflow takes no input once it runs, so the script stops where the runner would ask: at an approval point, a
 blocked step, a step that left no record, or a gate that failed three times or cannot run. It returns a status and
 what to do next. After an approval, run it again: it reads the run folder and skips every step already recorded, so
-it continues where it stopped, in this session or a new one. A blocked run goes back to `/workflows:plan`.
+it continues where it stopped, in this session or a new one. A blocked run goes back to `/workflows:plan`. A
+workflow's agents return their answer but not their usage, so the records of a run carried out this way keep the
+0 tokens each step wrote; only way 1 sets them.
 
 Dynamic workflows need a plan of Claude Code that has them (on Pro, turn them on in `/config`), and Claude Code may
 ask before the script runs, depending on your permission mode. The agents use your permission rules: allow what the steps need (running `python3` on the

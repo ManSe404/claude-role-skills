@@ -3,7 +3,7 @@
   "run": "2026-11-29-1300-ai-review",
   "step": "01",
   "skill": "ai-review",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "started": "2026-11-29T13:00:00+01:00",
   "ended": "2026-11-29T13:28:00+01:00",
   "input": {
@@ -13,12 +13,14 @@
   "facts": {
     "scope": "acme-assist at 74dced7: the code, the prompt, the knowledge folder, the stock sample and the git history, against docs/briefs/support-v2.md of 14 October 2026; no model was called and the application was not run",
     "model_calls": 2,
+    "model_calls_over_http": 0,
     "model_calls_without_timeout": 2,
     "clients_without_timeout": 1,
     "tools": 4,
     "tools_with_side_effects": 1,
     "tools_reading_outside_content": 1,
     "agent_loops_without_limit": 1,
+    "agents_started_as_programs": 0,
     "undated_models": [
       "gpt-4o"
     ],
@@ -1624,6 +1626,12 @@
             "found",
             "llm.py:21",
             "No `max_tokens`, no caps, no estimate in the repository"
+          ],
+          [
+            "12. Agent started as a program",
+            "not found",
+            "code, scripts, CI",
+            "Nothing starts an agent CLI (`agent_programs` is empty); the one agent loop is item 3"
           ],
           [
             "Open endpoint",

@@ -3,3 +3,6 @@ name: audit-finds-broken-promises
 tags: [software-engineering, code-audit]
 context:
   scaffold_script: fixture.sh
+# The skill's example record (references/example-record.json) was made from this same fixture, acme-index, and the
+# skill reads it before it writes: it names the seven planted bugs this case grades on. A pass here proves less than
+# one on a fixture the skill has not seen (docs/guides/testing.md, "Open").

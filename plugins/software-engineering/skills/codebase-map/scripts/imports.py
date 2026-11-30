@@ -3,9 +3,13 @@
 
 Usage: python3 imports.py [REPO] [--depth 2]
 
-Python is parsed with ast (exact). JavaScript and TypeScript relative imports are found with
-regular expressions (good, not exact: dynamic paths and path aliases are missed). Other
-languages are counted under "not_covered" so the map says what it could not see.
+Python is parsed with ast (exact). JavaScript and TypeScript imports are found with regular
+expressions (good, not exact: dynamic paths are missed). Relative imports and the path aliases
+the repository declares are followed: tsconfig or jsconfig `paths` and `baseUrl`, the
+package.json `imports` field (`#lib/*`), Vite's `resolve.alias` and SvelteKit's `$lib` and
+`kit.alias`, read by js_aliases.py beside this script; the output lists them under `aliases`,
+and an alias that points at no file stays under `unresolved_specifiers`. Other languages are
+counted under "not_covered" so the map says what it could not see.
 
 --depth groups modules: for Python, `acme.orders.pricing` at depth 2 is `acme.orders`; for
 JS/TS it is the number of folders kept below the root or src/. Read-only; standard library only.
@@ -23,6 +27,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import js_aliases  # a copy of shared/js_aliases.py beside this script
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "bin", "obj"}
 JS_EXT = (".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".vue")
@@ -162,11 +169,13 @@ def js_graph(repo: Path, files: list[str], depth: int) -> dict[str, Any]:
     if not sources:
         return {}
     file_set = set(files)
+    aliases = js_aliases.load(repo, files)
     edges: Counter[tuple[str, str]] = Counter()
     external: dict[str, set[str]] = defaultdict(set)
     unresolved: Counter[str] = Counter()
     lines: Counter[str] = Counter()
     counts: Counter[str] = Counter()
+    through_alias = 0
     for rel in sources:
         try:
             text = (repo / rel).read_text(encoding="utf-8", errors="replace")
@@ -184,6 +193,15 @@ def js_graph(repo: Path, files: list[str], depth: int) -> dict[str, Any]:
                 dst = js_group(target, depth)
                 if dst != src:
                     edges[(src, dst)] += 1
+                continue
+            matched, aliased = aliases.resolve(spec, rel, file_set)
+            if aliased:
+                through_alias += 1
+                dst = js_group(aliased, depth)
+                if dst != src:
+                    edges[(src, dst)] += 1
+            elif matched:
+                unresolved[spec] += 1  # an alias of the repository whose target is not a file in it
             elif not spec.startswith(("node:", "/", "http")):
                 package = "/".join(spec.split("/")[:2]) if spec.startswith("@") else spec.split("/")[0]
                 if package.startswith(("$", "~")):
@@ -194,6 +212,8 @@ def js_graph(repo: Path, files: list[str], depth: int) -> dict[str, Any]:
         "nodes": [{"id": n, "files": counts[n], "lines": lines[n]} for n in sorted(counts)],
         "edges": [{"from": a, "to": b, "imports": c} for (a, b), c in sorted(edges.items())],
         "external": [{"package": k, "files": len(v)} for k, v in sorted(external.items())],
+        "aliases": aliases.describe(),
+        "imports_through_aliases": through_alias,
         "unresolved_specifiers": dict(unresolved.most_common(20)),
     }
 

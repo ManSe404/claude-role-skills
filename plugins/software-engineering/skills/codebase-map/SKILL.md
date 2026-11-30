@@ -24,7 +24,8 @@ folder, a step number and the records to read.
 
 1. Count first. Run both scripts and keep their output in your scratchpad, never in the repo:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/inventory.py" REPO` and
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/imports.py" REPO`.
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/imports.py" REPO` (it follows the path aliases the repository declares,
+   through `js_aliases.py` beside it).
    Every number in the record comes from them, or from a count you ran yourself and name in the stat's note
    (a `grep -c`, the keys of a file you read). Never estimate a number.
 2. Purpose: what it is for and who uses it, in two sentences, from the README, the docs and the

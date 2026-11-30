@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import build_fixture
 import pytest
 from conftest import ROOT, load, make_repo
 
@@ -456,6 +457,14 @@ def test_two_matching_templates_are_several(tmp_path: Path) -> None:
         ({"web/chat.tsx": 'import { google } from "@ai-sdk/google";\n'}, ["ai-review"]),
         ({"bot.py": "import litellm\n"}, ["ai-review"]),
         ({"bot.py": "# no model here\n", "notes.md": "openai\n"}, []),
+        # a model server called over plain HTTP, and an agent started as a program (the pilot's misses)
+        ({"answers.py": 'URL = base + "/v1/generate"\nurllib.request.urlopen(URL)\n'}, ["ai-review"]),
+        ({"llm.ts": "await fetch(`${host}:11434/api/chat`, { method: 'POST' });\n"}, ["ai-review"]),
+        ({"web/page.tsx": "await fetch('/api/chat', { method: 'POST' });\n"}, []),  # the page's own back end
+        ({"review.py": 'subprocess.run(["claude", "-p", prompt])\n'}, ["ai-review"]),
+        ({"scripts/nightly.sh": 'codex exec "summarise the log"\n'}, ["ai-review"]),
+        ({".github/workflows/review.yml": "- run: npx @anthropic-ai/claude-code -p 'review'\n"}, ["ai-review"]),
+        ({"setup.sh": "mkdir -p build\n", "README.md": "Run claude -p to review.\n"}, []),
         # an entry point that takes outside input brings in the security review and the threat model
         ({"app.py": "@app.get('/orders')\ndef orders(): ...\n"}, ["security-audit", "threat-model"]),
         (
@@ -486,6 +495,18 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     }
     assert plan["estimate"]["tokens"] == 200000 * len(skills)
     assert record_check.check(plan, "plan", "00-plan.json", SCHEMAS, None)[0] == []
+
+
+def test_the_ai_condition_holds_on_the_fixture_that_calls_its_model_server_over_http(tmp_path: Path) -> None:
+    """The pilot added ai-review by hand on acme-index: its answers and embeddings come from HTTP model servers."""
+    build_fixture.build("acme-index", tmp_path / "acme-index")
+    code, out = cli(*plan_args(tmp_path / "acme-index"))
+    assert code == 0, out
+    assert out["conditions"]["ai"]["holds"] is True
+    assert out["conditions"]["ai"]["matched"] == ["src/acme_index/answers.py", "src/acme_index/embedder.py"]
+    assert [s["skill"] for s in out["plan"]["steps"]][-1] == "ai-review"
+    assert {d["skill"] for d in out["plan"]["deviations"]} == {"data-review", "cloud-review", "security-audit",
+                                                                "threat-model"}  # fmt: skip
 
 
 @pytest.mark.parametrize(

@@ -263,6 +263,7 @@ step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-r
 ```text
 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
 run_folder.py add FOLDER RECORD.json
+run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
 run_folder.py status FOLDER
 run_folder.py close FOLDER --status done|blocked|cancelled
@@ -273,6 +274,7 @@ run_folder.py list REPO
 |---|---|
 | `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
 | `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval, the run is closed or its currency differs |
+| `cost` | what step `STEP` (two digits) spent, as the runner measured it, written into its record: `--tokens` replaces the tokens (a subagent cannot see its own usage, so its record says 0, while the Agent tool gives the runner each subagent's usage), `--money` and `--minutes` replace theirs only when given; the record is checked again and `run.json`'s totals summed again; refused for a closed run, the plan (`00`) or a step with no record |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, the next step it proposes, the plan's steps not yet recorded, what is blocked or waits for approval, the open items and the cost, each record checked again |
 | `close` | set the final status and end time; a run closed `done` or `cancelled` takes no more records |
@@ -392,10 +394,11 @@ It reads the hook's JSON on stdin and prints a decision as JSON (`ask` or `deny`
 
 | Script | Usage | Flags and defaults |
 |---|---|---|
-| `ai_inventory.py` | `ai_inventory.py [REPO]` | `REPO` defaults to the current folder. What calls a model, with which settings, and what the model can reach; never opens `.env` files |
+| `ai_inventory.py` | `ai_inventory.py [REPO]` | `REPO` defaults to the current folder. What calls a model (an SDK, or plain HTTP to a model API's host, path or Ollama's port), with which settings, what the model can reach, and the agents started as programs (`claude -p`, `codex exec`, ...) with their permission flags and limits; never opens `.env` files |
 | `audit_scan.py` | `audit_scan.py [REPO] [--path PATH] [--max-per-rule N]` | `--path`: a folder or file inside `REPO`, the top-level docs read as well; `--max-per-rule` (default 50): hits kept per rule, the counts keep the total |
 | `boundary.py` | `boundary.py REPO [PATH ...]`, or `boundary.py --rules` | `PATH`: relative to `REPO`; for each, its deployable, contract surfaces and the tests that name it, and a `summary` with the deployables reached and the level the files alone show (`epic` across deployables); `--rules`: the four level rules of ADR 0020 |
-| `code_graph.py` | `code_graph.py [REPO] [--depth N] [--layers L] [--tests] [--git] [--months N] [--max-files N]` | `--depth` (default 0, the whole name): keep the first N parts of a module name; `--layers` (default `domain,application,infrastructure,api`): from the innermost out; `--tests`: include test files; `--git`: add change coupling, hot spots and owners; `--months` (default 12); `--max-files` (default 40): ignore commits touching more files |
+| `code_graph.py` | `code_graph.py [REPO] [--depth N] [--layers L] [--tests] [--git] [--months N] [--max-files N]` | `--depth` (default 0, the whole name): keep the first N parts of a module name; `--layers` (default `domain,application,infrastructure,api`): from the innermost out; `--tests`: include test files; `--git`: add change coupling, hot spots and owners; `--months` (default 12); `--max-files` (default 40): ignore commits touching more files. JavaScript and TypeScript path aliases are followed through `js_aliases.py` |
+| `js_aliases.py` | `js_aliases.py [REPO]` | the path aliases a JavaScript or TypeScript repository declares (tsconfig or jsconfig `paths` and `baseUrl`, the package.json `imports` field, Vite's `resolve.alias`, SvelteKit's `$lib` and `kit.alias`), each with its folder and source; `code_graph.py` and `codebase-map`'s `imports.py` import it |
 | `containers.py` | `containers.py [REPO]` | what runs, what it talks to, what deployables share; setting names only, never values |
 | `entry_points.py` | `entry_points.py [REPO]` | routes with the authentication each declares, app-wide authentication setup, listeners, queue consumers and publishers, published ports and command lines; test files skipped, `.env` files never opened |
 | `sql_inventory.py` | `sql_inventory.py REPO [--checks]` | `--checks`: add review hits per family |

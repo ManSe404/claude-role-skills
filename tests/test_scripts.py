@@ -93,6 +93,80 @@ def test_imports_resolves_relative_python_and_js(tmp_path: Path) -> None:
     assert [e["package"] for e in out["javascript"]["external"]] == ["react"]
 
 
+ALIASED = {
+    # tsconfig paths with comments and trailing commas, relative to the baseUrl an extended config sets
+    "web/tsconfig.json": (
+        '{\n  // the base config\n  "extends": "./tsconfig.base.json",\n'
+        '  "compilerOptions": {"paths": {"@/*": ["src/*"], "$ui": ["src/lib/ui/index.ts"],},},\n}\n'
+    ),
+    "web/tsconfig.base.json": '{"compilerOptions": {"baseUrl": "."}}\n',
+    "web/src/lib/ui/index.ts": "export const a = 1;\n",
+    "web/src/lib/util.ts": "export const b = 1;\n",
+    "web/src/routes/page.ts": (
+        "import { a } from '$ui';\nimport { b } from '@/lib/util';\nimport React from 'react';\n"
+        "import { gone } from '@/lib/missing';\n"
+    ),
+    # Vite's resolve.alias, from path.resolve and from new URL
+    "app/vite.config.ts": (
+        "export default defineConfig({ resolve: { alias: {\n"
+        "  '@': path.resolve(__dirname, './src'),\n"
+        "  '~utils': fileURLToPath(new URL('./src/utils', import.meta.url)),\n} } });\n"
+    ),
+    "app/src/utils/index.ts": "export const u = 1;\n",
+    "app/src/components/Button.tsx": "export const v = 1;\n",
+    "app/src/main.ts": "import { u } from '~utils';\nimport { v } from '@/components/Button';\n",
+    # the package.json imports field
+    "pkg/package.json": json.dumps(
+        {"name": "pkg", "imports": {"#lib/*": "./src/lib/*.js", "#config": {"default": "./src/c.js"}}}
+    ),
+    "pkg/src/lib/db.ts": "export const l = 1;\n",
+    "pkg/src/c.js": "export const c = 1;\n",
+    "pkg/src/main.js": "import { l } from '#lib/db';\nimport c from '#config';\n",
+    # SvelteKit: $lib and kit.alias
+    "kit/svelte.config.js": "export default { kit: { alias: { $comp: 'src/comp' } } };\n",
+    "kit/src/lib/store.ts": "export const s = 1;\n",
+    "kit/src/comp/Card.svelte": "<p>card</p>\n",
+    "kit/src/routes/page.svelte": (
+        "<script>\nimport { s } from '$lib/store';\nimport Card from '$comp/Card.svelte';\n</script>\n"
+    ),
+}
+
+
+def test_imports_follows_the_path_aliases_the_repository_declares(tmp_path: Path) -> None:
+    """The pilot's map lost every `$lib` and `#lib/*` edge: aliases from tsconfig, package.json, Vite and SvelteKit."""
+    repo = make_repo(tmp_path / "r", ALIASED)
+    out = run_json(script("codebase-map", "imports.py"), str(repo))["javascript"]
+    edges = {(e["from"], e["to"]): e["imports"] for e in out["edges"]}  # folders below src/
+    assert edges == {
+        ("routes", "lib/ui"): 1,  # $ui, an exact tsconfig path
+        ("routes", "lib"): 2,  # @/lib/util through tsconfig, $lib/store through SvelteKit's own alias
+        ("routes", "comp"): 1,  # $comp, kit.alias
+        ("(root)", "utils"): 1,  # ~utils, Vite, from new URL
+        ("(root)", "components"): 1,  # @/components, Vite, from path.resolve
+        ("(root)", "lib"): 1,  # #lib/db, written .js for a .ts file
+    }
+    assert out["imports_through_aliases"] == 8  # the seven edges and #config, which stays inside pkg/src
+    assert [e["package"] for e in out["external"]] == ["react"]  # an alias is never an outside package
+    assert out["unresolved_specifiers"] == {"@/lib/missing": 1}
+    declared = {(a["alias"], a["from"]) for a in out["aliases"]}
+    assert {("$lib", "kit/svelte.config.js"), ("#lib/*", "pkg/package.json"), ("@", "app/vite.config.ts")} <= declared
+
+
+def test_an_alias_applies_only_under_the_folder_that_declares_it(tmp_path: Path) -> None:
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "a/tsconfig.json": '{"compilerOptions": {"paths": {"@/*": ["./src/*"]}}}',
+            "a/src/x.ts": "export const x = 1;\n",
+            "a/src/y.ts": "import { x } from '@/x';\n",
+            "b/src/y.ts": "import { x } from '@/x';\n",
+        },
+    )
+    out = run_json(script("codebase-map", "imports.py"), str(repo), "--depth", "1")["javascript"]
+    assert out["imports_through_aliases"] == 1 and out["edges"] == []  # a/src/y -> a/src/x stays in module a
+    assert out["external"] == [{"package": "@/x", "files": 1}]  # b has no alias: it reads as a package
+
+
 # ---------------------------------------------------------------------------- impact
 
 
@@ -187,6 +261,45 @@ def test_gaps_reads_coverage_and_judges_tests(tmp_path: Path) -> None:
     assert by_path["src/app/money.py"]["covered"] == 0.4 and by_path["src/app/money.py"]["gap"] == 0.6
     assert out["tests"]["no_assert"] == ["tests/test_money.py:4 test_nothing"]
     assert out["tests"]["skipped"] == ["tests/test_money.py:8 test_later"]
+
+
+def test_gaps_counts_a_weak_risk_word_only_near_its_context(tmp_path: Path) -> None:
+    """The pilot's false positives: transcript sessions, LLM tokens, ARIA roles, a CSS class and a row total."""
+    repo = make_repo(
+        tmp_path / "r",
+        {
+            "src/app/ingest.py": (
+                "def ingest(session_file):\n"
+                "    session = load(session_file)\n"
+                "    total = len(session['lines'])\n"
+                "    return total\n"
+            ),
+            "src/app/answers.py": "def stream(parts):\n    for p in parts:\n        yield {'type': 'token', 'p': p}\n",
+            "web/src/Row.svelte": (
+                '<script>\n  const rows = await fetch("/api/rows");\n</script>\n'
+                '<div role="button" class="truncate">{rows.length}</div>\n'
+            ),
+            "src/app/login.py": (
+                "def check(request):\n"
+                "    token = request.headers.get('Authorization')\n"
+                "    if not verify(token):\n"
+                "        raise PermissionError('bad token')\n"
+            ),
+            "src/app/me.py": "@app.get('/me')\ndef me(session=Depends(get_session)):\n    return session.user\n",
+            "src/app/cart.py": "def checkout(items):\n    total = sum(i.price for i in items)\n    return total\n",
+        },
+    )
+    rows = {r["path"]: r for r in run_json(script("test-gap", "gaps.py"), str(repo))["ranked"]}
+    ingest = rows["src/app/ingest.py"]
+    assert "auth" not in ingest["risk_families"] and "money" not in ingest["risk_families"]
+    assert ingest["risk_words_without_context"] == {"auth": 2, "money": 2}  # session_file is one word
+    assert "auth" not in rows["src/app/answers.py"]["risk_families"]  # an LLM token is not a credential
+    page = rows["web/src/Row.svelte"]
+    assert {"auth", "deletion", "concurrency"}.isdisjoint(page["risk_families"])
+    assert page["risk_words_without_context"] == {"auth": 1, "deletion": 1, "concurrency": 1}
+    assert rows["src/app/login.py"]["risk_hits"]["auth"] == 4  # Authorization, and three tokens beside the check
+    assert "auth" in rows["src/app/me.py"]["risk_families"]  # a session beside a route
+    assert rows["src/app/cart.py"]["risk_hits"]["money"] == 3  # price, and the totals beside it
 
 
 # ---------------------------------------------------------------------------- dependency-audit
