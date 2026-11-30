@@ -1,0 +1,525 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1000-number-moved",
+  "step": "01",
+  "skill": "number-moved",
+  "version": "0.2.12",
+  "started": "2026-11-30T10:00:00+01:00",
+  "ended": "2026-11-30T10:34:00+01:00",
+  "input": {
+    "ask": "Monday's dashboard (2 November, 06:00 UTC) showed Acme's net revenue falling from EUR 96,000.00 in September to EUR 81,190.00 in October. Why did it fall? The project is in ./acme-sales, the rows behind it in ./acme-sales/data/orders.csv, and docs/questions/number-moved.md says what net revenue is. Do not change anything in the repository.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "net revenue of Acme Home Goods by the finance definition (net_amount of completed orders by order_date, models/marts/mart_net_revenue.sql), September against October 2026, from data/orders.csv in acme-sales at fe28e88, as reported on the 2 November 06:00 UTC run",
+    "rows_in_file": 1807,
+    "rows_september": 891,
+    "rows_october": 916,
+    "completed_september": 854,
+    "completed_october": 878,
+    "duplicates_removed": 0,
+    "last_load": "2026-11-04T03:15Z",
+    "as_of": "2026-11-02T06:00:00Z",
+    "reported_september": 96000.0,
+    "reported_october": 81190.0,
+    "reported_change": -14810.0,
+    "final_october": 85390.0,
+    "final_change": -10610.0,
+    "final_change_pct": -11.1,
+    "late_rows": 32,
+    "late_value": 4200.0,
+    "late_value_by_line": {
+      "premium": 3000.0,
+      "standard": 1200.0
+    },
+    "late_share_of_reported_change_pct": 28.4,
+    "segment": "product_line",
+    "volume": "units",
+    "effects": {
+      "volume": 960.0,
+      "mix": -11160.0,
+      "rate": -410.0,
+      "new": 0.0,
+      "gone": 0.0
+    },
+    "adds_up": true,
+    "exact_sum_minus_change": 0,
+    "top_drivers": 2,
+    "explained_by_top": -11184.0,
+    "explained_by_top_pct_of_change": 105.4,
+    "left_unexplained": 574.0,
+    "change_1_to_30_october": {
+      "change": -13097.12,
+      "volume": -2928.0,
+      "mix": -9722.0,
+      "rate": -447.12
+    },
+    "change_with_orders_as_volume": {
+      "volume": 2697.89,
+      "mix": -5855.48,
+      "rate": -7452.41
+    },
+    "bi_dashboard_query_at_the_run": {
+      "september": 93702.61,
+      "october": 83405.43
+    },
+    "review_september_1_to_24": 74607.0,
+    "ledger_rows_without_an_order": 2,
+    "ledger_value_without_an_order": 150.0,
+    "data": [
+      {
+        "name": "customer name and e-mail (customer_name, customer_email)",
+        "class": "personal",
+        "where": [
+          "data/orders.csv"
+        ],
+        "rule": "never a segment and never printed; customer_id only counted, for the buyers"
+      }
+    ],
+    "assumptions": [
+      "The reported figures are the finance definition: net_amount of completed orders by order_date.",
+      "The 2 November 06:00 UTC run could see only rows with loaded_at at or before that moment.",
+      "Final means this extract, last load 4 November 03:15 UTC.",
+      "Volume is units.",
+      "Periods are calendar months, with no adjustment for October's extra day; the checks give the 30-day comparison."
+    ]
+  },
+  "findings": [
+    {
+      "title": "32 rows of 27 October reached the warehouse after the run, so EUR 4,200.00 of the reported fall is not real",
+      "where": {
+        "file": "data/orders.csv"
+      },
+      "severity": "high",
+      "evidence": "`decompose.py --loaded-at loaded_at --as-of 2026-11-02T06:00:00Z`: 32 completed October rows have `loaded_at` after the run, all with order date 27 October and all loaded on 4 November at 03:15 UTC; September has none. They are EUR 4,200.00 (premium 3,000.00, standard 1,200.00), and at the run 27 October had 21 of its 53 rows. Every other row loaded within 0.78 days of the order, and all 32 are in the finance ledger, posted on 27 October, so they are real orders that arrived late. The reported EUR -14,810.00 (`docs/questions/number-moved.md:3`) becomes EUR -10,610.00 with all rows in: the late rows fake 28.4% of the reported change.",
+      "tag": "fact",
+      "fix": "Restate October as EUR 85,390.00, with the load it was counted on. Quote a month's number with its load moment until a rule says when a month closes."
+    },
+    {
+      "title": "The draft October review compares 24 days of September with all of October, and reports the fall as growth",
+      "where": {
+        "file": "reports/october_review/sep_vs_oct.sql",
+        "line": 5
+      },
+      "severity": "high",
+      "evidence": "Line 5 stops September at `'2026-09-24'`. `measure.py` gives EUR 74,607.00 for 1 to 24 September against EUR 96,000.00 for the whole month, so `reports/october_review/report.md:10` says October is up 14.5% when it fell 11.1%. Its other October figure, EUR 88,600.00 (`report.md:8`), does not match the finance definition either (not traced here).",
+      "tag": "fact",
+      "fix": "Change line 5 to `'2026-09-30'`; the review should not go to the leadership meeting as it stands."
+    },
+    {
+      "title": "36 completed October rows have no usable region, so a region split shows them as a new segment",
+      "where": {
+        "file": "data/orders.csv"
+      },
+      "severity": "low",
+      "evidence": "`measure.py` by region: 30 October rows with an empty region (EUR 3,114.50) and 6 marked `unknown` (EUR 432.88), EUR 3,547.38 in all; September has none. They do not change the total, but split by region they come out as a new effect of +3,547.38 and turn the volume effect to -2,592.00.",
+      "tag": "fact",
+      "fix": "Label them as no region before splitting by region, and ask whoever loads `region` why October has empty values."
+    },
+    {
+      "title": "The figures are called the dashboard's, but the dashboard query does not give them",
+      "where": {
+        "file": "docs/questions/number-moved.md",
+        "line": 3
+      },
+      "severity": "low",
+      "evidence": "The question names the Monday run of the dashboard. `reports/dashboards/revenue_dashboard.sql` (shipped date, returned orders and the shipping fee in, staff out) gives EUR 93,702.61 for September and EUR 83,405.43 for October on the rows loaded by the run, while the finance definition gives the reported EUR 96,000.00 and EUR 81,190.00 to the cent.",
+      "tag": "fact",
+      "fix": "Name the query behind a figure whenever it is quoted; this explanation uses the finance definition."
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Segment kept",
+      "chosen": "product_line",
+      "because": "It concentrates the change in two mix drivers, premium and value, and within product lines the rate effect is only EUR -410.00. Channel and region read the same product mix as a per-unit fall (rate -11,685.42 and -11,476.78), store_id scatters it (rate -13,070.85), and product line with channel or with region gives the same split as product line alone."
+    },
+    {
+      "title": "Volume measure",
+      "chosen": "units",
+      "because": "The amount per unit is stable inside each line (premium 100.00, value 20.00, standard 50.00 to 49.50), while the amount per order is not (premium 235.29 to 204.72, standard 116.28 to 101.73). Counting orders as the volume gives volume +2,697.89, mix -5,855.48 and rate -7,452.41, because units per order moved too."
+    }
+  ],
+  "open": [
+    "Why premium's share of units fell from 20.0% to 12.9% and value's rose from 40.0% to 46.5%: premium stock records and the campaign calendar around 1 October would show it; a supply or range problem, or a push on the value line, would fit the step [guess].",
+    "Why the 27 October batch of 32 rows loaded on 4 November: the pipeline run logs for 27 and 28 October would show it, and a repeat would distort the next report the same way.",
+    "Whether the standard line's EUR -410.00 rate effect is discounts, a sub-mix inside the line or a data change: comparing net_amount with the list amount on the orders with AUTUMN10 and LOYALTY5 would test it.",
+    "Whether premium buyers traded down: a repeat rate from earlier months, which this two-month extract lacks, would say whether 30 of 143 is low.",
+    "Whether October is final: status holds today's state only, so October orders can still become returns; the next extract would show how many."
+  ],
+  "verdict": {
+    "text": "EUR 10,610.00 of the reported EUR 14,810.00 fall is real; the other EUR 4,200.00 (28.4%) is 32 orders from 27 October that reached the warehouse after the run. The real fall is almost all product mix (EUR -11,160.00): premium went from 20.0% to 12.9% of units and value from 40.0% to 46.5%, while units rose by 20 (volume +960.00) and the amount per unit barely moved (rate -410.00).",
+    "tone": "warn"
+  },
+  "section": {
+    "title": "Why the number moved",
+    "intro": "Net revenue as finance defines it (`models/marts/mart_net_revenue.sql`: `net_amount` of completed orders by `order_date`), September against October 2026, as the 2 November 06:00 UTC run reported it (`docs/questions/number-moved.md:3`). The rows are `data/orders.csv` in acme-sales at fe28e88: 1,807 rows, last load 4 November 03:15 UTC. Counted with `decompose.py` and `measure.py`; the data checks came first.",
+    "stats": [
+      {
+        "label": "Reported change",
+        "value": "EUR -14,810.00",
+        "note": "96,000.00 to 81,190.00, 2 Nov 06:00 UTC run",
+        "tone": "bad"
+      },
+      {
+        "label": "Change after the checks",
+        "value": "EUR -10,610.00",
+        "note": "-11.1%; October is 85,390.00 with the late rows",
+        "tone": "warn"
+      },
+      {
+        "label": "Largest effect",
+        "value": "Mix EUR -11,160.00",
+        "note": "premium -7,488.00, value -3,696.00",
+        "tone": "info"
+      },
+      {
+        "label": "Top 2 drivers' share of the change",
+        "value": "105.4%",
+        "note": "EUR -11,184.00; the other effects give back +574.00",
+        "tone": "info"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "table",
+        "title": "The change",
+        "columns": [
+          "Figure",
+          "September (EUR)",
+          "October (EUR)",
+          "Change (EUR)"
+        ],
+        "align": [
+          "left",
+          "right",
+          "right",
+          "right"
+        ],
+        "rows": [
+          [
+            "As reported, 2 Nov 06:00 UTC run",
+            "96,000.00",
+            "81,190.00",
+            "-14,810.00"
+          ],
+          [
+            "Late rows the run could not see (not a real fall)",
+            "0.00",
+            "+4,200.00",
+            "+4,200.00"
+          ],
+          [
+            "Final, all rows in the file",
+            "96,000.00",
+            "85,390.00",
+            "-10,610.00"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "The reported figures, reproduced",
+        "text": "Both reported figures come out to the cent on the finance definition with only the rows loaded by the run: EUR 96,000.00 on 854 September rows and EUR 81,190.00 on 846 of October's 878. No gap remains between the report and the data, so the only part of the change that is not real is the late rows, EUR -4,200.00 or 28.4% of it."
+      },
+      {
+        "type": "table",
+        "title": "The checks",
+        "columns": [
+          "Check",
+          "What was counted",
+          "Result"
+        ],
+        "align": [
+          "left",
+          "left",
+          "left"
+        ],
+        "rows": [
+          [
+            "Late rows",
+            "Rows loaded after 2 Nov 06:00 UTC: 32 completed rows, all with order date 27 October, all loaded on 4 November at 03:15 UTC. September has none. Every other row loaded within 0.78 days of the order [high]. All 32 are in the finance ledger, posted on 27 October [high].",
+            "**Taken out.** EUR 4,200.00 (premium 3,000.00, standard 1,200.00), 28.4% of the reported fall. They are real orders that arrived late."
+          ],
+          [
+            "Missing and thin days",
+            "Days with rows in each period, on the final rows.",
+            "30 of 30 and 31 of 31 days have rows, none thin. At the run, 27 October had only 21 of its 53 rows."
+          ],
+          [
+            "Missing orders",
+            "Ledger rows whose order is not in this file.",
+            "2 manual entries with `MAN-` keys, EUR 150.00, and no order [high]."
+          ],
+          [
+            "Duplicates",
+            "`order_id` across all 1,807 rows, and rows sharing customer, line, units, amount and status [high].",
+            "None. 0 removed."
+          ],
+          [
+            "Definition",
+            "`git log` on `models/marts/mart_net_revenue.sql` and `reports/dashboards/revenue_dashboard.sql`.",
+            "Finance definition: one commit, 11 August 2026 (`259e85d`), before both periods, so no change. The dashboard SQL changed on 14 October (`b29710c`, leaves out staff orders), but the reported figures do not come from it."
+          ],
+          [
+            "Scope and status",
+            "Rows dropped by `status = completed`, and product lines present in only one period.",
+            "37 of 891 rows in September, 38 of 916 in October. Returned value 2,027.83 and 2,292.26, cancelled 414.75 and 423.36. No product line new or gone."
+          ],
+          [
+            "Region labels",
+            "`region` on September and October rows.",
+            "36 completed October rows have no usable region; September has none. No effect on the total."
+          ],
+          [
+            "Period length",
+            "30 days against 31, and the same split on 1 to 30 October.",
+            "Not equal. On 1 to 30 October the fall is EUR -13,097.12: volume -2,928.00, mix -9,722.00, rate -447.12. The positive volume effect exists only because October has a 31st day."
+          ]
+        ]
+      },
+      {
+        "type": "chart",
+        "kind": "waterfall",
+        "title": "From last period to this one: September to October as reported, EUR",
+        "unit": "EUR",
+        "places": 2,
+        "items": [
+          {
+            "label": "September",
+            "value": 96000.0,
+            "total": true
+          },
+          {
+            "label": "Late rows (not real)",
+            "value": -4200.0
+          },
+          {
+            "label": "Volume",
+            "value": 960.0
+          },
+          {
+            "label": "Mix",
+            "value": -11160.0
+          },
+          {
+            "label": "Rate",
+            "value": -410.0
+          },
+          {
+            "label": "October as reported",
+            "value": 81190.0,
+            "total": true
+          }
+        ],
+        "caption": "Effects by product line, on the final rows. Volume, mix and rate add up to the real change of EUR -10,610.00 exactly (`adds_up` true, rounding residual 0.00); new and gone are zero and left out. With the late rows, October is EUR 85,390.00."
+      },
+      {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Drivers: what moved the real fall of EUR 10,610.00",
+        "unit": "EUR",
+        "places": 2,
+        "x_label": "Effect on net revenue",
+        "categories": [
+          "Mix: premium",
+          "Mix: value",
+          "Volume: all lines",
+          "Rate: standard",
+          "Mix: standard"
+        ],
+        "series": [
+          {
+            "name": "Effect",
+            "values": [
+              -7488.0,
+              -3696.0,
+              960.0,
+              -410.0,
+              24.0
+            ]
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "By product line",
+        "columns": [
+          "Line",
+          "Sep net (EUR)",
+          "Oct net (EUR)",
+          "Sep units",
+          "Oct units",
+          "Share of units",
+          "EUR per unit",
+          "Volume",
+          "Mix",
+          "Rate"
+        ],
+        "align": [
+          "left",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right"
+        ],
+        "rows": [
+          [
+            "premium",
+            "40,000.00",
+            "26,000.00",
+            "400",
+            "260",
+            "20.0% to 12.9%",
+            "100.00 to 100.00",
+            "+400.00",
+            "-7,488.00",
+            "0.00"
+          ],
+          [
+            "standard",
+            "40,000.00",
+            "40,590.00",
+            "800",
+            "820",
+            "40.0% to 40.6%",
+            "50.00 to 49.50",
+            "+400.00",
+            "+24.00",
+            "-410.00"
+          ],
+          [
+            "value",
+            "16,000.00",
+            "18,800.00",
+            "800",
+            "940",
+            "40.0% to 46.5%",
+            "20.00 to 20.00",
+            "+160.00",
+            "-3,696.00",
+            "0.00"
+          ],
+          [
+            "Total",
+            "96,000.00",
+            "85,390.00",
+            "2,000",
+            "2,020",
+            "",
+            "",
+            "+960.00",
+            "-11,160.00",
+            "-410.00"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Reading the table",
+        "text": "The effects add up down the columns to the totals, not along a row. A line's mix is measured against September's average of EUR 48.00 per unit, so premium's volume and mix do not equal its own EUR -14,000.00 change; its volume is at its own rate."
+      },
+      {
+        "type": "text",
+        "title": "When and how many",
+        "text": "Premium's share of units was 18.6%, 21.2%, 16.6% and 22.7% in the four parts of September (days 1-7, 8-14, 15-21, 22-end), and 11.2%, 14.2%, 11.1% and 14.1% in the same parts of October. Every part of October is below every part of September, so the shift is a step between the two months and not a slide during October. Premium orders went from 170 to 127 and premium buyers from 143 to 112. Of the 143 September premium buyers, 30 bought premium again in October, 94 bought only other lines and 19 bought nothing [high].\n\nThe value line's amount per unit stayed at EUR 20.00. Premium orders relabelled as value would have raised it, so a recoding of the lines is unlikely [med]; the file has no product code to confirm it. The promotions file shows no new code on premium or value in October: `WELCOME5` rows went from 34 to 24 on premium and from 63 to 70 on value [high]."
+      },
+      {
+        "type": "table",
+        "title": "Other cuts tried",
+        "columns": [
+          "Cut",
+          "Volume",
+          "Mix",
+          "Rate",
+          "New",
+          "Reading"
+        ],
+        "align": [
+          "left",
+          "right",
+          "right",
+          "right",
+          "right",
+          "left"
+        ],
+        "rows": [
+          [
+            "product_line (kept)",
+            "+960.00",
+            "-11,160.00",
+            "-410.00",
+            "0.00",
+            "Concentrates the change in two mix drivers."
+          ],
+          [
+            "channel",
+            "+960.00",
+            "+115.42",
+            "-11,685.42",
+            "0.00",
+            "Looks like a per-unit fall in every channel, but that is the product mix inside each channel: within product lines the rate effect is only -410.00."
+          ],
+          [
+            "region",
+            "-2,592.00",
+            "-88.60",
+            "-11,476.78",
+            "+3,547.38",
+            "The same reading, distorted by October rows with no usable region."
+          ],
+          [
+            "store_id",
+            "+960.00",
+            "+1,500.85",
+            "-13,070.85",
+            "0.00",
+            "Scatters. Single stores swing both ways (store 1 from 89 to 278 units, store 6 from 141 to 12). Those swings do not explain the total and were not examined further."
+          ],
+          [
+            "product_line and channel",
+            "+960.00",
+            "-11,169.37",
+            "-400.63",
+            "0.00",
+            "The same split as product line. Premium lost share in both web and stores: web -5,451.32, stores -2,036.70."
+          ],
+          [
+            "product_line and region",
+            "-2,592.00",
+            "-11,123.67",
+            "-441.71",
+            "+3,547.38",
+            "The same split, with the same region gap."
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "What is left unexplained",
+        "text": "The top two drivers, premium mix (EUR -7,488.00) and value mix (EUR -3,696.00), sum to EUR -11,184.00, which is 105.4% of the EUR -10,610.00 change. That is more than the whole change because the other effects offset it by a net EUR +574.00: volume +960.00, standard rate -410.00, standard mix +24.00.\n\nAll the effects together add up to the change exactly, so nothing is left over arithmetically. That says the split is complete, not that the reason the shares moved is known."
+      },
+      {
+        "type": "text",
+        "title": "What the rate effect does not say",
+        "text": "The only rate effect on product line is standard, from EUR 50.00 to EUR 49.50 per unit, EUR -410.00. It says the amount per unit moved, not that a price changed: it can equally be discounts, a different sub-mix inside the line, or a data change. Two promotion codes first seen in October, `AUTUMN10` and `LOYALTY5`, apply only to standard (40 completed orders each) and come to EUR 300.00 together, so they could account for most of it [guess]."
+      }
+    ]
+  },
+  "status": "done",
+  "next": {
+    "skill": "report-review",
+    "why": "`reports/october_review/report.md` is about to go to the leadership team with October up 14.5% on a 24-day September and an October figure, EUR 88,600.00, that the finance definition does not give; its counting should be checked before Friday."
+  },
+  "cost": {
+    "tokens": 198000,
+    "money": 2.7,
+    "currency": "USD",
+    "minutes": 34
+  }
+}

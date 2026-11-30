@@ -27,7 +27,7 @@ Every difference gets one choice and one sentence of reason. Reasons that count:
 - what the metric is compared with over time (keep the definition stable, or restate the history).
 
 A difference nobody can decide from the data or the docs stays an open question with its owner. The
-page states the proposed definition and what it would change, and the owner decides.
+record states the proposed definition and what it would change, and the owner decides.
 
 ## What not to do
 
