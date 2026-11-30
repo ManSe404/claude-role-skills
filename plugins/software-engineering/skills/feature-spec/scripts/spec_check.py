@@ -30,6 +30,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from acceptance_test import evidence_kind
+
 LEVEL_LINE = re.compile(r"\b(?:Level|Nivo):\s*([A-Za-z]+)\s*,\s*(?:by the rule|po pravilu)\s*[\"“„]([^\"”“]+)[\"”“]")
 LOCAL_PATH = re.compile(r"/home/\w|/Users/\w|(?<![\w.])/tmp/|[A-Z]:\\Users\\")
 WHERE = re.compile(r"^docs/product/features/[a-z0-9][a-z0-9-]*\.md$")
@@ -95,6 +97,11 @@ def criteria_of(body: list[str]) -> tuple[list[dict[str, str]], list[str]]:
             )
             continue
         items.append({"criterion": split[0], "test": split[1]})
+        if evidence_kind(split[1]) == "unspecified":
+            problems.append(
+                f"acceptance criterion needs a named test, a check command, or a named manual case "
+                f"with an action and expected result: {split[0]}"
+            )
     if not items and not problems:
         problems.append("no acceptance criterion: each is `criterion: the test that proves it`")
     return items, problems

@@ -6,11 +6,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
 import render_page
 import worktree
+from acceptance_test import evidence_kind
 from design_handoff import design_markdown, inline
 from mission_from_plan import EXECUTORS, PROFILE_GATES
 from report import LANGUAGES, SEVERITIES, CannotRead, Json, Refused, Run, _where, language
@@ -236,11 +238,19 @@ def recorded_outputs(record: Json, lang: str, link: str, *, document_run: bool) 
             isinstance(c, dict) and isinstance(c.get("criterion"), str) and c["criterion"].strip() for c in criteria
         )
     ):
-        tested = sum(isinstance(c.get("test"), str) and bool(c["test"].strip()) for c in criteria)
+        counts: Counter[str] = Counter(evidence_kind(c.get("test")) for c in criteria)
+        tested = counts["named"]
         if lang == "sr":
             mapping = f"Zapis povezuje {tested}/{len(criteria)} kriterijuma prihvatanja sa imenovanim testom."
         else:
             mapping = f"The record maps {tested}/{len(criteria)} acceptance criteria to a named test."
+        for kind, en, sr in (
+            ("command", "Declared check commands", "Navedene komande za proveru"),
+            ("manual", "Named manual tests", "Imenovani ručni testovi"),
+            ("unspecified", "Criteria with unconfirmed test references", "Kriterijumi sa nepotvrđenom vezom do testa"),
+        ):
+            if count := counts[kind]:
+                mapping += f" {sr if lang == 'sr' else en}: {count}."
         if feature_drafts:
             artifact_line += " " + mapping
         else:
