@@ -64,7 +64,7 @@ and the person's yes starts it by name.
 
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
-| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: eval three of three on 2026-11-30; piloted on a fixture and a personal repository |
+| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: eval three of three on 2026-11-30; piloted on a fixture, a personal repository and a work repository |
 | `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | draft |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | draft |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | draft |
@@ -151,14 +151,24 @@ Done. Every item is built and tested offline.
 ### Phase 2: pilot, architecture assessment
 
 Partial. The first process built end to end on the new model, an assessment on the architecture level that reworks
-`take-over`, was piloted on 2026-11-30 on the fixture `acme-index` and on a personal repository, read only: each a
-run planned with `plan`, approved and carried out by `run`, one subagent per step, ending in a report that passed its
+`take-over`, was piloted on 2026-11-30 on the fixture `acme-index`, on a personal repository and on a work repository,
+read only: each a run planned with `plan`, approved and carried out by `run`, one subagent per step, ending in a report that passed its
 checks (problem and approach first; services, development, security and AI sections; security naming what the run
-did not cover; the Mermaid diagrams pass `doc_check.py`). The defects the pilot found and its follow-ups are fixed.
-Its eval passed three runs out of three on 2026-11-30. Missing: the run on a work repository, the owner's (below); a run with `security-audit` and
-`threat-model`, which joined the template after both pilot plans were approved; step tokens under the workflow
-script, whose agents return no usage (`run` writes them with `run_folder.py cost`); and evals that cannot read their
-answers in the skill's example, made from the same fixture ([guides/testing.md](guides/testing.md#open)).
+did not cover; the Mermaid diagrams pass `doc_check.py`). The defects the pilots found and their follow-ups are fixed.
+Its eval passed three runs out of three on 2026-11-30. The run on the work repository, a .NET service and the first
+with `security-audit` and `threat-model`, found the scripts reading .NET only in part. Fixed: `codebase-map` finds the
+.NET hosts and the settings read through IConfiguration and takes the C#, Java and Go module graph from
+`code_graph.py`; `containers.py` finds the deployables, target frameworks and test projects of a .NET repository
+without a compose file; `deps.py` gives NuGet packages their scope, the transitive pins, the local tools and the files
+that import them; `gaps.py` knows the .NET risk names and NUnit's cases; `code_graph.py` numbers C# lines right, leaves
+test projects out and says when no layer matched; `audit_scan.py` no longer flags EF Core's parameterised SQL;
+`security_scan.py` no longer flags a nested section, a secret's name or a connection string without credentials;
+`threat_surface.py` no longer fails on an ingress no deployable owns. Missing: step tokens under the workflow script,
+whose agents return no usage (`run` writes them with `run_folder.py cost`); evals that cannot read their answers in
+the skill's example, made from the same fixture ([guides/testing.md](guides/testing.md#open)); and for .NET,
+`audit_scan.py`'s shallow C# rules (no timeouts, unbounded reads, calls in a loop or EF Core rules), routes,
+authentication and message handlers set up through a library's own extension methods, outbound calls through typed
+clients, a test that names a file's methods but not its class, and the NuGet graph without `packages.lock.json`.
 
 0. **The runner and the first template.** Partial: `plan` (`/workflows:plan <task>`) sets the level by ADR 0020's
    boundary rules, picks a template by the kind of input and the level (two proposals when the rules do not decide),
@@ -265,9 +275,8 @@ takes; none needs code first.
    `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
    reply); the other thirteen wait. The first run also settled phase 2, item 4. The executors' own cases run per pack the same way (`plugins/software-engineering`,
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
-2. **The architecture-assessment pilot on a work repository**, from the work account, read only, as the pilot ran on
-   the fixture and the personal repository (phase 2). Its report and findings stay with the owner, outside this
-   repository.
+2. **The architecture-assessment pilot on a work repository.** Done 2026-11-30: piloted on a work repository, read
+   only, from the work account (phase 2). Its report and findings stay with the owner, outside this repository.
 3. **Way 3 on a run that changes code**: ways 2 and 3 have run for real on a read-only run (phase 3); start the
    mission of the next run that changes a repository before its first commit on `run/<run-id>`, as
    [guides/running-a-process.md](guides/running-a-process.md#way-3-a-mission-control-mission) says.

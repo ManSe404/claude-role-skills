@@ -595,6 +595,22 @@ def test_catch_all_in_the_shallow_languages(tmp_path: Path) -> None:
     assert empty["why"] == "empty catch block: the error disappears"
 
 
+EF_SQL = """class Store
+{
+    void A() { db.Database.ExecuteSql($"DELETE FROM Orders WHERE Id = {id}"); }
+    void B() { db.Orders.FromSql($"SELECT * FROM Orders WHERE Id = {id}"); }
+    void C() { db.Database.SqlQuery<int>($"SELECT Id FROM Orders WHERE Id = {id}"); }
+    void D() { db.Database.ExecuteSqlRaw($"DELETE FROM Orders WHERE Id = {id}"); }  // hit
+    void E() { db.Database.SqlQueryRaw<int>("SELECT Id FROM " + table); }  // hit
+}
+"""
+
+
+def test_ef_core_parameterized_sql_is_not_concatenation(tmp_path: Path) -> None:
+    result = scan_of(tmp_path, {"src/Store.cs": EF_SQL})
+    assert lines(result, "sql-concat", "src/Store.cs") == marked(EF_SQL, "// hit")
+
+
 README = """# Orders
 
 The service never loses an order. It is fast.

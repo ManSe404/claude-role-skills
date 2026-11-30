@@ -55,6 +55,14 @@ MAX_PLACES = 3
 ENTRY_KINDS = ("routes", "listeners", "consumers", "publishers", "ports", "commands", "auth_setup")
 
 
+def first_project(projects: list[dict[str, Any]]) -> str | None:
+    """The project an unowned ingress most likely belongs to: a web project first; a .NET one has a path, no name."""
+    if not projects:
+        return None
+    project = next((p for p in projects if p.get("kind") == "web"), projects[0])
+    return str(project.get("name") or PurePosixPath(str(project.get("path", ""))).stem) or None
+
+
 def where(item: dict[str, Any]) -> dict[str, Any]:
     return {"file": item["file"], "line": item["line"]}
 
@@ -156,7 +164,7 @@ def surface(repo: Path) -> dict[str, Any]:
             "binds " + ", ".join(f"{x['host']}:{x['port']}" for x in listeners if x.get("host")) if any(
                 x.get("host") for x in listeners) else "",
         ]))  # fmt: skip
-        target = name if name != "None" else inv["projects"][0]["name"] if inv["projects"] else repo.name
+        target = name if name != "None" else first_project(inv["projects"]) or repo.name
         evidence = [where(e) for e in [*ports, *listeners, *routes]]
         boundaries.append(boundary("ingress", "outside", target or repo.name, how, evidence, routes_by_auth=auth))
     for service in deployables:

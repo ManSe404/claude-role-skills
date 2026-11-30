@@ -9,7 +9,7 @@
       "name": "software-engineering",
       "source": "./plugins/software-engineering",
       "description": "Twenty-one skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, the planning skills feature-spec, ticket-split, estimate and release, and the executors fix, implement, write-tests, write-docs and upgrade-deps.",
-      "version": "0.4.27"
+      "version": "0.4.28"
     },
     {
       "name": "ai-architect",
@@ -39,7 +39,7 @@
       "name": "software-architect",
       "source": "./plugins/software-architect",
       "description": "Four skills for software architects: arch-style, arch-c4, arch-review and arch-evolve.",
-      "version": "0.3.19"
+      "version": "0.3.20"
     },
     {
       "name": "cloud-architect",

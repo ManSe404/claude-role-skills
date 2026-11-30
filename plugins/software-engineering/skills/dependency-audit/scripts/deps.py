@@ -5,9 +5,13 @@ Usage: python3 deps.py [REPO] [--online] [--timeout 10]
 
 Offline (the default) it reads manifests and lock files only: Python (pyproject.toml,
 requirements*.txt, uv.lock, poetry.lock, Pipfile.lock), npm (package.json, package-lock.json)
-and NuGet (*.csproj, Directory.Packages.props, packages.lock.json). It reports direct and
-locked versions, ranges without a lock, duplicates, and for Python and npm where each direct
-dependency is imported.
+and NuGet (*.csproj, Directory.Packages.props, packages.lock.json, .config/dotnet-tools.json). It
+reports direct and locked versions, ranges without a lock, duplicates, and where each direct
+dependency is imported. NuGet: a test project's packages and those with PrivateAssets="all" have the
+scope `dev`, a local tool `tool`; a central version no project references is a `transitive pin` when
+CentralPackageTransitivePinningEnabled is on, else an offline finding; a .cs file imports a package
+when a `using` names its id or a namespace under it, so packages used without one (test adapters,
+analyzers, build packages) show none. Without packages.lock.json, NuGet has no transitive count.
 
 --online sends package names and versions, nothing else, to api.osv.dev (vulnerabilities),
 pypi.org, registry.npmjs.org and api.nuget.org (latest version, release dates, licence). Every
@@ -211,12 +215,27 @@ def npm_manifest(repo: Path, rel: str, add: Any, notes: list[dict[str, str]]) ->
             add("npm", dep, str(spec), rel, scope)
 
 
-def nuget_manifest(repo: Path, rel: str, add: Any, notes: list[dict[str, str]], central: dict[str, str]) -> None:
+def _child(element: ET.Element, name: str) -> str:
+    """An item's metadata, as an attribute or as a child element."""
+    return element.get(name) or next((c.text or "" for c in element if c.tag.split("}")[-1] == name), "")
+
+
+def nuget_manifest(
+    repo: Path, rel: str, add: Any, notes: list[dict[str, str]], central: dict[str, tuple[str, str, str]]
+) -> bool:
+    """Read one project or Directory.Packages.props; True when it turns transitive pinning on."""
     try:
         root = ET.fromstring((repo / rel).read_text(encoding="utf-8-sig"))
     except ET.ParseError as exc:
         notes.append({"kind": "unreadable manifest", "detail": f"{rel}: {exc}"})
-        return
+        return False
+    texts = {e.tag.split("}")[-1]: (e.text or "").strip().lower() for e in root.iter()}
+    packages = {(e.get("Include") or "") for e in root.iter() if e.tag.split("}")[-1] == "PackageReference"}
+    testing = (
+        re.search(r"[._]Tests?$|^Tests?$", PurePosixPath(rel).stem, re.I) is not None
+        or texts.get("IsTestProject") == "true"
+        or "Microsoft.NET.Test.Sdk" in packages
+    )
     for element in root.iter():
         tag = element.tag.split("}")[-1]
         if tag not in ("PackageReference", "PackageVersion"):
@@ -224,13 +243,24 @@ def nuget_manifest(repo: Path, rel: str, add: Any, notes: list[dict[str, str]], 
         dep = element.get("Include") or element.get("Update")
         if not dep:
             continue
-        version = element.get("Version") or next(
-            (c.text or "" for c in element if c.tag.split("}")[-1] == "Version"), ""
-        )
+        version = _child(element, "Version")
         if tag == "PackageVersion":
-            central[dep.lower()] = version
+            central[dep.lower()] = (version, rel, dep)
         else:
-            add("nuget", dep, version or central.get(dep.lower(), ""), rel, "main")
+            dev = testing or "all" in _child(element, "PrivateAssets").lower()
+            add("nuget", dep, version or central.get(dep.lower(), ("", "", ""))[0], rel, "dev" if dev else "main")
+    return texts.get("CentralPackageTransitivePinningEnabled") == "true"
+
+
+def dotnet_tools(repo: Path, rel: str, add: Any, notes: list[dict[str, str]]) -> None:
+    """The local tools of a dotnet tool manifest, scope `tool`."""
+    try:
+        tools = json.loads((repo / rel).read_text(encoding="utf-8-sig")).get("tools", {})
+    except (json.JSONDecodeError, AttributeError) as exc:
+        notes.append({"kind": "unreadable manifest", "detail": f"{rel}: {exc}"})
+        return
+    for name, info in tools.items():
+        add("nuget", name, str(info.get("version", "")) if isinstance(info, dict) else "", rel, "tool")
 
 
 def lock_entries(repo: Path, rel: str) -> list[tuple[str, str, str]]:
@@ -272,18 +302,27 @@ def lock_entries(repo: Path, rel: str) -> list[tuple[str, str, str]]:
 
 def imports_of(repo: Path, files: list[str]) -> dict[str, dict[str, list[str]]]:
     """Top-level imported names per language, with the files that import them."""
-    found: dict[str, dict[str, list[str]]] = {"python": defaultdict(list), "npm": defaultdict(list)}
+    found: dict[str, dict[str, list[str]]] = {
+        "python": defaultdict(list),
+        "npm": defaultdict(list),
+        "nuget": defaultdict(list),
+    }
     py = re.compile(r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w., ]+))", re.M)
+    cs = re.compile(r"^\s*(?:global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)?([A-Za-z_][\w.]*)\s*;", re.M)
     js = re.compile(r"""(?:from\s*|require\(\s*|import\(\s*|import\s+)['"]([^'"./][^'"]*)['"]""")
     for rel in files:
         suffix = PurePosixPath(rel).suffix
-        if suffix not in (".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".svelte", ".vue"):
+        if suffix not in (".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".svelte", ".vue", ".cs"):
             continue
         try:
             text = (repo / rel).read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        if suffix == ".py":
+        if suffix == ".cs":
+            for namespace in cs.findall(text):
+                if rel not in found["nuget"][namespace.lower()]:
+                    found["nuget"][namespace.lower()].append(rel)
+        elif suffix == ".py":
             for match in py.finditer(text):
                 modules = (
                     [match.group(1)] if match.group(1) else [m.strip().split(" ")[0] for m in match.group(2).split(",")]
@@ -308,7 +347,8 @@ def inventory(repo: Path) -> dict[str, Any]:
     manifests: list[dict[str, str]] = []
     locks: dict[str, list[str]] = defaultdict(list)
     locked: dict[tuple[str, str], set[str]] = defaultdict(set)
-    central: dict[str, str] = {}
+    central: dict[str, tuple[str, str, str]] = {}
+    pinning = False
 
     def add(ecosystem: str, name: str, spec: str, manifest: str, scope: str) -> None:
         key = (ecosystem, norm(ecosystem, name))
@@ -339,7 +379,10 @@ def inventory(repo: Path) -> dict[str, Any]:
             npm_manifest(repo, rel, add, notes)
         elif name.endswith((".csproj", ".fsproj", ".vbproj")) or name == "Directory.Packages.props":
             manifests.append({"path": rel, "ecosystem": "nuget"})
-            nuget_manifest(repo, rel, add, notes, central)
+            pinning = nuget_manifest(repo, rel, add, notes, central) or pinning
+        elif rel.endswith(".config/dotnet-tools.json"):
+            manifests.append({"path": rel, "ecosystem": "nuget"})
+            dotnet_tools(repo, rel, add, notes)
         elif name in ("uv.lock", "poetry.lock", "Pipfile.lock", "package-lock.json", "packages.lock.json"):
             for ecosystem, dep, version in lock_entries(repo, rel):
                 if rel not in locks[ecosystem]:
@@ -357,6 +400,20 @@ def inventory(repo: Path) -> dict[str, Any]:
         elif name in ("yarn.lock", "pnpm-lock.yaml"):
             notes.append({"kind": "lock file not parsed", "detail": f"{rel}: only package-lock.json is read for npm"})
 
+    for central_key, (version, rel, name) in sorted(central.items()):
+        if ("nuget", central_key) in deps:
+            continue
+        if not pinning:
+            notes.append({"kind": "central version not referenced", "name": name, "detail": f"{rel}: {version}"})
+            continue
+        deps[("nuget", central_key)] = {
+            "ecosystem": "nuget",
+            "name": name,
+            "direct": False,
+            "scopes": ["transitive pin"],
+            "declared": {rel: version},
+            "locked": None,
+        }
     imported = imports_of(repo, files)
     for key, entry in deps.items():
         ecosystem = entry["ecosystem"]
@@ -379,7 +436,17 @@ def inventory(repo: Path) -> dict[str, Any]:
             module = IMPORT_NAMES.get(norm(ecosystem, entry["name"]), entry["name"].replace("-", "_").lower())
             if ecosystem == "npm":
                 module = entry["name"]
-            entry["imported_in"] = imported[ecosystem].get(module, [])[:5]
+            if ecosystem == "nuget":
+                prefix = entry["name"].lower()
+                users = {
+                    f
+                    for namespace, places in imported["nuget"].items()
+                    if namespace == prefix or namespace.startswith(prefix + ".")
+                    for f in places
+                }
+                entry["imported_in"] = sorted(users)[:5]
+            else:
+                entry["imported_in"] = imported[ecosystem].get(module, [])[:5]
         if entry["direct"] and len(specs) > 1:
             notes.append({"kind": "declared twice", "name": entry["name"], "detail": json.dumps(entry["declared"])})
         if entry["direct"] and specs == {""}:

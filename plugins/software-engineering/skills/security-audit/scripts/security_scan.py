@@ -8,13 +8,16 @@ A hit is a place to read, not a finding. The categories and their rules:
   auth             jwt-unverified (a token decoded without checking its signature, expiry or algorithm),
                    cookie-flags (a cookie set without Secure or HttpOnly), cors-any (any origin allowed),
                    debug-mode (a debug server or developer error page outside a development check),
-                   plain-compare (a secret compared with == instead of a constant-time compare)
+                   plain-compare (a secret compared with == instead of a constant-time compare; not inside a
+                   LINQ query lambda, which the database runs)
   injection        sql-concat, shell-input, path-from-input (audit_scan.py's rules, the same ones code-audit
                    runs), sql-interpolated (C# and JavaScript queries built by interpolation from a variable),
                    template-unsafe (template source from a value, autoescape off, raw HTML from a value)
   secrets          secret-literal (audit_scan.py), secret-in-code (C# and JavaScript literals under a secret's
                    name), config-secret (a literal under a secret's name, a password in a connection string or
-                   credentials in a URL, in configuration, Compose and Dockerfiles), secret-file (a tracked key,
+                   credentials in a URL, in configuration, Compose and Dockerfiles; not the opening of a nested
+                   section, not a name that points at a secret (`...Name`, `...Uri`, `...Ref`), not a connection
+                   string with no credential in it), secret-file (a tracked key,
                    certificate, credentials or .env file, listed by name and never opened)
   deserialisation  unsafe-load (audit_scan.py), unsafe-deserialise (torch, joblib, numpy and pandas pickles,
                    Json.NET TypeNameHandling, the .NET formatters, node-serialize, vm)
@@ -73,6 +76,13 @@ SECRET_KEY = re.compile(
 REFERENCE = re.compile(r"^(?:\$\{|\$\(|\{\{|<|%\(|env:|secretKeyRef|!Ref|!Sub|vault:|@Microsoft\.KeyVault)", re.I)
 CONFIG_SUFFIXES = {".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".properties", ".xml", ".config"}
 CONFIG_PAIR = re.compile(r"""^\s*-?\s*["']?([\w.-]+)["']?\s*[:=]\s*["']?([^"'#\n]*?)["']?\s*,?\s*$""")
+# A key that names where a secret is or what it is called, not the secret itself.
+SECRET_POINTER = re.compile(r"(?i)(?:name|names|ref|reference|uri|url|path|file|id|header|endpoint|variable)$")
+CONN_KEY = re.compile(r"(?i)conn(?:ection)?[_-]?str")
+CONN_CREDENTIAL = re.compile(
+    r"(?i)\b(?:password|pwd|accountkey|sharedaccesskey|sharedaccesssignature|secret|token)\s*="
+)
+LINQ_LAMBDA = re.compile(r"\.(?:Where|Any|All|Count|First\w*|Single\w*|Last\w*|Exists)\s*\(\s*\(?\s*\w+\s*\)?\s*=>")
 CONN_PASSWORD = re.compile(r"(?i)\b(password|pwd)\s*=\s*([^;\"'\s]+)")
 URL_CREDENTIALS = re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@\"']+:([^@/\s\"']+)@", re.I)
 SECRET_FILE = re.compile(
@@ -349,6 +359,8 @@ def shallow_rules(rel: str, text: str, lang: str) -> tuple[list[dict[str, Any]],
                 continue
             if rule == "debug-mode" and any(DEV_CHECK.search(x) for x in lines[max(0, number - 4) : number]):
                 continue
+            if rule == "plain-compare" and LINQ_LAMBDA.search(line):
+                continue  # a query the database runs, not a compare in this process
             if rule in ("weak-hash", "weak-cipher"):
                 out.append(sensitive_hit(rule, rel, lines, number, why))
             else:
@@ -401,6 +413,10 @@ def config_secrets(rel: str, text: str) -> list[dict[str, Any]]:
         if not pair:
             continue
         key, value = pair.group(1), pair.group(2).strip()
+        if value in ("{", "[", "{}", "[]") or SECRET_POINTER.search(key):
+            continue  # a nested section opens, or the key names where the secret is
+        if CONN_KEY.search(key) and not CONN_CREDENTIAL.search(value):
+            continue  # a connection string with no credential in it
         if SECRET_KEY.search(key) and value and not REFERENCE.match(value) and value.lower() not in ("true", "false"):
             out.append(hit("config-secret", rel, number, raw, f"a literal value under the name {key}", name=key,
                            placeholder=placeholder(value)))  # fmt: skip

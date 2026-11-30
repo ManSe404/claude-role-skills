@@ -19,7 +19,13 @@ ranking can be argued with:
     score = (1 + risk families) x (1 + commits in window) x gap x log2(2 + code lines)
     gap   = 1 - covered share, or without a report: 1.0 untested, 0.4 named by a test
 
-Also checks the tests themselves: tests without an assertion and skipped tests.
+The families also know the .NET names (EF Core's concurrency token and raw SQL, DateTimeOffset and
+TimeProvider, Parse and JsonSerializer, SendAsync). A test is a test function, an `it` or `test`
+call, a `[Test]`, `[Fact]`, `[Theory]` or `[TestMethod]`, and each NUnit `[TestCase]` or
+`[TestCaseSource]`.
+
+Also checks the tests themselves: tests without an assertion and skipped tests (`[Ignore]`,
+`[Explicit]`, `Assert.Ignore` and `Assert.Inconclusive` in .NET).
 Read-only; standard library only.
 """
 
@@ -62,7 +68,7 @@ TEST_PATH = re.compile(
 )
 JS_TEST = re.compile(
     r"\b(it|test)(\.(only|skip|todo|each\([^)]*\)))?\s*\(\s*['\"`]"
-    r"|\[(Fact|Test|TestMethod|Theory)\b|@Test\b|func Test\w+\("
+    r"|\[(Fact|Test|TestMethod|Theory|TestCaseSource)\b|\[TestCase\b(?!Source)|@Test\b|func Test\w+\("
 )
 GENERATED = re.compile(
     r"(^|/)(migrations|Migrations|alembic/versions|generated|__generated__|vendor)/|\.d\.ts$|\.g\.cs$|_pb2\.py$"
@@ -92,6 +98,20 @@ RISKS = {
     "outside calls": r"\b(requests\.|httpx\.|urlopen|fetch\(|HttpClient|subprocess|smtplib|boto3|send_\w+)",
     "sql": r"\b(SELECT|INSERT|UPDATE|execute\(|executemany\(|cursor\(|raw\()",
 }
+# The .NET names of the same risks, PascalCase, matched case-sensitively like the rest.
+DOTNET_RISKS = {
+    "deletion": r"\b(ExecuteDelete\w*|RemoveRange|Delete\w*Async)\(",
+    "parsing": r"\b(?:\w+\.)?(?:Try)?Parse(?:Exact)?\(|\bJson(?:Serializer\.Deserialize|Document\.Parse)\w*",
+    "time": r"\b(DateTimeOffset|DateTime\.(?:Now|UtcNow|Today)|TimeProvider|TimeZoneInfo)\b",
+    "concurrency": (
+        r"\b(DbUpdateConcurrencyException|IsConcurrencyToken|ConcurrencyCheck|IsRowVersion|SemaphoreSlim|Interlocked"
+        r"|Concurrent(?:Dictionary|Queue|Bag)|Parallel\.\w+|Task\.When(?:All|Any))\b|\block\s*\("
+    ),
+    "outside calls": r"\b(SendAsync|GetFromJsonAsync|PostAsJsonAsync|PutAsJsonAsync|HttpRequestMessage|PublishAsync)\b",
+    "sql": r"\b(FromSql\w*|ExecuteSql\w*|SqlQuery\w*)\(|\bSqlCommand\b",
+}
+for _family, _pattern in DOTNET_RISKS.items():
+    RISKS[_family] = f"(?:{RISKS[_family]})|{_pattern}"
 RISK_RE = {k: re.compile(v, re.I if k == "auth" else 0) for k, v in RISKS.items()}
 # Words that name a risk in some code and something harmless in other code (the pilot's misses: transcript
 # `session`s, ARIA `role`s, LLM `token`s, a `total` of rows, a CSS class `truncate`, an `await` on one fetch). Each
@@ -241,7 +261,8 @@ def test_quality(rel: str, text: str) -> dict[str, Any]:
             if JS_TEST.search(line):
                 tests += 1
             if re.search(
-                r"\b(it|test|describe)\.(skip|todo)\(|\bx(it|describe)\(|Skip\s*=|\[Ignore\b|@Disabled\b|t\.Skip\(",
+                r"\b(it|test|describe)\.(skip|todo)\(|\bx(it|describe)\(|Skip\s*=|[\[,]\s*(Ignore|Explicit)\b|@Disabled\b|t\.Skip\("
+                r"|\bAssert\.(Ignore|Inconclusive)\(",
                 line,
             ):
                 skipped.append(f"{rel}:{no}")
