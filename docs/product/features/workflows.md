@@ -60,6 +60,9 @@ reads the whole platform, every table's checks and the whole bill, and its cuts 
 ([ADR 0011](../../adr/0011-two-axes-family-and-level.md), [ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md));
 it plans no features, so it is not an epic. It is read-only, without gates, and its report has a page beside the
 Markdown. Every step of both writes a record.
+The approved reporting window supplies the same inclusive dates to all steps. The summary carries each reviewed table's
+usability at the end of that period. When at least two evidenced cuts are available, it compares their current charges
+with conditional savings in the billing currency and names the decision owner for each.
 
 The fifth template is `ship-change`, execution at the task level: a diff (a pull request, a branch or a patch) in one
 deployable, with no new contract ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)), takes

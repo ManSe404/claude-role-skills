@@ -1317,6 +1317,22 @@ def test_the_amount_check_can_never_fail(repo: Path) -> None:
     assert "orders_amount_positive" not in (repo / "checks/tests/cases.yaml").read_text(encoding="utf-8")
 
 
+def test_platform_month_approved_period_covers_the_exports_and_failed_sla(tmp_path: Path) -> None:
+    case = ROOT / "plugins/workflows/evals/platform-month-runs-the-plan"
+    subprocess.run(["bash", str(case / "fixture.sh")], cwd=tmp_path, capture_output=True, check=True, timeout=60)
+    (plan_path,) = (tmp_path / "pages").glob("*/runs/*/records/00-plan.json")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    assert any(a["point"] == "plan" and a["status"] == "approved" for a in plan["approvals"])
+    ops = tmp_path / "acme-pipeline/ops"
+    usage_dates = sorted({row["date"] for row in read_csv(ops / "usage.csv")})
+    checks = [json.loads(line) for line in (ops / "checks.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert sorted({row["date"] for row in checks}) == usage_dates
+    assert sorted({row["date"] for row in read_csv(ops / "query_log.csv")}) == usage_dates
+    assert f"{usage_dates[0]} through {usage_dates[-1]} inclusive" in plan["input"]["ask"]
+    missed = [row["date"] for row in checks if row["check"] == "sales_daily_fresh" and row["status"] == "fail"]
+    assert missed == usage_dates[-2:]
+
+
 def test_data_cost_facts(repo: Path) -> None:
     facts = FACTS["data-cost"]
     usage = read_csv(repo / "ops/usage.csv")

@@ -17,7 +17,7 @@ name = "platform-month"
 family = "assessment"
 level = "architecture"
 status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
-summary = "Close a month on a data platform: sum up its checks with a verdict per table, break down its spend and find what to cut, and write the consumer guide of a served table that gained consumers, each step on the records before it. Read-only; ends in one report that says what to stop, what to fix and who decides."
+summary = "Review one closed period on a data platform. Apply the same dates to quality, cost and consumer activity. Report each reviewed table’s usability at period end, the costed options and their owners, and a consumer guide for a served table that gained consumers. The review is read-only."
 inputs = ["period"]
 changes_code = false
 # One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
@@ -62,7 +62,7 @@ none = "The runner renders the report from the records with report.py; no skill 
 point = "plan"
 # The note names only what every plan holds. A plan names a served table only when its ask does, or when the planner
 # added a product step for a further table as a deviation; the step otherwise takes the table that gained consumers.
-note = "The person confirms the level, the template and the month before any step runs; the product step, when the plan keeps it, covers the served table the ask names, or else the one that gained consumers, and a further table is a step the planner adds with its reason."
+note = "Confirm the level, the template and the inclusive reporting dates for every step. In the monthly summary, give the end-of-period usability verdict for each reviewed table. When the evidence supports multiple cuts, compare at least two: give each current charge, estimated saving and currency, the assumptions it depends on, and who decides. Identify unquantified savings when evidence is missing. The product step covers the table named in the ask or the one that gained consumers; the planner records a deviation for each further table."
 
 [report]
 base = "assessment"

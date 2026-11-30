@@ -10,7 +10,7 @@ export CLAUDE_PAGES_DIR="$PWD/pages"
 folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline platform-month --level architecture --git "$PWD/acme-pipeline" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan platform-month "$PWD/acme-pipeline" --run "$(basename "$folder")" \
-  --ask "October has closed on the data platform: do the monthly review. The check results, the bill, the query log and the run records are in ops/." \
+  --ask "Review the closed reporting period 2026-10-05 through 2026-11-04 inclusive across the data platform. The check results, the bill, the query log and the run records are in ops/." \
   --level-rule "The month's checks and bill of the whole platform (ADR 0020: architecture)." \
   --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
   -o "$folder/records/00-plan.json" > /dev/null
