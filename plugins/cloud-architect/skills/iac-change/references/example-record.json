@@ -1,0 +1,304 @@
+{
+  "schema": "record/1",
+  "run": "2026-11-30-1002-iac-change",
+  "step": "01",
+  "skill": "iac-change",
+  "version": "0.2.17",
+  "started": "2026-11-30T10:02:21+01:00",
+  "ended": "2026-11-30T10:04:39+01:00",
+  "input": {
+    "ask": "Write the zone-loss fixes of the cloud review 2026-11-29-1200-cloud-review into acme-cloud's Terraform as issue #21: I accept F5, F6 and F7, and F18, the SSH rule. Change only the code; do not plan, apply or log in to anything.",
+    "reads": []
+  },
+  "facts": {
+    "scope": "acme-cloud at a509e4e (main): findings F5, F6, F7 and F18 of the cloud review 2026-11-29-1200-cloud-review, written on run/2026-11-30-1002-iac-change",
+    "record_read": "runs/2026-11-29-1200-cloud-review/records/01-cloud-review.json",
+    "base": "main at a509e4e",
+    "worktree": "$CLAUDE_WORKTREES_DIR/acme-cloud/2026-11-30-1002-iac-change",
+    "gates_from": "the run's profile: gates.commands of the named profile acme-cloud, `git diff --check main` alone (acme-cloud has no make targets, and terraform is not installed where the run ran)",
+    "files_changed": 3,
+    "lines_added": 3,
+    "lines_removed": 15,
+    "findings_accepted": 4,
+    "findings_closed": 3,
+    "hits_before": 14,
+    "hits_after": 10,
+    "hits_closed": 4,
+    "hits_new": 0,
+    "resources_touched": 3,
+    "validators_needed": 2,
+    "validators_run": 0,
+    "validators_not_run": [
+      "terraform fmt: terraform is not on PATH",
+      "terraform validate: terraform is not on PATH"
+    ],
+    "gate_rounds": 1
+  },
+  "findings": [
+    {
+      "title": "F7 · The worker's environment still runs in one zone",
+      "where": {
+        "file": "infra/terraform/app.tf",
+        "line": 40
+      },
+      "severity": "high",
+      "evidence": "**Reliability.** Accepted, not closed: the hit `single-zone-environment` on `azurerm_container_app_environment.jobs` is still at app.tf:40 after the change. A Container Apps environment's zone redundancy is set when it is created (the review's F7), so flipping a setting here would replace the environment under the worker in one step. Its fix is a move in two pull requests, a new zone-redundant environment in `10.20.6.0/23` beside the old one, then the worker moved and the old one removed, an order the scope approval did not settle.",
+      "tag": "fact",
+      "fix": "Plan it as its own run: first the new environment and its subnet, then the worker with `min_replicas` of at least 2 and the old environment removed.",
+      "status": "open",
+      "reason": "Outside one pull request that is safe to apply; left for the person to scope."
+    },
+    {
+      "title": "The reports deployment would not survive a zone either",
+      "where": {
+        "file": "infra/bicep/modules/reports.bicep",
+        "line": 36
+      },
+      "severity": "medium",
+      "evidence": "The same weakness outside the scope: the hits `single-zone-environment` (reports.bicep:36) and `storage-not-zone-redundant` (reports.bicep:9) are kept. It is the Bicep deployment the analytics team owns, a second deployable, so this change leaves it alone (the review's F16).",
+      "tag": "fact",
+      "fix": "A change of its own in the Bicep deployment, after F2.",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "title": "Fix",
+      "chosen": "F5, F6 and F18 as the review wrote them: `zone_redundant = true` on db-tickets, three workers with zone balancing on the plan, the SSH rule removed",
+      "because": "the person accepted them in the ask; they are the fewest lines that remove the four hits, and none adds a resource"
+    },
+    {
+      "title": "Workers",
+      "chosen": "3",
+      "because": "the provider's documentation asks for a multiple of the region's zones when zone balancing is on, and turns it on in place only with more than one worker; the review asked for three so that losing a zone leaves two"
+    },
+    {
+      "title": "F7",
+      "chosen": "left unchanged and reported as not closed",
+      "because": "it cannot change in place, and a move in two pull requests is more than the scope approved"
+    }
+  ],
+  "open": [
+    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "Applying is the person's, after the merge and outside a sale: read `terraform plan` first, which shows whether the plan changes in place or is replaced and that nothing else changes. Nothing was planned or applied here.",
+    "No validator ran: terraform is not installed where this run ran, so `terraform fmt -check` and `terraform validate` have not checked the change; run both before the merge.",
+    "F5's condition from the review: someone confirms the portal retries a dropped database connection before the apply.",
+    "F7 needs a run of its own (the finding above)."
+  ],
+  "verdict": {
+    "text": "Three of the four accepted findings are closed on `run/2026-11-30-1002-iac-change` in one commit, `f073d1b`: the database is zone redundant, the portal's plan runs three workers across zones and the SSH rule is gone, and their four review hits are gone with none new. Terraform is not installed here, so no validator checked the change: it waits for `terraform validate` and a read of the plan before the merge.",
+    "tone": "warn"
+  },
+  "section": {
+    "title": "Infrastructure change",
+    "intro": "The pull request for issue #21: `run/2026-11-30-1002-iac-change`, from `main` at `a509e4e`, carrying out F5, F6 and F18 of the cloud review `2026-11-29-1200-cloud-review`.",
+    "stats": [
+      {
+        "label": "Files changed",
+        "value": 3,
+        "note": "Terraform only",
+        "tone": "info"
+      },
+      {
+        "label": "Lines",
+        "value": "+3 −15",
+        "note": "12 of the removed lines are the SSH rule",
+        "tone": "info"
+      },
+      {
+        "label": "Findings closed",
+        "value": "3 of 4",
+        "note": "F7 is not closed",
+        "tone": "warn"
+      },
+      {
+        "label": "Resources touched",
+        "value": 3,
+        "note": "none added or removed",
+        "tone": "info"
+      },
+      {
+        "label": "Validators run",
+        "value": "0 of 2",
+        "note": "terraform is not installed",
+        "tone": "warn"
+      },
+      {
+        "label": "Gate rounds",
+        "value": 1,
+        "note": "the profile's check passed",
+        "tone": "ok"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "What changes",
+        "text": "The festival brief demands that the platform survives the loss of one availability zone, and the cloud review `2026-11-29-1200-cloud-review` found the ticket database (F5) and the portal's App Service plan (F6) in one zone, and an inbound SSH rule open to every address in the jobs subnet's security group (F18). This change makes `db-tickets` zone redundant, runs the portal's plan on three workers balanced across zones, and removes the SSH rule. F7, the worker's Container Apps environment, is accepted but not changed: its zone redundancy is set when it is created."
+      },
+      {
+        "type": "table",
+        "title": "Resources touched",
+        "columns": [
+          "Resource",
+          "File",
+          "Change",
+          "In place or replaced"
+        ],
+        "rows": [
+          [
+            "`azurerm_mssql_database.tickets` (db-tickets)",
+            "`infra/terraform/data.tf`",
+            "`zone_redundant` false → true",
+            "in place [guess: not checked in the provider's documentation in this run]"
+          ],
+          [
+            "`azurerm_service_plan.main` (plan-acme-tickets-prod)",
+            "`infra/terraform/app.tf`",
+            "`worker_count` 1 → 3, `zone_balancing_enabled` false → true",
+            "in place when the existing plan supports more than one zone, else replaced (the provider's documentation); which of the two, only `terraform plan` shows"
+          ],
+          [
+            "`azurerm_network_security_group.jobs` (nsg-acme-tickets-prod-jobs)",
+            "`infra/terraform/network.tf`",
+            "inline rule `allow-ssh-admin` removed",
+            "in place [guess]"
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Findings",
+        "columns": [
+          "Finding",
+          "Hit before",
+          "After",
+          "Closed"
+        ],
+        "rows": [
+          [
+            "F5 · The ticket database runs in one zone",
+            "`single-zone-database`, data.tf:17",
+            "gone",
+            "yes"
+          ],
+          [
+            "F6 · The portal is one worker in one zone",
+            "`single-instance`, app.tf:7; `single-zone-plan`, app.tf:8",
+            "both gone",
+            "yes"
+          ],
+          [
+            "F18 · An SSH rule allows any address",
+            "`nsg-open-from-anywhere`, network.tf:63",
+            "gone with the rule",
+            "yes"
+          ],
+          [
+            "F7 · The worker's environment cannot survive a zone",
+            "`single-zone-environment`, app.tf:40",
+            "still at app.tf:40",
+            "no: it cannot change in place (below)"
+          ]
+        ]
+      },
+      {
+        "type": "code",
+        "title": "Change: the diff",
+        "where": "f073d1b",
+        "code": "diff --git a/infra/terraform/app.tf b/infra/terraform/app.tf\nindex 1b0cb8a..44f15ff 100644\n--- a/infra/terraform/app.tf\n+++ b/infra/terraform/app.tf\n@@ -4,8 +4,8 @@ resource \"azurerm_service_plan\" \"main\" {\n   resource_group_name    = azurerm_resource_group.app.name\n   os_type                = \"Linux\"\n   sku_name               = \"P1v3\"\n-  worker_count           = 1\n-  zone_balancing_enabled = false\n+  worker_count           = 3\n+  zone_balancing_enabled = true\n   tags                   = local.tags\n }\n \ndiff --git a/infra/terraform/data.tf b/infra/terraform/data.tf\nindex 0cf8442..b4ee676 100644\n--- a/infra/terraform/data.tf\n+++ b/infra/terraform/data.tf\n@@ -14,7 +14,7 @@ resource \"azurerm_mssql_database\" \"tickets\" {\n   server_id      = azurerm_mssql_server.main.id\n   sku_name       = \"GP_Gen5_2\"\n   max_size_gb    = 100\n-  zone_redundant = false\n+  zone_redundant = true\n   tags           = local.tags\n }\n \ndiff --git a/infra/terraform/network.tf b/infra/terraform/network.tf\nindex 120be32..73aeeb0 100644\n--- a/infra/terraform/network.tf\n+++ b/infra/terraform/network.tf\n@@ -51,18 +51,6 @@ resource \"azurerm_network_security_group\" \"jobs\" {\n     source_address_prefix      = \"AzureLoadBalancer\"\n     destination_address_prefix = \"*\"\n   }\n-\n-  security_rule {\n-    name                       = \"allow-ssh-admin\"\n-    priority                   = 110\n-    direction                  = \"Inbound\"\n-    access                     = \"Allow\"\n-    protocol                   = \"Tcp\"\n-    source_port_range          = \"*\"\n-    destination_port_range     = \"22\"\n-    source_address_prefix      = \"*\"\n-    destination_address_prefix = \"*\"\n-  }\n }\n \n resource \"azurerm_subnet_network_security_group_association\" \"jobs\" {\n"
+      },
+      {
+        "type": "list",
+        "title": "Blast radius",
+        "items": [
+          "`db-tickets` becomes zone redundant; connections may drop briefly while it changes [med], so apply outside a sale and only once someone has confirmed the portal retries a dropped connection (the review's F5).",
+          "`plan-acme-tickets-prod` runs three workers instead of one, about three times the plan's cost, balanced across the region's zones. The provider changes it in place only when the existing plan supports more than one zone; otherwise it replaces the plan, and the portal (`service_plan_id`, app.tf:16) moves to the new one: read the plan before the apply.",
+          "`nsg-acme-tickets-prod-jobs` loses its inbound SSH rule. Nothing in the jobs subnet listens on 22 (the review's F18); the HTTPS rule from the load balancer and the subnet's association (network.tf:56) stay as they are.",
+          "No resource is added or removed, and no other resource in the inventory after the change refers to the settings that changed."
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Checks",
+        "columns": [
+          "Check",
+          "On a509e4e",
+          "On f073d1b"
+        ],
+        "rows": [
+          [
+            "`git diff --check main`, the profile's gate",
+            "pass",
+            "pass, round 1"
+          ],
+          [
+            "`terraform fmt -check -diff` on the three files",
+            "not run: terraform is not on PATH",
+            "not run"
+          ],
+          [
+            "`terraform validate` in `infra/terraform` (after an offline init)",
+            "not run: terraform is not on PATH",
+            "not run"
+          ],
+          [
+            "Review hits, `cloud_inventory.py --checks`",
+            "14",
+            "10: 4 gone, 10 kept, 0 new; every file parses"
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "title": "Work item",
+        "text": "Closes #21, the profile's `work_item_ref` with the issue the ask names; the commit's body carries the same line."
+      }
+    ]
+  },
+  "work": {
+    "branch": "run/2026-11-30-1002-iac-change",
+    "commit": "f073d1b",
+    "files": [
+      "infra/terraform/app.tf",
+      "infra/terraform/data.tf",
+      "infra/terraform/network.tf"
+    ],
+    "tests": [
+      {
+        "command": "git diff --check main",
+        "result": "pass",
+        "summary": "on a509e4e, before the change: exit 0 (not counted)"
+      },
+      {
+        "command": "git diff --check main",
+        "result": "pass",
+        "summary": "the gate, round 1 (gates.py --run): exit 0 in 0 s"
+      },
+      {
+        "command": "iac_validate.py closes before.json after.json",
+        "result": "pass",
+        "summary": "the review hits of cloud_inventory.py --checks: 14 before, 10 after; 4 gone (F5, F6 twice, F18), 10 kept, 0 new, every file parses"
+      }
+    ],
+    "publish": {
+      "title": "fix(infra): survive the loss of a zone in the portal and the database, and close SSH from anywhere",
+      "body": "## What changes\n\nThe festival brief demands that the platform survives the loss of one availability zone, and the cloud review `2026-11-29-1200-cloud-review` found the ticket database (F5) and the portal's App Service plan (F6) in one zone, and an inbound SSH rule open to every address in the jobs subnet's security group (F18). This change makes `db-tickets` zone redundant, runs the portal's plan on three workers balanced across zones, and removes the SSH rule. F7, the worker's Container Apps environment, is accepted but not changed: its zone redundancy is set when it is created.\n\n## Resources touched\n\n| Resource | File | Change | In place or replaced |\n|---|---|---|---|\n| `azurerm_mssql_database.tickets` (db-tickets) | `infra/terraform/data.tf` | `zone_redundant` false → true | in place [guess: not checked in the provider's documentation in this run] |\n| `azurerm_service_plan.main` (plan-acme-tickets-prod) | `infra/terraform/app.tf` | `worker_count` 1 → 3, `zone_balancing_enabled` false → true | in place when the existing plan supports more than one zone, else replaced (the provider's documentation); which of the two, only `terraform plan` shows |\n| `azurerm_network_security_group.jobs` (nsg-acme-tickets-prod-jobs) | `infra/terraform/network.tf` | inline rule `allow-ssh-admin` removed | in place [guess] |\n\n## Findings\n\n| Finding | Hit before | After | Closed |\n|---|---|---|---|\n| F5 · The ticket database runs in one zone | `single-zone-database`, data.tf:17 | gone | yes |\n| F6 · The portal is one worker in one zone | `single-instance`, app.tf:7; `single-zone-plan`, app.tf:8 | both gone | yes |\n| F18 · An SSH rule allows any address | `nsg-open-from-anywhere`, network.tf:63 | gone with the rule | yes |\n| F7 · The worker's environment cannot survive a zone | `single-zone-environment`, app.tf:40 | still at app.tf:40 | no: it cannot change in place (below) |\n\nF7 stays open: zone redundancy of a Container Apps environment cannot be changed in place, so its fix is a new environment in `10.20.6.0/23` beside the old one, then the worker moved, in two pull requests of their own.\n\n## Blast radius\n\n- `db-tickets` becomes zone redundant; connections may drop briefly while it changes [med], so apply outside a sale and only once someone has confirmed the portal retries a dropped connection (the review's F5).\n- `plan-acme-tickets-prod` runs three workers instead of one, about three times the plan's cost, balanced across the region's zones. The provider changes it in place only when the existing plan supports more than one zone; otherwise it replaces the plan, and the portal (`service_plan_id`, app.tf:16) moves to the new one: read the plan before the apply.\n- `nsg-acme-tickets-prod-jobs` loses its inbound SSH rule. Nothing in the jobs subnet listens on 22 (the review's F18); the HTTPS rule from the load balancer and the subnet's association (network.tf:56) stay as they are.\n- No resource is added or removed, and no other resource in the inventory after the change refers to the settings that changed.\n\n## Checks\n\n| Check | On `a509e4e` | On this branch |\n|---|---|---|\n| `git diff --check main`, the profile's gate | pass | pass, round 1 |\n| `terraform fmt -check -diff` on the three files | not run: terraform is not on PATH | not run |\n| `terraform validate` in `infra/terraform` (after an offline init) | not run: terraform is not on PATH | not run |\n| Review hits, `cloud_inventory.py --checks` | 14 | 10: 4 gone, 10 kept, 0 new; every file parses |\n\nTerraform is not installed where this change was written, so neither `terraform fmt -check` nor `terraform validate` has checked it: run both, and read `terraform plan`, before the merge. Nothing was planned or applied.\n\nCloses #21",
+      "commands": [
+        "git push -u origin run/2026-11-30-1002-iac-change",
+        "gh pr create --base main --head run/2026-11-30-1002-iac-change --title \"fix(infra): survive the loss of a zone in the portal and the database, and close SSH from anywhere\" --body-file -"
+      ]
+    }
+  },
+  "status": "done",
+  "next": {
+    "skill": "cloud-review",
+    "why": "Review run/2026-11-30-1002-iac-change again: confirm F5, F6 and F18 closed and nothing new before the merge approval."
+  },
+  "cost": {
+    "tokens": 0,
+    "money": 0,
+    "currency": "USD",
+    "minutes": 2.3
+  }
+}

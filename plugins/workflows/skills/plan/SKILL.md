@@ -49,15 +49,15 @@ folder.
    work for this repository in the person's words, to specify and plan: "finance needs day totals from our API",
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
    or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
-   scheduled data load: "the nightly load failed"), `period` (a period that closes on a platform: "October has
-   closed"), `docs-request` ("dokumentuj repo"; one document is a task), or `repository` (no earlier run:
+   scheduled data load), `period` (a period that closes on a platform), `docs-request` ("dokumentuj repo"; one document
+   is a task), `infra-findings` (cloud review findings to fix in infrastructure code), or `repository` (no earlier run:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" list <repo>` shows none). Templates answer `repository`,
    `period`, `brief` and `docs-request` (`document-repo`) at architecture, `request` and `work-item` at epic
    (`plan-epic`) and feature (`plan-feature`), `table` at feature, `diff`, `stack-trace` (`bugfix`), `alert`
-   (`incident-run`), `run-records` and `work-item` (`deliver-feature`) at task; `list` is the source. An approved
-   feature to build (its plan-feature run passed the level approval) is one `deliver-feature` run per task ticket,
-   `work-item` at task, in ticket-split's order, each ask naming the ticket's key and its `work-items.json`: draft the
-   first whose tasks before it (`after`) are merged, the next after that merge.
+   (`incident-run`), `run-records`, `work-item` (`deliver-feature`) and `infra-findings` (`cloud-fix`) at task; `list`
+   is the source. An approved feature to build (its plan-feature run passed the level approval) is one
+   `deliver-feature` run per task ticket, `work-item` at task, in ticket-split's order, each ask naming the ticket's key
+   and its `work-items.json`: draft the first whose tasks before it (`after`) are merged, the next after that merge.
 5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
    - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, why: kind, level;

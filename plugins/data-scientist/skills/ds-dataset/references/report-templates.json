@@ -623,8 +623,8 @@
     ],
     "not_covered": [
      {
-      "en": "Changing code other than a bug fix: the executor skills `implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change` are planned (roadmap phase 5); `fix` writes a bug's fix.",
-      "sr": "Menjanje koda osim ispravke greške: izvršne veštine `implement`, `write-tests`, `write-docs`, `upgrade-deps` i `iac-change` su planirane (roadmap, faza 5); `fix` piše ispravku greške."
+      "en": "Changing documents or dependencies: the executor skills `write-docs` and `upgrade-deps` are planned (roadmap phase 5); `fix` writes a bug's fix, `implement` a task ticket, `write-tests` the first tests and `iac-change` a change to infrastructure code.",
+      "sr": "Menjanje dokumenata ili zavisnosti: izvršne veštine `write-docs` i `upgrade-deps` su planirane (roadmap, faza 5); `fix` piše ispravku greške, `implement` zadatak iz tiketa, `write-tests` prve testove, a `iac-change` izmenu koda infrastrukture."
      }
     ]
    },
@@ -1041,6 +1041,7 @@
   "estimate": "report",
   "feature-spec": "decision",
   "fix": "report",
+  "iac-change": "report",
   "impact": "review",
   "implement": "report",
   "incident-run": "chain",

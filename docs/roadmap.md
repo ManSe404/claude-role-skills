@@ -36,17 +36,17 @@ The role packs stay as they are. They are the catalogue of steps, and one role g
 
 | Pack | Status | Plan |
 |---|---|---|
-| [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), security-audit and threat-model, and the planning skills feature-spec, ticket-split, estimate and release (phase 5, item 1), and the executors fix, implement, write-tests, write-docs and upgrade-deps (phase 5, item 2, partial); every skill writes a step record (phase 2, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
+| [software-engineering](product/features/software-engineering.md) | built: the first round, phase 1 of the second round (change-review, docs-draft, incident-triage, postmortem, the security and performance rules of code-audit), security-audit and threat-model, and the planning skills feature-spec, ticket-split, estimate and release (phase 5, item 1), and the executors fix, implement, write-tests, write-docs and upgrade-deps (phase 5, item 2); every skill writes a step record (phase 2, item 1); phases 2 and 3 of the second round are plans | [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md), [code-audit.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/code-audit.md) |
 | [ai-architect](product/features/ai-architect.md) | built | [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md) |
 | [ai-engineering](product/features/ai-engineering.md) | built (phase 5, item 3); every skill writes a step record | named in [ai-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/ai-architect.md), not planned in detail |
 | [data-architect](product/features/data-architect.md) | built | [data-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-architect.md) |
 | [software-architect](product/features/software-architect.md) | built; every skill writes a step record (phase 2, item 1) | [software-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/software-architect.md) |
-| [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud; every skill writes a step record (phase 2, item 1) | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
+| [cloud-architect](product/features/cloud-architect.md) | built for Azure, AWS and Google Cloud; every skill writes a step record (phase 2, item 1); the executor iac-change (phase 5, item 2) | [cloud-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/cloud-architect.md) |
 | [solutions-architect](product/features/solutions-architect.md) | built; every skill writes a step record (phase 2, item 1) | [solutions-architect.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/solutions-architect.md) |
 | [data-engineer](product/features/data-engineer.md) | built; every skill writes a step record (phase 2, item 1) | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
 | [data-scientist](product/features/data-scientist.md) | built; every skill writes a step record (phase 2, item 1) | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is done (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and twelve templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic`, `bugfix`, `deliver-feature` and `document-repo`, are partly built (phase 2, item 0; phases 4 and 5), the planner picking between them by its rules | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [workflows](product/features/workflows.md) | built as one workflow skill per process (the first of three ways in its plan); the hand-over of open items is done (phase 2, item 2); the other two ways now carry out the process system's plans (phase 3, item 1, partial); the home of the process system, whose planner, runner and thirteen templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic`, `bugfix`, `deliver-feature`, `document-repo` and `cloud-fix`, are partly built (phase 2, item 0; phases 4 and 5), the planner picking between them by its rules | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -167,8 +167,8 @@ fixture (`code-audit` the plainest, [guides/testing.md](guides/testing.md#open))
    names, `ai-pattern`, `data-platform` and `arch-style` together, then `ai-stack` and `cloud-design`, then
    `solution-blueprint`, then `arch-review` and `threat-model`; `process_check.py plan --record` drafts the
    specialists from the framing), and `bugfix` (phase 4); their chains stay until their evals pass; the `UserPromptSubmit` nudge is
-   `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 46 Serbian and short cases for the planner; at the
-   end the runner calls `report.py` with its summary. Every step of the twelve templates writes a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
+   `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 48 Serbian and short cases for the planner; at the
+   end the runner calls `report.py` with its summary. Every step of the thirteen templates writes a record since item 1; a step that writes a page instead is stopped with "needs a record". Inserting a step into a
    running plan is not
    built ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
@@ -258,7 +258,7 @@ The same process as a Mission Control mission, for long and unattended runs, onc
 
 ### Phase 4: two more processes, then the planner's choice
 
-Two more processes enter the catalogue; twelve templates exist as drafts (phase 2, item 0). Then the planner picks the process for a task, by rules
+Two more processes enter the catalogue; thirteen templates exist as drafts (phase 2, item 0). Then the planner picks the process for a task, by rules
 first; when they do not decide, the person chooses between two proposals. It needs at least three processes to choose
 from, and the selection check measures it ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
 [ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)). The step that plans a level's children is part of every
@@ -271,7 +271,9 @@ its verdict as the gate, the merge approval, after which the runner pushes and o
 `postmortem`, which writes the postmortem document), `bugfix` (execution at the task level, a stack trace or a failing
 test that reproduces outside production: `bug-hunt`, the scope approval, `fix` gated by the repository's checks,
 `change-review` gated by its verdict, then the merge approval and the pull request; the first template that changes
-code), `plan-feature` (decision and plan at the feature level, a request or a work item: `codebase-map`
+code), `cloud-fix` (execution at the task level, accepted findings of a cloud review: `cloud-review`, the scope
+approval, `iac-change` gated by the repository's checks, `cloud-review` again on the branch gated on the findings
+closed, then the merge approval; nothing planned or applied against an account), `plan-feature` (decision and plan at the feature level, a request or a work item: `codebase-map`
 when the repository has no map of its code, `impact`, `feature-spec`, a scope approval, `ticket-split`, `estimate` on
 the split, then the level approval, after which the runner runs `tracker.py apply --links-later`, which writes only
 when the profile allows it, and the executor `write-docs` writes the approved feature file on the run's branch, its
@@ -287,20 +289,20 @@ that starts the planner with `architecture-assessment`, the guide following as a
    repository. **Phase 3:** connectors, reading first and posting last. See the
    [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
    The planner takes the orchestrator's place; the connectors stay a plan.
-2. **The planner's rules.** Done: `plan` picks between the twelve templates by its rules instead of starting one by
+2. **The planner's rules.** Done: `plan` picks between the thirteen templates by its rules instead of starting one by
    name only. `process_check.py list --input KIND --level LEVEL` gives the template that answers the kind at the level
    (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and `work-item` at epic and feature, `table` at
-   feature, `diff`, `stack-trace`, `alert`, `run-records` and `work-item` at task) and `choice`:
+   feature, `diff`, `stack-trace`, `alert`, `run-records`, `work-item` and `infra-findings` at task) and `choice`:
    `rule` takes a template in the catalogue once three are there, `name` proposes a draft that the person's yes starts
    by name (ADR 0017), and `person` proposes two from `candidates` when no rule or two rules match. The rules are tested
    on English and Serbian examples in `tests/test_process_check.py`, and the selection cases have six more for a diff
-   or an alert, two for a brief, four for a feature or an epic to plan and four for a bug fix. A brief across areas is `new-solution`, as ADR 0015 names it, and the planner
+   or an alert, two for a brief, four for a feature or an epic to plan, four for a bug fix and four for a cloud fix. A brief across areas is `new-solution`, as ADR 0015 names it, and the planner
    drafts its specialists from `solution-brief`'s record (`--record`). A stack trace or a failing test that reproduces
    outside production is `stack-trace` and goes to `bugfix`; an alert or a trace from production is `alert` and goes
    to `incident-run` (ADR 0015). A task ticket of an approved feature is `work-item` at task and goes to
    `deliver-feature`, one run per ticket in the feature plan's order. A request to document the whole repository is
-   `docs-request` and goes to `document-repo` ("dokumentuj repo"; one document is a task). Open: all twelve templates
-   are drafts, so every choice is still the person's
+   `docs-request` and goes to `document-repo` ("dokumentuj repo"; one document is a task). Accepted findings of a cloud
+   review are `infra-findings` and go to `cloud-fix`. Open: all thirteen templates are drafts, so every choice is still the person's
    ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
 3. **The tracker writer.** Done: `shared/tracker.py` (`plan`, `apply`, `status`) writes an approved work-item plan
    (`shared/work-items-schema.json`) through `gh api` or `az boards` only when the profile allows it, records each id
@@ -318,8 +320,8 @@ that starts the planner with `architecture-assessment`, the guide following as a
    (changelog, bump, checks and rollback, `release_facts.py`) write step records, with the boundary rule of ADR 0020
    in the new `shared/boundary.py`. They are the steps of `plan-feature` and `plan-epic` (`ticket-split` has an epic
    mode that cuts an epic into features) and `release` closes `ship-change` (phase 4).
-2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Partial: `fix`
-   is built, the first executor: from an accepted bug-hunt record it writes the smallest fix with the regression test
+2. **Executor skills:** `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`. Done: all six
+   are built. `fix` is the first executor: from an accepted bug-hunt record it writes the smallest fix with the regression test
    on `run/<run-id>` in the run's worktree, runs the gates before and after (three failures, `blocked`, the change
    taken back), commits, and leaves the push and the pull request in `work.publish` for the runner after the merge
    approval; its guard runs in executor mode; `bugfix` and `incident-run` use it. The pattern for the others is
@@ -335,8 +337,13 @@ that starts the planner with `architecture-assessment`, the guide following as a
    ends `plan-feature` and `plan-epic`, whose runner no longer writes the item file (`tracker.py apply
    --links-later`, then `tracker.py links` on the run's branch), and the new `document-repo` template (decision D38).
    `upgrade-deps` makes one wave of `dependency-audit`'s plan, the lock tool's network opt-in through the guard. Each
-   has an example record from a real run on `acme-orders`, an eval and selection cases. Open: `iac-change`; the evals
-   of `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps`; a profile field that lets `write-tests` mark a failing test expected-to-fail (ADR
+   has an example record from a real run on `acme-orders`, an eval and selection cases. `iac-change` (cloud-architect)
+   writes accepted `cloud-review` findings as edits to Terraform, Bicep, ARM or CloudFormation on the run's branch,
+   runs the offline validators the machine has (`iac_validate.py`; a missing one recorded, never a pass), compares
+   the review hits before and after, and never plans or applies (its guard refuses a cloud account and credentials);
+   `cloud-fix` runs it between `cloud-review` and `cloud-review` again on the branch; its example record is a real run
+   on `acme-cloud`. Open: the evals of `fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps` and
+   `iac-change`; a profile field that lets `write-tests` mark a failing test expected-to-fail (ADR
    0018 fixes the fields, so it needs an ADR); a run that changes a real repository; the workflow script stops at the merge approval, so publishing goes through `run`, and the pull
    request's address is kept in `summary.md`, not in a record
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).

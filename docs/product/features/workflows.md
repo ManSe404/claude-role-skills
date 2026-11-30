@@ -1,6 +1,6 @@
 # Workflows
 
-The home of the process system, its twelve process templates, and seven process chains over the skills of the other
+The home of the process system, its thirteen process templates, and seven process chains over the skills of the other
 packs. Install it as `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
@@ -161,13 +161,25 @@ gate it, and after the merge approval the runner pushes the branch and opens the
 beside the Markdown. `upgrade-deps`, which makes one wave of a `dependency-audit` record, is in no template yet and runs
 alone, at the task level.
 
-The planner picks between the twelve by its rules: `process_check.py list --input <kind> --level <level>` gives the
+The thirteenth template is `cloud-fix`, execution at the task level, which changes infrastructure code: the findings of a
+cloud review that the person wants carried out in the infrastructure code (`infra-findings`) take `cloud-review`; then
+a scope approval, where the person names the findings to fix; then the executor `iac-change`, which writes those fixes
+into Terraform, Bicep, ARM or CloudFormation on `run/<run-id>` in the run's worktree, checks them with the offline
+validators the machine has (a missing one is recorded, never a pass) and compares the review hits before and after;
+the repository's own checks gate it; then `cloud-review` again on the branch (the step's `id` is `cloud-review-again`,
+since one skill runs twice), whose verdict is bad while an accepted finding is open: the gate "findings closed"; then
+the merge approval, after which the runner pushes the branch and opens the pull request from `iac-change`'s record.
+Nothing is planned or applied against a cloud account; applying the merged change stays the person's. A review
+record of the same commit may stand in for the first step, dropped as a deviation that names it.
+
+The planner picks between the thirteen by its rules: `process_check.py list --input <kind> --level <level>` gives the
 template that answers that kind at that level (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and
 `work-item` at epic and feature, `table` at feature, `diff`, `stack-trace` (a bug fix), `alert` (an incident),
-`run-records` and `work-item` (a task ticket, `deliver-feature`) at task) and what to do with it, `choice`: `rule` takes a template in the
+`run-records`, `work-item` (a task ticket, `deliver-feature`) and `infra-findings` (a cloud fix) at task) and what to do
+with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All twelve are drafts until
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All thirteen are drafts until
 their evals pass, so today every choice by rule is a proposal the person confirms.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
@@ -176,7 +188,7 @@ approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: every step of the twelve templates writes a record and adds it to the run; a step whose skill writes a
+What waits: every step of the thirteen templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
 proposes a new run instead; the workflow script stops at the merge approval, so the push and the pull request of a run

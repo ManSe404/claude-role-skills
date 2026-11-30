@@ -26,10 +26,14 @@ worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, ADR 0019), the pages folder or
 anywhere else, the person's own working copy among them. A git push, every gh call that talks to GitHub, and the git
 commands that leave or rewrite the run's branch (merge, rebase, pull, switch, branch, tag, worktree, checkout -b) are
 refused wherever they run: the runner pushes and opens the pull request after the person's merge approval (ADR 0017).
-A change outside the worktree is refused before anything else is weighed. Going online otherwise asks, as for every
-skill: a lock tool that reaches the package index (uv lock, npm install --package-lock-only) asks even in the
-worktree, so the network stays opt-in. The worktree root's variable and default and the form of a run id come
-from worktree.py beside this script, the one place that names them.
+A change outside the worktree is refused before anything else is weighed. An executor never touches a cloud account
+either: the cloud command lines (az, aws, gcloud, kubectl, pulumi and the like), terraform or tofu plan, apply,
+destroy, import, refresh, state, output and console, and a read of a state, variable or parameter file or of a
+credentials folder in the home folder (~/.aws, ~/.azure, ~/.config/gcloud, ~/.terraform.d, ~/.kube) are refused (ADR
+0013). Going online otherwise asks, as for every skill: a lock tool that reaches the package index (uv lock, npm
+install --package-lock-only) asks even in the worktree, and so does a `terraform init` that fetches providers, so the
+network stays opt-in. The worktree root's variable and default and the form of a run id come from worktree.py beside
+this script, the one place that names them.
 
 After the user's next message the guard steps aside, so what a skill does "after the yes" runs under the normal
 permission rules. The skill's turn is recorded per session in a small state file in the temp folder, and it is set
@@ -93,6 +97,16 @@ INSTALLERS = {
     ("brew", "install"), ("cargo", "install"), ("go", "install"), ("go", "get"), ("dotnet", "add"),
 }  # fmt: skip
 TERRAFORM_ONLINE = {"init", "plan", "apply", "refresh", "import", "destroy", "get", "providers"}
+# What an executor never runs or reads, even in its worktree: a cloud account and its credentials (ADR 0013).
+ACCOUNT_COMMANDS = {
+    "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "helm", "pulumi", "cdk", "cdktf", "sam", "azd", "eksctl", "doctl",
+}  # fmt: skip
+IAC_PROGRAMS = {"terraform", "tofu"}
+IAC_ACCOUNT = {
+    "plan", "apply", "destroy", "import", "refresh", "state", "output", "console", "taint", "untaint", "login",
+}  # fmt: skip
+SECRET_SUFFIXES = (".tfstate", ".tfstate.backup", ".tfvars", ".tfvars.json", ".bicepparam")
+SECRET_HOMES = (".aws", ".azure", ".config/gcloud", ".terraform.d", ".kube")
 # The lock and install commands that resolve versions or download packages from a package index; with `--offline`
 # they work from the cache and pass. An executor that updates a lock file (upgrade-deps) asks before each of them.
 LOCK_TOOLS = {
@@ -435,6 +449,32 @@ def leaves_the_branch(simple: Simple) -> str | None:
     return None
 
 
+def secret_file(path: Path | None, env: dict[str, str]) -> bool:
+    """A Terraform state, variable or parameter file, or a file in a credentials folder of the home folder."""
+    if path is None:
+        return False
+    if path.name.endswith(SECRET_SUFFIXES) or ".tfstate." in path.name:
+        return True
+    home = Path(env.get("HOME") or Path.home())
+    return any(inside(path, home / folder) for folder in SECRET_HOMES)
+
+
+def account_in(simple: Simple, env: dict[str, str]) -> str | None:
+    """Why a command would reach a cloud account or read its credentials, which an executor never does (ADR 0013)."""
+    words, here = simple
+    name, args = command_name(words)
+    first = next((a for a in args if not a.startswith("-")), "")
+    if name in ACCOUNT_COMMANDS:
+        return f"it runs {name}, which talks to a cloud account"
+    if name in IAC_PROGRAMS and first in IAC_ACCOUNT:
+        return f"it runs {name} {first}, which reads or changes the cloud account or its state"
+    for word in [*args, *redirect_targets(words)]:
+        value = word.split("=", 1)[1] if word.startswith("-") and "=" in word else word
+        if value and not value.startswith("-") and secret_file(resolve(value, here, env), env):
+            return f"it reads {value}, which holds state, variables or credentials"
+    return None
+
+
 def online_in(simple: Simple) -> str | None:
     name, args = command_name(simple[0])
     first = next((a for a in args if not a.startswith("-")), "")
@@ -631,6 +671,12 @@ def pre(
                 f"Allow {tool} on {target}?",
             )
         return None
+    if tool == "Read" and executor and secret_file(resolve(str(data.get("file_path") or ""), cwd, env), env):
+        return decision(
+            "deny",
+            f"{skill} never reads state, variable or parameter files or credentials (ADR 0013): "
+            f"{data.get('file_path')} holds them.",
+        )
     if tool == "Read" and personal:
         path = resolve(str(data.get("file_path") or ""), cwd, env)
         columns = personal_columns(path) if path is not None else []
@@ -662,6 +708,13 @@ def pre(
     if executor:
         for pipeline in pipelines:
             for simple in pipeline:
+                why = account_in(simple, env)
+                if why:
+                    return decision(
+                        "deny",
+                        f"{skill} never touches a cloud account or its credentials: {why}. It changes the code on the "
+                        "run's branch; applying it is the person's, after the merge (ADR 0013).",
+                    )
                 why = leaves_the_branch(simple)
                 if why:
                     return decision(

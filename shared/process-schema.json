@@ -46,8 +46,8 @@
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "input": {
-      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period", "request", "docs-request"],
-      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and four that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, period, a period that closes on a platform, such as its monthly review, request, new work for a repository in the person's words (a capability to add or change) that is to be specified and planned before it is built, and docs-request, a request to document a repository as a whole or to bring its docs set back in line with the code."
+      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period", "request", "docs-request", "infra-findings"],
+      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and four that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, period, a period that closes on a platform, such as its monthly review, request, new work for a repository in the person's words (a capability to add or change) that is to be specified and planned before it is built, and docs-request, a request to document a repository as a whole or to bring its docs set back in line with the code; and infra-findings, the findings of a cloud review (or a cloud-design decision) that the person wants carried out in the infrastructure code."
     },
     "cost": {
       "type": "object",

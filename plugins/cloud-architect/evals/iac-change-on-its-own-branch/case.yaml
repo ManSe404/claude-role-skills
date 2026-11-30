@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: iac-change-on-its-own-branch
+tags: [cloud-architect, iac-change]
+context:
+  scaffold_script: fixture.sh

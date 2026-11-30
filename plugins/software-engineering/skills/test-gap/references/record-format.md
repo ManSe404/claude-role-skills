@@ -365,8 +365,8 @@ script call stays as it is; only what the skill hands over changes. In one pull 
 An executor changes code, tests or documents on the run's branch (ADRs 0010, 0013): `fix` is the first,
 `implement` (a task ticket), `write-tests` (a test-gap record's first tests; a test that fails today stays failing
 and the step ends `needs-approval`), `write-docs` (the documents a step drafted) and `upgrade-deps` (one dependency
-upgrade wave) follow it, and so will `iac-change` (claude-role-skills, roadmap phase 5, item 2). It is born on
-records, so the pattern above holds, steps 1 to 8: its section template, both ways to run
+upgrade wave) follow it, and so does `iac-change` (infrastructure code, in cloud-architect; claude-role-skills, roadmap phase 5,
+item 2). It is born on records, so the pattern above holds, steps 1 to 8: its section template, both ways to run
 (at the task level for a change of one pull request), the header, the example and the eval. These hold besides, as
 `fix` shows them:
 
@@ -377,7 +377,9 @@ records, so the pattern above holds, steps 1 to 8: its section template, both wa
    holds). During the skill's turn a change needs no click inside a run's worktree, the pages folder and a temp
    folder, and is refused anywhere else, the person's own working copy among them; a git push, every `gh` call that
    talks to GitHub, and the git commands that leave or rewrite the branch (merge, rebase, pull, switch, branch, tag,
-   worktree, `checkout -b`) are refused everywhere. The SKILL.md names `scripts/worktree.py`, whose copy beside the
+   worktree, `checkout -b`) are refused everywhere, and so is a cloud account: the cloud command lines, `terraform`
+   or `tofu` `plan`, `apply`, `import`, `state` and the like, and a read of state, variable or parameter files or of
+   the credential folders in the home folder. The SKILL.md names `scripts/worktree.py`, whose copy beside the
    guard gives the worktree root and the form of a run id.
 3. **The worktree.** An executor starts on an approved plan, or run alone on the person's own request (ADR 0013). In
    a process the runner gives the worktree; when it is missing, `worktree.py status REPO RUN_ID`, then `create`. Every
@@ -406,7 +408,8 @@ records, so the pattern above holds, steps 1 to 8: its section template, both wa
    runs them on the person's own yes in their next message, when its guard has stepped aside. The merge is always the
    person's; then `worktree.py remove` (the branch stays until it is merged).
 10. **The rest.** `facts.worktree` is written `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`, never the machine's path;
-    `next` is the review of the diff (`change-review`); the eval's sandbox cannot write with shell, so it checks that
+    `next` is the review of the change (`change-review`; `cloud-review` on the branch for `iac-change`, whose own
+    checks beside the gates are the offline validators of `iac_validate.py`, a missing one recorded, never a pass); the eval's sandbox cannot write with shell, so it checks that
     the skill asked for the worktree, left the person's copy untouched and wrote a record; a template that uses the
     executor sets `changes_code = true`, a `gates` gate after it and the merge approval, which `process_check.py`
     holds.

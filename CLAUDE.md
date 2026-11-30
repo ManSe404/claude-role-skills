@@ -88,8 +88,9 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   `record-made`, and the pack's patch version moves. A document the repository keeps goes into the record whole, as
   a `code` block, and into the repository only after the person's yes.
 - A skill that changes code is an executor (ADR 0013) and follows "Writing an executor skill" in
-  `shared/record-format.md`, as `fix` does: the line `Executor skill: ...` after the job, the hook in executor mode
-  (changes pass only in the run's worktree; a push, `gh` and leaving the branch are refused), the worktree from
+  `shared/record-format.md`, as `fix` and `iac-change` do: the line `Executor skill: ...` after the job, the hook in
+  executor mode (changes pass only in the run's worktree; a push, `gh`, leaving the branch, a cloud account and its
+  credentials are refused), the worktree from
   `worktree.py`, `gates.py` before and after the change, `blocked` after three failures in a row with the change taken
   back (`work.rolled_back`), `work` with branch, commit, files and tests, the pull request's description as its
   section, and the push and the pull request in `work.publish`, which the runner runs after the person's merge

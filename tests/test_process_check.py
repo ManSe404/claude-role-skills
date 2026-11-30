@@ -26,10 +26,11 @@ PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(enc
 SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding="utf-8"))
 INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
 BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
+CLOUD_FIX = tomllib.loads((PROCESSES / "cloud-fix.toml").read_text(encoding="utf-8"))
 DELIVER_FEATURE = tomllib.loads((PROCESSES / "deliver-feature.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "bugfix", "data-incident", "deliver-feature", "document-repo", "incident-run",
-    "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "document-repo",
+    "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
@@ -336,6 +337,61 @@ def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merg
     assert problems(BUGFIX, "bugfix.toml") == []
 
 
+def test_the_cloud_fix_template_changes_infrastructure_code_and_reviews_it_again() -> None:
+    """ADR 0013: cloud-review finds, the person names the findings at the scope approval, the executor iac-change
+    writes them on the run's branch, the repository's checks gate it, the same review runs again on the branch with its
+    verdict (findings closed) as the second gate, and the person's merge approval comes last (ADR 0017). The skill runs
+    twice, so the second step has an id."""
+    steps = pc.steps_of(CLOUD_FIX)
+    assert [(s["skill"], s.get("id"), s["phase"], s.get("reads")) for s in steps] == [
+        ("cloud-review", "cloud-review", "assess", None),
+        ("iac-change", "iac-change", "do", ["cloud-review"]),
+        ("cloud-review", "cloud-review-again", "check", ["cloud-review", "iac-change"]),
+    ]
+    assert (CLOUD_FIX["family"], CLOUD_FIX["level"], CLOUD_FIX["inputs"], CLOUD_FIX["changes_code"]) == (
+        "execution",
+        "task",
+        ["infra-findings"],
+        True,
+    )
+    assert CLOUD_FIX["gates"] == [
+        {"name": "the repository's checks", "after": "iac-change", "check": "gates"},
+        {"name": "findings closed", "after": "cloud-review-again", "check": "cloud-review-again"},
+    ]
+    assert [(a["point"], a.get("after")) for a in CLOUD_FIX["approvals"]] == [
+        ("plan", None),
+        ("scope", "cloud-review"),
+        ("merge", "cloud-review-again"),
+    ]
+    assert "work.publish" in CLOUD_FIX["approvals"][2]["note"] and "applying" in CLOUD_FIX["approvals"][2]["note"]
+    assert CLOUD_FIX["report"]["base"] == "execution" and CLOUD_FIX["status"] == "draft"
+    assert problems(CLOUD_FIX, "cloud-fix.toml") == []
+
+
+def test_a_plan_of_cloud_fix_keeps_both_reviews_in_their_phases(tmp_path: Path) -> None:
+    """A skill that runs twice in a template is held to each of its phases, and a plan that drops one of the two is
+    missing a step unless a deviation says why."""
+    repo = make_repo(tmp_path / "repo", {"infra/main.tf": 'resource "azurerm_resource_group" "x" {}\n'})
+    args = ["plan", "cloud-fix", str(repo), "--run", "2026-11-30-1100-cloud-fix", "--ask", "fix F5 and F18"]
+    args += ["--level-rule", "One pull request in the Terraform root (ADR 0020: task).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "started by name")
+    assert code == 0, out
+    plan = out["plan"]
+    assert [(s["skill"], s["phase"]) for s in plan["steps"]] == [
+        ("cloud-review", "assess"),
+        ("iac-change", "do"),
+        ("cloud-review", "check"),
+    ]
+    assert plan["gates"][1] == {
+        "name": "findings closed",
+        "after": "03",
+        "check": "the verdict of 03-cloud-review.json",
+    }
+    assert pc.plan_against_template(plan, CLOUD_FIX, set()) == []
+    short = dict(plan, steps=plan["steps"][:2])
+    assert any("cloud-review is missing" in e for e in pc.plan_against_template(short, CLOUD_FIX, set()))
+
+
 def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
     """A template holds no loop over a feature's tasks, and code changes only at the task level (ADR 0011), so an
     approved feature is delivered one run per task ticket, which the planner starts in the plan's order: the executor
@@ -595,6 +651,17 @@ RULE_EXAMPLES = [
     ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"], "name"),
     ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"], "name"),
     ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"], "name"),
+    # accepted findings of a cloud review, carried out in the infrastructure code: cloud-fix
+    (
+        "the cloud review is done, fix the SSH rule and the single-zone database",
+        "infra-findings",
+        "task",
+        ["cloud-fix"],
+        "name",
+    ),
+    ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"], "name"),
+    # findings across several deployments are an epic (ADR 0020): no template answers it, so two proposals
+    ("fix the review's findings in the Terraform estate and the Bicep reports", "infra-findings", "epic", [], "person"),
     # a fix that needs a new field in an API is a feature (ADR 0020): no template answers it, so two proposals
     ("this bug can only be fixed with a new field in the orders API", "stack-trace", "feature", [], "person"),
     # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
@@ -661,7 +728,8 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
     )
     out = cli("list", "--input", "request", "--level", "task")[1]
     assert out["candidates"] == [
-        "plan-epic", "plan-feature", "bugfix", "data-incident", "deliver-feature", "incident-run", "ship-change"
+        "plan-epic", "plan-feature", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "incident-run",
+        "ship-change",
     ]  # fmt: skip
     out = cli("list", "--input", "stack-trace", "--level", "feature")[1]
     assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build", "plan-feature"])
@@ -832,6 +900,8 @@ SELECTION = [
     ("finansije hoće dnevne zbirove preko našeg API-ja; isplaniraj to", "request", "feature", "plan-feature"),
     ("Plan epic 12: order tracking in the API, the web shop and the courier app.", "work-item", "epic", "plan-epic"),
     ("isplaniraj epik praćenja porudžbina: API, veb prodavnica i aplikacija", "request", "epic", "plan-epic"),
+    ("The cloud review is in; fix F5, F6 and F18 in the Terraform estate.", "infra-findings", "task", "cloud-fix"),
+    ("popravi nalaze pregleda oblaka u Terraformu: F5, F6 i F18", "infra-findings", "task", "cloud-fix"),
     (
         "Build issue 21, the totals route task of the approved day-totals feature.",
         "work-item",

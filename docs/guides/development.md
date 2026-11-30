@@ -165,7 +165,8 @@ A process is one TOML file in `plugins/workflows/processes/` ([ADR 0022](../adr/
 checked by `shared/process_check.py` against `shared/process-schema.json`: every phase of the skeleton (assess, decide,
 plan, do, check, report) holds steps or says in `none` why it has none, every step is a skill of the catalogue, a step
 reads only earlier steps, a parallel group stands together and never reads itself, `when` names a condition, and a
-template that changes code has a do step, a `gates` gate after it and the merge approval. The templates are copied
+template that changes code has a do step, a `gates` gate after it and the merge approval. A skill that runs twice
+(`cloud-review` in `cloud-fix`) gives its second step an `id`, which reads and gates name. The templates are copied
 into the `plan` and `run` skills, so run the sync after a change; a new template is a draft (`status = "draft"`) until
 its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
 
@@ -176,6 +177,7 @@ python3 shared/process_check.py list --input table --level feature              
 python3 shared/process_check.py list --input run-records --level task           # a failed load: data-incident
 python3 shared/process_check.py list --input period --level architecture        # a month: platform-month
 python3 shared/process_check.py list --input brief --level architecture         # a brief across areas: new-solution
+python3 shared/process_check.py list --input infra-findings --level task         # cloud findings to fix: cloud-fix
 python3 shared/process_check.py list --input work-item --level task             # a task ticket: deliver-feature
 python3 shared/process_check.py plan architecture-assessment "$(mktemp -d)" --run 2026-11-29-1015-architecture-assessment \
   --ask "Assess it." --level-rule "The whole system." --chosen-by name --why "Started by name."
@@ -192,7 +194,8 @@ The run folder takes the person's yes with `run_folder.py approve FOLDER --by pe
 `hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
 change to the lists adds a sample. A new kind of input for the planner goes into the `input` enum of
 `shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, with a
-case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period` and `request` did.
+case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period`, `request` and
+`infra-findings` did.
 
 ## Adding or changing a skill
 
