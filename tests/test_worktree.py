@@ -113,6 +113,7 @@ def test_create_then_status_then_remove(box: Box) -> None:
     assert code == 0, removed
     assert removed["worktree_removed"] and removed["branch_deleted"]
     assert not box.worktree().exists()
+    assert not box.worktree().parent.exists(), "the repository's folder under the root goes when it is left empty"
     assert not box.branch_exists()
     assert (run_folder / "run.json").is_file(), "the run folder and its records stay"
 

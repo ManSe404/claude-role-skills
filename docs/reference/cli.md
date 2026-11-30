@@ -247,7 +247,7 @@ worktree.py list REPO
 |---|---|
 | `create` | make the worktree on a new branch `run/<run-id>`; `--base` defaults to the profile's `git.target`, else `main`; a base found only as `origin/<base>`, or whose local branch is behind `origin/<base>`, is taken from `origin/<base>` (as fresh as the last fetch: the runner fetches the target first) |
 | `status` | whether the worktree and the branch exist, commits ahead and behind, merged or not, files not committed |
-| `remove` | remove the worktree, and the branch when it is merged into the base |
+| `remove` | remove the worktree (and the repository's folder under the root when no other run is in it), and the branch when it is merged into the base |
 | `list` | the run worktrees of a repository and the run branches left without one |
 | `REPO` | the repository, or any folder inside it |
 | `RUN_ID` | `<YYYY-MM-DD-HHMM>-<process>` |

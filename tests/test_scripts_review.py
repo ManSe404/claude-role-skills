@@ -84,6 +84,39 @@ def test_claims_come_from_commit_messages_and_the_description(acme: Path, tmp_pa
     assert any(c["where"].startswith("commit ") for c in out["claims"])
 
 
+def test_a_run_worktree_names_the_repository_and_commit_bodies_and_tables_are_read(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "acme-orders", {"src/app.py": "x = 1\n"})
+    worktree = tmp_path / "worktrees" / "acme-orders" / "2026-11-30-1135-bugfix"
+    git(repo, "worktree", "add", "-q", "-b", "run/2026-11-30-1135-bugfix", str(worktree))
+    (worktree / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    git(worktree, "add", "-A")
+    git(
+        worktree,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--no-verify",
+        "-m",
+        "fix: set x to two\n\nThe old value broke the totals on every run.",
+    )
+    description = tmp_path / "pr.md"
+    description.write_text("| File | What |\n|---|---|\n| `src/app.py` | sets x to two for the totals |\n")
+    out = run_json(
+        DIFF, str(worktree), "--range", "main...run/2026-11-30-1135-bugfix", "--description", str(description)
+    )
+    assert out["repo"] == "acme-orders"
+    assert out["commits"][0]["body"] == "The old value broke the totals on every run."
+    texts = [c["text"] for c in out["claims"]]
+    assert "The old value broke the totals on every run." in texts
+    assert "| `src/app.py` | sets x to two for the totals |" in texts
+    assert not [t for t in texts if t.startswith(("| File", "|---"))]
+
+
 def test_patch_mode_reads_a_unified_diff(acme: Path, tmp_path: Path) -> None:
     patch = tmp_path / "change.patch"
     patch.write_text(git(acme, "diff", "49bc16d^..49bc16d"))

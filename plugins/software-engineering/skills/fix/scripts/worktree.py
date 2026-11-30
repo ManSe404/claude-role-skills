@@ -10,10 +10,10 @@ Single source: shared/worktree.py; never edit a copy under a skill (tools/sync_s
 
 This is the first shared script that writes. It changes git state, but only the worktree it creates and that
 worktree's branch: `create` adds the worktree and the branch run/<run-id> and records the base in the branch's
-config (branch.run/<run-id>.runBase, which git drops together with the branch); `remove` removes that worktree and,
-when it is merged or asked for, that branch. It never commits, pushes, fetches or prunes, never changes the person's
-working copy, and never touches the run folder ($CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/): the records stay
-(ADRs 0013, 0019, 0023).
+config (branch.run/<run-id>.runBase, which git drops together with the branch); `remove` removes that worktree, the
+repository's folder under the root when that is left empty, and, when it is merged or asked for, that branch. It
+never commits, pushes, fetches or prunes, never changes the person's working copy, and never touches the run folder
+($CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/): the records stay (ADRs 0013, 0019, 0023).
 
 The worktree is $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, where <repo> is the folder name of the repository's main
 working tree and the root defaults to ~/.local/share/claude-worktrees. A run id is <YYYY-MM-DD-HHMM>-<process>.
@@ -40,6 +40,7 @@ message; 2 on a usage error. Standard library only; every git call has a timeout
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import json
 import os
@@ -364,6 +365,8 @@ def remove(path: Path, run_id: str, *, force: bool, branch_mode: str, base: str 
         git_must(
             repo.main, "worktree", "remove", *(["--force"] if force else []), str(target), timeout=CHECKOUT_TIMEOUT
         )
+        with contextlib.suppress(OSError):  # the repository's folder under the root, when no other run is in it
+            target.parent.rmdir()
     deleted, kept_because = False, None
     if has_branch:
         is_merged = merged(repo, branch, name) if name is not None else None
