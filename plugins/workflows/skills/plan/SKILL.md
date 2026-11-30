@@ -81,10 +81,10 @@ folder.
 8. Check it and fix every problem: `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <folder>/records/00-plan.json`
    and `process_check.py check-plan <folder>/records/00-plan.json` (the template's phases and skills, the catalogue).
    Then add it: `run_folder.py add <folder> <folder>/records/00-plan.json`.
-9. Show the plan and stop: the level and its rule, the template and why, the steps in order (phase, what each reads,
-   which run together), the dropped steps with their reasons, gates and approvals, and the cost line: the estimate,
-   with each step in its own subagent loading its skill afresh (ADR 0023). Ask for the yes; for a draft template
-   the yes also starts it by name.
+9. Show the checked plan. State its level (`level.name`) and rule, then the template and why it fits. For every step,
+   give its exact `skill` identifier beside its purpose in plain language, in plan order, with phase, reads and parallel groups.
+   Name each dropped skill and its reason. Give the gates, approvals and cost estimate for fresh step agents (ADR 0023).
+   Stop for approval. For a draft template, this approval also starts it by name.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
     <folder>`, or a Mission Control mission). On changes, draft again with `-o` into the scratch folder and `add`
