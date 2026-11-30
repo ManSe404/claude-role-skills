@@ -1,0 +1,83 @@
+# The platform month: the monthly review of a data platform, its checks, its spend and its served tables (ADRs 0011,
+# 0022). One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the
+# plan and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the platform-month workflow
+# skill, which stays until this template's eval passes (ADR 0022).
+#
+# Family: assessment. Every step reads and counts (the checks, the bill, the served tables) and none changes,
+# decides or plans: what to stop and what to fix are proposals whose owners decide, so the assessment base fits
+# (findings worst first, each step's chapter), as it fits the architecture assessment (ADR 0014).
+# Level: architecture, by ADR 0020. The highest level that matches wins, and two of its rules hold: the review reads
+# the whole platform, every table's checks and the whole bill, as the architecture assessment reads the whole system
+# (the planner's rule "the work reads the whole system"); and its cuts need the yes of several owners, the tables'
+# and the clusters', which is more than one team (ADR 0011). It is not an epic: an epic is several features of work
+# to plan, and the month plans none and changes nothing. A platform is also a whole whose report has a page beside
+# the Markdown (ADR 0022).
+
+name = "platform-month"
+family = "assessment"
+level = "architecture"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Close a month on a data platform: sum up its checks with a verdict per table, break down its spend and find what to cut, and write the consumer guide of a served table that gained consumers, each step on the records before it. Read-only; ends in one report that says what to stop, what to fix and who decides."
+inputs = ["period"]
+changes_code = false
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
+# Read-only, so no gate (ADR 0017: gates guard code changes).
+gates = []
+
+# Which tables gained consumers is read from a query log or the served tables' documents; without either there is
+# no guide to refresh, and the step is dropped from the plan with the reason. The checks and the bill are always
+# reviewed: a missing export is said in the step's record (data-cost asks for a bill outside the repository).
+[conditions.served]
+about = "a query log or documents of served tables, to find the tables that gained consumers"
+files = ["**/query_log*", "**/query-log*", "**/querylog*", "**/products/*.md", "**/data-products/*"]
+
+# The order of the platform-month chain. The checks and the bill do not read each other, so they run at once;
+# data-product takes the verdict per table from data-quality (facts.tables) and the reads per table from data-cost,
+# and runs once per served table that gained consumers (the planner adds a step for each further table, as a
+# deviation with its reason).
+[phases.assess]
+steps = [
+  { skill = "data-quality", parallel_group = "month" },
+  { skill = "data-cost", parallel_group = "month" },
+  { skill = "data-product", reads = ["data-quality", "data-cost"], when = "served" },
+]
+
+[phases.decide]
+none = "The month decides nothing itself: what to stop and what to fix are proposals, and each names the owner whose yes it needs in its step's open items."
+
+[phases.plan]
+none = "The report's Next list names the follow-up (a data incident for a table not to use, a cut after its sign-off); the planner turns it into a plan of its own when the person asks."
+
+[phases.do]
+none = "Read-only: no step drops a table, changes a schedule or stops a cluster."
+
+[phases.check]
+none = "No code changes, so no code gates; the runner checks every record with run_folder.py add."
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; no skill writes it."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level, the template, the month and the served tables the product step covers before any step runs."
+
+[report]
+base = "assessment"
+
+[[report.sections]]
+name = "quality"
+title = "Quality and freshness"
+from = ["data-quality"]
+
+[[report.sections]]
+name = "cost"
+title = "Spend and what to cut"
+from = ["data-cost"]
+
+[[report.sections]]
+name = "products"
+title = "Served tables"
+from = ["data-product"]
+when = "served"
+not_covered = ["Lineage of the whole platform and the tables nobody can explain: data-map, in the data-architect pack."]

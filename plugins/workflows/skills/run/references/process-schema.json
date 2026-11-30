@@ -46,8 +46,8 @@
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "input": {
-      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table"],
-      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; and the research input of ADR 0011, a table: a data file or table with a yes/no question or a target."
+      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period"],
+      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and two that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, and period, a period that closes on a platform, such as its monthly review."
     },
     "cost": {
       "type": "object",

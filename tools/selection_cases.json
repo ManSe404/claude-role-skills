@@ -128,6 +128,10 @@
   {"id": "sr-model-za-churn", "prompt": "da li nam treba model za churn", "expect": ["plan"]},
   {"id": "en-short-eda-table", "prompt": "do an EDA of this table", "expect": ["plan"]},
   {"id": "en-short-churn-model", "prompt": "do we need a model for churn", "expect": ["plan"]},
+  {"id": "sr-palo-nocno-punjenje", "prompt": "noćno punjenje podataka je palo, evo run zapisa", "expect": ["plan"]},
+  {"id": "sr-mesecni-pregled-platforme", "prompt": "mesečni pregled platforme podataka", "expect": ["plan"]},
+  {"id": "en-short-load-failed", "prompt": "the nightly load failed", "expect": ["plan"]},
+  {"id": "en-short-close-the-month", "prompt": "close the month on the data platform", "expect": ["plan"]},
   {"id": "run-approved-plan", "prompt": "The plan in this run folder has been approved. Carry it out step by step and give me the report at the end.", "expect": ["run"]},
   {"id": "sr-run-odobren-plan", "prompt": "plan je odobren, izvrši ga korak po korak", "expect": ["run"]}
 ]

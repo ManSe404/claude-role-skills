@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: "pages/**/*.json"
+path: "pages/**/platform-month-*.json"
 exists: true
 ---
