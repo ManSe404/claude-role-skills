@@ -623,8 +623,8 @@
     ],
     "not_covered": [
      {
-      "en": "Changing code other than a bug fix or an infrastructure change: the executor skills `implement`, `write-tests`, `write-docs` and `upgrade-deps` are planned (roadmap phase 5); `fix` writes a bug's fix and `iac-change` a change to infrastructure code.",
-      "sr": "Menjanje koda osim ispravke greške ili izmene infrastrukture: izvršne veštine `implement`, `write-tests`, `write-docs` i `upgrade-deps` su planirane (roadmap, faza 5); `fix` piše ispravku greške, a `iac-change` izmenu koda infrastrukture."
+      "en": "Changing documents or dependencies: the executor skills `write-docs` and `upgrade-deps` are planned (roadmap phase 5); `fix` writes a bug's fix, `implement` a task ticket, `write-tests` the first tests and `iac-change` a change to infrastructure code.",
+      "sr": "Menjanje dokumenata ili zavisnosti: izvršne veštine `write-docs` i `upgrade-deps` su planirane (roadmap, faza 5); `fix` piše ispravku greške, `implement` zadatak iz tiketa, `write-tests` prve testove, a `iac-change` izmenu koda infrastrukture."
      }
     ]
    },
@@ -1043,6 +1043,7 @@
   "fix": "report",
   "iac-change": "report",
   "impact": "review",
+  "implement": "report",
   "incident-run": "chain",
   "incident-triage": "incident",
   "llm-eval": "decision",
@@ -1067,7 +1068,8 @@
   "test-gap": "review",
   "threat-model": "review",
   "ticket-split": "report",
-  "trace-review": "review"
+  "trace-review": "review",
+  "write-tests": "report"
  },
  "legend": [
   {

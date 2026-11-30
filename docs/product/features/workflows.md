@@ -1,6 +1,6 @@
 # Workflows
 
-The home of the process system, its eleven process templates, and seven process chains over the skills of the other
+The home of the process system, its twelve process templates, and seven process chains over the skills of the other
 packs. Install it as `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
@@ -130,7 +130,23 @@ person's ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-br
 [ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). Its report is Markdown only, and the fix's chapter is the pull
 request's description.
 
-The eleventh template is `cloud-fix`, execution at the task level, and the second that changes code: the findings of a
+The eleventh template is `deliver-feature`, execution at the task level: it builds one task ticket of an approved
+feature. A template holds no loop over a feature's tasks, code changes only at the task level, and a run ends in one
+report ([ADR 0011](../../adr/0011-two-axes-family-and-level.md),
+[ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)), so the feature is delivered one run per task: the
+planner starts a `deliver-feature` run for each ticket of the feature's plan (the `work-items.json` of its
+`plan-feature` run), in `ticket-split`'s order, the next once the task it builds on is merged. The executor
+`implement` checks the ticket's level and the boundary it crosses again, writes the change and a test for each
+acceptance criterion on `run/<run-id>`, and commits; the repository's checks gate it, `change-review` reviews the diff
+with its verdict as the second gate, and after the merge approval the runner pushes and opens the pull request with
+the commands in implement's record. Its report is Markdown only.
+
+The executor `write-tests`, which writes the first tests of a `test-gap` record and leaves a test that fails today
+failing, as a bug candidate for `bug-hunt`, is in no template: `ship-change` writes into no branch (its do phase names
+it for the tests a change lacks, on a run branch of their own), and a `bugfix` run stays the smallest fix. It runs
+alone, at the task level.
+
+The twelfth template is `cloud-fix`, execution at the task level, which changes infrastructure code: the findings of a
 cloud review that the person wants carried out in the infrastructure code (`infra-findings`) take `cloud-review`; then
 a scope approval, where the person names the findings to fix; then the executor `iac-change`, which writes those fixes
 into Terraform, Bicep, ARM or CloudFormation on `run/<run-id>` in the run's worktree, checks them with the offline
@@ -141,13 +157,14 @@ the merge approval, after which the runner pushes the branch and opens the pull 
 Nothing is planned or applied against a cloud account; applying the merged change stays the person's. A review
 record of the same commit may stand in for the first step, dropped as a deviation that names it.
 
-The planner picks between the eleven by its rules: `process_check.py list --input <kind> --level <level>` gives the
+The planner picks between the twelve by its rules: `process_check.py list --input <kind> --level <level>` gives the
 template that answers that kind at that level (`repository`, `period` and `brief` at architecture, `request` and
 `work-item` at epic and feature, `table` at feature, `diff`, `stack-trace` (a bug fix), `alert` (an incident),
-`run-records` and `infra-findings` (a cloud fix) at task) and what to do with it, `choice`: `rule` takes a template in the
+`run-records`, `work-item` (a task ticket, `deliver-feature`) and `infra-findings` (a cloud fix) at task) and what to do
+with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All eleven are drafts until
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). All twelve are drafts until
 their evals pass, so today every choice by rule is a proposal the person confirms.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
@@ -156,7 +173,7 @@ approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
 it is fixed, and a step record is refused while the plan waits.
 
-What waits: every step of the eleven templates writes a record and adds it to the run; a step whose skill writes a
+What waits: every step of the twelve templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
 proposes a new run instead; the workflow script stops at the merge approval, so the push and the pull request of a run

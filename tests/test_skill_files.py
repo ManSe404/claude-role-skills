@@ -77,6 +77,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/feature-spec",
         "software-engineering/fix",
         "software-engineering/impact",
+        "software-engineering/implement",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
         "software-engineering/release",
@@ -84,6 +85,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/test-gap",
         "software-engineering/threat-model",
         "software-engineering/ticket-split",
+        "software-engineering/write-tests",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
         "workflows/data-incident",
@@ -267,6 +269,8 @@ def test_the_executors_are_the_skills_built_so_far() -> None:
     assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == [
         "cloud-architect/iac-change",
         "software-engineering/fix",
+        "software-engineering/implement",
+        "software-engineering/write-tests",
     ]
 
 
