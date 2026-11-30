@@ -24,6 +24,7 @@ crossing, not each box: a threat lives where something crosses.
 | `service-to-service` | S T I E | whether the callee can tell the caller from anyone else on the network, and what the call can make it do |
 | `to-store` | T I D E | the credentials (shared or per deployable), what that user may do, whether the store is reachable from outside |
 | `to-queue`, `from-queue` | S T R I D | who may publish, whether a consumer validates a message before acting, poison messages, the queue's credentials |
+| `polled` | S T R I D E | who may write the table, drop a file in the folder or serve what a scheduled job pulls; whether the worker checks a job or a file before acting on it (a path it opens, a size, a type); a poison job retried without end |
 | `to-outside` | S T I D | TLS and certificate checks, what data leaves, whether the answer is trusted to change state, timeouts |
 | `command-line` | T E | who runs it, with which rights, and whether its arguments reach a shell, a path or a query |
 

@@ -12,7 +12,7 @@ from typing import Any
 
 import jsonschema
 import pytest
-from conftest import ALL_SKILLS, PAGE_SKILLS, RECORD_SKILLS, ROOT, SECTION_LINE, SECTION_SKILLS, load
+from conftest import ALL_SKILLS, PAGE_SKILLS, RECORD_SKILLS, ROOT, SECTION_LINE, SECTION_SKILLS, WRAPPER_SKILLS, load
 
 render = load(ROOT / "shared" / "render_page.py")
 SCHEMA = json.loads((ROOT / "shared" / "page-schema.json").read_text(encoding="utf-8"))
@@ -192,6 +192,26 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
     assert "PAGE.json --check" not in text, "it writes no page, so it checks none"
     assert not (skill / "references" / "example.json").exists()
     assert (skill / "references" / "record-format.md").is_file()
+
+
+def test_a_wrapper_skill_starts_the_planner_and_writes_nothing_of_its_own() -> None:
+    """take-over starts the planner with the architecture assessment, whose eval passed (ADR 0017); the onboarding guide
+    the template does not write follows the report as a docs-draft run of its own."""
+    assert [f"{s.parent.parent.name}/{s.name}" for s in WRAPPER_SKILLS] == ["workflows/take-over"]
+    for skill in WRAPPER_SKILLS:
+        text = (skill / "SKILL.md").read_text(encoding="utf-8")
+        assert not re.findall(r"^(Page archetype|Section template):", text, re.M)
+        assert "record_check.py" not in text and "render_page.py" not in text
+        assert sorted(p.name for p in skill.rglob("*") if p.is_file()) == ["SKILL.md", "guard.py"]
+    text = (ROOT / "plugins" / "workflows" / "skills" / "take-over" / "SKILL.md").read_text(encoding="utf-8")
+    for words in (
+        "`plan`",
+        "/workflows:plan architecture-assessment",
+        "--chosen-by name",
+        "`docs-draft`",
+        "onboarding",
+    ):
+        assert words in text, words
 
 
 def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far() -> None:

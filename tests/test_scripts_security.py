@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import build_fixture
 import pytest
 from conftest import ROOT, SKILLS, load, make_repo, run_json
 
@@ -221,6 +222,36 @@ def test_kubernetes_and_dockerfile_ports(tmp_path: Path) -> None:
     assert kinds == [("dockerfile EXPOSE", False), ("dockerfile EXPOSE", False), ("kubernetes Ingress", True),
                      ("kubernetes Service LoadBalancer", True)]  # fmt: skip
     assert out["routes"] == []  # test files are no entry points
+
+
+def test_the_pollers_say_what_input_a_worker_pulls(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo", {
+        "worker.py": 'row = conn.execute("SELECT id, payload FROM job_queue ORDER BY id LIMIT 1").fetchone()\n',
+        "listen.py": 'cur.execute("LISTEN new_orders")\n',
+        "intake.py": "for path in Path(settings.inbox).iterdir():\n    handle(path)\n",
+        "pull.py": "schedule.every(10).minutes.do(pull_rates)\n",
+        "store.py": "from jobs import run\nrows = db.execute('SELECT * FROM chunks')\n# SELECT id FROM jobs\n",
+        "tests/test_worker.py": 'conn.execute("SELECT id FROM jobs")\n',
+    })  # fmt: skip
+    out = run_json(ENTRY, str(repo))
+    assert [(p["file"], p["line"], p["kind"], p["name"]) for p in out["pollers"]] == [
+        ("intake.py", 1, "folder", None),
+        ("listen.py", 1, "table", "new_orders"),
+        ("pull.py", 1, "schedule", None),
+        ("worker.py", 1, "table", "job_queue"),
+    ]
+    assert out["counts"]["pollers"] == 4 and out["consumers"] == [] and out["routes"] == []
+
+
+def test_the_surface_draws_the_table_a_worker_polls(tmp_path: Path) -> None:
+    """acme-index takes no request and consumes no broker, but its worker takes its jobs from a table of the tenant's
+    SQLite file: whoever can write that file decides which path the worker parses."""
+    build_fixture.build("acme-index", tmp_path / "acme-index")
+    out = run_json(SURFACE, str(tmp_path / "acme-index"))
+    [polled] = [b for b in out["boundaries"] if b["kind"] == "polled"]
+    assert (polled["from"], polled["to"]) == ("table jobs", "acme-index")
+    assert polled["evidence"] == [{"file": "src/acme_index/worker.py", "line": 71}]
+    assert out["entry_points"]["pollers"][0]["name"] == "jobs"
 
 
 # ---------------------------------------------------------------------------- security_scan.py

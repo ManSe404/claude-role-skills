@@ -3,7 +3,7 @@
   "run": "2026-11-30-0910-source-contract",
   "step": "01",
   "skill": "source-contract",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "started": "2026-11-30T09:10:00+01:00",
   "ended": "2026-11-30T09:38:00+01:00",
   "input": {

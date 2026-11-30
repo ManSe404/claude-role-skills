@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: "pages/**/take-over-*.json"
+path: "pages/**/00-plan.json"
 exists: true
 ---

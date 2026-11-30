@@ -1,7 +1,8 @@
 # Workflows
 
-The home of the process system, its fourteen process templates, and seven process chains over the skills of the other
-packs. Install it as `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
+The home of the process system, its fourteen process templates, `take-over`, which starts the planner with the
+architecture assessment, and six process chains over the skills of the other packs. Install it as
+`workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
 ## The process system
@@ -22,7 +23,7 @@ The first template is `architecture-assessment`, the pilot ([roadmap](../../road
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
 `cloud-review` and `ai-review` when the repository holds SQL or notebooks, infrastructure code or calls to a language
 model (through an SDK or framework, over plain HTTP to a model API, or as an agent started as a program), and `security-audit` and then `threat-model` when it takes outside input (routes or a server, a queue consumer,
-a published port or cloud ingress); the planner checks those conditions on the repository's files and records a step
+a table a worker takes its jobs from, a watched or drop folder, a scheduled job, a published port or cloud ingress); the planner checks those conditions on the repository's files and records a step
 it drops with the reason. It is read-only, so it has no gates, and its one approval is the plan. Its report has the
 assessment base with services, development and security sections, and data, cloud or AI when the repository has
 them; the security section names the security review or the threat model when a run did not use it.
@@ -214,6 +215,17 @@ holds the plan and the steps that wrote records; a step cannot yet be inserted i
 proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and only `architecture-assessment` has passed its eval, so the catalogue holds one template and the planner's rules propose rather than choose until it holds three ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
 [ADR 0017](../../adr/0017-gates-approvals-and-evals.md)).
 
+## Take-over
+
+| Workflow | Use it when | What it does |
+|---|---|---|
+| [take-over](../../../plugins/workflows/skills/take-over/SKILL.md) | a repository arrives that the team must own | starts the planner, `/workflows:plan architecture-assessment <repo>`, which shows the plan with its cost and waits for the yes; `run` carries the plan out and ends in one report; after the report, take-over names the onboarding guide, which the template does not write, as a `docs-draft` run of its own and starts it only on the person's yes |
+
+It is a wrapper skill: it writes no page and no record of its own. Until the architecture assessment passed its eval
+it was a chain of five steps (codebase-map, code-audit, dependency-audit, test-gap, docs-draft) that ended in a chain
+page. Its eval case, `take-over-starts-the-plan`, checks that it starts the planner, that the plan is drafted and
+shown and that no step runs before the yes; it has not run yet.
+
 ## The chains
 
 Each chain is a skill that runs fixed steps, each step reading the previous step's page, and ends in one page that
@@ -221,7 +233,6 @@ says what was found and whether the chain is done.
 
 | Workflow | Use it when | It runs, in order |
 |---|---|---|
-| [take-over](../../../plugins/workflows/skills/take-over/SKILL.md) | a repository arrives that the team must own; the architecture assessment template now covers its first four steps and more | codebase-map, code-audit, dependency-audit, test-gap, docs-draft, each on records |
 | [ship-change](../../../plugins/workflows/skills/ship-change/SKILL.md) | a branch is ready to be checked, fixed and documented; its template now exists | impact, change-review, bug-hunt when a test fails, docs-draft, each on records |
 | [incident-run](../../../plugins/workflows/skills/incident-run/SKILL.md) | an alert fires and the team wants triage, cause, fix and write-up; its template now exists | incident-triage, bug-hunt, change-review, postmortem, each on records |
 | [data-incident](../../../plugins/workflows/skills/data-incident/SKILL.md) | a scheduled load failed; its template now exists | pipeline-incident, source-contract when the source changed, data-quality after the rerun, each on records |
@@ -232,7 +243,7 @@ says what was found and whether the chain is done.
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
-as for a process run). A step whose skill writes records, every step of the seven chains, has no page:
+as for a process run). A step whose skill writes records, every step of the six chains, has no page:
 `chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
 two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
 `solution-blueprint` joins those records: `join_facts.py` reads the step records in the pages folder's runs, their
@@ -249,9 +260,8 @@ above), not the chains.
 Each chain becomes a template as its process is rebuilt, and stays a skill until then
 ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); the `model-build`, `data-incident`,
 `platform-month`, `ship-change`, `incident-run` and `new-solution` chains give way to their templates, which exist, once each
-template's eval passes. `take-over` stays a chain until the architecture assessment's eval passes: the template runs
-its first four steps and more but not the onboarding guide, so it then becomes a thin wrapper that starts the planner
-with `architecture-assessment`, and the guide follows the report as a `docs-draft` run of its own. Every step has
+template's eval passes. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
+starts the planner with that template (above). Every step has
 moved from pages to records, and the report renderer draws one report per run. See the [roadmap](../../roadmap.md#phases), its list of what is left for the owner, and the
 [glossary](../glossary.md).
 

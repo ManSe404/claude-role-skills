@@ -51,7 +51,8 @@ A process system built on the role skills. The role packs stay; they become the 
   one schema, in a run folder outside the repository, with what it read, what it found, what it changed and what
   should come next. A process ends in one report that a script renders from the records, with a short summary by the
   model: Markdown, and HTML at the architecture and epic level. Every skill of the ten role packs writes a record,
-  run in a process or alone; only the seven chains still end in a chain page, until their templates' evals pass.
+  run in a process or alone; only the six chains still end in a chain page, until their templates' evals pass
+  (`take-over` now starts the planner with the architecture assessment).
   ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md),
   [ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
   [ADR 0014](../adr/0014-reports-are-rendered-from-records.md))

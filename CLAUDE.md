@@ -5,7 +5,7 @@ the skills, each skill writes a step record, and the process ends in one report 
 fourteen templates, one in the catalogue, and what is still open in `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the
-process templates and the chains over all the others).
+process templates, `take-over` and the chains over all the others).
 `docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
 planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
 written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
@@ -19,7 +19,7 @@ written before each pack was built are no longer in the repository; they are rea
   `ai_inventory.py`, `data_profile.py`, `sql_inventory.py`, `measure.py`, `model_stats.py`, `guard.py`, `code_graph.py` (copied
   with `js_aliases.py`, the JavaScript path aliases it and `codebase-map`'s `imports.py` follow), `containers.py`,
   `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
-  `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, ports and command lines;
+  `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, the tables, folders and schedules a worker polls, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
 `chain_status.py`, `doc_check.py`,
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
@@ -77,8 +77,9 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
   the report is rendered from the records (ADRs 0010, 0012, 0014, 0022). The planner (`plan`) and the runner (`run`)
-  write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A new
-  block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
+  write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A wrapper
+  skill (a line `Wrapper skill:` after the job, as `take-over`) starts another skill and writes neither a page nor a
+  record. A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.
 - Moving a skill to records follows "Moving a skill to records" in `shared/record-format.md`, as the ten
   steps of the architecture assessment did: the Output section becomes the section template (`` Section template: `<archetype>` `` and what
   `section` holds), the last steps give the two ways to run in the words given there (in a process: add the record

@@ -9,17 +9,17 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.4.28 | 21 | nothing |
-| [ai-architect](#ai-architect) | 0.2.19 | 4 | nothing |
-| [ai-engineering](#ai-engineering) | 0.1.4 | 4 | nothing |
-| [data-architect](#data-architect) | 0.2.18 | 4 | nothing |
-| [data-engineer](#data-engineer) | 0.1.14 | 7 | nothing |
-| [software-architect](#software-architect) | 0.3.20 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.2.20 | 4 | nothing |
-| [solutions-architect](#solutions-architect) | 0.2.18 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
-| [data-analyst](#data-analyst) | 0.2.16 | 4 | nothing |
-| [data-scientist](#data-scientist) | 0.2.16 | 5 | nothing |
-| [workflows](#workflows) | 0.1.30 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
+| [software-engineering](#software-engineering) | 0.4.29 | 21 | nothing |
+| [ai-architect](#ai-architect) | 0.2.20 | 4 | nothing |
+| [ai-engineering](#ai-engineering) | 0.1.5 | 4 | nothing |
+| [data-architect](#data-architect) | 0.2.19 | 4 | nothing |
+| [data-engineer](#data-engineer) | 0.1.15 | 7 | nothing |
+| [software-architect](#software-architect) | 0.3.21 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.2.21 | 4 | nothing |
+| [solutions-architect](#solutions-architect) | 0.2.19 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
+| [data-analyst](#data-analyst) | 0.2.17 | 4 | nothing |
+| [data-scientist](#data-scientist) | 0.2.17 | 5 | nothing |
+| [workflows](#workflows) | 0.1.31 | 9 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`, and every skill that draws a page also `shared/chain_status.py` and `shared/render_page.py` (a skill whose page column says `record` writes step records instead, with its section template in brackets, and the report of the run draws its part; `none` writes the plan or the run's summary). The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, lets its changes through only in the run's worktree and refuses a push (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
 
@@ -154,7 +154,7 @@ Five skills for data scientists: ds-frame, ds-explore, ds-dataset, ds-evaluate a
 
 ## workflows
 
-The process system and seven process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, deliver-feature, dependency-upgrade (one wave of a dependency audit) and cloud-fix (infrastructure code), whose runs change code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. The chains, each step reading the previous step's page or record: take-over, ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
+The process system, take-over and six process chains over the skills of the other packs. plan sets a task's level and process template by written rules and writes the plan for the person's yes; run carries an approved plan out, each step in its own subagent, and ends in one report; a prompt hook nudges plain requests toward plan. The templates are architecture-assessment, model-build, data-incident, platform-month, ship-change, incident-run, new-solution, plan-feature and plan-epic, which end in the item file on the run's branch, bugfix, deliver-feature, dependency-upgrade (one wave of a dependency audit) and cloud-fix (infrastructure code), whose runs change code, and document-repo, the whole docs set on its own branch; plan picks one by the kind of input and the level, and starts a draft on the person's yes. take-over starts plan with architecture-assessment and, after the report, offers the onboarding guide as a docs-draft run. The chains, each step reading the previous step's record: ship-change, incident-run, data-incident, new-solution, platform-month and model-build. Installing this pack installs every other pack.
 
 | Skill | What it does | When to use it | Page | Own scripts | Other shared copies | Guard |
 |---|---|---|---|---|---|---|
@@ -166,7 +166,7 @@ The process system and seven process chains over the skills of the other packs. 
 | [platform-month](../../plugins/workflows/skills/platform-month/SKILL.md)<br>`/workflows:platform-month [platform repo and month]` | Runs the monthly review of a data platform in one chain, data-quality, data-cost and data-product for the tables that gained consumers, and ends in one page that says what to stop, what to fix and who decides. | Use when a month closes on a data platform and the team wants quality, cost and the served tables checked in one go. One of those alone goes to its own skill. | `chain` | none | none | pre |
 | [run](../../plugins/workflows/skills/run/SKILL.md)<br>`/workflows:run [run folder]` | Carries out an approved plan of a process run, each step in its own subagent with the records it reads, adds every record to the run folder, runs the gates and ends in one report. | Use when a run's plan is approved and must be carried out, usually as /workflows:run with the run folder. It never plans; a blocked step or a gate failed three times goes back to the planner. | `none` | none | `doc_check.py`, `gates.py`, `mission_from_plan.py`, `process_check.py`, `profile.py`, `record_check.py`, `render_page.py`, `report.py`, `run_folder.py`, `tracker.py`, `worktree.py` | pre |
 | [ship-change](../../plugins/workflows/skills/ship-change/SKILL.md)<br>`/workflows:ship-change [branch or diff]` | Takes a change from branch to mergeable in one chain, impact, change-review, bug-hunt when a test fails, and docs-draft for the changelog, each reading the previous record, and ends in one page that says whether it can merge. | Use when a branch is ready and must be checked, fixed and documented before it merges. A review alone goes to change-review. | `chain` | none | none | pre |
-| [take-over](../../plugins/workflows/skills/take-over/SKILL.md)<br>`/workflows:take-over [repo]` | Owns a repository you did not write in one chain, codebase-map, code-audit, dependency-audit, test-gap and docs-draft, each step reading what the previous ones wrote, and ends in one page that says what was found and whether the chain is done. | Use when a repository arrives that the team must own, before changing it. One of those jobs alone goes to its own skill. | `chain` | none | none | pre |
+| [take-over](../../plugins/workflows/skills/take-over/SKILL.md)<br>`/workflows:take-over [repo]` | Owns a repository you did not write in one run, starting the planner with the architecture assessment (codebase-map, code-audit, dependency-audit, test-gap and more), which ends in one report, then offers docs-draft's onboarding guide. | Use when a repository arrives that the team must own, before changing it. One of those jobs alone goes to its own skill. | `none` | none | none | pre |
 
 ## How to regenerate
 
