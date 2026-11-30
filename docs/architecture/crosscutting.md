@@ -20,13 +20,17 @@ During the turn in which the skill was invoked:
     `awk` and the like. The skill's scripts print counts instead.
   - E-mail addresses, IBANs and JMBGs are removed from shell and Read output before Claude sees them.
   - A Write or Edit that would put one on a page is refused.
-- **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix` so far).**
+- **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix` and `iac-change` so far).**
   An executor asks nothing per change ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)),
   so its guard decides by place instead of asking:
   - a Write or Edit, and a shell command that changes files, git or the installed packages, pass inside a run's
     worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` (the default and the form of a run id from `worktree.py`
     beside the guard), the pages folder or a temp folder, and are refused anywhere else, your own working copy
     among them;
+  - a cloud command line (`az`, `aws`, `gcloud`, `kubectl`, `pulumi` and the like), `terraform` or `tofu` `plan`,
+    `apply`, `import`, `state` and the like, and a read of state, variable or parameter files or of the credential
+    folders in the home folder (`~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.terraform.d`, `~/.kube`) are refused:
+    an executor never touches a cloud account, and applying a merged change is yours;
   - a `git push`, every `gh` call that talks to GitHub, and the git commands that leave or rewrite the branch
     (merge, rebase, pull, switch, branch, tag, worktree, `checkout -b`) are refused wherever they run: the runner
     pushes and opens the pull request after your merge approval
