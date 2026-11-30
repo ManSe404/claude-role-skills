@@ -58,11 +58,13 @@ in [adr/](adr/).
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
 where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](adr/0017-gates-approvals-and-evals.md)). No eval has run yet, so all fourteen are drafts.
+[ADR 0017](adr/0017-gates-approvals-and-evals.md)). `architecture-assessment` passed its eval on 2026-11-30 and is in
+the catalogue; the other thirteen are drafts. With fewer than three in the catalogue, the planner still proposes it
+and the person's yes starts it by name.
 
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
-| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | draft; piloted on a fixture and a personal repository |
+| `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: eval three of three on 2026-11-30; piloted on a fixture and a personal repository |
 | `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | draft |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | draft |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | draft |
@@ -153,7 +155,7 @@ Partial. The first process built end to end on the new model, an assessment on t
 run planned with `plan`, approved and carried out by `run`, one subagent per step, ending in a report that passed its
 checks (problem and approach first; services, development, security and AI sections; security naming what the run
 did not cover; the Mermaid diagrams pass `doc_check.py`). The defects the pilot found and its follow-ups are fixed.
-Missing: the run on a work repository and the eval, both the owner's (below); a run with `security-audit` and
+Its eval passed three runs out of three on 2026-11-30. Missing: the run on a work repository, the owner's (below); a run with `security-audit` and
 `threat-model`, which joined the template after both pilot plans were approved; step tokens under the workflow
 script, whose agents return no usage (`run` writes them with `run_folder.py cost`); and evals that cannot read their
 answers in the skill's example, made from the same fixture ([guides/testing.md](guides/testing.md#open)).
@@ -197,12 +199,12 @@ answers in the skill's example, made from the same fixture ([guides/testing.md](
 
 ### Phase 4: more processes, then the planner's choice
 
-Partial: fourteen templates exist and the planner picks between them by its rules; none is in the catalogue, because
-no eval has run, so every choice is still the person's. Each template's steps, gates and approvals are in its TOML
-file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` stays a
-chain until the architecture assessment's eval passes: the template does not write the onboarding guide, so the
-chain then becomes a thin wrapper that starts the planner with `architecture-assessment`, the guide following as a
-`docs-draft` run.
+Partial: fourteen templates exist and the planner picks between them by its rules; one, `architecture-assessment`, is
+in the catalogue, and until three are, every choice is still the person's. Each template's steps, gates and approvals are in its TOML
+file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is still a
+chain: the architecture assessment's eval has passed, so the chain is next to become a thin wrapper that starts the
+planner with `architecture-assessment`, the guide following as a `docs-draft` run (the template does not write the
+onboarding guide). That changes the chain's page, its example and its eval case, so it is a change of its own.
 
 1. **software-engineering, phase 2 and 3.** Replaced and not planned: the planner takes the place of the
    `engineering-lead` orchestrator; the connectors (reading first, posting last) stay a plan in the
@@ -259,8 +261,9 @@ takes; none needs code first.
    ```
 
    A template whose case passes three runs out of three moves from `status = "draft"` to `status = "catalogue"` in its
-   TOML file, in a pull request that names the results (kept outside the repository). The first run also settles
-   phase 2, item 4. The executors' own cases run per pack the same way (`plugins/software-engineering`,
+   TOML file, in a pull request that names the results (kept outside the repository). Done for
+   `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
+   reply); the other thirteen wait. The first run also settled phase 2, item 4. The executors' own cases run per pack the same way (`plugins/software-engineering`,
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
 2. **The architecture-assessment pilot on a work repository**, from the work account, read only, as the pilot ran on
    the fixture and the personal repository (phase 2). Its report and findings stay with the owner, outside this
