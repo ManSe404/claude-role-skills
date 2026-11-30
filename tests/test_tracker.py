@@ -297,6 +297,45 @@ def test_the_ids_are_written_back_to_the_item_file(tmp_path: Path, fakes: Fakes,
     assert result["item_file"] == {"file": ITEM_FILE, "changed": True, "written": ["writer", "plan-calls", "write-ids"]}
 
 
+def test_links_later_writes_the_items_and_links_fills_the_file_on_the_run_branch(
+    tmp_path: Path, fakes: Fakes, repo: Path
+) -> None:
+    """ADR 0013: the item file reaches the repository through write-docs on the run's branch, after the level yes.
+    apply --links-later runs before it, with no item file in --repo; links fills the file afterwards and calls nothing."""
+    text = (repo / ITEM_FILE).read_text(encoding="utf-8")
+    (repo / ITEM_FILE).unlink()
+    fakes.answer(gh_answers())
+    plan = write_plan(tmp_path, github_plan())
+    profile = write_profile(tmp_path)
+    code, result = fakes.run("apply", plan, "--repo", repo, "--profile-json", profile, "--approved-by", "Ana")
+    assert code == 1 and "is not a file in the repository" in result["problems"][0]  # without the flag: refused
+    code, result = fakes.run(
+        "apply", plan, "--repo", repo, "--profile-json", profile, "--approved-by", "Ana", "--links-later"
+    )
+    assert code == 0, result
+    assert result["item_file"] == {"file": ITEM_FILE, "changed": False, "written": [], "later": True}
+    assert not (repo / ITEM_FILE).exists()
+    fakes.forget()
+    code, result = fakes.run("links", plan, "--repo", repo)
+    assert code == 1 and "is not a file in the repository" in result["problems"][0]
+    worktree = tmp_path / "worktree"
+    (worktree / "docs" / "product" / "features").mkdir(parents=True)
+    (worktree / ITEM_FILE).write_text(text, encoding="utf-8")  # write-docs wrote the approved file
+    code, result = fakes.run("links", plan, "--repo", worktree)
+    assert code == 0, result
+    assert result["item_file"]["changed"] and result["item_file"]["written"] == ["writer", "plan-calls", "write-ids"]
+    filled = (worktree / ITEM_FILE).read_text(encoding="utf-8")
+    assert "Tracker: [#1](https://github.com/example-user/tool/issues/1)." in filled
+    assert fakes.calls() == [], "links reads the state file and calls nothing"
+
+
+def test_links_with_nothing_recorded_changes_nothing(tmp_path: Path, fakes: Fakes, repo: Path) -> None:
+    plan = write_plan(tmp_path, github_plan())
+    code, result = fakes.run("links", plan, "--repo", repo)
+    assert code == 0 and result["item_file"]["changed"] is False and "nothing is recorded" in result["note"]
+    assert (repo / ITEM_FILE).read_text(encoding="utf-8") == ITEM_TEXT
+
+
 def test_apply_on_azure_devops_uses_the_type_mapping(tmp_path: Path, fakes: Fakes, repo: Path) -> None:
     created = [{"stdout": json.dumps(work_item(n))} for n in (101, 102, 103)]
     fakes.answer(

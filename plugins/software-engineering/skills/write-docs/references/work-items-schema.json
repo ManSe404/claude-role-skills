@@ -1,0 +1,95 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/ManSe404/claude-role-skills/shared/work-items-schema.json",
+ "title": "Work-item plan",
+ "description": "The plan of work items the model writes and the person approves, and the input of tracker.py (ADR 0021). The items are epics, features and tasks (the architecture level has no work item, ADR 0016), each with the rule that set its level (ADR 0020). tracker.py checks a plan against this schema with record_check.py's validator, then what the schema cannot say: unique keys, a parent of a higher level, a task body that passes doc_check.py --template task-ticket with the title as its H1, and an item file with a Plan table.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "item_file",
+  "items"
+ ],
+ "properties": {
+  "item_file": {
+   "description": "The epic or feature file the ids are written back to, relative to the repository root: docs/product/features/<item>.md. Its Plan table gets a link per child.",
+   "type": "string",
+   "minLength": 1
+  },
+  "item_key": {
+   "description": "The key of the item the file describes: its link goes to the file's `Tracker:` line, not into its Plan table. Left out when every item is a child in the table.",
+   "$ref": "#/$defs/key"
+  },
+  "items": {
+   "description": "The work items, in any order: tracker.py writes parents first.",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/item"
+   }
+  }
+ },
+ "$defs": {
+  "key": {
+   "description": "A short name for the item, unique in the plan, that parent and item_key refer to.",
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]*$"
+  },
+  "item": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "level",
+    "title",
+    "body",
+    "labels",
+    "level_rule"
+   ],
+   "properties": {
+    "key": {
+     "$ref": "#/$defs/key"
+    },
+    "level": {
+     "description": "The level; the profile's tracker.types gives the tracker's label or type for it (ADR 0025).",
+     "enum": [
+      "epic",
+      "feature",
+      "task"
+     ]
+    },
+    "title": {
+     "description": "The title: verb and what for a task (ADR 0016).",
+     "type": "string",
+     "minLength": 1
+    },
+    "body": {
+     "description": "Markdown from the templates of the repository standard; a task's starts with its title as the H1 and passes doc_check.py --template task-ticket. The H1 leaves the body when it is sent.",
+     "type": "string",
+     "minLength": 1
+    },
+    "parent": {
+     "description": "The key of the parent item, of a higher level: a task's feature, a feature's epic.",
+     "$ref": "#/$defs/key"
+    },
+    "labels": {
+     "description": "Labels beyond the level's own, such as arhitektura on an epic an architecture decision made; tags in Azure DevOps.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "level_rule": {
+     "description": "The rule that set the level (ADR 0020); a body that does not quote it gets it as a last line.",
+     "type": "string",
+     "minLength": 1
+    },
+    "id": {
+     "description": "The item exists in the tracker already: its issue number on GitHub, its work item id in Azure DevOps. It is neither created nor linked; its children are linked to it.",
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  }
+ }
+}
