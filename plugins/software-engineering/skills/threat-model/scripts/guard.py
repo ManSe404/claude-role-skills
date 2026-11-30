@@ -12,9 +12,10 @@ Only during the turn in which Claude invoked the skill:
 - Changes need the user's click. A Write, Edit or NotebookEdit outside the pages folder, a temp folder or the skill's
   own page file, and a shell command that changes files, git or the installed packages, make Claude Code ask the user.
 - Going online needs the user's click: WebFetch, WebSearch, and shell commands that reach the network (curl, wget, git
-  fetch, pull or clone, gh, az, aws, gcloud, terraform init or plan, dependency audits, any `--online` flag). Every gh
-  subcommand talks to GitHub except `gh help`, `gh version`, `gh completion` and a help or version flag, so only those
-  pass.
+  fetch, pull or clone, gh, az, aws, gcloud, terraform init or plan, dependency audits, the lock and install commands
+  that reach a package index, such as uv lock, npm install or poetry lock, unless they carry `--offline`, and any
+  `--online` flag). Every gh subcommand talks to GitHub except `gh help`, `gh version`, `gh completion` and a help or
+  version flag, so only those pass.
 - With `personal` (the data skills): reading a data file whose header names a personal column with Read, cat, head and
   the like is refused, because the skill's scripts print counts instead; e-mail addresses, IBANs and JMBGs are removed
   from shell and Read output before Claude sees them; a Write or Edit that would put one on a page is refused.
@@ -25,7 +26,9 @@ worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, ADR 0019), the pages folder or
 anywhere else, the person's own working copy among them. A git push, every gh call that talks to GitHub, and the git
 commands that leave or rewrite the run's branch (merge, rebase, pull, switch, branch, tag, worktree, checkout -b) are
 refused wherever they run: the runner pushes and opens the pull request after the person's merge approval (ADR 0017).
-Going online otherwise asks, as for every skill. The worktree root's variable and default and the form of a run id come
+A change outside the worktree is refused before anything else is weighed. Going online otherwise asks, as for every
+skill: a lock tool that reaches the package index (uv lock, npm install --package-lock-only) asks even in the
+worktree, so the network stays opt-in. The worktree root's variable and default and the form of a run id come
 from worktree.py beside this script, the one place that names them.
 
 After the user's next message the guard steps aside, so what a skill does "after the yes" runs under the normal
@@ -90,6 +93,16 @@ INSTALLERS = {
     ("brew", "install"), ("cargo", "install"), ("go", "install"), ("go", "get"), ("dotnet", "add"),
 }  # fmt: skip
 TERRAFORM_ONLINE = {"init", "plan", "apply", "refresh", "import", "destroy", "get", "providers"}
+# The lock and install commands that resolve versions or download packages from a package index; with `--offline`
+# they work from the cache and pass. An executor that updates a lock file (upgrade-deps) asks before each of them.
+LOCK_TOOLS = {
+    ("uv", "lock"), ("uv", "sync"), ("uv", "add"), ("uv", "remove"), ("pip", "install"), ("pip3", "install"),
+    ("pip-compile", ""), ("poetry", "lock"), ("poetry", "update"), ("poetry", "install"), ("poetry", "add"),
+    ("npm", "install"), ("npm", "i"), ("npm", "ci"), ("npm", "update"), ("pnpm", "install"), ("pnpm", "update"),
+    ("pnpm", "add"), ("yarn", "install"), ("yarn", "add"), ("yarn", "up"), ("cargo", "update"),
+    ("cargo", "generate-lockfile"), ("go", "get"), ("bundle", "lock"), ("bundle", "update"),
+    ("bundle", "install"), ("composer", "update"), ("composer", "install"), ("dotnet", "restore"),
+}  # fmt: skip
 NETWORK_CODE = re.compile(r"\burllib\.request\b|\brequests\.(get|post|put|head|Session)\b|\bhttp\.client\b|\bsocket\.")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.([A-Za-z]{2,24})\b")
@@ -308,11 +321,17 @@ def pipelines_of(words: list[str], cwd: Path) -> list[list[Simple]]:
 
 
 def command_name(words: list[str]) -> tuple[str, list[str]]:
-    """The program and its arguments, past `VAR=value` assignments, `sudo`, `env`, `command` and `time`."""
+    """The program and its arguments, past `VAR=value` assignments, `sudo`, `env`, `command`, `time` and `timeout`
+    with its options and duration."""
     i = 0
     while i < len(words) and (
-        re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i]) or words[i] in ("sudo", "env", "command", "time", "nohup")
+        re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[i])
+        or words[i] in ("sudo", "env", "command", "time", "nohup", "timeout")
     ):
+        if words[i] == "timeout":
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 2 if words[i] in ("-k", "-s", "--kill-after", "--signal") else 1
         i += 1
     if i >= len(words):
         return "", []
@@ -373,8 +392,12 @@ def change_in(simple: Simple, skill: str, cwd: Path, env: dict[str, str], execut
         if sub in GIT_READ_FORMS and ((not rest and sub != "stash") or (rest and rest[0] in GIT_READ_FORMS[sub])):
             return None
         return f"it runs git {sub}" if sub in GIT_CHANGES or sub == "stash" else None
-    if (name, first) in INSTALLERS or (name == "uv" and first == "pip" and "install" in args):
-        return None if in_worktree else f"it runs {name} {first}"
+    if (
+        (name, first) in INSTALLERS | LOCK_TOOLS
+        or (name, "") in LOCK_TOOLS
+        or (name == "uv" and first == "pip" and "install" in args)
+    ):
+        return None if in_worktree else f"it runs {name} {first}".rstrip()
     if name in ("python", "python3") and args[:3] in (["-m", "pip", "install"], ["-m", "pip", "uninstall"]):
         return None if in_worktree else "it installs packages"
     if name in ("sed", "perl") and any(re.fullmatch(r"-[a-zA-Z]*i.*", a) or a.startswith("--in-place") for a in args):
@@ -427,6 +450,10 @@ def online_in(simple: Simple) -> str | None:
         return f"it runs terraform {first}"
     if name in ("npm", "pnpm", "yarn") and first in ("audit", "view", "outdated"):
         return f"it runs {name} {first}"
+    if ((name, first) in LOCK_TOOLS or (name, "") in LOCK_TOOLS) and "--offline" not in args:
+        return f"it runs {name} {first}".rstrip() + ", which reaches the package index"
+    if name == "uv" and first == "pip" and "install" in args and "--offline" not in args:
+        return "it runs uv pip install, which reaches the package index"
     code = args[args.index("-c") + 1] if "-c" in args and args.index("-c") + 1 < len(args) else ""
     if name in ("python", "python3") and NETWORK_CODE.search(code):
         return "its Python code opens a network connection"
@@ -643,6 +670,9 @@ def pre(
                         f"{why}. The runner runs the record's publish commands after the person's merge approval "
                         "(ADR 0017).",
                     )
+                why = change_in(simple, skill, cwd, env, executor)
+                if why:
+                    return decision("deny", f"{executor_words(skill, env)}: {why}, outside it.")
     for pipeline in pipelines:
         for simple in pipeline:
             why = online_in(simple)
@@ -652,9 +682,7 @@ def pre(
         return decision("ask", f"{yes}: the code in this command opens a network connection. Allow it now?")
     for pipeline in pipelines:
         for simple in pipeline:
-            why = change_in(simple, skill, cwd, env, executor)
-            if why and executor:
-                return decision("deny", f"{executor_words(skill, env)}: {why}, outside it.")
+            why = None if executor else change_in(simple, skill, cwd, env)
             if why:
                 return decision("ask", f"{yes}: {why}. Allow it now?")
     return None
