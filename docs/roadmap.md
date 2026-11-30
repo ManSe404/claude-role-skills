@@ -77,9 +77,8 @@ diagram, this roadmap and the planned rows of the catalogue. The per-pack plans 
    schema version, `record/1`, and a record's `work.rolled_back` says a change was taken back
    ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). The planner writes the plan record;
    `codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review` and
-   `ai-review` write theirs since phase 2, item 1, and so do the `ds-` skills, the data-engineer and data-analyst packs,
-   the rest of software-engineering and `ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model` and
-   `data-map`
+   `ai-review` write theirs since phase 2, item 1, and so do every other skill but the seven workflow chains,
+   `solution-brief` and `solution-blueprint`
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`), checks and adds each record
    (`add`), says where a run stands (`status`), closes it (`close`) and lists a repository's runs (`list`);
