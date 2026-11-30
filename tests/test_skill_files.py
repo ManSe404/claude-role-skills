@@ -76,6 +76,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/feature-spec",
         "software-engineering/fix",
         "software-engineering/impact",
+        "software-engineering/implement",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
         "software-engineering/release",
@@ -83,6 +84,7 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/test-gap",
         "software-engineering/threat-model",
         "software-engineering/ticket-split",
+        "software-engineering/write-tests",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
         "workflows/data-incident",
@@ -260,7 +262,11 @@ def test_every_skill_is_guarded_by_its_own_hook(skill: Path) -> None:
 
 def test_the_executors_are_the_skills_built_so_far() -> None:
     """ADR 0013: the executor skills, roadmap phase 5 item 2; each new one joins this list."""
-    assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == ["software-engineering/fix"]
+    assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == [
+        "software-engineering/fix",
+        "software-engineering/implement",
+        "software-engineering/write-tests",
+    ]
 
 
 @pytest.mark.parametrize("skill", EXECUTOR_SKILLS, ids=[s.name for s in EXECUTOR_SKILLS])
