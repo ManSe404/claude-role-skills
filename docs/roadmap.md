@@ -236,7 +236,7 @@ chain then becomes a thin wrapper that starts the planner with `architecture-ass
    refused; a lock tool's network asked for). Each has an example record from a real run on a fixture, an eval case
    and selection cases. Open: the evals have not run; a profile field that lets `write-tests` mark a failing test
    expected-to-fail needs an ADR, because ADR 0018 fixes the fields; terraform, bicep and cfn-lint have run only as
-   fakes in the tests; no run has changed a real repository
+   fakes in the tests; one run has changed a real repository, a `bugfix` run (below)
    ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
 3. **ai-engineering.** Done: the pack `plugins/ai-engineering/` with `llm-eval`, `error-analysis`, `retrieval-tune`
    and `trace-review`, born on step records, reading eval files, outputs, retrieval logs and trace exports only, on
@@ -273,10 +273,10 @@ takes; none needs code first.
 4. **Decide whether the profile may let `write-tests` mark a failing test expected-to-fail.** ADR 0018 fixes the
    profile's fields, so the decision is a new ADR; until then a test that fails today stays failing and the step waits
    for the person.
-5. **Run a template that changes a real repository for the first time** (`bugfix`, `deliver-feature`,
-   `dependency-upgrade`, `document-repo`, `plan-feature`, `plan-epic`, `incident-run` or `cloud-fix`): the run's
-   branch, its gates, the merge approval, the push and the pull request on a repository of the owner's, which no run
-   has done yet.
+5. **Run a template that changes a real repository for the first time.** Done: a `bugfix` run on a personal
+   repository went from the plan through the run's branch, its gates and the merge approval to the push and an open
+   pull request, whose merge stays the owner's; the defects it met are fixed. The other templates that change a
+   repository have not run on one yet.
 
 ## Versions and release channels
 

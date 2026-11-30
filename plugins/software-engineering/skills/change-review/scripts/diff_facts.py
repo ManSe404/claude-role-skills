@@ -8,7 +8,9 @@ open (`main..`) compares with the working tree. --patch reads a unified diff ins
 text to parse, so symbols and rule hits come from the hunks alone.
 
 What comes out, read-only, standard library only, JSON on stdout:
-- `commits`: the commits in the range
+- `repo`: the repository's name, from its main working tree, so a run's worktree (named by the run id) gives the
+  repository's name and not the run's
+- `commits`: the commits in the range, each with its subject as `message` and the rest as `body`
 - `files`: each changed file with its kind (source, test, config, migration, dependency, ci, docs, other), its
   language, lines added and removed, and its hunks with the line numbers each adds and removes
 - `symbols`: Python functions, methods and classes the change touches, adds or removes, from the before and after
@@ -17,8 +19,9 @@ What comes out, read-only, standard library only, JSON on stdout:
 - `risk_files`: migrations, dependency manifests, CI, configuration and files whose name suggests secrets
 - `hits`: the audit rules (audit_scan.py beside this script) on the added lines only; orphan-key needs the whole
   repository and is left out. A hit is a place to read, not a finding
-- `claims`: the sentences of --description (a PR body, a ticket) and of the commit messages, each with the kind of
-  promise it makes, so the review can hold the diff against what it says
+- `claims`: the sentences of --description (a PR body, a ticket) and of the whole commit messages, each with the kind
+  of promise it makes, so the review can hold the diff against what it says; a Markdown table's header and
+  separator rows are not claims, its other rows are
 - `size`: files, hunks, lines added and removed
 
 Files named .env or .env.* are never shown. Every git call has a timeout.
@@ -57,6 +60,7 @@ SECRET_NAME = re.compile(
 TEST_WORDS = re.compile(r"^(?:test_|tests?_)|(?:_test|_spec|\.test|\.spec)$")
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9`\"'(\[*_-])")
 MAX_CLAIMS = 40
+TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
 
 def run_git(repo: Path, *args: str) -> str:
@@ -64,6 +68,25 @@ def run_git(repo: Path, *args: str) -> str:
     if done.returncode != 0:
         raise SystemExit(f"git {' '.join(args[:2])} failed: {done.stderr.strip()[:200]}")
     return done.stdout
+
+
+def repo_name(repo: Path) -> str:
+    """The name of the repository's main working tree, also from a linked worktree (a run's, named by its run id)."""
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return repo.name
+    folder = Path(done.stdout.strip())
+    if done.returncode != 0 or not done.stdout.strip():
+        return repo.name  # a patch read beside a folder that is no repository
+    return folder.parent.name if folder.name == ".git" else folder.name.removesuffix(".git") or repo.name
 
 
 def refs_of(range_text: str) -> tuple[str, str | None, bool]:
@@ -215,9 +238,12 @@ def module_of(path: str) -> str:
 
 def claims_in(where: str, text: str) -> list[dict[str, Any]]:
     claims: list[dict[str, Any]] = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    lines = text.splitlines()
+    rule = {i for i, line in enumerate(lines) if TABLE_RULE.match(line)}
+    skip = rule | {i - 1 for i in rule}  # a table's separator row and the header row above it
+    for number, line in enumerate(lines, start=1):
         stripped = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip()
-        if not stripped or stripped.startswith("#"):
+        if not stripped or stripped.startswith("#") or number - 1 in skip:
             continue
         for sentence in SENTENCE.split(stripped):
             sentence = sentence.strip()
@@ -242,11 +268,11 @@ def facts(
             base = run_git(repo, "merge-base", base, head or "HEAD").strip()
         target = [range_text] if head else [base]  # a lone ref diffs against the working tree
         diff_text = run_git(repo, "diff", "--no-color", "--find-renames", *target)
-        log = run_git(repo, "log", "--no-merges", "--format=%h%x1f%aI%x1f%s", f"{base}..{head or 'HEAD'}")
-        for line in log.splitlines():
-            parts = line.split("\x1f")
-            if len(parts) == 3:
-                commits.append({"hash": parts[0], "date": parts[1], "message": parts[2]})
+        log = run_git(repo, "log", "--no-merges", "--format=%h%x1f%aI%x1f%s%x1f%b%x1e", f"{base}..{head or 'HEAD'}")
+        for entry in log.split("\x1e"):
+            parts = entry.strip("\n").split("\x1f")
+            if len(parts) == 4:
+                commits.append({"hash": parts[0], "date": parts[1], "message": parts[2], "body": parts[3].strip()})
         source = {"range": range_text, "base": base, "head": head or "working tree"}
     files = parse_diff(diff_text)
     changed_symbols: list[dict[str, Any]] = []
@@ -323,9 +349,9 @@ def facts(
     if description is not None:
         claims += claims_in(description.name, description.read_text(encoding="utf-8", errors="replace"))
     for commit in commits:
-        claims += claims_in(f"commit {commit['hash']}", commit["message"])
+        claims += claims_in(f"commit {commit['hash']}", f"{commit['message']}\n{commit['body']}".strip())
     return {
-        "repo": repo.name,
+        "repo": repo_name(repo),
         **source,
         "commits": commits,
         "files": files,

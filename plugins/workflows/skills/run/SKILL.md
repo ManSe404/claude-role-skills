@@ -57,17 +57,17 @@ the current repository, from `run_folder.py list <repo>`.
      runner never writes a step's record), keep its page's path for the summary, and go on; a later step that reads
      its record runs with the records there are, and its ask names the one missing;
    - a record with status `blocked`: step 8. Status `needs-approval`: ask the person and wait.
-6. Gates: after a step that a gate of the plan follows, run
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run <repository or worktree> --run <folder>`. A fail goes back to
-   that step's subagent with the output, then the gate runs again; `blocked` (three failures in a row): step 8. A
-   gate that names a step's verdict passes unless that record's verdict tone is `bad`. Before the first step of a plan
-   that changes code (it holds an executor step, whatever its approvals), make the run's worktree, where its gates run:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <repository> <run id>` unless `status` shows it (ADR 0013).
-7. Approvals: before a step that a pending approval of the plan names ("After step NN"), or before closing when it
-   names the last step, stop and ask; the merge itself stays the person's. On the person's own yes,
-   `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a run whose
-   `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the tracker
-   (ADR 0021), before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
+6. Gates: after a step that a gate of the plan follows, run `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run
+   <repository or worktree> --run <folder>`. A fail goes back to that step's subagent with the output, then the gate
+   runs again; `blocked` (three failures in a row): step 8. A gate that names a step's verdict passes unless that
+   record's verdict tone is `bad`. Before the first step of a plan that changes code (an executor step, whatever its
+   approvals), make the run's worktree from the target the remote holds (ADR 0013): `git -C <repository> fetch origin
+   <git.target>` (it asks; a failure goes into `summary.md`), then `worktree.py create <repository> <run id>`.
+7. Approvals: when a pending approval is due (`status` lists the plan's `approvals`, `due` once the step it follows is
+   in; `add` and `close --status done` refuse to pass one), stop and ask; the merge stays the person's. On the
+   person's own yes, `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a
+   run whose `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the
+   tracker (ADR 0021), before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
    <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json
    --links-later`; `write-docs`, the next step, writes the item file on the run's branch with those links (ADR 0013).
    Exit 4, `tracker.write` locked, writes nothing: give the command for later; its JSON goes into `summary.md`. At a

@@ -161,8 +161,8 @@ Results are not kept in this file. Each check says where and how it is measured.
 
 Open:
 
-- No process eval has run yet; the architecture assessment was piloted on a fixture and a personal repository, and no
-  run has changed a real repository (the owner's steps are at the end of the [roadmap](../roadmap.md)).
+- No process eval has run yet; the architecture assessment was piloted on a fixture and a personal repository, and one
+  `bugfix` run has changed a personal repository (the owner's steps are at the end of the [roadmap](../roadmap.md)).
 - What counts as "beats plain Claude" (which runs, how many per case, what difference is enough) is not defined.
 - No measure of real use (findings confirmed, time saved) is defined.
 

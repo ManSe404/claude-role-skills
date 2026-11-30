@@ -60,7 +60,7 @@ progress. It does what the runner does, with the steps of a parallel group runni
 
 1. one agent reads where the run stands (`run_folder.py status`) and checks the plan against its template
    (`process_check.py check-plan`); for a plan with an executor step another makes the run's worktree
-   (`worktree.py`); an approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
+   (`worktree.py`, from the target the remote holds, fetched first); an approval alone does not, so `ship-change`, which waits for your merge of your own branch, reads
    your branch and not a worktree made from the target;
 2. one agent per step, with the step's skill, the run's ask, the records it reads and the record it writes, which it
    adds with `run_folder.py add`; a step after the executor reads the run's branch as `<base>...run/<run-id>`;
