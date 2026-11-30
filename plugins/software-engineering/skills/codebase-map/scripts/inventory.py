@@ -274,8 +274,21 @@ def python_scripts(repo: Path, rel: str, files: set[str]) -> list[dict[str, Any]
                 for suffix in (".py", "/__init__.py")
             ]
             path = next((c for c in candidates if c in files), None)
-            found.append({"kind": kind, "name": name, "target": str(target), "path": path or rel, "line": None})
+            line = def_line(repo / path, str(target).partition(":")[2]) if path else None
+            found.append({"kind": kind, "name": name, "target": str(target), "path": path or rel, "line": line})
     return found
+
+
+def def_line(path: Path, function: str) -> int | None:
+    """The line where a script's target function is defined at the top of its module, or None."""
+    name = function.split(".")[0].strip()
+    if not name:
+        return None
+    pattern = re.compile(rf"(async\s+)?def\s+{re.escape(name)}\s*\(")
+    for no, line in enumerate((read_text(path) or "").splitlines(), 1):
+        if pattern.match(line):
+            return no
+    return None
 
 
 def node_scripts(repo: Path, rel: str) -> list[dict[str, Any]]:
@@ -304,7 +317,8 @@ def scan_text(rel: str, text: str, out: dict[str, Any]) -> None:
     name = PurePosixPath(rel).name
     lang = language_of(rel)
     for no, line in enumerate(lines, 1):
-        if lang == "Python" and re.match(r"if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", line.strip()):
+        main_guard = re.match(r"if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", line.strip())
+        if lang == "Python" and main_guard and not is_test(rel):  # a test file's guard starts no program
             out["entry_points"].append(
                 {"kind": "python __main__ guard", "name": rel, "target": "", "path": rel, "line": no}
             )

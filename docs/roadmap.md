@@ -134,6 +134,18 @@ data, cloud or AI when the repository has them. Security comes from `dependency-
 the report names whichever of the two a run did not use. It is tried on a fixture and on two real repositories, one personal and one from work, read only. Done
 when its eval passes three runs out of three and the process enters the catalogue.
 
+Piloted on 2026-11-30 on the fixture `acme-index` and on a personal repository, read only: each a run planned with
+`plan`, approved and carried out by `run`, one subagent per step, ending in a report that passed its checks (problem
+and approach first; services, development, security and AI sections; security naming what the run did not cover; the
+Mermaid diagrams pass `doc_check.py`). The defects the pilot found are fixed: entry points and the gap factor the
+scripts did not print, npm packages counted as transitive, framework build output scanned, and two runner steps
+(a running plan stopped by a template that changed since, and the report rendered before the run closed). Still
+open: the run from work, by its owner from the work account; the eval; a run with `security-audit` and
+`threat-model`, which joined the template after both plans were approved; a model called over plain HTTP, which
+neither the `ai` condition nor `ai_inventory.py` sees (the planner adds `ai-review` as a deviation), and agents
+started as programs (`claude -p`), which `ai_inventory.py` does not count; path aliases (`#lib/*`, `$lib`) in the
+JavaScript graph of `imports.py`; and a step's tokens, which its subagent cannot see, so records carry 0.
+
 0. **The runner and the first template.** Partial: `plan` (`/workflows:plan <task>`) sets the level by ADR 0020's
    boundary rules, picks a template by input and level (two proposals when the rules do not decide), drafts and checks
    the plan with `shared/process_check.py` and waits for `run_folder.py approve`; `run` carries the approved plan out,

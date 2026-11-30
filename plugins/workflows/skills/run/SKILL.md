@@ -29,8 +29,9 @@ the current repository, from `run_folder.py list <repo>`.
    the plan waits for the person, through the planner. `blocked`: back to the planner (step 8).
 2. Check the plan against its template:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" check-plan <folder>/records/00-plan.json`. A problem
-   stops the run. Say the cost line: the plan's estimate for the steps still to run. When the person wants Mission
-   Control to decide "done", write the mission first:
+   stops a run that has not started (`approved`); a `running` run keeps the plan the person approved, so a template
+   step added or dropped since then is a line in `summary.md`, not a stop. Say the cost line: the plan's estimate
+   for the steps still to run. When the person wants Mission Control to decide "done", write the mission first:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/mission_from_plan.py" write <folder>` writes `<folder>/mission.toml` and
    prints its start command and when to start it; starting and finishing the mission is the person's.
 3. Take the remaining steps in plan order. Steps next to each other with the same `parallel` value are one group and
@@ -66,12 +67,12 @@ the current repository, from `run_folder.py list <repo>`.
 9. When every step has run: `run_folder.py status <folder>`, then write `<folder>/summary.md`: the summary and the
    recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
    list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
-10. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
+10. Close: `run_folder.py close <folder> --status done` only when every step of the plan has its record; otherwise
+    leave the run open and name the steps that still need one. Close before the report, so its header says `done`.
+11. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
     writes `report.md` (and `report.html` at the architecture and epic level), in the profile's `language.reports`,
-    and prints `{"md", "html", "lang", "note"}`; a record that fails its check stops it with the problems. A step that needs a record is missing from the report, so
-    `summary.md` names it.
-11. Close: `run_folder.py close <folder> --status done` only when every step of the plan has its record; otherwise
-    leave the run open and name the steps that still need one.
+    and prints `{"md", "html", "lang", "note"}`; a record that fails its check stops it with the problems. A step
+    that needs a record is missing from the report, so `summary.md` names it.
 
 ## Output
 
