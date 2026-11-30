@@ -19,6 +19,9 @@ template; a run of it goes from a plan the person approves to one report.
 | Mission | way 3: `mission_from_plan.py write <run folder>` (in the `run` skill) turns the approved plan into a Mission Control mission, `mission.toml` in the run folder, whose criteria (each step's record, each approval the person gives during the run, each gate command, each verdict gate, the report) Mission Control runs outside the session once the run has ended (for a plan that changes code, in a clone the run's branch is fetched into after the start), with a run branch only for a plan with an executor step, so "done" is decided there; for unattended runs | `shared/mission_from_plan.py` |
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
+An incident handoff puts the first observed failure’s time, redacted diagnostic and source frame near the top
+when the triage record holds them.
+
 The planner and take-over open the approval request with the checked plan’s process name, level and recorded
 reason for that level. The plan checker supplies this heading after validation. When a design run ends, the runner
 brings the framed constraints and the blueprint’s requirements, findings and decisions into the handoff, with their source records.

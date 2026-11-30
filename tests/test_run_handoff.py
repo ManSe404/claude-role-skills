@@ -261,3 +261,26 @@ def test_markdown_escapes_untrusted_record_text(folder: Path) -> None:
     path.write_text(json.dumps(data))
     result = markdown(folder)
     assert "![image](" not in result and "<details>" not in result
+
+
+def test_markdown_handoff_exposes_first_logged_failure_separately(folder: Path) -> None:
+    source = folder / "records/02-code-audit.json"
+    data = json.loads(source.read_text())
+    data["skill"] = "incident-triage"
+    data["facts"]["first_failure"] = {
+        "time": "2030-05-10T06:15:00Z",
+        "diagnostic": "TimeoutError",
+        "location": "worker.py:9 in refresh",
+    }
+    target = folder / "records/02-incident-triage.json"
+    source.rename(target)
+    target.write_text(json.dumps(data))
+    for lang, label in (("en", "First logged failure"), ("sr", "Prva zabeležena greška")):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(folder), "--markdown", "--lang", lang],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert result.returncode == 0, result.stdout
+        assert f"**{label}** — 2030-05-10T06:15:00Z · TimeoutError · worker.py:9 in refresh" in result.stdout

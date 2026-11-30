@@ -3,7 +3,7 @@
   "run": "2026-10-03-0900-incident-triage",
   "step": "01",
   "skill": "incident-triage",
-  "version": "0.4.33",
+  "version": "0.4.34",
   "started": "2026-10-03T09:00:00+02:00",
   "ended": "2026-10-03T09:12:00+02:00",
   "input": {
@@ -17,6 +17,11 @@
     "runs": 4,
     "runs_failed": 2,
     "first_error": "2026-10-02T06:00:01+02:00",
+    "first_failure": {
+      "time": "2026-10-02T06:00:01+02:00",
+      "diagnostic": "decimal.InvalidOperation",
+      "location": "src/acme_orders/importer.py:28 in parse_amount"
+    },
     "last_normal_before": "2026-10-01T18:05:44+02:00",
     "error_signatures": 1,
     "errors": 2,

@@ -196,6 +196,12 @@ def recorded_outputs(record: Json, lang: str) -> list[str]:
 def markdown_handoff(run: Run, lang: str) -> str:
     """Put each full verdict, its main supporting evidence and the next decision in a reply ready to send."""
     lines = [handoff(run, lang)]
+    for _, record in run.records:
+        first = record["facts"].get("first_failure") if record["skill"] == "incident-triage" else None
+        if isinstance(first, dict) and inline(first.get("diagnostic")):
+            detail = " · ".join(text for key in ("time", "diagnostic", "location") if (text := inline(first.get(key))))
+            label = "Prva zabeležena greška" if lang == "sr" else "First logged failure"
+            lines.append(f"**{label}** — {detail}")
     for name, record in run.records:
         link = linked_file(run.folder / "records" / name)
         parts = [f"- **{record['skill']}** [{record['status']}] {link} — {inline(record['verdict']['text'])}"]

@@ -90,7 +90,9 @@ steps (list). The rest goes in the record's own fields, never in a block:
 - `verdict`: give the severity, then the first observed error (time, redacted exception or message, source location when known)
   and the next action. Carry that evidence into the handoff, including when the incident is still open;
 - `facts`: `scope` (the service, the window and the commit), the counts of `incident_timeline.py` (runs and their
-  outcomes, error signatures, deploys, commits in the window, ids as counts) and `assumptions`;
+  outcomes, error signatures, deploys, commits in the window, ids as counts) and `assumptions`. For the first observed
+  error, keep a `first_failure` object with its `time` and redacted exception class (or redacted signature) in
+  `diagnostic`. In `location` give the innermost verified source frame and function. Omit missing fields and raw trace lines;
 - `next`: `bug-hunt` with the first error's trace, the log and the repository;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.
