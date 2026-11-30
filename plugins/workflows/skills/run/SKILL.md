@@ -31,8 +31,8 @@ the current repository, from `run_folder.py list <repo>`.
    A problem stops a run that has not started (`approved`); a `running` run keeps the plan the person approved, so a
    template step added or dropped since then is a line in the summary, not a stop. Say the cost line: the plan's
    estimate for the steps still to run. When the person wants Mission Control to decide "done", write the mission:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/mission_from_plan.py" write <folder>` writes `<folder>/mission.toml` and
-   prints its start command and when to start it; starting and finishing the mission is the person's.
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/mission_from_plan.py" write <folder>` writes `<folder>/mission.toml` and its
+   `steps`, to start once the run has ended; starting and finishing the mission is the person's.
 3. Take the remaining steps in plan order. Steps next to each other with the same `parallel` value are one group and
    start together; a step that reads another's record waits for it.
 4. Start one subagent per step with the Agent tool (general-purpose), every step of a group in one message. Give it

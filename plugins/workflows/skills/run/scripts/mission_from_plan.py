@@ -6,8 +6,9 @@ Usage:
     python3 mission_from_plan.py check FOLDER (--step NN | --verdict NN | --approval POINT [--after NN])
 
 Way 3 of carrying out a plan (ADR 0022: a Mission Control mission may carry out the same plan file): "done" is decided
-by checks that Mission Control runs outside the session, on the commits of the mission's branch, in its own export of
-each commit (ADR 0017). FOLDER is a run folder (ADR 0019) whose plan, records/00-plan.json, the person approved.
+by checks that Mission Control runs outside the session, on the newest commit of the mission's branch each time it
+moves, in its own export of that commit, once per commit (ADR 0017). FOLDER is a run folder (ADR 0019) whose plan,
+records/00-plan.json, the person approved.
 
 - write: turns the approved plan into a mission file in Mission Control's format (`name`, `goal`, `branch`,
   `protect`, `[[criteria]]` with `id`, `text`, `command` and `timeout_seconds`) and writes it to FOLDER/mission.toml,
@@ -34,6 +35,14 @@ each commit (ADR 0017). FOLDER is a run folder (ADR 0019) whose plan, records/00
   The commands name this script, record_check.py and the run folder by their absolute paths on this machine, because
   Mission Control runs them from its export of the commit; python3 3.11 or later must be on its PATH. The file is
   checked against the rules Mission Control's parser enforces before it is written.
+  It prints the steps that start the mission, `steps`, for when the run has ended. Mission Control checks a commit
+  once, with the run folder as it is then, so a mission started earlier keeps the verdict of the executor's last
+  commit, taken before the records after it (the review, the merge approval, the report). A read-only plan's mission
+  starts in the repository, and its starting point is the verdict. A plan that changes code starts its mission in a
+  clone of the repository at the commit run/<run-id> started from (git merge-base with the profile's git.target),
+  without that branch, which is then fetched into the clone: Mission Control takes a branch that exists at the start
+  as its starting point, and would check none of the work, so in the clone the branch's newest commit arrives after
+  the start and is checked as work.
 - check: one criterion, for the mission's commands. --step NN: the plan's step NN has its record,
   records/NN-<skill>.json, which passes record_check.py, belongs to this run, is listed in run.json (added through
   run_folder.py) and ended done. --verdict NN: that record exists and passes, and its verdict's tone is not bad.
@@ -71,6 +80,8 @@ HTML_LEVELS = ("architecture", "epic")  # report.py --html auto (ADR 0022)
 STEP_TIMEOUT = 120
 GATE_TIMEOUT = 900  # gates.py's default per command
 REPORT_TIMEOUT = 30
+MISSION_CONTROL = "uv run -q --project <mission-control> mission-control"  # it is not installed as a command
+DEFAULT_TARGET = "main"  # profile.py's git.target when the run recorded none
 # The rules Mission Control's mission parser enforces: an id pattern, unique ids, text and command not empty, a timeout
 # from 1 to 7200 seconds, a non-empty name and branch, and keep entries that are top-level names.
 CRITERION_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -161,6 +172,13 @@ def after_step(approval: Json) -> str | None:
     """The step an approval follows, from the note process_check.py writes ("After step NN (...)")."""
     found = AFTER_STEP.match(approval.get("note", ""))
     return found["step"] if found else None
+
+
+def target_of(run: Json) -> str:
+    """The branch the run's branch was made from: the profile's git.target in run.json."""
+    settings = run.get("profile", {}).get("settings", {})
+    target = settings.get("git", {}).get("target") if isinstance(settings, dict) else None
+    return str(target) if target else DEFAULT_TARGET
 
 
 def gate_commands(run: Json) -> list[str]:
@@ -277,6 +295,29 @@ def mission(folder: Path, run: Json, plan: Json, script: Path, protect: list[str
     return spec
 
 
+def start_steps(spec: dict[str, Any], mission_file: Path, target: str) -> list[str]:
+    """The commands that start the mission when the run has ended and read its verdict.
+
+    A read-only plan's mission starts in the repository. A plan that changes code starts its mission in a clone at the
+    commit the run's branch started from and without that branch, which is fetched into the clone after the start:
+    Mission Control takes a branch that already exists as its starting point and would check none of the work.
+    """
+    toml = shlex.quote(str(mission_file))
+    if "branch" not in spec:
+        return [
+            f"{MISSION_CONTROL} start --repo <the repository> --spec {toml}",
+            f"{MISSION_CONTROL} status <the mission id> --wait 600",
+        ]
+    branch, base = shlex.quote(spec["branch"]), shlex.quote(target)
+    return [
+        f"git clone -q --single-branch --branch {base} <the repository> <a clone>",
+        f'git -C <a clone> checkout -q --detach "$(git -C <the repository> merge-base {base} {branch})"',
+        f"{MISSION_CONTROL} start --repo <a clone> --spec {toml}",
+        f"git -C <a clone> fetch -q <the repository> {branch}:{branch}",
+        f"{MISSION_CONTROL} status <the mission id> --wait 900",
+    ]
+
+
 def _string(value: str) -> str:
     """A TOML basic string: JSON's escapes are TOML's, except DEL, which TOML wants escaped."""
     return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
@@ -345,11 +386,15 @@ def write_mission(folder: Path, out: Path | None, protect: list[str], check: Che
         raise Refused([f"-o: {target} exists; a mission file is frozen once started (write it elsewhere)"])
     script = Path(__file__).resolve()
     spec = mission(folder.resolve(), run, plan, script, protect_paths(protect))
+    steps = start_steps(spec, target, target_of(run))
+    start = next(s for s in steps if " start --repo " in s)
     header = [
         f"The Mission Control mission of run {run['run']}, written by {script.name} from its approved plan.",
-        "Done is decided by these checks, which Mission Control runs outside the session on each commit.",
+        "Done is decided by these checks, which Mission Control runs outside the session, once per commit.",
         "The run's records live outside the repository, so the criteria hold them; protect cannot (git diff).",
-        f"Start it: mission-control start --repo <the repository> --spec {target}",
+        "Start it when the run has ended"
+        + (", in a clone without the run's branch: " if "branch" in spec else ": ")
+        + start,
     ]
     text = to_toml(spec, header)
     problems = spec_problems(text)
@@ -358,8 +403,11 @@ def write_mission(folder: Path, out: Path | None, protect: list[str], check: Che
     target.write_text(text, encoding="utf-8")
     if "branch" in spec:
         when = (
-            f"Start it before the first commit on {spec['branch']}: Mission Control checks each commit there. A record "
-            "added after the last commit is seen at the next commit, or by a mission started again."
+            "Start it when the run has ended: Mission Control checks a commit once, so a mission started earlier keeps "
+            f"the verdict of the last commit on {spec['branch']}, taken before the records after it. Start it in a "
+            "clone at the commit the branch started from and without the branch, then fetch the branch into the "
+            "clone (steps): a branch that exists at the start is the mission's starting point, and none of its work "
+            "would be checked."
         )
     else:
         when = (
@@ -373,7 +421,8 @@ def write_mission(folder: Path, out: Path | None, protect: list[str], check: Che
         "run": run["run"],
         "branch": spec.get("branch"),
         "criteria": [c["id"] for c in spec["criteria"]],
-        "start": f"mission-control start --repo <the repository> --spec {target}",
+        "start": start,
+        "steps": steps,
         "when": when,
     }
 
