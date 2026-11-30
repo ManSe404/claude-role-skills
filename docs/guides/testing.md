@@ -64,6 +64,28 @@ with the Write tool into a run folder under `./pages`, beside a `record-checked`
 text of SKILL.md and a pattern found there proves nothing; use `tool_used` on `Bash` with `input_match`. An `llm`
 grader sees only the final reply, not the code or the page.
 
+### Codex workflow evals
+
+Use `tools/codex_eval.py` to measure selected workflow cases at a git commit (`HEAD` by default). This makes paid
+Codex calls for the trials and the judges. Give the model name explicitly. The CLI comes from `PATH` or `CODEX_BIN`.
+
+```bash
+python3 tools/codex_eval.py --commit HEAD --cases plan-drafts-the-plan ship-change-runs-the-plan --model "$MODEL"
+```
+
+Each trial builds the committed fixture in a fresh workspace, copies the case's skills into `.agents/skills/` and
+sends the full bytes of `prompt.md`, including frontmatter, to Codex. `CLAUDE_PAGES_DIR` points to the workspace's
+`pages/`. The defaults are `--repeats 3`, `--jobs 3` and `--effort medium`.
+The tool prints the results directory. Use `--out DIR` for a new or empty directory outside the
+repository. The default is a fresh temporary directory.
+
+Each `trials/CASE.REP/trial.json` records the commit, input hashes, CLI version, model, effort, exit codes and
+timings. File checks list matching paths. Tool checks cite event IDs in the trial's `events.jsonl`. Each semantic
+criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass the criterion.
+A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
+passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
+case input hashes, harness hashes and Codex settings. The command exits zero when every trial passes.
+
 ### Summing up the results
 
 `claude plugin eval` writes its results to `plugins/PACK/evals/results/`, which git ignores. `tools/eval_table.py`

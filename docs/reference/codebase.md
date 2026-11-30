@@ -13,7 +13,7 @@ parts work together is in [architecture/building-blocks.md](../architecture/buil
 | `.claude-plugin/marketplace.json` | the marketplace: one entry per pack, with its source folder, description and version |
 | `plugins/` | the packs, one folder each |
 | `shared/` | the single source of the files copied into the skills |
-| `tools/` | repository tools: the sync, the selection check, the eval table |
+| `tools/` | repository tools for the sync, the selection check, the eval table and the Codex workflow evals |
 | `fixtures/` | made-up projects the tests, the example records and the evals run on |
 | `roles/` | a CLAUDE.md starter per role |
 | `tests/` | pytest |
@@ -97,6 +97,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | `selection_check.py` | loads every pack and checks which skill Claude picks for each prompt; real model calls; results go to `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<run>/` unless `--out` says otherwise |
 | `selection_cases.json` | the prompts for the selection check, each with the skills that are a right answer |
 | `eval_table.py` | sums up the eval results under `plugins/PACK/evals/results/` into one Markdown page |
+| `codex_eval.py`, `codex_eval_grade.py` | run workflow cases from one commit with Codex, grade the files, tool calls and final replies, and write the trials and their summary as JSON ([testing guide](../guides/testing.md#codex-workflow-evals)) |
 
 ## `fixtures/`
 
