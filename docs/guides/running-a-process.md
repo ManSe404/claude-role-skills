@@ -38,8 +38,11 @@ later one or a session left running on its own.
 `/workflows:run <run folder>` (or the planner starts it after your yes). The runner starts each step in its own
 subagent with the records it reads, adds each record, writes each step's tokens into its record with
 `run_folder.py cost` (the Agent tool gives the runner each subagent's usage, which the subagent cannot see), runs the
-gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. It suits a short run: you see each step end and can answer at
-once. Its context stays small, because it reads only the records ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+gates, stops and asks at every approval point in the session, and ends with `summary.md` and the report. At the
+`level` point of `plan-feature` or `plan-epic`, give your yes with your name: the runner then writes the item file you
+approved into the repository and runs `tracker.py apply` on the split's `work-items.json` with that name, which writes
+to the tracker only when the profile's `tracker.write` is `approved` ([ADR 0021](../adr/0021-the-tracker-writer.md)).
+It suits a short run: you see each step end and can answer at once. Its context stays small, because it reads only the records ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 
 ### Way 2: the workflow script
 
@@ -53,7 +56,9 @@ progress. It does what the runner does, with the steps of a parallel group runni
    adds with `run_folder.py add`;
 3. after each group, `run_folder.py status` checks that every step's record was added;
 4. the gates the plan names, after their step: `gates.py`, or a step's verdict;
-5. at the end, `summary.md` from the records, the run closed when every step has its record, then `report.py`.
+5. at the end, after a yes at the `level` point, one agent writes the approved item file and runs `tracker.py
+   apply` on `work-items.json` with the name of the approval; then `summary.md` from the records, the run closed when
+   every step has its record, then `report.py`.
 
 A workflow takes no input once it runs, so the script stops where the runner would ask: at an approval point, a
 blocked step, a step that left no record, or a gate that failed three times or cannot run. It returns a status and

@@ -1,8 +1,8 @@
 ---
 name: ticket-split
-description: Splits a feature into tasks of one pull request in one deployable each, writes every task ticket from the template and the work-item plan the tracker writer reads, and never writes to a tracker itself.
-when_to_use: Use when a feature file is ready and its work must be cut into tasks before it is built or estimated. Writing the feature file goes to feature-spec, how long the tasks take to estimate.
-argument-hint: "[feature file] [repository]"
+description: Splits a feature into tasks of one pull request in one deployable, or an epic into features, writes each ticket from the template and the work-item plan the tracker writer reads, and never writes to a tracker.
+when_to_use: Use when a feature or epic file is ready and must be cut into tasks or features before it is built or estimated. Writing the file goes to feature-spec, how long tasks take to estimate.
+argument-hint: "[feature or epic file] [repository]"
 hooks:
   PreToolUse:
     - matcher: "Skill|Read|Write|Edit|MultiEdit|NotebookEdit|Bash|WebFetch|WebSearch"
@@ -16,18 +16,21 @@ hooks:
 The job: cut one feature into tasks a person can pick up, each one pull request in one deployable that adds no
 contract beyond the one the feature file defines (ADR 0020), in the order they can be built and merged. Every task
 gets its ticket from the template (ADR 0016), and the whole split becomes the work-item plan that `tracker.py` reads
-(ADR 0021), parents first, each item with the rule that set its level. The person approves the plan; writing it to
-the tracker is `tracker.py apply`, which this skill never runs. Writing the feature file goes to `feature-spec`, how
-long each task takes to `estimate`, what one change reaches to `impact`.
+(ADR 0021), parents first, each item with the rule that set its level. **Epic mode**: an epic file in, its features
+out, each one capability or one new contract in one deployable, naming the feature file `feature-spec` writes in that
+feature's own plan; no tasks, which each feature's plan cuts once this one is approved (ADR 0011). The person approves
+the plan; writing it to the tracker is `tracker.py apply`, which this skill never runs. Writing the feature or epic
+file goes to `feature-spec`, how long each task takes to `estimate`, what one change reaches to `impact`.
 
-Input: the feature file (`docs/product/features/<item>.md`, or the record of `feature-spec` in a run) and the
-repository. Default: the current repository. In a process the runner also gives a run folder, a step number and the
-records to read.
+Input: the feature or epic file (`docs/product/features/<item>.md`, or the record of `feature-spec` in a run) and the
+repository; its `Level:` line sets the mode. Default: the current repository. In a process the runner also gives a
+run folder, a step number and the records to read.
 
 ## Steps
 
 1. Read [references/split-rules.md](references/split-rules.md): the task rule, how to cut and order the tasks, what a
-   ticket holds, and the plan's fields. Read the feature file: its level, criteria, Approach and Open.
+   ticket holds, the plan's fields, and the epic mode. Read the file: its level, criteria, Approach and Open. In the
+   epic mode, steps 2 to 7 cut features instead of tasks, by the epic section of the rules.
 2. Read the code the feature reaches, then for each task you consider:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/boundary.py" REPO PATH ...`, for the deployable of each path, the contract
    surfaces it holds and the tests that name it. In a run, read the records the runner names (`feature-spec`,
@@ -76,16 +79,18 @@ the feature file and the commit, `stats` (tasks, criteria proved, deployables, c
 shared file) and titled `blocks` in this order: Tasks (table: order, task, what it touches, the criteria it proves,
 after), Criteria (table: the feature's criterion, the task that proves it, its test), The work-item plan (one `code`
 block, the JSON as `split_check.py` passed it), The feature file (one `code` block, `where` its place, the file with
-its Plan filled). The rest goes in the record's own fields, never in a block:
+its Plan filled). In the epic mode: Features instead of Tasks, and The epic file instead of The feature file. The rest goes in the record's own fields, never in a block:
 
 - `findings`: what the split runs into in the code (a file two tasks share, a contract surface with no test, a task
   that cannot stay in one deployable), with its place, `fact` or `guess`;
 - `decisions`: the cut, when another was weighed, with why;
 - `open`: what the split cannot settle, and that the plan waits for the yes and `tracker.py apply`;
 - `verdict`: in two sentences how many tasks, in what order, and whether the plan can go to the tracker;
-- `facts`: `scope`, `item_file`, `tasks` [{`key`, `title`, `touches`, `after`}], `work_items` (`work-items.json` in
-  the run folder) and the counts of `split_check.py`;
-- `next`: `estimate`, or `feature-spec` when the feature file must change first;
+- `facts`: `scope`, `item_file`, `mode`, `tasks` [{`key`, `title`, `touches`, `after`}] or, in the epic mode,
+  `features` [{`name`, `status`, `tracker`, `item_file`, `after`}] (the epic level of a report reads them) and
+  `dependencies` [{`from`, `to`, `how`}] between their deployables, `work_items` (`work-items.json` in the run
+  folder) and the counts of `split_check.py`;
+- `next`: `estimate`; in the epic mode `plan-feature` for each feature; `feature-spec` when the file must change first;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.
 
@@ -105,6 +110,7 @@ Serbian in Latin script.
 ## Never
 
 - Never runs `tracker.py apply`, never calls `gh` or `az`, and never writes to a tracker in any other way.
-- Never makes a task that reaches two deployables or adds a contract the feature file does not define.
+- Never makes a task that reaches two deployables or adds a contract the feature file does not define, and never a
+  feature that reaches two deployables or an epic's split that holds tasks.
 - Never writes a task as a file in the repository: a task lives in the tracker and its pull request (ADR 0016).
 - Never writes into the repository before the yes, and never a path that exists only on this machine.

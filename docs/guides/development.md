@@ -191,7 +191,7 @@ The run folder takes the person's yes with `run_folder.py approve FOLDER --by pe
 `hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
 change to the lists adds a sample. A new kind of input for the planner goes into the `input` enum of
 `shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, with a
-case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records` and `period` did.
+case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period` and `request` did.
 
 ## Adding or changing a skill
 
