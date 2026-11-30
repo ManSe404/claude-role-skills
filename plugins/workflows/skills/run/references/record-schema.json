@@ -213,11 +213,28 @@
             "required": ["command", "result"]
           }
         },
-        "pull_request": {"type": "string"},
+        "pull_request": {"type": "string", "description": "The pull request's address, once it is opened."},
+        "publish": {"$ref": "#/$defs/publish"},
         "rolled_back": {"$ref": "#/$defs/rollback"}
       },
       "additionalProperties": false,
       "required": ["branch", "files", "tests"]
+    },
+    "publish": {
+      "type": "object",
+      "description": "The pull request an executor wrote and did not open: the runner runs the commands, in order, in the repository or the run's worktree, after the person's merge approval (ADRs 0013, 0017). Optional, so record/1 stays (ADR 0026).",
+      "properties": {
+        "title": {"type": "string", "minLength": 1, "description": "The pull request's title, in the profile's commit convention."},
+        "body": {"type": "string", "minLength": 1, "description": "The pull request's description in Markdown: problem, cause, change, tests and the profile's work_item_ref."},
+        "commands": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1,
+          "description": "The push of run/<run-id> and the command that opens the pull request; a command ending in --body-file - takes body on its standard input."
+        }
+      },
+      "additionalProperties": false,
+      "required": ["title", "body", "commands"]
     },
     "rollback": {
       "type": "object",

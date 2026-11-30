@@ -41,8 +41,9 @@ the current repository, from `run_folder.py list <repo>`.
    folder and the step number `NN`; the paths of the records it reads (`<folder>/records/<file>`, from the step's
    `reads`); and the record it writes, `<folder>/records/<NN>-<skill>.json` in the shape of
    `references/record-format.md`, checked with `record_check.py` and added with `run_folder.py add`. Tell it to read
-   nothing else of the run, decide nothing outside its skill, change nothing in the repository, render no report, and
-   answer with the record's path, or with the page's path when its skill wrote a page instead.
+   nothing else of the run, decide nothing outside its skill, change nothing in the repository (an executor changes
+   code only in the worktree, whose path it gets), render no report, and answer with the record's path, or the page's
+   path when its skill wrote a page instead.
 5. When a subagent ends:
    - a record: `run_folder.py status <folder>` shows whether it is in the run. A skill on records adds its own
      (record-format.md, "Moving a skill to records"); one the subagent wrote but did not add, add now,
@@ -60,9 +61,9 @@ the current repository, from `run_folder.py list <repo>`.
 6. Gates: after a step that a gate of the plan follows, run
    `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run <repository or worktree> --run <folder>`. A fail goes back to
    that step's subagent with the output, then the gate runs again; `blocked` (three failures in a row): step 8. A
-   gate that names a step's verdict passes unless that record's verdict tone is `bad`. A plan whose steps change code
-   (no executor exists yet) runs them in the run's worktree:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <repository> <run id>` (ADR 0013).
+   gate that names a step's verdict passes unless that record's verdict tone is `bad`. Before the first step of a plan
+   that changes code (a do step), make the run's worktree, where its gates run too:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <repository> <run id>` unless `status` shows it (ADR 0013).
 7. Approvals: before a step that a pending approval of the plan names ("After step NN"), or before the report when it
    names the last step, stop and ask; the merge is always the person's, after the report. On the person's own yes,
    `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a run whose
@@ -71,7 +72,8 @@ the current repository, from `run_folder.py list <repo>`.
    repository, unchanged, unless it is there, then `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
    <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json`.
    Exit 4, the profile's `tracker.write` locked, writes nothing: give the command for later. Its JSON goes into
-   `summary.md` either way.
+   `summary.md` either way. At a `merge` point after an executor, show the review's verdict and its `work.publish`;
+   on the yes run its `commands` in the worktree (`body` on stdin for `--body-file -`), the address into `summary.md`.
 8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
    `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
    command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
@@ -83,7 +85,8 @@ the current repository, from `run_folder.py list <repo>`.
 11. Render the report: `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary <folder>/summary.md`
     writes `report.md` (and `report.html` at the architecture and epic level), in the profile's `language.reports`,
     and prints `{"md", "html", "lang", "note"}`; a record that fails its check stops it with the problems. A step
-    that needs a record is missing from the report, so `summary.md` names it.
+    that needs a record is missing from the report, so `summary.md` names it. Then remove a run's worktree,
+    `worktree.py remove <repository> <run id>`; its branch stays until it is merged (ADR 0019).
 
 ## Output
 
@@ -103,8 +106,8 @@ report and the summary are, the note line, the steps that need a record and what
 
 - `summary.md` in the run folder, and `mission.toml` when asked; `run.json` and the records only through
   `run_folder.py`, `gates.json` only through `gates.py`; in the repository only an executor's changes, on the run's
-  branch in its worktree, and after the yes at a `level` point the approved item file, whose tracker links
-  `tracker.py` writes
+  branch in its worktree and pushed only after the merge approval, and after the yes at a `level` point the approved
+  item file, whose tracker links `tracker.py` writes
 
 ## Never
 

@@ -64,6 +64,7 @@ def packs_of(root: Path) -> list[dict[str, Any]]:
                     "own": [s for s in scripts if s not in shared],
                     "copies": [s for s in scripts if s in shared],
                     "personal": " personal" in meta["hooks"],
+                    "executor": " executor" in meta["hooks"],
                     "archetype": archetype.group(1) if archetype else "none",
                     "section": section.group(1) if section else None,
                 }
@@ -114,7 +115,8 @@ def render(root: Path) -> str:
         )
         + ". The table lists a skill's own scripts and its other copies from `shared/`. "
         "The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before "
-        "going online; `pre + personal` also keeps personal data out (see "
+        "going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, "
+        "lets its changes through only in the run's worktree and refuses a push (see "
         "[architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's "
         "page declares and `render_page.py --check` holds it to (see "
         "[ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).",
@@ -131,7 +133,7 @@ def render(root: Path) -> str:
             own = ", ".join(f"`{x}`" for x in s["own"]) or "none"
             common = everywhere | (with_page if s["archetype"] != "none" else set())
             copies = ", ".join(f"`{x}`" for x in s["copies"] if x not in common) or "none"
-            guard = "pre + personal" if s["personal"] else "pre"
+            guard = "pre + personal" if s["personal"] else "pre + executor" if s["executor"] else "pre"
             page = f"`record` (`{s['section']}`)" if s["section"] else f"`{s['archetype']}`"
             out.append(
                 f"| [{s['name']}](../../{s['path']})<br>{cell(call)} | {cell(s['description'])} | {cell(s['when'])} "

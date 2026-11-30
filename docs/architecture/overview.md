@@ -30,12 +30,14 @@ planned ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md
 - **Processes defined in the `workflows` pack.** A template per process (one family at one level), a planner skill
   that drafts the run's plan from it, and a runner skill that carries the approved plan out, each step in its own
   subagent ([ADR 0011](../adr/0011-two-axes-family-and-level.md), [ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
-  [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run` and nine templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature` and `plan-epic`, the planner picking between them by its rules.
+  [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run` and ten templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic` and `bugfix`, the planner picking between them by its rules.
 - **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
   repository; the process renders one report from the records
   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
-- **Executor skills.** New skills that change code only on the run's branch, in a git worktree outside the person's
-  projects ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+- **Executor skills.** Skills that change code only on the run's branch, in a git worktree outside the person's
+  projects, and leave the push and the pull request to the runner after the person's merge approval
+  ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). Built: `fix`, in `bugfix` and
+  `incident-run`; the others are planned.
 
 Processes run where the skills run: a Claude Code session (terminal or desktop app) or Mission Control, which reads
 the same installed plugins. Work items live in a tracker, their description in the target repository
@@ -91,7 +93,9 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 - The process system is partly built: the step record has its schema and check (`shared/record-schema.json`,
   `shared/record_check.py`), the run folder its script (`shared/run_folder.py`), the report its renderer and
   templates (`shared/report.py`, `shared/report-templates.json`), and the planner and the runner (`plan`, `run` in
-  `workflows`) carry nine templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`,
-  `ship-change`, `incident-run`, `new-solution`, `plan-feature` and `plan-epic`; all their steps write a record,
-  and the runner stops a step that wrote a page instead with "needs a record"; the run's worktree helper (`shared/worktree.py`) waits for a template that changes code
+  `workflows`) carry ten templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`,
+  `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic` and `bugfix`; all their steps write a
+  record, and the runner stops a step that wrote a page instead with "needs a record"; the run's worktree helper
+  (`shared/worktree.py`) serves the first executor, `fix`, in `bugfix` and `incident-run`, the two templates that
+  change code
   ([roadmap.md](../roadmap.md)).

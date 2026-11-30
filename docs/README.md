@@ -37,7 +37,7 @@ Read in this order:
 | 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report (planned), with the ADRs | current | 2026-11-30 |
 | 19c | [architecture/data.md](architecture/data.md) | what the skills read, what they write and where it lives, the page JSON and the step record | current | 2026-11-30 |
 | 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-29 |
-| 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-29 |
+| 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-30 |
 | 20a | [architecture/risks.md](architecture/risks.md) | what could make it fail or hard to change, what holds each risk, and the debt | current | 2026-11-30 |
 | 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-29 |
 | 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-30 |

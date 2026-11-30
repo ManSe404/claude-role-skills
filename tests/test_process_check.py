@@ -25,8 +25,9 @@ DATA_INCIDENT = tomllib.loads((PROCESSES / "data-incident.toml").read_text(encod
 PLATFORM_MONTH = tomllib.loads((PROCESSES / "platform-month.toml").read_text(encoding="utf-8"))
 SHIP_CHANGE = tomllib.loads((PROCESSES / "ship-change.toml").read_text(encoding="utf-8"))
 INCIDENT_RUN = tomllib.loads((PROCESSES / "incident-run.toml").read_text(encoding="utf-8"))
+BUGFIX = tomllib.loads((PROCESSES / "bugfix.toml").read_text(encoding="utf-8"))
 NAMES = [
-    "architecture-assessment", "data-incident", "incident-run", "model-build", "new-solution", "plan-epic",
+    "architecture-assessment", "bugfix", "data-incident", "incident-run", "model-build", "new-solution", "plan-epic",
     "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
@@ -151,7 +152,7 @@ def test_the_data_incident_template_is_execution_at_the_task_level() -> None:
     points = [(a["point"], a.get("after")) for a in DATA_INCIDENT["approvals"]]
     assert points == [("plan", None), ("scope", "pipeline-incident")]
     not_covered = " ".join(DATA_INCIDENT["report"]["sections"][-1]["not_covered"])
-    assert "fix is planned" in not_covered and "postmortem" in not_covered and "ADR 0014" in not_covered
+    assert "bugfix run of its own" in not_covered and "postmortem" in not_covered and "ADR 0014" in not_covered
     assert problems(DATA_INCIDENT, "data-incident.toml") == []
 
 
@@ -182,7 +183,8 @@ def test_the_platform_month_template_is_an_assessment_at_the_architecture_level(
 
 def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() -> None:
     """A change brought to the merge is execution at the task level (ADRs 0011, 0020); the review's verdict is the gate
-    (ADR 0017), and the run changes nothing while no executor exists (ADR 0013)."""
+    (ADR 0017), and the run changes nothing: the change is the person's own branch, where no executor writes (ADR
+    0013)."""
     steps = pc.steps_of(SHIP_CHANGE)
     assert [(s["skill"], s["phase"]) for s in steps] == [
         ("impact", "assess"),
@@ -209,25 +211,32 @@ def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() 
     assert problems(SHIP_CHANGE, "ship-change.toml") == []
 
 
-def test_the_incident_run_template_waits_for_the_fix_and_ends_in_the_postmortem() -> None:
-    """The fix is the person's (ADR 0013): the run waits for its branch and for the merge; the postmortem writes the
-    document of a real incident (ADR 0014) in the report phase, after the fix's review passed its gate."""
+def test_the_incident_run_template_writes_the_fix_and_ends_in_the_postmortem() -> None:
+    """The mitigation is the person's, the lasting fix the executor's (ADR 0013): fix writes it on the run's branch
+    after the person accepted the cause at the scope approval, the repository's checks and the review's verdict gate it
+    (ADR 0017), the person approves the merge, and the postmortem writes the document of a real incident (ADR 0014) in
+    the report phase from the records of the incident and of its fix."""
     steps = pc.steps_of(INCIDENT_RUN)
     assert [(s["skill"], s["phase"]) for s in steps] == [
         ("incident-triage", "assess"),
         ("bug-hunt", "assess"),
+        ("fix", "do"),
         ("change-review", "check"),
         ("postmortem", "report"),
     ]
-    assert steps[-1]["reads"] == ["incident-triage", "bug-hunt", "change-review"]
-    assert (INCIDENT_RUN["family"], INCIDENT_RUN["level"]) == ("execution", "task")
-    assert INCIDENT_RUN["inputs"] == ["alert", "stack-trace"]
+    assert steps[2]["reads"] == ["incident-triage", "bug-hunt"]
+    assert steps[-1]["reads"] == ["incident-triage", "bug-hunt", "fix", "change-review"]
+    assert (INCIDENT_RUN["family"], INCIDENT_RUN["level"], INCIDENT_RUN["changes_code"]) == ("execution", "task", True)
+    assert INCIDENT_RUN["inputs"] == ["alert"], "a stack trace that reproduces outside production starts bugfix"
     assert [(a["point"], a.get("after")) for a in INCIDENT_RUN["approvals"]] == [
         ("plan", None),
         ("scope", "bug-hunt"),
         ("merge", "change-review"),
     ]
-    assert INCIDENT_RUN["gates"] == [{"name": "fix verdict", "after": "change-review", "check": "change-review"}]
+    assert INCIDENT_RUN["gates"] == [
+        {"name": "the repository's checks", "after": "fix", "check": "gates"},
+        {"name": "fix verdict", "after": "change-review", "check": "change-review"},
+    ]
     assert problems(INCIDENT_RUN, "incident-run.toml") == []
 
 
@@ -286,6 +295,36 @@ def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() ->
     ]
     assert [s["name"] for s in PLAN_EPIC["report"]["sections"]] == ["features", "dependencies", "criteria"]
     assert problems(PLAN_EPIC, "plan-epic.toml") == []
+
+
+def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merge() -> None:
+    """ADR 0015: a stack trace is a bug fix. bug-hunt finds the cause, the person accepts it and the fix at the scope
+    approval, the executor fix writes it on the run's branch (ADR 0013), the repository's checks gate it, change-review
+    reviews the diff with its verdict as the second gate, and the person's merge approval comes last (ADR 0017)."""
+    steps = pc.steps_of(BUGFIX)
+    assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
+        ("bug-hunt", "assess", None),
+        ("fix", "do", ["bug-hunt"]),
+        ("change-review", "check", ["bug-hunt", "fix"]),
+    ]
+    assert (BUGFIX["family"], BUGFIX["level"], BUGFIX["inputs"], BUGFIX["changes_code"]) == (
+        "execution",
+        "task",
+        ["stack-trace"],
+        True,
+    )
+    assert BUGFIX["gates"] == [
+        {"name": "the repository's checks", "after": "fix", "check": "gates"},
+        {"name": "review verdict", "after": "change-review", "check": "change-review"},
+    ]
+    assert [(a["point"], a.get("after")) for a in BUGFIX["approvals"]] == [
+        ("plan", None),
+        ("scope", "bug-hunt"),
+        ("merge", "change-review"),
+    ]
+    assert "work.publish" in BUGFIX["approvals"][2]["note"], "the runner publishes with the fix record's commands"
+    assert BUGFIX["report"]["base"] == "execution" and BUGFIX["status"] == "draft"
+    assert problems(BUGFIX, "bugfix.toml") == []
 
 
 SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"]
@@ -456,8 +495,15 @@ RULE_EXAMPLES = [
     ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "name"),
     ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"], "name"),
     ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"], "name"),
-    ("here is the stack trace from the nightly job in production", "stack-trace", "task", ["incident-run"], "name"),
-    ("evo stack trace-a iz produkcije, šta je problem", "stack-trace", "task", ["incident-run"], "name"),
+    # a trace from production during an incident is an alert; one that reproduces outside production is a bug fix
+    ("here is the stack trace from the nightly job in production", "alert", "task", ["incident-run"], "name"),
+    ("evo stack trace-a iz produkcije, šta je problem", "alert", "task", ["incident-run"], "name"),
+    ("the import crashes on my machine with this traceback, fix it", "stack-trace", "task", ["bugfix"], "name"),
+    ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"], "name"),
+    ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"], "name"),
+    ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"], "name"),
+    # a fix that needs a new field in an API is a feature (ADR 0020): no template answers it, so two proposals
+    ("this bug can only be fixed with a new field in the orders API", "stack-trace", "feature", [], "person"),
     # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
     ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
     ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
@@ -506,7 +552,9 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
         ["ship-change", "model-build", "plan-feature"],
     )
     out = cli("list", "--input", "work-item", "--level", "task")[1]
-    assert out["candidates"] == ["plan-epic", "plan-feature", "data-incident", "incident-run", "ship-change"]
+    assert out["candidates"] == ["plan-epic", "plan-feature", "bugfix", "data-incident", "incident-run", "ship-change"]
+    out = cli("list", "--input", "stack-trace", "--level", "feature")[1]
+    assert (out["choice"], out["candidates"]) == ("person", ["bugfix", "model-build", "plan-feature"])
 
 
 def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choose(tmp_path: Path) -> None:
@@ -648,6 +696,9 @@ def test_the_model_build_plan_keeps_the_steps_whose_data_exists(
 # The planner's rule for each kind of task, as the person writes it (ADR 0020): the kind of input and the level that
 # plan steps 3 and 4 set, in English and in Serbian, and the template process_check.py list picks from them.
 SELECTION = [
+    ("The import fails with this traceback when I run it locally.", "stack-trace", "task", "bugfix"),
+    ("evo greške iz testa koji pada na CI, nađi uzrok i popravi", "stack-trace", "task", "bugfix"),
+    ("Production alert: the payment API returns 500.", "alert", "task", "incident-run"),
     ("The nightly load_erp_orders run failed; the run records are in ops/.", "run-records", "task", "data-incident"),
     ("noćno punjenje je palo, run zapisi su u ops/", "run-records", "task", "data-incident"),
     ("October has closed on the data platform: do the monthly review.", "period", "architecture", "platform-month"),
@@ -869,7 +920,7 @@ def test_the_plan_epic_plan_ends_at_the_cut_into_features(tmp_path: Path) -> Non
     assert (plan["family"], plan["level"]["name"]) == ("decision-and-plan", "epic")
 
 
-def test_the_incident_plan_waits_for_the_fix_and_the_merge_before_the_postmortem(tmp_path: Path) -> None:
+def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_postmortem(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n"})
     args = ["plan", "incident-run", str(repo), "--run", "2026-11-30-1000-incident-run", "--ask", "prod is down"]
     args += ["--level-rule", "The fix is one pull request in one service (ADR 0020: task).", "--chosen-by", "name"]
@@ -879,13 +930,41 @@ def test_the_incident_plan_waits_for_the_fix_and_the_merge_before_the_postmortem
     assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
         ("01", "incident-triage", "assess"),
         ("02", "bug-hunt", "assess"),
-        ("03", "change-review", "check"),
-        ("04", "postmortem", "report"),
+        ("03", "fix", "do"),
+        ("04", "change-review", "check"),
+        ("05", "postmortem", "report"),
     ]
     notes = {a["point"]: a.get("note", "") for a in plan["approvals"]}
     assert notes["scope"].startswith("After step 02 (02-bug-hunt.json).")
-    assert notes["merge"].startswith("After step 03 (03-change-review.json).")
-    assert plan["gates"][0]["check"] == "the verdict of 03-change-review.json"
+    assert notes["merge"].startswith("After step 04 (04-change-review.json).")
+    assert plan["gates"] == [
+        {"name": "the repository's checks", "after": "03", "check": "gates.py run: the profile's gates.commands"},
+        {"name": "fix verdict", "after": "04", "check": "the verdict of 04-change-review.json"},
+    ]
+
+
+def test_the_bugfix_plan_gates_the_fix_and_ends_at_the_merge(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "tests/test_app.py": "def test(): pass\n"})
+    args = ["plan", "bugfix", str(repo), "--run", "2026-11-30-1000-bugfix", "--ask", "test_app pada, popravi"]
+    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    code, out = cli(*args, "--why", "The rule (stack-trace, task) points to bugfix, a draft started by name.")
+    assert code == 0, out
+    plan = out["plan"]
+    assert [(s["step"], s["skill"], s["phase"], s["reads"]) for s in plan["steps"]] == [
+        ("01", "bug-hunt", "assess", ["00-plan.json"]),
+        ("02", "fix", "do", ["00-plan.json", "01-bug-hunt.json"]),
+        ("03", "change-review", "check", ["00-plan.json", "01-bug-hunt.json", "02-fix.json"]),
+    ]
+    assert plan["gates"] == [
+        {"name": "the repository's checks", "after": "02", "check": "gates.py run: the profile's gates.commands"},
+        {"name": "review verdict", "after": "03", "check": "the verdict of 03-change-review.json"},
+    ]
+    points = [(a["point"], a["status"], a["note"].split(").", 1)[0]) for a in plan["approvals"][1:]]
+    assert points == [
+        ("scope", "pending", "After step 01 (01-bug-hunt.json"),
+        ("merge", "pending", "After step 03 (03-change-review.json"),
+    ]
+    assert plan["deviations"] == [] and plan["estimate"]["minutes"] == 45
 
 
 def test_the_plan_numbers_the_steps_and_their_reads(tmp_path: Path) -> None:

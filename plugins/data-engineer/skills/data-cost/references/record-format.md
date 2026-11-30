@@ -3,9 +3,10 @@
 A step of a process writes one record when it ends: JSON that the next steps, the runner and the report read
 (ADRs 0010, 0012). A record is not a page and is never drawn on its own; the report of the run is rendered from the
 records (ADRs 0014, 0022). Skills move from pages to records one at a time, when a process takes them in; until then
-they write pages as in `page-format.md`. How a skill moves is the last section, [Moving a skill to
+they write pages as in `page-format.md`. How a skill moves is the section [Moving a skill to
 records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first, then the other six steps of the
-architecture assessment.
+architecture assessment. A skill that changes code follows [Writing an executor skill](#writing-an-executor-skill),
+the last section.
 
 Before the step is done, check the record and fix every problem:
 
@@ -129,7 +130,7 @@ A whole run folder with a plan, a record and `run.json` is under `tests/data/run
 | `open` | what is still open, one line each; an empty list when nothing is |
 | `verdict` | `text` and `tone` (ok, warn, bad, info), as on a page |
 | `section` | the data of this skill's part of the report, below |
-| `work` | what an executor changed: `branch` (always `run/<run-id>`), `commit`, `files`, `tests` [{`command`, `result`: pass, fail, error; `summary`}], `pull_request`, and `rolled_back` when the change was taken back (below); analysis skills leave it out |
+| `work` | what an executor changed: `branch` (always `run/<run-id>`), `commit`, `files`, `tests` [{`command`, `result`: pass, fail, error; `summary`}], `pull_request` (its address, once opened), `publish` (the pull request it wrote and left for the runner, below) and `rolled_back` when the change was taken back (below); analysis skills leave it out |
 | `status` | `done`, `blocked` (say why in `verdict` and `open`) or `needs-approval` |
 | `next` | the step this one proposes: `skill` and `why`; the planner decides whether it runs |
 | `cost` | `tokens`, `money`, `minutes`; `currency` is USD when left out |
@@ -142,6 +143,15 @@ guess whether a step looked. Decisions and open items are the record's own field
 (the commit that took it back); `work.commit` stays the commit of the change. The step whose change it was writes it
 before its record, so `at` lies between the record's `started` and `ended`, and the two commits differ. Taking a change
 back after its run ended is new work, in a run of its own. The report opens its Problem section on it.
+
+**A pull request left for the runner** (ADRs 0013, 0017): an executor never pushes or opens its pull request.
+`work.publish` holds `title`, `body` (the description, in Markdown) and `commands`, which the runner runs in order, in
+the repository or the run's worktree, after the person's merge approval: the push of `run/<run-id>`, then the command
+that opens the pull request against the profile's `git.target`; a command that ends in `--body-file -` takes `body` on
+its standard input. Every command names the run's branch, one of them pushes it, and none merges or forces (`gh pr
+merge`, `git merge`, `--force`, `-f`, a `+` refspec): the check refuses the rest. The report says the pull request
+waits for the merge approval until `pull_request` holds its address. The field is optional, so the version stays
+`record/1` (ADR 0026).
 
 **A finding's place** is a file in the repository, `{"file": "src/x.py", "line": 12}`, or a document,
 `{"document": "docs/design.md", "line": 40}`, each relative to its root; `line` is left out when the finding is
@@ -349,3 +359,52 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    description where it says every skill ends in a page, regenerate `docs/reference/skills.md`
    (`python3 tools/skills_reference.py`), and update the pack's page in `docs/product/features/` and roadmap phase 2,
    item 1.
+
+## Writing an executor skill
+
+An executor changes code, tests or documents on the run's branch (ADRs 0010, 0013): `fix` is the first, and
+`implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change` (claude-role-skills, roadmap phase 5, item 2)
+follow it. It is born on records, so the pattern above holds, steps 1 to 8: its section template, both ways to run
+(at the task level for a change of one pull request), the header, the example and the eval. These hold besides, as
+`fix` shows them:
+
+1. **It says so.** A line after the job: `Executor skill: it changes code only in the run's worktree,
+   $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, on run/<run-id> (ADRs 0013, 0019).` The tests find the executors by that
+   line and hold them to this section.
+2. **The guard in executor mode.** The hook runs `guard.py pre <skill> executor` (the form `tests/test_skill_files.py`
+   holds). During the skill's turn a change needs no click inside a run's worktree, the pages folder and a temp
+   folder, and is refused anywhere else, the person's own working copy among them; a git push, every `gh` call that
+   talks to GitHub, and the git commands that leave or rewrite the branch (merge, rebase, pull, switch, branch, tag,
+   worktree, `checkout -b`) are refused everywhere. The SKILL.md names `scripts/worktree.py`, whose copy beside the
+   guard gives the worktree root and the form of a run id.
+3. **The worktree.** An executor starts on an approved plan, or run alone on the person's own request (ADR 0013). In
+   a process the runner gives the worktree; when it is missing, `worktree.py status REPO RUN_ID`, then `create`. Every
+   edit and command works in the `path` it printed, git as `git -C WORKTREE`, and never in the person's working copy
+   or on another branch. Alone, the run is `run_folder.py new <repo> <skill> --level task --profile-json profile.json
+   --git REPO`, so `run.json` holds the profile the gates and the commit read.
+4. **The gates, before and after.** Before the change, `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json`
+   without `--run`, so the round is not counted: exit 3 or 4 (no usable gate, a target missing), or a gate that fails
+   on the unchanged base, is `blocked` with nothing changed, and what is missing is proposed as a separate pull
+   request (ADR 0017). After each commit, the same with `--run RUN_FOLDER`, which counts failures in `gates.json`; a
+   fail goes back into the change, within what the plan approved.
+5. **Retries, `blocked` and `rolled_back`.** When `gates.py` says `blocked` (three failures in a row, ADRs 0015,
+   0017), the executor stops: it takes its change back (`git -C WORKTREE revert --no-commit BASE..HEAD`, then one
+   commit), writes `work.rolled_back` (`at`, `why`, that commit; ADR 0026) and status `blocked`, with the gate and its
+   last lines in `open`; the runner goes back to the planner. It never runs a fourth round.
+6. **The commit.** Only the files it means to change, in the profile's `git.commit` convention, with its
+   `work_item_ref` for the item the ask or the plan names, in the profile's `language.docs`.
+7. **`work`.** `branch` (`run/<run-id>`, which the check holds), `commit` (the last), `files` (`git diff --name-only
+   BASE..HEAD`), `tests` (every test it ran: the one that shows the problem, on the base and on the change, then each
+   gate round as `gates.py` printed it), `publish`, and `rolled_back` when step 5 took the change back.
+8. **The section is the pull request's description** (ADR 0022): section template `report`, the blocks a reviewer
+   reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). Run alone, its report is that
+   description, Markdown at the task level.
+9. **No push without the merge approval** (ADRs 0013, 0017). `work.publish` (above) holds the title, the body and the
+   commands; the runner runs them after the person's merge approval. Run alone, the skill asks after its report and
+   runs them on the person's own yes in their next message, when its guard has stepped aside. The merge is always the
+   person's; then `worktree.py remove` (the branch stays until it is merged).
+10. **The rest.** `facts.worktree` is written `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`, never the machine's path;
+    `next` is the review of the diff (`change-review`); the eval's sandbox cannot write with shell, so it checks that
+    the skill asked for the worktree, left the person's copy untouched and wrote a record; a template that uses the
+    executor sets `changes_code = true`, a `gates` gate after it and the merge approval, which `process_check.py`
+    holds.

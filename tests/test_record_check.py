@@ -152,6 +152,11 @@ REFUSED: list[tuple[str, Change, str]] = [
         "record.schema: must be one of record/1; another pack wrote this file: this checker reads record/1 (ADR 0026)",
     ),
     (
+        "publish without commands",
+        lambda r: r.update(work={**WORK, "publish": {"title": "fix: x", "body": "x", "commands": []}}),
+        "record.work.publish.commands: at least 1 item(s)",
+    ),
+    (
         "rollback without a commit",
         lambda r: r.update(work={**WORK, "rolled_back": {"at": "2026-11-29T10:50:00+01:00", "why": "x"}}),
         "record.work.rolled_back.commit: missing",
@@ -228,6 +233,47 @@ def test_a_change_taken_back_is_recorded_by_its_own_step_with_another_commit() -
     del record["work"]["commit"]
     record["work"]["rolled_back"]["at"] = rolled["at"]
     assert problems(record, "record") == ([], [])  # without work.commit there is nothing to compare
+
+
+PUSH = "git push -u origin run/2026-11-29-1015-architecture-assessment"
+OPEN = 'gh pr create --base main --head run/2026-11-29-1015-architecture-assessment --title "fix: x" --body-file -'
+
+
+def test_the_pull_request_left_for_the_runner_pushes_the_runs_branch_and_never_merges() -> None:
+    """An executor writes the push and the pull request's command and runs neither (ADRs 0013, 0017): the runner
+    runs them after the person's merge approval, so they name the run's branch and nothing in them merges or
+    forces."""
+    record = example("record")
+    publish = {"title": "fix: x", "body": "## Problem\n\nx", "commands": [PUSH, OPEN]}
+    record["work"] = {**WORK, "publish": publish}
+    assert problems(record, "record") == ([], [])
+    bad = [
+        "git push -u origin main",
+        "git push --force origin run/2026-11-29-1015-architecture-assessment",
+        "git push origin +run/2026-11-29-1015-architecture-assessment",
+        "gh pr merge run/2026-11-29-1015-architecture-assessment --squash",
+        'gh pr create --title "unclosed',
+    ]
+    record["work"]["publish"] = {**publish, "commands": bad}
+    assert problems(record, "record")[0] == [
+        "record.work.publish.commands[0]: names no run/2026-11-29-1015-architecture-assessment; the runner publishes"
+        " the run's branch and nothing else",
+        "record.work.publish.commands[1]: merges or forces; the merge stays the person's and nothing is forced"
+        " (ADR 0013)",
+        "record.work.publish.commands[2]: merges or forces; the merge stays the person's and nothing is forced"
+        " (ADR 0013)",
+        "record.work.publish.commands[3]: merges or forces; the merge stays the person's and nothing is forced"
+        " (ADR 0013)",
+        "record.work.publish.commands[4]: cannot be split into words: No closing quotation",
+    ]
+    record["work"]["publish"] = {**publish, "commands": [OPEN]}
+    assert problems(record, "record")[0] == [
+        "record.work.publish.commands: no git push of run/2026-11-29-1015-architecture-assessment"
+    ]
+    # A title that speaks of a merge is no merge.
+    title = OPEN.replace("fix: x", "fix: merge the duplicate orders +1")
+    record["work"]["publish"] = {**publish, "commands": [PUSH, title]}
+    assert problems(record, "record") == ([], [])
 
 
 def test_a_record_is_named_for_its_step_and_skill() -> None:

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -346,6 +348,147 @@ def test_output_is_cleaned_before_claude_sees_it(repo: Path) -> None:
     assert guard.post(later, SKILL) is None
 
 
+# ---------------------------------------------------------------------------- an executor (ADR 0013)
+
+RUN_ID = "2026-11-30-1000-bugfix"
+
+
+@pytest.fixture
+def worktrees() -> Iterator[Path]:
+    """A worktree root outside the temp folders, so only the executor's rule lets a change into it through."""
+    base = Path.home() / ".cache" / "claude-role-skills-tests" / uuid.uuid4().hex
+    (base / "worktrees" / "acme" / RUN_ID / "src").mkdir(parents=True)
+    yield base / "worktrees"
+    shutil.rmtree(base)
+
+
+def ex(cwd: Path, tool: str, root: Path, **tool_input: Any) -> Any:
+    return guard.pre(event(cwd, tool, **tool_input), "fix", False, env(CLAUDE_WORKTREES_DIR=str(root)), executor=True)
+
+
+def ex_bash(cwd: Path, command: str, root: Path) -> str | None:
+    return kind(ex(cwd, "Bash", root, command=command))
+
+
+def test_an_executor_writes_in_the_runs_worktree_without_asking(repo: Path, worktrees: Path) -> None:
+    tree = worktrees / "acme" / RUN_ID
+    assert ex(repo, "Write", worktrees, file_path=str(tree / "src" / "app.py"), content="x") is None
+    assert ex(tree, "Edit", worktrees, file_path="src/app.py", old_string="a", new_string="b") is None
+    pages = Path.home() / "claude-pages" / "acme" / "runs" / RUN_ID / "records" / "02-fix.json"
+    assert ex(repo, "Write", worktrees, file_path=str(pages), content="{}") is None, "its record goes to the run"
+    assert ex(repo, "Write", worktrees, file_path="/tmp/scratch/body.md", content="x") is None
+    # Without the executor flag the same write is a change that asks, as for every analysis skill.
+    assert kind(pre(repo, "Write", file_path=str(tree / "src" / "app.py"), content="x")) == "ask"
+
+
+def test_an_executor_is_refused_outside_its_worktree(repo: Path, worktrees: Path) -> None:
+    result = ex(repo, "Write", worktrees, file_path=str(repo / "src" / "app.py"), content="x")
+    assert kind(result) == "deny"
+    reason = result["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "only in the run's worktree, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/" in reason and "ADRs 0013" in reason
+    assert kind(ex(repo, "Edit", worktrees, file_path="src/app.py", old_string="a", new_string="b")) == "deny"
+    # The root itself and a folder that is no run's worktree are not a run's worktree.
+    loose = worktrees / "acme" / "notes" / "x.md"
+    assert kind(ex(repo, "Write", worktrees, file_path=str(loose), content="x")) == "deny"
+    assert kind(ex(repo, "Write", worktrees, file_path=str(worktrees / "x.md"), content="x")) == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git add -A && git commit -m 'fix: accept a decimal comma'",
+        "git commit --amend --no-edit",
+        "git revert --no-edit HEAD",
+        "git status && git diff --stat",
+        "git branch --show-current",
+        "uv sync",
+        "rm src/old.py",
+        "sed -i 's/a/b/' src/app.py",
+        "echo x > src/new.py",
+    ],
+)
+def test_an_executor_commits_in_its_worktree(worktrees: Path, command: str) -> None:
+    assert ex_bash(worktrees / "acme" / RUN_ID, command, worktrees) is None, command
+
+
+def test_an_executor_reaches_its_worktree_from_elsewhere_by_path(repo: Path, worktrees: Path) -> None:
+    tree = worktrees / "acme" / RUN_ID
+    assert ex_bash(repo, f"git -C {tree} commit -m 'fix: x'", worktrees) is None
+    assert ex_bash(repo, f"cd {tree} && git add src/app.py && git commit -m 'fix: x'", worktrees) is None
+    assert ex_bash(repo, f"cp /tmp/scratch/app.py {tree}/src/app.py", worktrees) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git commit -m 'fix: x'",
+        "git add .",
+        "uv sync",
+        "rm people.csv",
+        "echo x > notes.md",
+        "sed -i 's/a/b/' numbers.csv",
+    ],
+)
+def test_an_executor_changes_nothing_in_the_persons_working_copy(repo: Path, worktrees: Path, command: str) -> None:
+    result = ex(repo, "Bash", worktrees, command=command)
+    assert kind(result) == "deny", command
+    assert "outside it" in result["hookSpecificOutput"]["permissionDecisionReason"]
+    assert ex_bash(worktrees / "acme" / RUN_ID, f"git -C {repo} add .", worktrees) == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push",
+        "git push -u origin run/2026-11-30-1000-bugfix",
+        "gh pr create --base main --head run/2026-11-30-1000-bugfix --fill",
+        "gh pr merge 7 --squash",
+        "git merge main",
+        "git rebase main",
+        "git pull",
+        "git switch main",
+        "git checkout -b other",
+        "git branch other",
+        "git tag v1.0.0",
+        "git worktree add ../elsewhere",
+    ],
+)
+def test_an_executor_never_publishes_or_leaves_its_branch(worktrees: Path, command: str) -> None:
+    result = ex(worktrees / "acme" / RUN_ID, "Bash", worktrees, command=command)
+    assert kind(result) == "deny", command
+    assert "after the person's merge approval" in result["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_an_executor_reads_freely_and_asks_before_going_online(worktrees: Path) -> None:
+    tree = worktrees / "acme" / RUN_ID
+    for command in ("git log --oneline -3", "git branch", "git tag -l", "gh --version", "cat src/app.py"):
+        assert ex_bash(tree, command, worktrees) is None, command
+    assert ex_bash(tree, "curl -s https://example.com", worktrees) == "ask"
+    assert kind(ex(tree, "WebFetch", worktrees, url="https://example.com")) == "ask"
+
+
+def test_the_executor_takes_the_worktree_root_from_worktree_py(repo: Path) -> None:
+    """Without CLAUDE_WORKTREES_DIR the root is worktree.py's default under HOME (ADR 0019)."""
+    home = Path.home() / ".cache" / "claude-role-skills-tests" / uuid.uuid4().hex
+    try:
+        tree = home / ".local" / "share" / "claude-worktrees" / "acme" / RUN_ID
+        tree.mkdir(parents=True)
+        environ = {"HOME": str(home)}
+        decide = guard.pre(
+            event(repo, "Write", file_path=str(tree / "a.py"), content="x"), "fix", False, environ, executor=True
+        )
+        assert decide is None
+        outside = guard.pre(
+            event(repo, "Write", file_path=str(repo / "a.py"), content="x"), "fix", False, environ, executor=True
+        )
+        assert (
+            "~/.local/share/claude-worktrees/<repo>/<run-id>/"
+            in outside["hookSpecificOutput"]["permissionDecisionReason"]
+        )
+    finally:
+        shutil.rmtree(home)
+
+
 # ---------------------------------------------------------------------------- as Claude Code runs it
 
 
@@ -367,6 +510,21 @@ def test_main_prints_a_decision(repo: Path) -> None:
     assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask"
     quiet = run(["pre", SKILL], json.dumps(event(repo, "Bash", command="git status")))
     assert (quiet.returncode, quiet.stdout) == (0, "")
+
+
+def test_main_takes_the_executor_flag(repo: Path, worktrees: Path) -> None:
+    payload = json.dumps(event(repo, "Write", file_path=str(repo / "a.py"), content="x"))
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "shared" / "guard.py"), "pre", "software-engineering:fix", "executor"],
+        input=payload,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+        env={**os.environ, "TMPDIR": str(guard.STATE_DIR.parent), "CLAUDE_WORKTREES_DIR": str(worktrees)},
+    )
+    assert done.returncode == 0
+    assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 def test_an_error_of_its_own_never_blocks() -> None:

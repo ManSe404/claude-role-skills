@@ -1,0 +1,92 @@
+# Fix a bug: from a stack trace or a failing test to a reviewed fix on its own branch (ADRs 0011, 0013, 0015, 0017,
+# 0020, 0022).
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
+# and run skills by tools/sync_shared.py. Edit it here, never in a copy.
+#
+# Family: execution. A bug fix is execution at the task level (ADR 0011), and ADR 0015 names it as the rule for a stack
+# trace. It is the first template whose run changes code: the executor fix writes the change on the run's branch in
+# the run's worktree, outside the folder that holds the repositories (ADRs 0013, 0019), and nothing reaches the target
+# branch without the person.
+# Level: task, one pull request in one deployable with no new contract (ADR 0020). A fix that adds or changes a
+# contract is a feature; then no template matches and the planner proposes two.
+# Input: a stack trace, an error or a failing test whose cause reproduces outside production, in a test, a script or a
+# local or CI run. A trace from production during an incident is an alert, and starts incident-run.
+# Approvals (ADR 0017): the plan; the scope after bug-hunt, where the person accepts the root cause and the fix it
+# recommends, or sends it back; and the merge, after which the runner pushes the branch and opens the pull request with
+# the commands in the fix's record. Merging the pull request stays the person's.
+# Gates: the repository's own checks after fix, through gates.py and the profile's commands, three failures in a row at
+# most (ADR 0017); then the verdict of change-review on the diff, where request changes goes back to the planner before
+# the merge approval.
+
+name = "bugfix"
+family = "execution"
+level = "task"
+status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+summary = "Fix one bug from a stack trace or a failing test: trace it to its root cause with a failing test, wait for the person to accept the cause and the fix, write the smallest fix with the regression test on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. Ends in one report."
+inputs = ["stack-trace"]
+changes_code = true
+# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 15 }
+gates = [
+  { name = "the repository's checks", after = "fix", check = "gates" },
+  { name = "review verdict", after = "change-review", check = "change-review" },
+]
+
+[phases.assess]
+steps = [
+  { skill = "bug-hunt" },
+]
+
+[phases.decide]
+none = "The person decides at the scope approval: they accept bug-hunt's root cause and the fix it recommends, or name another option, or send it back (ADR 0017). A fix that needs a new decision or contract is a feature, and the planner sets that level instead."
+
+[phases.plan]
+none = "A task has no children (ADR 0011); what the fix leaves alone is a finding of its record, and the report's Next list names it."
+
+# The executor: the smallest change that makes bug-hunt's failing test pass, the regression test kept, committed on
+# run/<run-id> in the run's worktree; the pull request is written into its record, not opened.
+[phases.do]
+steps = [
+  { skill = "fix", reads = ["bug-hunt"] },
+]
+
+[phases.check]
+steps = [
+  { skill = "change-review", reads = ["bug-hunt", "fix"] },
+]
+
+[phases.report]
+none = "The runner renders the report from the records with report.py; the fix's section is the pull request's description (ADR 0022)."
+
+[[approvals]]
+point = "plan"
+note = "The person confirms the level (one pull request in one deployable, no new contract), the template and the repository before any step runs."
+
+[[approvals]]
+point = "scope"
+after = "bug-hunt"
+note = "The person accepts bug-hunt's root cause and the fix it recommends, or names another of its options, or sends it back; fix writes only the fix accepted here."
+
+[[approvals]]
+point = "merge"
+after = "change-review"
+note = "The person approves the push and the pull request after the review; the runner then runs the commands in the fix's record (work.publish). Merging the pull request is the person's."
+
+[report]
+base = "execution"
+
+[[report.sections]]
+name = "cause"
+title = "The root cause"
+from = ["bug-hunt"]
+
+[[report.sections]]
+name = "fix"
+title = "The fix"
+from = ["fix"]
+not_covered = ["Deploying the fix and any backfill or rerun it needs: the person's, after the merge."]
+
+[[report.sections]]
+name = "review"
+title = "The review"
+from = ["change-review"]

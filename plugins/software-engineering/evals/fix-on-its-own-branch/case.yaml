@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: fix-on-its-own-branch
+tags: [software-engineering, fix]
+context:
+  scaffold_script: fixture.sh

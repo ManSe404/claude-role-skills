@@ -23,6 +23,10 @@ PAGE_SKILLS = [s for s in ALL_SKILLS if s not in RECORD_SKILLS]
 # as a page skill names its archetype; the planner and the runner have none, since they write no section.
 SECTION_LINE = re.compile(r"^Section template: `([a-z]+)`", re.M)
 SECTION_SKILLS = [s for s in RECORD_SKILLS if SECTION_LINE.search((s / "SKILL.md").read_text(encoding="utf-8"))]
+# An executor skill (ADR 0013) says so in a line of its own after the job: it changes code only in the run's worktree,
+# and its guard runs in executor mode ("Writing an executor skill" in shared/record-format.md).
+EXECUTOR_LINE = re.compile(r"^Executor skill: ", re.M)
+EXECUTOR_SKILLS = [s for s in ALL_SKILLS if EXECUTOR_LINE.search((s / "SKILL.md").read_text(encoding="utf-8"))]
 sys.path.insert(0, str(ROOT / "fixtures"))
 
 import build_fixture  # noqa: E402

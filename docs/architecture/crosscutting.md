@@ -20,6 +20,18 @@ During the turn in which the skill was invoked:
     `awk` and the like. The skill's scripts print counts instead.
   - E-mail addresses, IBANs and JMBGs are removed from shell and Read output before Claude sees them.
   - A Write or Edit that would put one on a page is refused.
+- **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix` so far).**
+  An executor asks nothing per change ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)),
+  so its guard decides by place instead of asking:
+  - a Write or Edit, and a shell command that changes files, git or the installed packages, pass inside a run's
+    worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` (the default and the form of a run id from `worktree.py`
+    beside the guard), the pages folder or a temp folder, and are refused anywhere else, your own working copy
+    among them;
+  - a `git push`, every `gh` call that talks to GitHub, and the git commands that leave or rewrite the branch
+    (merge, rebase, pull, switch, branch, tag, worktree, `checkout -b`) are refused wherever they run: the runner
+    pushes and opens the pull request after your merge approval
+    ([ADR 0017](../adr/0017-gates-approvals-and-evals.md));
+  - going online otherwise asks, as for every skill.
 
 After your next message the guard steps aside, so what a skill does "after the yes" runs under your normal
 permissions. In `claude -p` nobody can answer a prompt, so "asks first" means no.
@@ -37,7 +49,8 @@ What it does not do:
 
 - **The hooks block.** `PreToolUse` with the matcher `Skill|Read|Write|Edit|MultiEdit|NotebookEdit|Bash|WebFetch|WebSearch`
   calls `guard.py pre SKILL`; the data skills add `personal` and a `PostToolUse` on `Bash|Read` that calls
-  `guard.py post SKILL personal`. The exact form is held by `tests/test_skill_files.py`.
+  `guard.py post SKILL personal`, and the executor skills call `guard.py pre SKILL executor`. The exact form is held
+  by `tests/test_skill_files.py`.
 - **Finding the guard.** `${CLAUDE_SKILL_DIR}` does not expand in hook commands, so the command looks for
   `skills/SKILL/scripts/guard.py` under `$CLAUDE_PLUGIN_ROOT`, then `$CLAUDE_PROJECT_DIR/.claude`, then
   `$HOME/.claude`, and exits 0 when it finds none. A script that python cannot open exits 2, and exit 2 would block

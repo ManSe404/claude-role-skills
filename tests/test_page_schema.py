@@ -240,6 +240,7 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "software-engineering/docs-draft",
         "software-engineering/estimate",
         "software-engineering/feature-spec",
+        "software-engineering/fix",
         "software-engineering/impact",
         "software-engineering/incident-triage",
         "software-engineering/postmortem",
@@ -260,9 +261,9 @@ def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far
         "data-review", "data-cost", "data-migration", "data-product", "data-quality", "pipeline-incident",
         "source-contract", "source-profile", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore", "ds-frame",
         "arch-c4", "arch-evolve", "arch-review", "arch-style", "bug-hunt", "change-review", "code-audit",
-        "codebase-map", "dependency-audit", "docs-draft", "estimate", "feature-spec", "impact", "incident-triage",
-        "postmortem", "release", "security-audit", "test-gap", "threat-model", "ticket-split", "solution-blueprint",
-        "solution-brief",
+        "codebase-map", "dependency-audit", "docs-draft", "estimate", "feature-spec", "fix", "impact",
+        "incident-triage", "postmortem", "release", "security-audit", "test-gap", "threat-model", "ticket-split",
+        "solution-blueprint", "solution-brief",
     ]  # fmt: skip
 
 
