@@ -44,8 +44,9 @@ process the runner also gives a run folder, a step number and the records to rea
    guess, the status as a class. Write them to your scratchpad as `context.md`, `container.md` and
    `flow-<flow>.md`, and check each: `doc_check.py FILE --template diagram-context` (`-container`, `-flow`).
 10. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> arch-c4 --level architecture` prints the run id
-    and the folder; the step is `01`.
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> arch-c4 --level architecture --git REPO` prints
+    the run id and the folder and, from a repository, records the commit REPO is at (from a brief, leave `--git`
+    out); the step is `01`.
 11. Write the record (Output) as `RUN_FOLDER/records/NN-arch-c4.json`, with that run id and the records you read
     in `input.reads`. Check the drawing, `python3 "${CLAUDE_SKILL_DIR}/scripts/c4_check.py" RECORD.json`, and the
     record, `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`; fix every error, then add it:

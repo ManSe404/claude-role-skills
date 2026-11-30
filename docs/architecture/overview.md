@@ -91,8 +91,9 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 - The process system is partly built: the step record has its schema and check (`shared/record-schema.json`,
   `shared/record_check.py`), the run folder its script (`shared/run_folder.py`), the report its renderer and
   templates (`shared/report.py`, `shared/report-templates.json`), and the planner and the runner (`plan`, `run` in
-  `workflows`) carry the first template; of its steps only `codebase-map`, `arch-c4`, `data-review`, `cloud-review`
-  and `ai-review` write a record yet, so the runner stops each other step, which wrote a page, with "needs a record"; the run's worktree helper (`shared/worktree.py`) waits for a template that changes code
+  `workflows`) carry the first template; all eight of its steps write a record, and the runner stops a step that wrote
+  a page instead with "needs a record"; the run's worktree helper (`shared/worktree.py`) waits for a template that changes code
   ([roadmap.md](../roadmap.md)).
-- `chain_status.py` reads open items only from `facts.open`, and five skills a workflow runs write no `facts`
+- `chain_status.py` reads a page's open items only from `facts.open` (a record's from its `open`), and `impact` and
+  `bug-hunt`, which `ship-change` and `incident-run` run, write no `facts`
   ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2).

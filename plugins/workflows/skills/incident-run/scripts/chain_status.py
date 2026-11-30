@@ -10,7 +10,8 @@ wins. Each page is checked with the render_page.py beside this script, so a page
 not trusted. A page older than --since is stale, which counts as missing. Exit 2 when the folder does not exist.
 A step whose skill writes step records instead of a page (record-format.md, "Moving a skill to records") has no page:
 for it the newest record of that skill in the folder's runs, runs/<run-id>/records/NN-<skill>.json, stands in, read
-as with --run below and listed as the step's `record`.
+as with --run below and listed as the step's `record`. When a skill has both, an old page from before it moved and a
+record, the newer wins by its day, and on the same day the record.
 
 With --run, the steps are read from a run folder's step records instead (ADRs 0012, 0019): records/NN-<skill>.json,
 the highest step of a skill winning, so a step run again counts once. The steps default to the plan's
@@ -117,8 +118,8 @@ def describe(path: Path, since: str | None, render: Any) -> dict[str, Any]:
     return out
 
 
-def newest_record(folder: Path, skill: str) -> tuple[Path, str] | None:
-    """The newest record of a skill in the runs of a pages folder, by the day it ended, and its run's id."""
+def newest_record(folder: Path, skill: str) -> tuple[Path, str, str] | None:
+    """The newest record of a skill in the runs of a pages folder, by the time it ended: its path, run id and day."""
     found: list[tuple[str, str, Path, str]] = []
     for path in folder.glob(f"runs/*/records/??-{skill}.json"):
         match = RECORD.match(path.name)
@@ -134,8 +135,16 @@ def newest_record(folder: Path, skill: str) -> tuple[Path, str] | None:
         found.append((ended, path.parent.parent.name, path, run_id))
     if not found:
         return None
-    _, _, path, run_id = max(found)
-    return path, run_id
+    ended, _, path, run_id = max(found)
+    return path, run_id, ended[:10]
+
+
+def newer(page: Path | None, record: tuple[Path, str, str] | None) -> tuple[Path | None, tuple[Path, str, str] | None]:
+    """Of a skill's newest page and newest record, the one to read: the later day, the record on the same day."""
+    if page is None or record is None:
+        return page, record
+    match = NAME.match(page.name)
+    return (page, None) if match and match.group("date") > record[2] else (None, record)
 
 
 def status(folder: Path, steps: list[str], since: str | None) -> dict[str, Any]:
@@ -143,9 +152,8 @@ def status(folder: Path, steps: list[str], since: str | None) -> dict[str, Any]:
     checker: Checker | None = None
     result: list[dict[str, Any]] = []
     for skill in steps:
-        page = newest(folder, skill)
+        page, record = newer(newest(folder, skill), newest_record(folder, skill))
         entry: dict[str, Any] = {"skill": skill}
-        record = newest_record(folder, skill) if page is None else None
         if page is not None:
             entry.update(describe(page, since, render))
         elif record is not None:

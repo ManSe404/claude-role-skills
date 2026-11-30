@@ -45,8 +45,8 @@ folder, a step number and the records to read.
    finding with file:line and a tag.
 10. Open questions: what the code cannot answer, and who could.
 11. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> codebase-map --level architecture` prints the
-    run id and the folder; the step is `01`.
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> codebase-map --level architecture --git REPO`
+    prints the run id and the folder and records the commit REPO is at; the step is `01`.
 12. Write the record (Output) as `RUN_FOLDER/records/NN-codebase-map.json`, with that run id and the records you
     read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
     every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.

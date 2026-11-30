@@ -116,6 +116,28 @@ def test_folder_takes_a_skill_on_records_from_its_run_of_one_step(tmp_path: Path
     assert stale["missing"] == ["codebase-map"]
 
 
+def test_folder_takes_the_newer_of_an_old_page_and_a_record_of_the_same_skill(tmp_path: Path) -> None:
+    """code-audit wrote pages before it moved to records: a page from before the move must not hide today's record,
+    and its open items reach the chain from the record's own `open`; a page newer than the record still wins."""
+    record = json.loads(
+        (ROOT / "plugins/software-engineering/skills/code-audit/references/example-record.json").read_text("utf-8")
+    )
+    folder = tmp_path / "runs" / "2026-11-29-0900-code-audit"
+    (folder / "records").mkdir(parents=True)
+    (folder / "run.json").write_text(json.dumps({"run": folder.name}), "utf-8")
+    data = {**record, "run": folder.name, "started": "2026-11-29T09:00:00+01:00", "ended": "2026-11-29T09:46:00+01:00"}
+    (folder / "records" / "01-code-audit.json").write_text(json.dumps(data), "utf-8")
+    (tmp_path / "code-audit-2026-11-20.json").write_text(page("code-audit", "Audit, before the move", "ok"), "utf-8")
+    out = run_json(SCRIPT, "--folder", str(tmp_path), "--steps", "code-audit", "--since", "2026-11-29")
+    audit = out["steps"][0]
+    assert audit["page"] is None and Path(audit["record"]).parent.parent == folder and audit["valid"], audit
+    assert audit["findings"]["high"] == 6 and audit["open"] == record["open"] and len(audit["open"]) == 4
+    assert out["missing"] == [] and out["bad"] == ["code-audit"]
+    (tmp_path / "code-audit-2026-11-30.json").write_text(page("code-audit", "Audit, a page again", "ok"), "utf-8")
+    later = run_json(SCRIPT, "--folder", str(tmp_path), "--steps", "code-audit")
+    assert later["steps"][0]["file"] == "code-audit-2026-11-30.json" and "record" not in later["steps"][0]
+
+
 # ---------------------------------------------------------------------------- a run folder's records
 
 

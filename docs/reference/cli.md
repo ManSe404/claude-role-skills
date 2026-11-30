@@ -58,8 +58,10 @@ Exit `1` when the page is invalid, with each problem and its JSON path.
 
 Where a chain of skills stands: each step's newest page in a pages folder, with its date, verdict, findings and open
 items, each page checked with the `render_page.py` beside it; or, with `--run`, each step's record in a run folder.
-With `--folder`, a step whose skill writes records instead of a page (`codebase-map`, `arch-c4`, `data-review`, `cloud-review`, `ai-review`) is read from its
-newest record in the folder's `runs/*/records/`, listed as the step's `record`.
+With `--folder`, a step whose skill writes records instead of a page (`codebase-map`, `arch-c4`, `code-audit`,
+`dependency-audit`, `test-gap`, `data-review`, `cloud-review`, `ai-review`) is read from its newest record in the
+folder's `runs/*/records/`, listed as the step's `record`, its open items from the record's `open`; when an old page of
+that skill is still there, the newer of the two wins, and on the same day the record.
 
 ```text
 chain_status.py --folder FOLDER --steps STEPS [--since YYYY-MM-DD]
@@ -203,7 +205,7 @@ step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-r
 [ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
 
 ```text
-run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
+run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
 run_folder.py add FOLDER RECORD.json
 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
 run_folder.py status FOLDER
@@ -223,6 +225,7 @@ run_folder.py list REPO
 | `PROCESS` | the process template, or the skill for a run of one skill |
 | `--level` | `architecture`, `epic`, `feature` or `task` |
 | `--profile-json FILE` | the profile as `profile.py` printed it; without it the run records the profile `default` |
+| `--git PATH` | the repository's working copy: `run.json` records the commit it is at (`git rev-parse HEAD`, 10-second timeout) and `new` prints it as `commit`, so the report's header names it; when git cannot say, no commit and a warning in `warnings`. The path is never written |
 
 Exit `1` when a change is refused or `status` finds a file that fails its check; `2` when the folder is not a run
 folder or a file cannot be read.

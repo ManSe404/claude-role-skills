@@ -2,7 +2,7 @@
 """Make a run folder, add each step's record to it, and read where the run stands (ADRs 0012, 0019).
 
 Usage:
-    python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE]
+    python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
     python3 run_folder.py add FOLDER RECORD.json
     python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
@@ -16,7 +16,9 @@ same process started in the same minute gets -2 after it, a third -3.
 - new: makes the folder and its records/, writes run.json with status planned and the schema version record_check.py
   writes to (ADR 0026), and prints the run id, the folder and run.json. --level is the level the run works at;
   --profile-json is what profile.py printed, or {"name", "settings"}; without it the run records the profile name
-  default and no settings.
+  default and no settings. --git is the repository's working copy: run.json records the commit it is at (git rev-parse
+  HEAD, with a timeout), so the report's header names it; when git cannot say (no repository, no commit, no git), the
+  run records no commit and new warns. run.json never holds the path.
 - add: checks the record or the plan with record_check.py beside this script and refuses it when the check fails, when
   it belongs to another run, when its step is already in the folder, when the run is closed, or when it is priced in
   another currency than the records before it. Then it writes it as records/NN-<skill>.json and updates run.json: the
@@ -37,7 +39,8 @@ same process started in the same minute gets -2 after it, a third -3.
 
 JSON on stdout. Exit 1 when a change is refused, or when status finds a file that fails its check, with the problems;
 exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
-each file whole. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in shared/ (ADR 0019).
+each file whole; new --git only reads git. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in
+shared/ (ADR 0019).
 
 Single source: shared/run_folder.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -50,6 +53,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -74,6 +78,8 @@ MAX_SAME_MINUTE = 99
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
+COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+GIT_TIMEOUT = 10  # seconds for git rev-parse
 
 
 class Refused(Exception):
@@ -159,6 +165,29 @@ def _stamp(now: datetime.datetime) -> str:
     return now.isoformat(timespec="seconds")
 
 
+def head_commit(path: Path) -> tuple[str | None, str]:
+    """The commit a working copy is at (git rev-parse HEAD, with a timeout); None and the reason when git cannot say."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(path), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None, "git is not installed"
+    except subprocess.TimeoutExpired:
+        return None, f"git rev-parse took longer than {GIT_TIMEOUT} s"
+    except OSError as exc:
+        return None, f"git could not run: {exc}"
+    commit = done.stdout.strip()
+    if done.returncode != 0 or not COMMIT.match(commit):
+        said = (done.stderr.strip().splitlines() or ["no commit"])[0]
+        return None, f"{path.name or path}: not a git working copy with a commit ({said})"
+    return commit, ""
+
+
 def approved(plan: Json) -> bool:
     """Whether the person approved the plan: its approval point `plan` has the status approved."""
     approvals = plan.get("approvals", []) if isinstance(plan, dict) else []
@@ -220,9 +249,16 @@ def _earlier(path: Path) -> dict[str, Any]:
 
 
 def new_run(
-    root: Path, repo: str, process: str, level: str | None, profile: Json, now: datetime.datetime, check: Check
+    root: Path,
+    repo: str,
+    process: str,
+    level: str | None,
+    profile: Json,
+    now: datetime.datetime,
+    check: Check,
+    git: Path | None = None,
 ) -> dict[str, Any]:
-    """Make <root>/<repo>/runs/<run-id>/ with records/ and run.json, status planned."""
+    """Make <root>/<repo>/runs/<run-id>/ with records/ and run.json, status planned, and the commit git names."""
     problems = []
     if not REPO_NAME.match(repo):
         problems.append(f"repo: {repo!r} must be the repository's name, not a path (letters, digits, '.', '_', '-')")
@@ -232,6 +268,13 @@ def new_run(
         raise Refused(problems)
     base = f"{now:%Y-%m-%d-%H%M}-{process}"
     run: dict[str, Any] = {"schema": check.version, "run": base, "process": process, "repo": repo}
+    warnings: list[str] = []
+    if git is not None:
+        commit, why = head_commit(git)
+        if commit:
+            run["commit"] = commit
+        else:
+            warnings.append(f"commit: not recorded, {why}")
     if level:
         run["level"] = level
     run.update(profile=profile, status="planned", started=_stamp(now), records=[], cost=totals([])[0])
@@ -253,7 +296,14 @@ def new_run(
     run["run"] = run_id
     (folder / RECORDS).mkdir()
     _write(folder / RUN_FILE, _dump(run))
-    return {"ok": True, "run": run_id, "folder": str(folder), "run_json": str(folder / RUN_FILE)}
+    return {
+        "ok": True,
+        "run": run_id,
+        "folder": str(folder),
+        "run_json": str(folder / RUN_FILE),
+        "commit": run.get("commit"),
+        "warnings": warnings,
+    }
 
 
 def add_record(folder: Path, source: Path, check: Check) -> dict[str, Any]:
@@ -516,6 +566,7 @@ def main(argv: list[str] | None = None) -> int:
     new.add_argument("process", help="the process template, or the skill for a run of one skill")
     new.add_argument("--level", choices=LEVELS, help="the level the run works at")
     new.add_argument("--profile-json", type=Path, metavar="FILE", help="the profile as profile.py printed it")
+    new.add_argument("--git", type=Path, metavar="PATH", help="the repository's working copy: record its commit")
     add = commands.add_parser("add", help="check a record or the plan and add it to the run")
     add.add_argument("folder", type=Path, help="the run folder")
     add.add_argument("record", type=Path, help="the record or plan JSON")
@@ -536,7 +587,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         check = Check()
         if args.command == "new":
-            result = new_run(pages_dir(), args.repo, args.process, args.level, _profile(args.profile_json), now, check)
+            profile = _profile(args.profile_json)
+            result = new_run(pages_dir(), args.repo, args.process, args.level, profile, now, check, args.git)
         elif args.command == "add":
             result = add_record(args.folder, args.record, check)
         elif args.command == "approve":

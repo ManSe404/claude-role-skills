@@ -39,8 +39,8 @@ process the runner also gives a run folder, a step number and the records to rea
 7. Order: what is open to the internet right now first, then what loses data or a zone, then what makes it hard to run,
    then the rest. Say what you would leave alone and why.
 8. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> cloud-review --level architecture` prints the
-   run id and the folder; the step is `01`.
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> cloud-review --level architecture --git REPO` prints
+   the run id and the folder and records the commit REPO is at (for a saved export outside a repository, leave `--git` out); the step is `01`.
 9. Write the record (Output) as `RUN_FOLDER/records/NN-cloud-review.json`, with that run id and the records you
    read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
    every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.

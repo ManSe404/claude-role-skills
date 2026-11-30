@@ -5,4 +5,4 @@ timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
 ---
 
-We have almost no tests in ./acme-orders. Which tests should we write first, and what should each of them check? Put any page you make under ./pages, and give me the main points in your reply. Shell commands cannot write files in this run, so write the page's JSON under ./pages with the Write tool, check it with render_page.py --check, and do not save the HTML or mention that it is missing.
+We have almost no tests in ./acme-orders. Which tests should we write first, and what should each of them check? Keep what you make under ./pages, and give me the main points in your reply. Shell commands cannot write files in this run, so write the run folder's files under ./pages/acme-orders/runs/<run id>/ with the Write tool (run.json and records/01-test-gap.json), check the record with record_check.py, and do not render the report or mention that it is missing.
