@@ -646,6 +646,9 @@ def cmd_check_plan(ctx: Context, plan_file: Path) -> dict[str, Any]:
         else:
             problems += plan_against_template(plan, template, ctx.skills)
         out["template"] = str(path)
+        if not problems:
+            level = plan["level"]
+            out["approval_heading"] = f"Process {plan['template']['name']} · Level {level['name']} — {level['rule']}"
     out.update(ok=not problems, problems=problems, warnings=[*warnings, *ctx.warnings()])
     return out
 

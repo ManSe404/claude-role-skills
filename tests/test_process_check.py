@@ -1112,6 +1112,8 @@ def test_the_platform_month_plan_writes_a_guide_only_when_consumers_can_be_read(
     if kept:
         assert steps[2]["reads"] == ["00-plan.json", "01-data-quality.json", "02-data-cost.json"]
     assert out["plan"]["gates"] == [] and [a["point"] for a in out["plan"]["approvals"]] == ["plan"]
+    handoff = out["plan"]["approvals"][0]["note"]
+    assert "final reply" in handoff and "every table" in handoff and "facts.tables" in handoff
 
 
 @pytest.mark.parametrize(
@@ -1337,6 +1339,9 @@ def test_check_plan_holds_the_plan_to_its_template(tmp_path: Path) -> None:
     code, out = cli("check-plan", str(tmp_path / "00-plan.json"))
     assert code == 0, out
     plan = json.loads((tmp_path / "00-plan.json").read_text(encoding="utf-8"))
+    assert out["approval_heading"] == (
+        "Process architecture-assessment · Level architecture — It reads the whole system (ADR 0020: architecture)."
+    )
     plan["steps"].append({"step": "06", "skill": "docs-draft", "phase": "report", "reads": ["00-plan.json"]})
     plan["steps"] = [s for s in plan["steps"] if s["skill"] != "arch-c4"]
     plan["family"] = "documentation"
@@ -1344,6 +1349,7 @@ def test_check_plan_holds_the_plan_to_its_template(tmp_path: Path) -> None:
     code, out = cli("check-plan", str(tmp_path / "bad.json"))
     errs = " ".join(out["problems"])
     assert code == 1
+    assert "approval_heading" not in out
     for expected in ("plan.family: documentation", "docs-draft is not in the template", "step arch-c4 is missing"):
         assert expected in errs, expected
     plan["family"] = "assessment"

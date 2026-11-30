@@ -62,7 +62,7 @@ none = "The runner renders the report from the records with report.py; no skill 
 point = "plan"
 # The note names only what every plan holds. A plan names a served table only when its ask does, or when the planner
 # added a product step for a further table as a deviation; the step otherwise takes the table that gained consumers.
-note = "Confirm the level, the template and the inclusive reporting dates for every step. In the monthly summary, give the end-of-period usability verdict for each reviewed table. When the evidence supports multiple cuts, compare at least two: give each current charge, estimated saving and currency, the assumptions it depends on, and who decides. Identify unquantified savings when evidence is missing. The product step covers the table named in the ask or the one that gained consumers; the planner records a deviation for each further table."
+note = "Confirm the level, the template and the inclusive reporting dates for every step. In both the monthly summary and the final reply to the person, name every table in data-quality’s facts.tables with its end-of-period verdict. Group table names under their recorded verdict to keep the list short. When the evidence supports multiple cuts, compare at least two: give each current charge, estimated saving and currency, the assumptions it depends on, and who decides. Identify unquantified savings when evidence is missing. The product step covers the table named in the ask or the one that gained consumers; the planner records a deviation for each further table."
 
 [report]
 base = "assessment"

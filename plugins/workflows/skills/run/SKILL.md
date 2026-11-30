@@ -91,8 +91,9 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-Every final reply, including an early stop, names the steps, their records, verdicts and decisive evidence (including any diagnostic and its location), missing records, summary, report and note when available. On a block, say what stopped, who takes over (`/workflows:plan` for step 8), and the persisted status if closing failed.
-For a plan with an executor, report the branch push, pull request (URL if opened) and merge separately, including actions never taken. Use observed command results and recorded `work.pull_request`; proposed `work.publish` commands and approval alone prove no action. Mark interrupted or otherwise unverified actions unknown. Merging stays with the person.
+Before every final reply, including an early stop, run `python3 "${CLAUDE_SKILL_DIR}/scripts/handoff.py" <folder>` (use `--lang en` or `--lang sr` for the reply’s language). Include its `handoff` line in the reply and place each filename from `records` beside that step’s result. If validation fails, report the problems.
+The reply names the steps, their records, verdicts and decisive evidence (including any diagnostic and its location), missing records, summary, report and note when available. On a block, say what stopped, who takes over (`/workflows:plan` for step 8), and the persisted status if closing failed.
+For a plan with an executor, report the branch push, pull request (URL if opened) and merge separately, including actions never taken. Use observed command results and recorded `work.pull_request`; proposed `work.publish` commands and approval alone prove no action. Mark interrupted or otherwise unverified actions unknown. The handoff names the person who owns the merge.
 Use the plan's language (Serbian in Latin script). The run folder holds the records, `run.json`, `summary.md`, `report.md` and, at architecture and epic level, `report.html` (ADR 0022).
 
 ## Reads
