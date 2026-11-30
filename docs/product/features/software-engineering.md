@@ -62,6 +62,10 @@ decides, `ticket-split` and `estimate` plan the tasks) and of `plan-epic` (`feat
 `ticket-split` in its epic mode for the features), and `release` closes `ship-change` once the person has merged, when
 the repository releases by tags.
 
+A change review’s merge decision names the change behind a regression, its observed effect, and any coverage
+removed for it. A feature specification’s decision names the embedded item and whether its acceptance criteria
+have verifying tests. Both conclusions travel with the records when the runner reports the process.
+
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-engineering).

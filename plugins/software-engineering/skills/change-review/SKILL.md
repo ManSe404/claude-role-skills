@@ -81,7 +81,8 @@ record's own fields, never in a block:
   `evidence`, the fix and the test in its `fix`, `fact` when read in the diff and the code around it, `guess` when not;
 - `decisions`: the verdict (approve, request changes or needs discussion) with the sentence that justifies it;
 - `open`: what the diff cannot settle (a claim against the diff nobody can decide), each with who could;
-- `verdict`: in two sentences whether it can be merged and what must change first; its `tone` is `ok` for approve,
+- `verdict`: say whether the change can merge. For a regression, name the change that introduced it, the
+  observed consequence and any coverage removed for that behavior. Name the repair that would clear the gate. Its `tone` is `ok` for approve,
   `warn` for needs discussion and `bad` for request changes, the tone a process's gate reads (ADR 0017);
 - `facts`: `scope` (the repo and the range), the counts of `diff_facts.py` (commits, files, hunks, lines added and
   removed, tests touched and removed, rule hits) and `contracts` (each API, message, schema or file format the diff

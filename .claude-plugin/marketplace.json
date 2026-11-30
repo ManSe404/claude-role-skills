@@ -9,7 +9,7 @@
       "name": "software-engineering",
       "source": "./plugins/software-engineering",
       "description": "Twenty-one skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, the planning skills feature-spec, ticket-split, estimate and release, and the executors fix, implement, write-tests, write-docs and upgrade-deps.",
-      "version": "0.4.32"
+      "version": "0.4.33"
     },
     {
       "name": "ai-architect",

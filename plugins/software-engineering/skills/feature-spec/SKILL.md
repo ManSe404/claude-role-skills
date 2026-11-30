@@ -76,7 +76,8 @@ own fields, never in a block:
   lost;
 - `findings`: what the code shows that the item depends on or puts at risk, with its place, `fact` or `guess`;
 - `open`: the Open section's questions with who can answer them, and, in a process, that the file waits for the yes;
-- `verdict`: in two sentences what the item delivers and whether it is ready to split;
+- `verdict`: name the item draft this record actually contains and the capability it specifies. Say whether every
+  acceptance criterion has a named verifying test, identify any gap and give the decision on splitting the item;
 - `facts`: `scope` (the repo at its commit and the request), `level` (`name`, `rule`), `criteria` [{`criterion`,
   `test`}], `contracts` [{`contract`, `change`, `where`}], `documents` (the item file's place) and `assumptions`,
   which the feature level of a report reads;

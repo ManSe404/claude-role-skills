@@ -3,7 +3,7 @@
  "run": "2026-11-30-0900-feature-spec",
  "step": "01",
  "skill": "feature-spec",
- "version": "0.4.32",
+ "version": "0.4.33",
  "started": "2026-11-30T09:00:00+01:00",
  "ended": "2026-11-30T09:24:00+01:00",
  "input": {
@@ -114,7 +114,7 @@
   "Which day an order belongs to: `totals_by_day` takes the first ten characters of `created_at`, the shop's local date; whether finance's sum counts the same way. Who can answer: finance-ops."
  ],
  "verdict": {
-  "text": "The feature adds one route, `GET /totals/<day>`, answered from a storage function that already exists, and is ready to split into tasks. Decide who may call the API first: it checks no caller, and the route adds a day's revenue to what it exposes.",
+  "text": "This record contains the draft docs/product/features/day-totals-api.md and names a verifying test for each of its 5 acceptance criteria. The feature adds one route, `GET /totals/<day>`, answered from a storage function that already exists, and is ready to split into tasks. Decide who may call the API first: it checks no caller, and the route adds a day's revenue to what it exposes.",
   "tone": "warn"
  },
  "section": {
