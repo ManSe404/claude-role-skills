@@ -3,7 +3,7 @@
   "run": "2026-11-06-1400-dependency-audit",
   "step": "01",
   "skill": "dependency-audit",
-  "version": "0.4.20",
+  "version": "0.4.21",
   "started": "2026-11-06T14:00:00+01:00",
   "ended": "2026-11-06T14:38:00+01:00",
   "input": {

@@ -52,6 +52,10 @@ WORK = [
     ("open a pull request check for this branch", "a review of code or of a change"),
     ("okinuo je alarm za API plaćanja", "an incident"),
     ("процена архитектуре", "an assessment"),
+    ("plan this feature: finance needs the day's totals from our API", "a feature or an epic to plan"),
+    ("isplaniraj ovu funkcionalnost: izvoz porudžbina u CSV", "a feature or an epic to plan"),
+    ("break down the order tracking epic into features", "a feature or an epic to plan"),
+    ("испланирај епик праћења поруџбина", "a feature or an epic to plan"),
 ]
 NOTHING = [
     "fix the typo in README",

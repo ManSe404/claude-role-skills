@@ -46,8 +46,8 @@
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "input": {
-      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period"],
-      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and two that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, and period, a period that closes on a platform, such as its monthly review."
+      "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period", "request"],
+      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and three that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, period, a period that closes on a platform, such as its monthly review, and request, new work for a repository in the person's words (a capability to add or change) that is to be specified and planned before it is built."
     },
     "cost": {
       "type": "object",
@@ -65,7 +65,8 @@
       "properties": {
         "about": {"type": "string", "minLength": 1, "description": "What holds when the condition holds, in words, for the plan's deviations."},
         "files": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "description": "Glob patterns relative to the repository root (** crosses folders); the condition holds when a file matches."},
-        "contains": {"type": "string", "minLength": 1, "description": "A regular expression; when given, the condition holds only when a matching file's text matches it."}
+        "contains": {"type": "string", "minLength": 1, "description": "A regular expression; when given, the condition holds only when a matching file's text matches it."},
+        "absent": {"type": "boolean", "description": "true: the condition holds when no file matches (the repository lacks what `about` names), so a step can run on what is missing."}
       },
       "additionalProperties": false,
       "required": ["about", "files"]
@@ -103,8 +104,9 @@
     "approval": {
       "type": "object",
       "properties": {
-        "point": {"enum": ["plan", "level", "scope", "merge"], "description": "Where the person decides (ADR 0017)."},
+        "point": {"enum": ["plan", "level", "scope", "merge"], "description": "Where the person decides (ADR 0017): plan, the run's plan before any step; level, the plan of the level's children at its end (ADR 0011), after which the runner hands an approved work-item plan to tracker.py (ADR 0021); scope, what the next steps work on; merge, the person's merge."},
         "after": {"$ref": "#/$defs/name", "description": "The step after which the runner waits, by id; the plan point needs none."},
+        "when": {"$ref": "#/$defs/name", "description": "A condition of `conditions`; the approval is kept only when it holds, so a wait that exists for a conditional step leaves the plan with that step."},
         "note": {"type": "string"}
       },
       "additionalProperties": false,

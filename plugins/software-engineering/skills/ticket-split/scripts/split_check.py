@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Check a feature's split into tasks: the work-item plan tracker.py reads, held to the task rule of ADR 0020.
+"""Check a split, of a feature into tasks or of an epic into features: the work-item plan tracker.py reads, held to the
+level rules of ADR 0020.
 
 Usage: python3 split_check.py PLAN.json --repo REPO [--item-draft FILE]
 
 PLAN.json is the work-item plan (work-items-schema.json) the skill wrote. The check never writes anything and never
-calls a tracker. It runs, from beside this script:
+calls a tracker. The mode comes from the item the plan's item file describes (item_key, else the first top item):
+`epic` when it is an epic, else `feature`. It runs, from beside this script:
 - tracker.py's own checks: the schema, unique keys, a parent of a higher level, every task body passing doc_check.py
   --template task-ticket with its title as the H1, and the item file with its `Tracker:` line and Plan table (in REPO,
   or in --item-draft when the file waits for the person's yes);
@@ -13,10 +15,17 @@ calls a tracker. It runs, from beside this script:
   the one its feature file defines;
 - the shape of the plan: parents come before their children, a task's parent is a feature, each level rule is the ADR
   0020 rule of its level (a warning otherwise), two tasks that touch the same file (a warning: build them in order),
-  and a task that names more than ten paths (a warning: big for one pull request).
+  and a task that names more than ten paths (a warning: big for one pull request);
+- in the epic mode, the feature rule instead: the split names features and no tasks (each feature's tasks come from
+  its own plan once this one is approved, ADR 0011); a feature's parent is the epic; each feature's body has the
+  sections of the task ticket with its title as the H1 and names its item file, docs/product/features/<feature>.md,
+  under "What it touches"; the other paths it names lie in one deployable (work across several is an epic, ADR 0020);
+  two features that touch the same file are a warning. A feature may add a contract, so its surfaces are listed, not
+  warned about.
 
-JSON on stdout: `ok`, `problems`, `warnings`, `order` (the keys, parents first), `tasks` (each with what it touches,
-its deployables and contract surfaces) and `overlaps`. Exit 0 when nothing is wrong, 1 on a problem, 2 on a usage
+JSON on stdout: `ok`, `mode`, `problems`, `warnings`, `order` (the keys, parents first), `tasks` (each with what it
+touches, its deployables and contract surfaces; in the epic mode, empty), `features` (the same for each feature, with
+its item file; in the feature mode, empty) and `overlaps`. Exit 0 when nothing is wrong, 1 on a problem, 2 on a usage
 error or an unreadable file. Read-only, standard library only.
 """
 
@@ -27,11 +36,14 @@ import importlib.util
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 BIG = 10
+ITEM_FILES = "docs/product/features/"
+TICKET_TEMPLATE = "task-ticket"
 
 
 class UsageError(Exception):
@@ -75,6 +87,85 @@ def item_draft_problems(tracker: ModuleType, draft: Path, plan: Any) -> list[str
     return problems
 
 
+def mode_of(plan: Any) -> str:
+    """epic when the item the plan's item file describes is an epic (item_key, else the first top item)."""
+    anchor = next((i for i in plan.items if i.key == plan.item_key), None) if plan.item_key else None
+    anchor = anchor or next((i for i in plan.items if i.parent is None), None)
+    return "epic" if anchor is not None and anchor.level == "epic" else "feature"
+
+
+def feature_body_problems(tracker: ModuleType, plan: Any) -> list[str]:
+    """Each feature body to be sent has the task ticket's sections and its title as the H1 (tracker.py checks tasks)."""
+    checker = tracker.needed("doc_check")
+    problems: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="split-check-") as scratch:
+        for item in plan.items:
+            if item.level != "feature" or item.id is not None:
+                continue
+            body = Path(scratch) / f"{item.key}.md"
+            body.write_text(item.body, encoding="utf-8")
+            result = checker.check(body, TICKET_TEMPLATE, None, checker.templates_dir())
+            problems += tracker.task_problems(checker, item, result)
+    return problems
+
+
+def touched(boundary: ModuleType, repo: Path, paths: list[str]) -> dict[str, Any]:
+    return boundary.describe(repo, paths) if paths else {"paths": [], "summary": {"deployables": []}}
+
+
+def touches(facts: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{k: p[k] for k in ("path", "exists", "lines", "deployable", "contracts", "tests")} for p in facts["paths"]]
+
+
+def epic_items(
+    boundary: ModuleType, repo: Path, plan: Any, owners: dict[str, list[str]]
+) -> tuple[list[str], list[Any]]:
+    """The problems of an epic's split and the description of each feature (the feature rule of ADR 0020)."""
+    problems: list[str] = []
+    features: list[dict[str, Any]] = []
+    epic = next((i for i in plan.items if i.key == plan.item_key), None) if plan.item_key else None
+    epic = epic or next(i for i in plan.items if i.parent is None)
+    for item in plan.items:
+        if item.level == "task":
+            problems.append(
+                f"{item.key}: an epic's split names its features, not tasks; each feature's tasks come from its own "
+                "plan (plan-feature) once this one is approved (ADR 0011)"
+            )
+            continue
+        if item.level != "feature":
+            continue
+        if item.parent != epic.key:
+            problems.append(f"{item.key}: a feature's parent is the epic it belongs to, {epic.key}")
+        named = [p["path"] for p in boundary.paths_in_ticket(item.body)]
+        files = [p for p in named if p.startswith(ITEM_FILES) and p.endswith(".md")]
+        if not files and item.id is None:
+            problems.append(
+                f"{item.key}: What it touches names no item file ({ITEM_FILES}<feature>.md, marked (new)); "
+                "feature-spec writes it in the feature's own plan"
+            )
+        paths = [p for p in named if p not in files]
+        facts = touched(boundary, repo, paths)
+        reached: list[str] = facts["summary"]["deployables"]
+        if len(reached) > 1:
+            problems.append(
+                f"{item.key}: it reaches {len(reached)} deployables ({', '.join(reached)}); work across several "
+                "deployables is an epic (ADR 0020): make a feature per deployable"
+            )
+        for path in paths:
+            owners.setdefault(path, []).append(item.key)
+        features.append(
+            {
+                "key": item.key,
+                "title": item.title,
+                "parent": item.parent,
+                "item_file": files[0] if files else None,
+                "deployables": reached,
+                "touches": touches(facts),
+            }
+        )
+    return problems, features
+
+
 def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
     tracker = sibling("tracker")
     boundary = sibling("boundary")
@@ -88,20 +179,28 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
         raise UsageError(str(exc)) from exc
     warnings: list[str] = []
     if plan is None:
-        return {"plan": str(plan_path), "ok": False, "problems": problems, "warnings": [], "order": [], "tasks": []}
+        out = {"plan": str(plan_path), "ok": False, "mode": None, "problems": problems, "warnings": []}
+        return {**out, "order": [], "tasks": [], "features": [], "overlaps": []}
+    mode = mode_of(plan)
     problems += tracker.body_problems(plan)
     problems += item_draft_problems(tracker, draft, plan) if draft else tracker.item_file_problems(plan, repo.resolve())
     problems += order_problems(raw.get("items", []))
     rules = {r["level"]: r["rule"] for r in boundary.rules()}
     by_key = {i.key: i for i in plan.items}
     tasks: list[dict[str, Any]] = []
+    features: list[dict[str, Any]] = []
     owners: dict[str, list[str]] = {}
     for item in plan.items:
         if squash(rules[item.level]) not in squash(item.level_rule):
             warnings.append(
                 f'{item.key}: the level rule is not the ADR 0020 rule of a {item.level}: "{rules[item.level]}"'
             )
-        if item.level != "task":
+    if mode == "epic":
+        problems += feature_body_problems(tracker, plan)
+        found, features = epic_items(boundary, repo, plan, owners)
+        problems += found
+    for item in plan.items:
+        if item.level != "task" or mode == "epic":
             continue
         parent = by_key.get(item.parent) if item.parent else None
         if parent is None or parent.level != "feature":
@@ -109,9 +208,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
         paths = [p["path"] for p in boundary.paths_in_ticket(item.body)]
         if not paths and item.id is None:
             problems.append(f"{item.key}: What it touches names no file, module or contract by its path")
-        facts: dict[str, Any] = (
-            boundary.describe(repo, paths) if paths else {"paths": [], "summary": {"deployables": []}}
-        )
+        facts = touched(boundary, repo, paths)
         reached: list[str] = facts["summary"]["deployables"]
         if len(reached) > 1:
             problems.append(
@@ -136,10 +233,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
                 "title": item.title,
                 "parent": item.parent,
                 "deployables": reached,
-                "touches": [
-                    {k: p[k] for k in ("path", "exists", "lines", "deployable", "contracts", "tests")}
-                    for p in facts["paths"]
-                ],
+                "touches": touches(facts),
             }
         )
     overlaps = [{"path": path, "tasks": keys} for path, keys in sorted(owners.items()) if len(keys) > 1]
@@ -150,10 +244,12 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
     return {
         "plan": str(plan_path),
         "ok": not problems,
+        "mode": mode,
         "problems": problems,
         "warnings": warnings,
         "order": [i.key for i in plan.items],
         "tasks": tasks,
+        "features": features,
         "overlaps": overlaps,
     }
 

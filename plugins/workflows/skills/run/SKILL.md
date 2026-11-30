@@ -63,8 +63,15 @@ the current repository, from `run_folder.py list <repo>`.
    gate that names a step's verdict passes unless that record's verdict tone is `bad`. A plan whose steps change code
    (no executor exists yet) runs them in the run's worktree:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <repository> <run id>` (ADR 0013).
-7. Approvals: before a step that a pending approval of the plan names ("After step NN"), stop and ask. On the
-   person's own yes, `run_folder.py approve <folder> --point <point> --by person`. The merge is always the person's.
+7. Approvals: before a step that a pending approval of the plan names ("After step NN"), or before the report when it
+   names the last step, stop and ask; the merge is always the person's, after the report. On the person's own yes,
+   `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a run whose
+   `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the tracker
+   (ADR 0021): write that record's item file (its block The feature file, or The epic file) at its `where` in the
+   repository, unchanged, unless it is there, then `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
+   <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json`.
+   Exit 4, the profile's `tracker.write` locked, writes nothing: give the command for later. Its JSON goes into
+   `summary.md` either way.
 8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
    `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
    command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
@@ -95,7 +102,9 @@ report and the summary are, the note line, the steps that need a record and what
 ## Writes
 
 - `summary.md` in the run folder, and `mission.toml` when asked; `run.json` and the records only through
-  `run_folder.py`, `gates.json` only through `gates.py`; nothing in the repository, and an executor's changes only on the run's branch in its worktree
+  `run_folder.py`, `gates.json` only through `gates.py`; in the repository only an executor's changes, on the run's
+  branch in its worktree, and after the yes at a `level` point the approved item file, whose tracker links
+  `tracker.py` writes
 
 ## Never
 
@@ -104,3 +113,4 @@ report and the summary are, the note line, the steps that need a record and what
 - Never writes a step's record, or turns a step's page into one: that step needs a record and says so. Its
   `cost` is the one field the runner sets, and only through `run_folder.py cost`.
 - Never merges, and never retries a gate a fourth time.
+- Never runs `tracker.py apply` before the person's yes at the `level` point, and never writes a work item another way.

@@ -127,7 +127,7 @@ mission whose criteria call them.
 
 The Claude Code workflow script `plugins/workflows/workflows/run-plan.js` (way 2): it carries out an approved plan
 as the `run` skill does, one agent per step, a parallel group at once, `run_folder.py status` after each group, the
-plan's gates through `gates.py` or a step's verdict, a stop at every approval point, and `report.py` at the end
+plan's gates through `gates.py` or a step's verdict, a stop at every approval point, after the person's yes at the level point the approved item file and `tracker.py apply` on `work-items.json` (one agent, `tracker`), and `report.py` at the end
 ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
 It is not a Python script: Claude Code runs it as `/workflows:run-plan`, in the background, and `/workflows` shows
 its progress.
@@ -147,7 +147,8 @@ record or the merge still waiting), `needs-approval` (an unapproved plan, or an 
 approves with `run_folder.py approve`, then the script runs again and skips the recorded steps), `blocked` (a step
 blocked, no record and no page, a gate failed three times or a gate that cannot run: the run is closed blocked and goes
 back to `/workflows:plan`) or `stopped` (the plan has problems, or an agent gave no answer; the run is left as it
-was). A failed gate on a read-only plan goes back at once, since nothing in it may change code; on a plan that changes
+was). `tracker` says what the tracker writer did after a level approval: `written`, `locked` (the profile's
+`tracker.write`), `failed` or `invalid`, or null when the plan has no approved level point and split. A failed gate on a read-only plan goes back at once, since nothing in it may change code; on a plan that changes
 code an agent fixes what the gate names in the run's worktree, up to three rounds.
 
 ### mission_from_plan.py
@@ -191,11 +192,11 @@ process_check.py check-plan PLAN.json
 
 | Command or flag | What it does |
 |---|---|
-| `check` | each template (default: every one) against `process-schema.json` and the catalogue of skills: the six phases, known skills, reads of earlier steps only, parallel groups, conditions, gates and the merge where code changes, the plan approval, the report's base and sections |
+| `check` | each template (default: every one) against `process-schema.json` and the catalogue of skills: the six phases, known skills, reads of earlier steps only, parallel groups, conditions (of steps, approvals and sections), gates and the merge where code changes, the plan approval, the report's base and sections |
 | `list` | every template with its family, level, status, inputs and steps; `start_by_name` while fewer than three are in the catalogue; with `--input` and `--level`, `matched`, `rule` (`one`, `none` or `several`) and the planner's `choice`: `rule` (one match, in the catalogue, which holds three: take it), `name` (one match that is a draft: propose it, the person's yes starts it by name) or `person` (none or several: two proposals from `candidates`) |
-| `plan` | the plan record drafted from template `NAME` for repository `REPO`: its conditions checked on the repository's files, a conditional step that does not apply dropped as a deviation, steps numbered with the records they read, parallel groups, gates, approvals (pending) and the estimate; checked with `record_check.py` |
+| `plan` | the plan record drafted from template `NAME` for repository `REPO`: its conditions checked on the repository's files (one marked `absent` holds when no file matches), a conditional step that does not apply dropped as a deviation and an approval on the same condition with it, steps numbered with the records they read, parallel groups, gates, approvals (pending) and the estimate; checked with `record_check.py` |
 | `check-plan` | a plan with `record_check.py`, then against its template: family, level, steps and phases, deviations, gates, approval points |
-| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief` (a client brief across areas), `work-item`, `table` (a data file or table with a yes/no question or a target: research, ADR 0011), `run-records` (the run records of a failed data load) or `period` (a period that closes on a platform, such as its monthly review) |
+| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief` (a client brief across areas), `request` (new work for a repository in the person's words, to specify and plan), `work-item`, `table` (a data file or table with a yes/no question or a target: research, ADR 0011), `run-records` (the run records of a failed data load) or `period` (a period that closes on a platform, such as its monthly review) |
 | `--level` | `architecture`, `epic`, `feature` or `task` |
 | `--chosen-by` | `name` (started by name), `rule` (a written rule) or `person` (the person chose between two proposals) |
 | `--record RECORD.json` | the record of a planning step (ADR 0015; `solution-brief` for a brief), checked with `record_check.py`: each item of its `facts.areas` whose `area` is a condition of the template decides it by `needed`, in place of the files, and a step dropped for it carries the item's `why`; an area the template lacks, or a record that decides nothing, is a warning |

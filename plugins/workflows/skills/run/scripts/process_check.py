@@ -19,9 +19,9 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
 - check: each template against process-schema.json (beside record-schema.json), then what the schema cannot say: every
   phase of the skeleton (assess, decide, plan, do, check, report) holds steps or says why it has none; every step is a
   skill of the catalogue; a step reads only earlier steps; the steps of a parallel group stand together and never read
-  each other; `when` names a condition; a template that changes code has a do step, a gate on the profile's commands
-  after it and the merge approval; the plan approval is there; the report's base is the family and its sections draw
-  on steps of the template.
+  each other; `when` (of a step, an approval or a section) names a condition; a template that changes code has a do
+  step, a gate on the profile's commands after it and the merge approval; the plan approval is there; the report's
+  base is the family and its sections draw on steps of the template.
 - list: every template with its family, level, status, inputs and steps. With --input and --level it applies the
   planner's rule (ADR 0020): `matched` are the templates that answer that kind of input at that level, and `rule` is
   one, none or several. `start_by_name` is true while fewer than three templates are in the catalogue (status
@@ -32,17 +32,19 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
   0020). With `person`, `candidates` are the templates to propose from: the matched ones, else those that answer the
   kind at another level, then those at the level for another kind.
 - plan: the plan record (record-schema.json, $defs/plan) drafted from template NAME for the repository REPO: the
-  conditions checked on its files, a conditional step whose condition does not hold dropped as a deviation with the
-  reason, the steps numbered in order with the record files they read, the parallel groups, gates and approvals, and
-  the estimate, under the schema version record_check.py writes to (ADR 0026). Status needs-approval. It is checked
-  with record_check.py before it is printed; -o writes it to a file that does not exist yet, the only thing this
+  conditions checked on its files (a condition marked `absent` holds when no file matches), a conditional step whose
+  condition does not hold dropped as a deviation with the reason and a conditional approval with it, the steps
+  numbered in order with the record files they read, the parallel groups, gates and approvals, and the estimate,
+  under the schema version record_check.py writes to (ADR 0026). Status needs-approval. It is checked with
+  record_check.py before it is printed; -o writes it to a file that does not exist yet, the only thing this
   script ever writes, so an added plan is never overwritten. --record is the record of a planning step (ADR 0015;
   solution-brief for a brief), checked with record_check.py: each item of its `facts.areas` whose `area` is a
   condition of the template decides that condition by its `needed`, its `why` the reason of a step dropped for it,
   instead of the files.
 - check-plan: a plan with record_check.py, then against its template: family and level, every step a skill of the
   catalogue in a phase of the template, every template step present or dropped or swapped by a deviation, every
-  added step an add or swap deviation, the template's gates and approval points present.
+  added step an add or swap deviation, the template's gates and approval points present (a conditional approval may
+  be missing when every step of its condition was dropped).
 
 The catalogue is --catalogue, else the nearest folder above this script that holds skills of other packs:
 plugins/*/skills/ in the repository, the packs of an installed marketplace, or the skills folder a project copied the
@@ -74,8 +76,20 @@ SCHEMA_FILE = "process-schema.json"
 SKELETON = ("assess", "decide", "plan", "do", "check", "report")
 LEVELS = ("architecture", "epic", "feature", "task")
 # The kinds of input of ADR 0020, which grow as tasks of a new kind become rules: table is research (ADR 0011),
-# run-records a failed load's run records, period a period that closes on a platform (a monthly review).
-INPUTS = ("repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period")
+# run-records a failed load's run records, period a period that closes on a platform (a monthly review), request new
+# work for a repository in the person's words, to be specified and planned (a feature or an epic).
+INPUTS = (
+    "repository",
+    "diff",
+    "stack-trace",
+    "alert",
+    "brief",
+    "work-item",
+    "table",
+    "run-records",
+    "period",
+    "request",
+)
 CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache", "dist"}
@@ -218,7 +232,7 @@ def template_problems(template: Json, name: str, schemas: Any, skills: set[str])
             )
         seen[step["id"]] = i
     used = {s["when"] for s in steps if "when" in s} | {
-        s["when"] for s in template["report"]["sections"] if "when" in s
+        s["when"] for s in [*template["report"]["sections"], *template["approvals"]] if "when" in s
     }
     warns += [f"template.conditions.{key}: no step or section uses it" for key in conditions if key not in used]
     by_id = {s["id"]: s for s in steps}
@@ -235,6 +249,14 @@ def template_problems(template: Json, name: str, schemas: Any, skills: set[str])
     for i, approval in enumerate(template["approvals"]):
         if "after" in approval and approval["after"] not in by_id:
             errs.append(f"template.approvals[{i}].after: {approval['after']} is not a step of this template")
+        if "when" in approval and approval["when"] not in conditions:
+            errs.append(f"template.approvals[{i}].when: {approval['when']} is not one of the conditions")
+        elif "when" in approval and not any(s.get("when") == approval["when"] for s in steps):
+            errs.append(
+                f"template.approvals[{i}].when: no step runs when {approval['when']}; the wait would guard nothing"
+            )
+        if approval["point"] == "plan" and "when" in approval:
+            errs.append(f"template.approvals[{i}].when: the plan is always approved (ADR 0017)")
     if template["changes_code"]:
         do_on = {s["id"] for s in steps if SKELETON.index(s["phase"]) >= SKELETON.index("do")}
         if "steps" not in template["phases"]["do"]:
@@ -300,7 +322,10 @@ def check_conditions(repo: Path, conditions: dict[str, Json]) -> dict[str, dict[
                     if len(found) >= SHOWN_MATCHES:
                         break
             hits = found
-        out[key] = {"holds": bool(hits), "about": condition["about"], "matched": hits[:SHOWN_MATCHES]}
+        absent = bool(condition.get("absent"))
+        out[key] = {"holds": bool(hits) != absent, "about": condition["about"], "matched": hits[:SHOWN_MATCHES]}
+        if absent:
+            out[key]["absent"] = True
     return out
 
 
@@ -353,6 +378,10 @@ def draft_plan(
             said = held[condition]["why"] or "no reason given"
             why = f"{held[condition]['decided_by']} calls the area `{condition}` not needed: {said}"
             deviations.append({"action": "drop", "skill": step["skill"], "why": why})
+        elif condition and not held[condition]["holds"] and held[condition].get("absent"):
+            found = ", ".join(held[condition]["matched"])
+            why = f"The repository has {held[condition]['about']} ({found}); `{condition}` holds only without it."
+            deviations.append({"action": "drop", "skill": step["skill"], "why": why})
         elif condition and not held[condition]["holds"]:
             why = f"The repository has no {held[condition]['about']}; no file matches the condition `{condition}`."
             deviations.append({"action": "drop", "skill": step["skill"], "why": why})
@@ -379,6 +408,8 @@ def draft_plan(
         gates.append({"name": gate["name"], "after": numbers[gate["after"]], "check": check})
     approvals = []
     for approval in template["approvals"]:
+        if "when" in approval and not held[approval["when"]]["holds"]:
+            continue  # the wait guards a step the plan dropped, whose deviation says why
         entry = {"point": approval["point"], "status": "pending"}
         note = approval.get("note", "")
         if "after" in approval and approval["after"] in files:
@@ -449,8 +480,10 @@ def plan_against_template(plan: Json, template: Json, skills: set[str]) -> list[
         if gate["name"] not in gate_names:
             errs.append(f"plan.gates: the template's gate {gate['name']!r} is missing")
     points = {a["point"] for a in plan["approvals"]}
+    dropped = {d["skill"] for d in plan["deviations"] if d["action"] == "drop"}
     for approval in template["approvals"]:
-        if approval["point"] not in points:
+        guarded = {s["skill"] for s in steps_of(template) if "when" in approval and s.get("when") == approval["when"]}
+        if approval["point"] not in points and not (guarded and guarded <= dropped):
             errs.append(f"plan.approvals: the template's approval point {approval['point']} is missing")
     return errs
 
