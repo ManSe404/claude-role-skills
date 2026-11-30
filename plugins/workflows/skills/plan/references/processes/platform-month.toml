@@ -60,7 +60,9 @@ none = "The runner renders the report from the records with report.py; no skill 
 
 [[approvals]]
 point = "plan"
-note = "The person confirms the level, the template, the month and the served tables the product step covers before any step runs."
+# The note names only what every plan holds. A plan names a served table only when its ask does, or when the planner
+# added a product step for a further table as a deviation; the step otherwise takes the table that gained consumers.
+note = "The person confirms the level, the template and the month before any step runs; the product step, when the plan keeps it, covers the served table the ask names, or else the one that gained consumers, and a further table is a step the planner adds with its reason."
 
 [report]
 base = "assessment"

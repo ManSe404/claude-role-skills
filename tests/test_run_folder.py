@@ -274,6 +274,35 @@ def test_a_record_written_into_records_is_added_in_place(tmp_path: Path) -> None
     assert code == 1 and "lies in records/ under another name than 02-code-audit.json" in out["problems"][0]
 
 
+def test_a_time_later_than_the_clock_is_refused_and_one_read_from_it_is_taken(tmp_path: Path) -> None:
+    """A step reads started and ended from the clock (date -Iseconds). The workflow script's first real run had a step
+    end at 11:57:00, after the run had closed at 11:53:37: a time worked out instead of read. add refuses it, and
+    corrects nothing, so the step that wrote the record fixes it."""
+    folder = new(tmp_path)
+    run_id = folder.name
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", plan(run_id))))[0] == 0
+    clock = datetime.datetime.now().astimezone()
+    ahead = (clock + datetime.timedelta(minutes=5)).isoformat(timespec="seconds")
+    code, out = cli(
+        tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "x", ended=ahead)))
+    )
+    assert code == 1 and len(out["problems"]) == 1, out
+    problem = out["problems"][0]
+    assert problem.startswith(f"record.ended: {ahead} is later than the clock") and "date -Iseconds" in problem
+    assert not (folder / "records" / "01-x.json").exists()
+    assert json.loads((folder / "run.json").read_text(encoding="utf-8"))["records"] == ["00-plan.json"]
+    read = clock.isoformat(timespec="seconds")  # as date -Iseconds prints it
+    code, out = cli(
+        tmp_path, "add", str(folder), str(write(tmp_path / "b.json", record(run_id, "01", "x", ended=read)))
+    )
+    assert code == 0, out
+    early = datetime.datetime(2026, 11, 29, 10, 20, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
+    late = record(run_id, "02", "code-audit", started="2026-11-29T10:30:00+01:00", ended="2026-11-29T10:40:00+01:00")
+    with pytest.raises(rf.Refused) as refused:
+        rf.add_record(folder, write(tmp_path / "c.json", late), rf.Check(), early)
+    assert [p.split(":")[0] for p in refused.value.problems] == ["record.started", "record.ended"]
+
+
 def test_a_record_in_another_currency_is_refused(tmp_path: Path) -> None:
     folder = new(tmp_path)
     code, _ = cli(

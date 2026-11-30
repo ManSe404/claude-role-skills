@@ -122,7 +122,7 @@ A whole run folder with a plan, a record and `run.json` is under `tests/data/run
 |---|---|
 | `schema` | the contract and its version, `record/1` (ADR 0026) |
 | `run`, `step`, `skill`, `version` | the run id, the step's two digits (`01` on; `00` is the plan), the skill, its pack's version |
-| `started`, `ended` | ISO 8601 with a UTC offset; `ended` is not before `started` |
+| `started`, `ended` | ISO 8601 with a UTC offset, each read from the clock (`date -Iseconds`) when the step starts and when it writes the record, never worked out; `ended` is not before `started`, and `run_folder.py add` refuses a time later than its own clock |
 | `input` | `ask`: what the step was asked, in the words it got; `reads`: the file names of the earlier records it read, an empty list when none |
 | `facts` | what the scripts counted, under keys the skill names (ADR 0001); the joining keys of the page facts (`scope`, `regions`, `data`, `components`, `costs`, `assumptions`, `specialists`, `budget`) keep their page shape |
 | `findings` | each: `title`, `where`, `severity` (high, medium, low, info), `evidence`, `tag` (`fact`: read or counted and shown; `guess`: not checked); optional `fix`, `status` (open, accepted, declined, fixed) and `reason` |
@@ -186,15 +186,18 @@ the report with exit 1, even when the step's own check skipped them because its 
 When a step or the run ends, the runner renders the report from the run folder (ADRs 0014, 0022):
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] [--summary FILE] [--lang en|sr]
+python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 ```
 
 It checks `run.json`, the plan and every record (exit 1 with the problems when one fails), then writes `report.md`
 always and `report.html` with `--html yes`, or with `auto` (the default) when the run's level is `architecture` or
-`epic`, both into the run folder. It prints `{"md", "html", "lang", "note"}`: the two paths (`html` null when no page
-was written), the language and one line with a link to the report, for the person's notes. `--summary FILE` is the
-summary and the recommendation the model wrote, in plain paragraphs with the inline marks of `page-format.md`; without
-it the report says the summary is not written yet. The same records give the same report, byte for byte.
+`epic`, both into the run folder. It prints `{"md", "html", "summary", "lang", "note"}`: the paths (`html` null when no
+page was written, `summary` null without one), the language and one line with a link to the report, for the person's
+notes. `--summary FILE` is the summary and the recommendation the model wrote, in plain paragraphs with the inline
+marks of `page-format.md`; `--summary -` reads it from standard input (`<<'END_OF_SUMMARY'`), which a subagent uses,
+because Claude Code refuses it the Write tool for a report file. Either way the script keeps the text as
+`RUN_FOLDER/summary.md`. Without it the report says the summary is not written yet. The same records give the same
+report, byte for byte.
 
 The report is in the language of the profile in `run.json`, `language.reports` (`docs` follows `language.docs`), or of
 `--lang`; English when neither says. English and Serbian (Latin script) exist. Every word the report writes itself is
@@ -330,7 +333,9 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    becomes "the record in the run folder and, run alone, its `summary.md` and report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
 3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
    version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
-   `started` and `ended` carry a UTC offset (`date -Iseconds`); `status` is `done`, or `blocked` with the reason in
+   `started` and `ended` carry a UTC offset and are read from the clock, `date -Iseconds` when the step starts and
+   again when it writes the record, never worked out or rounded (`run_folder.py add` refuses a time later than its
+   clock); `status` is `done`, or `blocked` with the reason in
    `verdict` and `open`; `cost` is what the step spent as far as the session shows it, tokens and money 0 when it
    does not, minutes from `started` to `ended`. In a process the runner then writes the subagent's tokens into it
    with `run_folder.py cost`.

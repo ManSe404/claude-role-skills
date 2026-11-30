@@ -6,7 +6,7 @@ export const meta = {
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan with an executor step' },
     { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group; after a level yes, the work-item plan to tracker.py before write-docs' },
     { title: 'Gates', detail: 'the gates the plan names: gates.py, or a step verdict' },
-    { title: 'Report', detail: "after the person's merge yes the pull request opened from work.publish and its address in the record; summary.md, the run closed, report.py" },
+    { title: 'Report', detail: "after the person's merge yes the pull request opened from work.publish and its address in the record; the run closed, report.py with the summary on standard input, which keeps it as summary.md" },
   ],
 }
 
@@ -271,6 +271,7 @@ function stepPrompt(prep, step, where, code, missing, base) {
     `The repository: ${where}. The run's ask: "${prep.ask}". This step's phase: ${step.phase || 'assess'}.`,
     `Read only these records of the run: ${reads.join(', ') || 'none'}.`,
     ...lacking,
+    'Read the clock with `date -Iseconds` when you start, for the record\'s started, and again just before you write the record, for its ended. Never work a time out, round it or guess it: run_folder.py add refuses a time later than the clock.',
     `Write this step's record to ${record}, run "${prep.run}", step "${step.step}", skill "${step.skill}", in the shape of record-format.md (in ${prep.scripts}/../references/). Check it with \`python3 ${prep.scripts}/record_check.py ${record}\`, then add it with \`python3 ${prep.scripts}/run_folder.py add ${prep.folder} ${record}\`. If add refuses it, fix what it names once and add again.`,
     code
       ? `This plan changes code: work only in the worktree ${where}, on the branch run/${prep.run}, and commit there. Never in the repository's own checkout, never on another branch, never a merge or a push.`
@@ -352,10 +353,10 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
   return [
     `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
     `1. \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; read the step records in ${prep.folder}/records/.`,
-    `2. Write ${prep.folder}/summary.md: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''}${tracked ? ` what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary};` : ''}${opened.length ? ` the pull request${opened.length > 1 ? 's' : ''} opened after the merge approval: ${opened.map(p => p.url).join(', ')};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
+    `2. Compose the summary: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''}${tracked ? ` what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary};` : ''}${opened.length ? ` the pull request${opened.length > 1 ? 's' : ''} opened after the merge approval: ${opened.map(p => p.url).join(', ')};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
     `3. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
-    `4. \`python3 ${prep.scripts}/report.py ${prep.folder} --summary ${prep.folder}/summary.md\` writes report.md, and report.html at the architecture and epic level.`,
-    'Answer with the paths of report.md and report.html (empty when none), the note line report.py printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
+    `4. Hand the summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
+    'Answer with the paths of report.md and report.html (empty when none), the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
     EVIDENCE,
   ].join('\n')
 }
