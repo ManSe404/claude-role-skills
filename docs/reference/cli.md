@@ -285,7 +285,7 @@ run_folder.py list REPO
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, next and remaining steps, blocks, open items, cost and pending approvals (point, note, step followed and whether due). On a block, the Markdown `reply` opens with the reason, planner command and decision. Every reply gives publication outcomes and repository changes, then any due approval notes. The step table lists the checked records in order with each full verdict and record path, followed by high findings with evidence and locations, then open items. The same data is available in `digest` and `handoff`. |
 | `reply` | print the `reply` field of `status` as plain Markdown with a trailing newline |
-| `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run. When `run.json` cannot be written (a shell that may not write files, as in an eval sandbox), exits 1 with `written: false`, leaves the file as it was and gives the closed `run.json` as `content` for a file tool, with the reply that already goes back to the planner |
+| `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run, written or not |
 | `list` | the runs of a repository, newest first |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
 | `PROCESS` | the process template, or the skill for a run of one skill |
@@ -293,7 +293,9 @@ run_folder.py list REPO
 | `--profile-json FILE` | the profile as `profile.py` printed it; without it the run records the profile `default` |
 | `--git PATH` | the repository's working copy: `run.json` records the commit it is at (`git rev-parse HEAD`, 10-second timeout) and `new` prints it as `commit`, so the report's header names it; when git cannot say, no commit and a warning in `warnings`. The path is never written |
 
-Exit `1` when a change is refused or either `status` or `reply` finds a file that fails its check.
+`add`, `cost`, `published`, `approve` and `close` print `written: true`. When the file system refuses a write (a shell that may not write files, as in an eval sandbox), the check has already passed: they exit 1 with `ok: false`, `written: false` and `writes`, each file's `path` and the `content` it should hold, which the runner writes with its file tool. The files on disk stay as they were until then.
+
+Exit `1` when a change is refused, the file system refuses a write, or either `status` or `reply` finds a file that fails its check.
 Exit `2` when the folder is not a run folder or a file cannot be read.
 
 ### gates.py

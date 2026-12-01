@@ -24,9 +24,10 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Steps
 
-1. See where the run stands: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" status <folder>`. Go on only when
-   its status is `approved` or `running`; a step already recorded is not run again. `needs-approval` or `planned`:
-   the plan waits for the person, through the planner. A `blocked` status or a `handoff.blocker` goes to step 8.
+1. See where the run stands: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" status <folder>`. Go on only when its
+   status is `approved` or `running`; a step already recorded is not run again. `needs-approval` or `planned`: the plan
+   waits for the person, through the planner. A `blocked` status or a `handoff.blocker` goes to step 8. `written: false`
+   from `run_folder.py` (a shell that may not write files) is no refusal: write its `writes` with the file tool.
 2. Check the plan: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" check-plan <folder>/records/00-plan.json`.
    A problem stops a run that has not started (`approved`); a `running` run keeps the plan the person approved, so a
    template step added or dropped since then is a line in the summary, not a stop. Say the cost line: the plan's
@@ -76,8 +77,7 @@ the current repository, from `run_folder.py list <repo>`.
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
-   unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`. A close
-   with `written: false` (a shell that may not write files) gives `content`: write it to `run_json` with the file tool.
+   unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
 9. On every exit, answer the ask from the records in two to four sentences (the recommendation; at an approval stop,
    each item of its note). Then paste the output of `run_folder.py reply <folder>` unchanged, first line to last, and
    write nothing after it. Translate only for an ask in another language (Serbian in Latin script).
