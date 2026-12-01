@@ -54,11 +54,15 @@ same process started in the same minute gets -2 after it, a third -3.
 - reply: prints the reply field from status as plain Markdown.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added. It prints the
-  handoff and the reply as the closed run has them. When run.json cannot be written (a shell that may not write
-  files), it exits 1 with written false, the closed run.json as `content` for a file tool, and still the reply.
+  handoff and the reply as the closed run has them, written or not.
 - list: the runs of a repository, newest first.
 
-JSON on stdout except for reply. Exit 1 for a refused change or a failed file check by status or reply.
+add, cost, published, approve and close print written true. When the file system refuses a write (a shell that may not
+write files, as in an eval sandbox), they print ok false, written false and writes, each file's path and the content
+it should hold, for a file tool to write; the check has passed, so this is not a refusal.
+
+JSON on stdout except for reply. Exit 1 for a refused change, a write the file system refused, or a failed file check
+by status or reply.
 Exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
 each file whole; new --git only reads git. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in
 shared/ (ADR 0019).
@@ -175,6 +179,32 @@ def _write(path: Path, text: str) -> None:
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
+
+
+Writes = list[dict[str, str]]
+
+
+def _save(path: Path, text: str, unwritten: Writes) -> None:
+    """Write path whole; when the file system refuses (a shell that may not write files, as in an eval sandbox), keep
+    the path and the text in unwritten, so the caller can write them with a file tool."""
+    try:
+        _write(path, text)
+    except OSError as exc:
+        unwritten.append({"path": str(path), "content": text, "error": str(exc)})
+
+
+def _saved(result: dict[str, Any], unwritten: Writes) -> dict[str, Any]:
+    """The result with written true, or with ok false, written false and the writes a file tool still has to make."""
+    if not unwritten:
+        return {**result, "written": True}
+    problems = [f"{Path(w['path']).name}: not written ({w['error']})" for w in unwritten]
+    return {
+        **result,
+        "ok": False,
+        "written": False,
+        "writes": [{"path": w["path"], "content": w["content"]} for w in unwritten],
+        "problems": [*problems, "the file system refused: write each of writes (content to path) with a file tool"],
+    }
 
 
 def _dump(data: Json) -> str:
@@ -434,12 +464,16 @@ def add_record(folder: Path, source: Path, check: Check, now: datetime.datetime 
     run_problems, _ = check(run, "run", RUN_FILE)
     if run_problems:
         raise Refused([f"{RUN_FILE}: {p}" for p in run_problems], warnings)
+    unwritten: Writes = []
     if not in_place:
-        _write(target, text)
+        _save(target, text, unwritten)
     if replaced is not None and replaced.resolve() != target.resolve():
-        replaced.unlink()
-    _write(folder / RUN_FILE, _dump(run))
-    return {
+        try:
+            replaced.unlink()
+        except OSError as exc:
+            warnings.append(f"plan: {RECORDS}/{replaced.name} could not be removed ({exc}); remove it by hand")
+    _save(folder / RUN_FILE, _dump(run), unwritten)
+    result = {
         "ok": True,
         "kind": kind,
         "record": str(target),
@@ -449,6 +483,7 @@ def add_record(folder: Path, source: Path, check: Check, now: datetime.datetime 
         "cost": cost,
         "warnings": warnings,
     }
+    return _saved(result, unwritten)
 
 
 def set_cost(
@@ -488,16 +523,11 @@ def set_cost(
     run_problems, _ = check(run, "run", RUN_FILE)
     if run_problems:
         raise Refused([f"{RUN_FILE}: {p}" for p in run_problems], warnings)
-    _write(path, _dump(data))
-    _write(folder / RUN_FILE, _dump(run))
-    return {
-        "ok": True,
-        "record": str(path),
-        "before": before,
-        "cost": data["cost"],
-        "run_cost": total,
-        "warnings": warnings,
-    }
+    unwritten: Writes = []
+    _save(path, _dump(data), unwritten)
+    _save(folder / RUN_FILE, _dump(run), unwritten)
+    result = {"ok": True, "record": str(path), "before": before, "cost": data["cost"], "run_cost": total}
+    return _saved({**result, "warnings": warnings}, unwritten)
 
 
 def set_published(folder: Path, step: str, url: str, check: Check) -> dict[str, Any]:
@@ -527,8 +557,9 @@ def set_published(folder: Path, step: str, url: str, check: Check) -> dict[str, 
     problems, warnings = check(data, check.kind(data, path.name), path.name)
     if problems:
         raise Refused([f"{RECORDS}/{path.name}: {p}" for p in problems], warnings)
-    _write(path, _dump(data))
-    return {"ok": True, "record": str(path), "step": step, "pull_request": url, "warnings": warnings}
+    unwritten: Writes = []
+    _save(path, _dump(data), unwritten)
+    return _saved({"ok": True, "record": str(path), "step": step, "pull_request": url, "warnings": warnings}, unwritten)
 
 
 def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
@@ -563,16 +594,11 @@ def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime
     problems += [f"{RUN_FILE}: {p}" for p in run_problems]
     if problems:
         raise Refused(problems)
-    _write(path, _dump(plan))
-    _write(folder / RUN_FILE, _dump(run))
-    return {
-        "ok": True,
-        "run": run["run"],
-        "point": point,
-        "plan": str(path),
-        "status": run["status"],
-        "at": pending["at"],
-    }
+    unwritten: Writes = []
+    _save(path, _dump(plan), unwritten)
+    _save(folder / RUN_FILE, _dump(run), unwritten)
+    result = {"ok": True, "run": run["run"], "point": point, "plan": str(path), "status": run["status"]}
+    return _saved({**result, "at": pending["at"]}, unwritten)
 
 
 def _digest(good: list[tuple[str, str, Json]], approvals: list[dict[str, Any]], complete: bool) -> dict[str, Any]:
@@ -798,16 +824,10 @@ def close_run(
         "ended": run["ended"],
         "run_json": str(path),
     }
-    try:
-        _write(path, _dump(run))
-    except OSError as exc:  # a shell that may not write files (an eval sandbox): the runner writes it with a file tool
-        result.update(ok=False, written=False, content=_dump(run))
-        result["problems"] = [f"{RUN_FILE}: not written ({exc}); write `content` to {path} with a file tool"]
-        state = run_status(folder, check, run)
-    else:
-        result["written"] = True
-        state = run_status(folder, check)
-    return {**result, "handoff": state["handoff"], "reply": state["reply"]}
+    unwritten: Writes = []
+    _save(path, _dump(run), unwritten)
+    state = run_status(folder, check, run if unwritten else None)  # the reply of the closed run, written or not
+    return _saved({**result, "handoff": state["handoff"], "reply": state["reply"]}, unwritten)
 
 
 def list_runs(root: Path, repo: str, check: Check) -> dict[str, Any]:

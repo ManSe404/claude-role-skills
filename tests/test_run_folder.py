@@ -449,12 +449,38 @@ def test_a_close_that_cannot_write_still_prints_the_hand_back(tmp_path: Path) ->
     assert (folder / "run.json").read_text(encoding="utf-8") == before
     assert out["handoff"]["blocker"] == reason and out["reply"].startswith(f"Blocked: {reason}\n\nNext: ")
     assert "went back to the planner" in out["reply"] and "Pushed: no." in out["reply"]
-    assert json.loads(out["content"])["status"] == "blocked"
-    (folder / "run.json").write_text(out["content"], encoding="utf-8")
+    assert [w["path"] for w in out["writes"]] == [str(folder / "run.json")]
+    assert json.loads(out["writes"][0]["content"])["status"] == "blocked"
+    (folder / "run.json").write_text(out["writes"][0]["content"], encoding="utf-8")
     assert_run_json_valid(folder)
     assert cli(tmp_path, "status", str(folder))[1]["reply"] == out["reply"]
     code, closed = cli(tmp_path, "close", str(folder), "--status", "cancelled")
     assert code == 0 and closed["written"] is True and "blocker" not in closed["handoff"]
+
+
+def test_add_cost_and_approve_that_cannot_write_give_the_writes_for_a_file_tool(tmp_path: Path) -> None:
+    """A record the step wrote into records/ itself is taken when only run.json cannot be written: add exits 1 with
+    written false and run.json's new content; written with a file tool, the run is where add would have left it."""
+    folder = new(tmp_path)
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(folder.name))))[0] == 0
+    step = write(folder / "records" / "01-codebase-map.json", record(folder.name, "01", "codebase-map"))
+    for read_only in (folder, folder / "records"):
+        read_only.chmod(0o555)
+    try:
+        code, out = cli(tmp_path, "add", str(folder), str(step))
+        cost = cli(tmp_path, "cost", str(folder), "01", "--tokens", "1200")
+    finally:
+        for read_only in (folder, folder / "records"):
+            read_only.chmod(0o755)
+    assert code == 1 and out["ok"] is False and out["written"] is False, out
+    assert [w["path"] for w in out["writes"]] == [str(folder / "run.json")]
+    assert "write each of writes" in out["problems"][-1]
+    assert cost[0] == 1 and [w["path"] for w in cost[1]["writes"]] == [str(step), str(folder / "run.json")]
+    (folder / "run.json").write_text(out["writes"][0]["content"], encoding="utf-8")
+    assert assert_run_json_valid(folder)["records"] == ["00-plan.json", "01-codebase-map.json"]
+    code, out = cli(tmp_path, "add", str(folder), str(step))
+    assert code == 1 and "already added" in json.dumps(out["problems"])
+    assert cli(tmp_path, "cost", str(folder), "01", "--tokens", "1200")[1]["written"] is True
 
 
 def test_published_writes_the_pull_requests_address_into_the_executors_record(tmp_path: Path) -> None:

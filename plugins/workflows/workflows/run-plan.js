@@ -291,7 +291,7 @@ function stepPrompt(prep, step, where, code, missing, base) {
     `Read only these records of the run: ${reads.join(', ') || 'none'}.`,
     ...lacking,
     'Read the clock with `date -Iseconds` when you start, for the record\'s started, and again just before you write the record, for its ended. Never work a time out, round it or guess it: run_folder.py add refuses a time later than the clock.',
-    `Write this step's record to ${record}, run "${prep.run}", step "${step.step}", skill "${step.skill}", in the shape of record-format.md (in ${prep.scripts}/../references/). Check it with \`python3 ${prep.scripts}/record_check.py ${record}\`, then add it with \`python3 ${prep.scripts}/run_folder.py add ${prep.folder} ${record}\`. If add refuses it, fix what it names once and add again.`,
+    `Write this step's record to ${record}, run "${prep.run}", step "${step.step}", skill "${step.skill}", in the shape of record-format.md (in ${prep.scripts}/../references/). Check it with \`python3 ${prep.scripts}/record_check.py ${record}\`, then add it with \`python3 ${prep.scripts}/run_folder.py add ${prep.folder} ${record}\`. If add refuses it, fix what it names once and add again. If add printed written false (a shell that may not write files), it took the record: write each of its writes (content to path) with your file tool.`,
     code
       ? `This plan changes code: work only in the worktree ${where}, on the branch run/${prep.run}, and commit there. Never in the repository's own checkout, never on another branch, never a merge or a push.`
       : 'Change nothing in the repository.',
@@ -351,7 +351,7 @@ function publishPrompt(prep, steps, approval) {
 function closePrompt(prep, why) {
   return [
     `The run goes back to the planner: ${why}`,
-    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. If close printed written false (a shell that may not write files), write its content to its run_json with your file tool and copy handoff from close's output; otherwise copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Give the summary for the plan's ask: ${prep.ask}. Change nothing else.`,
+    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. If close printed written false (a shell that may not write files), write each of its writes (content to path) with your file tool and copy handoff from close's output; otherwise copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Give the summary for the plan's ask: ${prep.ask}. Change nothing else.`,
     recordSummary(prep),
     EVIDENCE,
   ].join('\n')
