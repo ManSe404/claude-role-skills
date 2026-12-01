@@ -51,6 +51,7 @@ RENDER_FILES = {
 # marker named in SKILL.md -> {shared source: target inside the skill}
 SHARED = {
     "render_page.py": RENDER_FILES,
+    "scripts/docs_page.py": {"shared/docs_page.py": "scripts/docs_page.py", **RENDER_FILES},
     "ai_inventory.py": {"shared/ai_inventory.py": "scripts/ai_inventory.py"},
     "data_profile.py": {"shared/data_profile.py": "scripts/data_profile.py"},
     "sql_inventory.py": {"shared/sql_inventory.py": "scripts/sql_inventory.py"},

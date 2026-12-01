@@ -17,7 +17,8 @@ make install
 ## Checks before a push
 
 ```bash
-make lint        # ruff format --check, ruff check, tools/sync_shared.py --check, tools/skills_reference.py --check
+make docs        # regenerate docs/index.html from the documentation
+make lint        # ruff format/check, shared-file sync, skills reference and documentation overview checks
 make typecheck   # mypy, strict
 make test        # pytest
 claude plugin validate .

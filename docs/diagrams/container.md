@@ -19,7 +19,7 @@ flowchart LR
       svc_skill["skills/SKILL/<br/>SKILL.md, scripts/, references/, assets/fonts/"]
       job_evals["evals/CASE/<br/>case.yaml, prompt.md, fixture.sh, graders/"]
       st_processes["processes/NAME.toml<br/>TOML, workflows only"]
-      svc_hooks["hooks/hooks.json<br/>UserPromptSubmit, workflows only"]
+      svc_hooks["hooks/hooks.json<br/>Stop in software-engineering, UserPromptSubmit in workflows"]
       job_run_plan["workflows/run-plan.js<br/>Claude Code workflow script, workflows only"]
     end
     st_shared["shared/<br/>renderer, guard, scripts, schemas, templates, cloud/"]
@@ -44,7 +44,7 @@ flowchart LR
   svc_skill -->|"writes pages and notes, files"| st_pages
   svc_skill -->|"skills on records write their step record, JSON"| st_runs
   svc_skill -->|"plan and run write the plan and the summary, JSON and Markdown"| st_runs
-  ext_claude_code -->|"runs on every prompt, python3"| svc_hooks
+  ext_claude_code -->|"runs on Stop or on a prompt, python3"| svc_hooks
   ext_claude_code -->|"runs in the background, one agent per step"| job_run_plan
   job_run_plan -->|"its agents run the run skill's scripts, python3"| st_runs
   st_shared -.->|"mission_from_plan.py writes mission.toml, TOML"| st_runs

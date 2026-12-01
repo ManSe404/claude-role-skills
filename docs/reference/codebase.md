@@ -19,7 +19,7 @@ parts work together is in [architecture/building-blocks.md](../architecture/buil
 | `tests/` | pytest |
 | `docs/` | these documents; [README.md](../README.md) is the index, [product/features/README.md](../product/features/README.md) the feature catalogue, [adr/](../adr/) the decisions |
 | `.github/workflows/ci.yml` | CI on every push to `main` and every pull request |
-| `Makefile` | one command per verb: `install`, `lint` (format check, lint rules, the shared-file sync), `typecheck`, `test`, `check` (all three), `format`; CI calls them |
+| `Makefile` | one command per verb: `install`, `docs` (the overview), `lint` (format, rules, sync and generated documentation), `typecheck`, `test`, `check` (all three), `format`; CI calls them |
 | `pyproject.toml`, `uv.lock` | the dev tooling only (pytest, ruff, mypy) and its settings; the skills need nothing installed |
 | `.gitignore` | Python caches, `.venv/` and `plugins/*/evals/results/` |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | MIT; the notices for the page design and the fonts |
@@ -36,7 +36,7 @@ parts work together is in [architecture/building-blocks.md](../architecture/buil
 | `evals/CASE/` | one eval case: `case.yaml`, `prompt.md`, `fixture.sh` (builds the fixture), `graders/` |
 | `processes/NAME.toml` | `workflows` only: one process template per file (family, level, inputs, the six phases with their steps, a step's `id` when its skill runs twice, gates, approvals, report sections), the single source of the copies in `skills/plan/references/processes/` and `skills/run/references/processes/`; the fourteen templates `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`, `plan-epic`, `bugfix`, `deliver-feature`, `dependency-upgrade`, `document-repo` and `cloud-fix`, of which those with an executor step change code; each has its eval case, `evals/<template>-runs-the-plan/` (`run-carries-out-the-plan` for the architecture assessment) |
 | `workflows/run-plan.js` | `workflows` only: the Claude Code workflow script `/workflows:run-plan`, way 2 of carrying out an approved plan: one agent per step, parallel groups at once, `run_folder.py status` after each group, the gates, a stop at each approval point, `report.py` at the end; it never plans or approves ([guides/running-a-process.md](../guides/running-a-process.md)) |
-| `hooks/hooks.json`, `hooks/prompt_nudge.py` | `workflows` only: the `UserPromptSubmit` hook that nudges a request reading as process work toward `/workflows:plan`, English and Serbian word lists, never blocking (ADR 0024) |
+| `hooks/hooks.json` | `software-engineering` refreshes a generated docs overview on Stop (ADR 0028). In `workflows`, `hooks/prompt_nudge.py` runs the `UserPromptSubmit` hook that nudges a request reading as process work toward `/workflows:plan`, English and Serbian word lists, never blocking (ADR 0024) |
 | `evals/results/` | what `claude plugin eval` writes; ignored by git |
 
 ## `shared/`

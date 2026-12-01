@@ -4184,12 +4184,15 @@ def _extra_css(page: Json) -> str:
     return ""
 
 
-def render(page: Json, bar: str = "", *, lang: str = "en", words: dict[str, str] | None = None) -> str:
+def render(
+    page: Json, bar: str = "", *, lang: str = "en", words: dict[str, str] | None = None, inline_fonts: bool = True
+) -> str:
     """Return the HTML of a page that validate() accepted, under the header of its set if it has one.
 
     lang is the page's language for the browser; words replaces any of the renderer's own words (WORDS).
     """
     said = _words(words)
+    fonts = font_css() if inline_fonts else ""
     skill = page["skill"]
     meta = page.get("meta", {})
     status = f'<span class="skill"><i></i>{_esc(skill)}</span>' + "".join(
@@ -4220,7 +4223,7 @@ def render(page: Json, bar: str = "", *, lang: str = "en", words: dict[str, str]
         f'<!doctype html>\n<html lang="{_esc(lang)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">'
         f'<meta name="generator" content="claude-role-skills/{_esc(skill)}">'
-        f"<title>{_esc(page['title'])}</title><style>{font_css()}{CSS}{_extra_css(page)}{SITE_CSS if bar else ''}"
+        f"<title>{_esc(page['title'])}</title><style>{fonts}{CSS}{_extra_css(page)}{SITE_CSS if bar else ''}"
         "</style></head>"
         f"<body>{bar}<main>"
         f'<div class="status">{status}</div><h1>{_inline(page["title"])}</h1>'
