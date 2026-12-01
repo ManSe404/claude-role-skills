@@ -74,10 +74,10 @@ folder.
    and records the commit the repository is at.
 7. Draft the plan: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" plan <template> <repo path> --run <run id>
    --ask "<the task>" --level-rule "<the rule>" --chosen-by <how> --why "<why>" -o <folder>/records/00-plan.json`.
-   It checks the template's conditions on the repository's files and drops each conditional step whose condition
-   does not hold, as a deviation with the reason. A brief `solution-brief` framed (its record in a run of this
-   solution) adds `--record <that record>`: its areas decide the specialists. A step added, dropped or swapped is a
-   deviation with its `why` (ADR 0015). Put what the plan cannot know into `open`.
+   Where the shell cannot write, leave out `-o` and write the `plan` it prints with the Write tool: the plan always comes
+   from this command. It drops each conditional step the repository's files do not meet, as a deviation with the
+   reason. For a brief, `--record <solution-brief's record>` lets its areas decide the specialists. A step added,
+   dropped or swapped is a deviation with its `why` (ADR 0015); what the plan cannot know goes into `open`.
 8. Check it and fix every problem: `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <folder>/records/00-plan.json`
    and `process_check.py check-plan <folder>/records/00-plan.json` (the template's phases and skills, the catalogue).
    Then add it: `run_folder.py add <folder> <folder>/records/00-plan.json`.
