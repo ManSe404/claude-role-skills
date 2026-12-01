@@ -670,17 +670,19 @@ def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
         items.extend(f"- {label}: {item}" for item in step["open"])
 
     paragraphs = []
+    if "blocker" in handoff:
+        paragraphs.extend([f"Blocked: {handoff['blocker']}", f"Next: `{handoff['next']}`", handoff["decision"]])
+    paragraphs.extend([handoff["publication"], digest["changes"]])
+    approvals = [f"- {a['point']}: {a['note']}" for a in digest["approvals"] if a["due"]]
+    if approvals:
+        paragraphs.append("### Waiting for your approval\n\n" + "\n".join(approvals))
     if rows:
         paragraphs.append(
             "\n".join(["| Step | Skill | Status | Verdict | Record |", "| --- | --- | --- | --- | --- |", *rows])
         )
-    approvals = [f"- {a['point']}: {a['note']}" for a in digest["approvals"] if a["due"]]
-    for heading, bullets in (("High findings", findings), ("Open", items), ("Waiting for your approval", approvals)):
+    for heading, bullets in (("High findings", findings), ("Open", items)):
         if bullets:
             paragraphs.append(f"### {heading}\n\n" + "\n".join(bullets))
-    paragraphs.extend([digest["changes"], handoff["publication"]])
-    if "blocker" in handoff:
-        paragraphs.extend([f"Blocked: {handoff['blocker']}", f"Next: `{handoff['next']}`", handoff["decision"]])
     return "\n\n".join(paragraphs)
 
 
