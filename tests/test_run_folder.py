@@ -402,11 +402,19 @@ def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_pa
     step = record(folder.name, "01", "palette", status="blocked", open=["Which swatch should be used?"])
     step["verdict"]["text"] = "Two swatches share a name."
     path = write(folder / "records" / "01-palette.json", step)
-    handoff = cli(tmp_path, "status", str(folder))[1]["handoff"]
+    code, status = cli(tmp_path, "status", str(folder))
+    assert code == 0 and status["status"] == "running"
+    handoff = status["handoff"]
     assert handoff["blocker"] == "Step 01 (palette): Two swatches share a name. Which swatch should be used?"
     assert handoff["next"] == f"/workflows:plan '{folder}'"
     assert "went back to the planner" in handoff["decision"] and "until your yes" in handoff["decision"]
     assert handoff["publication"] == "Pushed: no. Pull request opened: no. Merged: no."
+    assert status["reply"].split("\n\n")[-4:] == [
+        handoff["publication"],
+        f"Blocked: {handoff['blocker']}",
+        f"Next: `/workflows:plan '{folder}'`",
+        handoff["decision"],
+    ]
     path.unlink()
     reason = "Step 01 palette gate: the reference swatch is missing."
     assert cli(tmp_path, "close", str(folder), "--status", "blocked", "--reason", reason)[0] == 0
@@ -560,6 +568,8 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
             {"point": "merge", "note": approvals[2]["note"], "after": "02", "due": False},
         ]
     )
+    assert f"### Waiting for your approval\n\n- scope: {approvals[1]['note']}\n\n" in status["reply"]
+    assert approvals[2]["note"] not in status["reply"]
     step = write(tmp_path / "b.json", record(run_id, "02", "code-audit"))
     code, out = cli(tmp_path, "add", str(folder), str(step))
     assert code == 1 and out["problems"] == [
@@ -604,7 +614,14 @@ def test_a_folder_without_run_json_exits_2(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------- status and list
 
 
-def test_digest_attributes_results_and_high_findings_to_their_step(tmp_path: Path) -> None:
+def test_reply_without_records_has_no_empty_sections(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    code, status = cli(tmp_path, "status", str(folder))
+    assert code == 0
+    assert status["reply"] == status["digest"]["changes"] + "\n\n" + status["handoff"]["publication"]
+
+
+def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_path: Path) -> None:
     folder = new(tmp_path)
     plan_file = write(tmp_path / "plan.json", plan(folder.name))
     assert cli(tmp_path, "add", str(folder), str(plan_file))[0] == 0
@@ -624,7 +641,7 @@ def test_digest_attributes_results_and_high_findings_to_their_step(tmp_path: Pat
             [finding, {**finding, "severity": "low"}, other],
             ["Choose a key."],
         ),
-        ("01", "inventory", "Five pigments listed.", [], []),
+        ("01", "inventory", "Five pigments | listed.\nThree trays checked.", [], []),
     ):
         step = record(folder.name, number, skill, verdict={"text": verdict}, findings=findings, open=items)
         assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "step.json", step)))[0] == 0
@@ -636,7 +653,7 @@ def test_digest_attributes_results_and_high_findings_to_their_step(tmp_path: Pat
                 "step": "01",
                 "skill": "inventory",
                 "status": "done",
-                "verdict": "Five pigments listed.",
+                "verdict": "Five pigments | listed.\nThree trays checked.",
                 "record": "records/01-inventory.json",
                 "high": [],
                 "open": [],
@@ -654,6 +671,21 @@ def test_digest_attributes_results_and_high_findings_to_their_step(tmp_path: Pat
         "approvals": [],
         "changes": "No step recorded a change to the repository. The run wrote only to its run folder.",
     }
+    assert status["reply"] == "\n\n".join(
+        [
+            "| Step | Skill | Status | Verdict | Record |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            r"| 01 | inventory | done | Five pigments \| listed. Three trays checked. | records/01-inventory.json |"
+            "\n| 02 | swatches | done | Two swatches collide. | records/02-swatches.json |",
+            "### High findings",
+            "- Step 02 (swatches): Violet listed twice. Both swatches use key V. (pigments.py:64)\n"
+            "- Step 02 (swatches): Violet listed twice. Both swatches use key V. (colour-chart.md)",
+            "### Open",
+            "- Step 02 (swatches): Choose a key.",
+            status["digest"]["changes"],
+            status["handoff"]["publication"],
+        ]
+    )
 
 
 def test_status_of_the_example_run_matches_its_run_json(tmp_path: Path) -> None:

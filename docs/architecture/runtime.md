@@ -103,12 +103,12 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    and listed in the run's `summary.md`
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
-   Both runner entry points build the reply from the `digest` in `run_folder.py status`. It groups each checked step's
-   verdict, high findings with their locations, and open items by record path. Pending approvals carry the note from
-   the plan. The runner uses the cited records to answer each item in a due note. The digest names the runner's own
-   writes in the run folder and identifies executor work by its branch and the files it changed. The separate `handoff` comes from
-   approvals, publication receipts and blocked records. For a block outside a step record, the runner saves the
-   step and reason in `run.json`.
+   `run_folder.py status` renders the Markdown `reply` from its `digest` and `handoff`. Both runners first give a short
+   answer to the ask with the recommendation and, at an approval stop, the answer to each item of its note from the
+   records. They then copy `reply` word for word, translating only for an ask in another language. Each verdict has
+   its record path, and high findings, open items and due approvals precede the repository changes and publication
+   outcomes. A blocked run ends with the cause, planner command and decision. For a block outside a step record,
+   the runner saves the step and reason in `run.json`.
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
    the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is
@@ -117,7 +117,7 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
 6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
    situational sections the records call for, opening with the problem and the approach; the model adds only the
    summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
-   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner hands the summary to `report.py` on standard input, and
+   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner hands the same short answer and full `reply` to `report.py` on standard input, and
    `report.py` keeps it as `summary.md` (a subagent is refused the Write tool for a report file). At the task level a run that changes code also ends in a pull
    request: the executor writes it into its record (`work.publish`), the runner pushes the branch and opens it after
    the person's merge approval and writes its address into that record (`run_folder.py published`), so the report

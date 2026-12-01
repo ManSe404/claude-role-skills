@@ -111,11 +111,8 @@ const RECORDED = {
   },
 }
 const RECORD_SUMMARY = [
-  "Build the summary from the digest in run_folder.py status, in the ask's language (Serbian in Latin script).",
-  'Give one line per step with its number, skill, status, verdict and record path. Read the cited record for affected names, errors and locations, or measurements and their basis.',
-  'Include each high finding with its evidence and place (file or document and recorded line), and each open item under its step.',
-  'At an approval stop, give the point and answer each item in its note from the record that holds it, including values and their basis.',
-  'Include digest.changes and say which actions the run left to whom.',
+  'Start the summary with a short answer to the ask from the records. Give the recommendation and, at an approval stop, answer each item in its note from the cited records.',
+  'Then copy the reply field from run_folder.py status in full, word for word. Never shorten, merge, reorder or reword a line. Translate only when the ask is in another language (Serbian in Latin script).',
 ].join(' ')
 const HANDOFF = {
   type: 'object',
@@ -214,9 +211,10 @@ const GATE = {
 }
 const PUBLISHED = {
   type: 'object',
-  required: ['status', 'pull_requests', 'summary', 'handoff'],
+  required: ['status', 'pull_requests', 'summary', 'handoff', 'run_summary'],
   properties: {
     handoff: HANDOFF,
+    run_summary: { type: 'string', description: "the short answer to the plan's ask followed by the full status reply" },
     status: { enum: ['published', 'failed'] },
     pull_requests: {
       type: 'array',
@@ -263,7 +261,7 @@ function preparePrompt() {
     `2. ${repo}`,
     `3. ${folder}`,
     '4. Run `python3 <scripts>/run_folder.py status <folder>` and `python3 <scripts>/process_check.py check-plan <folder>/records/00-plan.json`.',
-    '5. Read <folder>/records/00-plan.json and <folder>/run.json, and the step records cited by the digest for the summary.',
+    '5. Read <folder>/records/00-plan.json and <folder>/run.json, and the step records needed to answer the ask and any due approval note.',
     "Answer with the absolute paths of the scripts, the repository and the run folder; the run id; the run's status from run_folder.py status; the plan's level name, input.ask, steps (step, skill, phase, reads, parallel as written), gates and approvals (point, status, note as written) and estimate; every valid step record the status lists whose file run.json's records also hold, so it was added (step, skill, status, its verdict's tone, whether its work.publish is there and its work.pull_request); and in problems every problem check-plan or status printed, and a repository whose folder name is not run.json's repo.",
     RECORD_SUMMARY,
     EVIDENCE,
@@ -342,6 +340,7 @@ function publishPrompt(prep, steps, approval) {
     `3. Write each pull request's address into its record: \`python3 ${prep.scripts}/run_folder.py published ${prep.folder} <NN> --url <address>\`, NN the record's step.`,
     `After the attempt, including a partial failure, copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\` into your answer.`,
     'Answer with status published when every command ran and every address is in its record, failed otherwise (which command, and the last lines it printed, in summary); the steps with their addresses; and in summary what was pushed and opened, in a few lines.',
+    `For run_summary, the plan's ask is: ${prep.ask}. ${RECORD_SUMMARY}`,
     EVIDENCE,
   ].join('\n')
 }
@@ -349,7 +348,8 @@ function publishPrompt(prep, steps, approval) {
 function closePrompt(prep, why) {
   return [
     `The run goes back to the planner: ${why}`,
-    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. Then copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Change nothing else.`,
+    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. Then copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Give the summary for the plan's ask: ${prep.ask}. Change nothing else.`,
+    RECORD_SUMMARY,
     EVIDENCE,
   ].join('\n')
 }
@@ -373,10 +373,10 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
   const missing = needsRecord.map(m => `step ${m.step}, ${m.skill}: ${m.page}`)
   return [
     `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
-    `1. \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; read the step records in ${prep.folder}/records/.`,
-    `2. ${RECORD_SUMMARY} Give the recommendation and the steps not run and why.${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
-    `3. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
-    `4. Hand the summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
+    `1. Read the plan and step records in ${prep.folder}/records/.`,
+    `2. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
+    `3. Run \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`. ${RECORD_SUMMARY} In the short answer name steps not run and why.${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
+    `4. Hand that same summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
     'Answer with the paths of report.md and report.html (empty when none), the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
     EVIDENCE,
   ].join('\n')
@@ -422,8 +422,10 @@ const needsRecord = []
 log(costLine(prep.estimate, prep.steps.length, remaining.length))
 
 async function sendBack(why) {
-  const saved = await agent(closePrompt(prep, why), { label: 'send back', phase: 'Report', schema: HANDOFF, effort: 'low' })
-  if (saved?.publication) handoff = saved
+  const schema = { type: 'object', required: ['handoff', 'summary'], properties: { handoff: HANDOFF, summary: { type: 'string' } } }
+  const saved = await agent(closePrompt(prep, why), { label: 'send back', phase: 'Report', schema, effort: 'low' })
+  if (saved?.handoff) handoff = saved.handoff
+  if (saved?.summary) summary = saved.summary
   return { ...blocked(why), needs_record: needsRecord }
 }
 
@@ -455,6 +457,7 @@ async function publish() {
   const answer = await agent(publishPrompt(prep, steps, mergeYes), { label: 'publish', phase: 'Report', schema: PUBLISHED, effort: 'low' })
   handoff = answer?.handoff || UNKNOWN
   if (!answer) return { status: 'stopped', why: 'The publishing agent gave no answer; run this again: a pull request already opened is in its record.', folder, ...reply() }
+  if (answer.run_summary) summary = answer.run_summary
   for (const pr of answer.pull_requests) {
     toPublish.delete(pr.step)
     opened.push(pr)
