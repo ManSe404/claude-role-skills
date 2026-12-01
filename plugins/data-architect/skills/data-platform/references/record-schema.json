@@ -73,6 +73,7 @@
         "status": {"enum": ["planned", "needs-approval", "approved", "running", "blocked", "done", "cancelled"], "description": "planned: made, no plan yet; needs-approval: the plan or a step waits for the person; approved: the person approved the plan and no step has run since; running, blocked, done, cancelled."},
         "started": {"$ref": "#/$defs/time"},
         "ended": {"$ref": "#/$defs/time"},
+        "blocked_reason": {"type": "string", "minLength": 1, "description": "The blocking step and reason when the runner stops outside a step record."},
         "records": {"type": "array", "items": {"$ref": "#/$defs/record_file"}, "description": "The record files in records/, in step order, the plan included; run_folder.py add keeps it."},
         "cost": {"$ref": "#/$defs/cost", "description": "The sum of the records' costs, the plan's included; run_folder.py add keeps it."}
       },

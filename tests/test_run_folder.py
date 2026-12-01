@@ -360,6 +360,57 @@ def executor_record(run_id: str) -> dict[str, Any]:
     return data
 
 
+def test_publication_handoff_before_and_after_approval_and_a_publication_receipt(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+
+    def publication() -> str:
+        return str(cli(tmp_path, "status", str(folder))[1]["handoff"]["publication"])
+
+    unknown = "Pushed: unverified. Pull request opened: unverified. Merged: unverified."
+    assert publication() == unknown
+    approvals = [*PLAN["approvals"], {"point": "merge", "status": "pending"}]
+    source = write(tmp_path / "plan.json", plan(folder.name, approvals=approvals))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    branch = f"run/{folder.name}"
+    commands = [f"git push origin {branch}", f"gh pr create --head {branch}"]
+    proposal = {"title": "Correct palette", "body": "Keep indigo.", "commands": commands}
+    work = {"branch": branch, "files": ["palette.py"], "tests": [], "publish": proposal}
+    source = write(tmp_path / "record.json", record(folder.name, "01", "fix", work=work))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    assert publication() == (
+        "Pushed: no. Pull request opened: no. Merged: no. The pull request waits for the person's merge approval."
+    )
+    assert cli(tmp_path, "approve", str(folder), "--point", "merge", "--by", "reviewer")[0] == 0
+    assert publication() == unknown
+    url = "https://forge.example/palette/pull/84"
+    assert cli(tmp_path, "published", str(folder), "01", "--url", url)[0] == 0
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+    assert publication() == f"Pushed: yes. Pull request opened: yes ({url}). Merged: unverified."
+    (folder / "records" / "01-fix.json").unlink()
+    assert publication() == unknown
+
+
+def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_path: Path) -> None:
+    folder = new(tmp_path / "run archive")
+    source = write(tmp_path / "plan.json", plan(folder.name))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    step = record(folder.name, "01", "palette", status="blocked", open=["Which swatch should be used?"])
+    step["verdict"]["text"] = "Two swatches share a name."
+    path = write(folder / "records" / "01-palette.json", step)
+    handoff = cli(tmp_path, "status", str(folder))[1]["handoff"]
+    assert handoff["blocker"] == "Step 01 (palette): Two swatches share a name. Which swatch should be used?"
+    assert handoff["next"] == f"/workflows:plan '{folder}'"
+    assert "You decide whether to approve" in handoff["decision"]
+    assert handoff["publication"] == "Pushed: no. Pull request opened: no. Merged: no."
+    path.unlink()
+    reason = "Step 01 palette gate: the reference swatch is missing."
+    assert cli(tmp_path, "close", str(folder), "--status", "blocked", "--reason", reason)[0] == 0
+    assert cli(tmp_path, "status", str(folder))[1]["handoff"]["blocker"] == reason
+    step.update(status="done")
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "resolved.json", step)))[0] == 0
+    assert "blocker" not in cli(tmp_path, "status", str(folder))[1]["handoff"]
+
+
 def test_published_writes_the_pull_requests_address_into_the_executors_record(tmp_path: Path) -> None:
     """After the merge approval the runner opens the pull request from work.publish; its address goes into the
     executor's record (work.pull_request), and the report shows it instead of the one still waiting."""

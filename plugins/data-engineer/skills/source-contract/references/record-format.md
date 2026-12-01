@@ -276,7 +276,8 @@ run id ends in it, or in it and `-N`), `repo` (the repository's name, not its pa
 (planned, needs-approval, approved, running, blocked, done, cancelled), `started`, and optional `ended`, `commit` (where the run
 started, from `new --git`), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
 plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
-the plan's included).
+the plan's included). For a block outside a step record, `close --status blocked --reason TEXT` keeps the step and
+reason in `blocked_reason` until the run reopens.
 
 ## What the check looks at
 
