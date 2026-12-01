@@ -50,7 +50,7 @@ this order:
 | 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-30 |
 | 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-30 |
-| 24a | [guides/release.md](guides/release.md) | how a pack version moves: both manifests, the skills list, CI, and how people get it | current | 2026-11-30 |
+| 24a | [guides/release.md](guides/release.md) | how the shared version moves (`tools/bump_version.py`), the skills list, CI, and how people get it | current | 2026-12-01 |
 | 25 | [guides/testing.md](guides/testing.md) | unit tests, evals (each process template's case among them) and the selection check | current | 2026-11-30 |
 | 25a | [operations/](operations/README.md) | not applicable: nothing runs as a service, so no runbooks | current | 2026-11-30 |
 | 25b | [operations/postmortems/](operations/postmortems/README.md) | none yet, and where one would go | current | 2026-11-30 |
@@ -93,6 +93,7 @@ edited once accepted; a new one supersedes it.
 | 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
 | 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
 | 51 | [0026 Records name their schema version, and a change taken back says so](adr/0026-record-schema-version-and-rollback.md) | accepted; amends the field list of 0012 | 2026-11-29 |
+| 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

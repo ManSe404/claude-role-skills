@@ -209,9 +209,9 @@ case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 
 1. Follow "Rules for a skill" in [CLAUDE.md](../../CLAUDE.md): the sections and their order, the length, the
    `description` and `when_to_use` budget, standard-library scripts, the `hooks:` block, the example record.
 2. Name the shared files the skill needs in its `SKILL.md`, then run `python3 tools/sync_shared.py`.
-3. Add the skill's name to its pack's `plugin.json` description (a test checks every skill is named there). When the
-   pack's version moves, change it in `plugin.json` and `.claude-plugin/marketplace.json` together (a test checks
-   they agree); [release.md](release.md) says when it moves and how it reaches people.
+3. Add the skill's name to its pack's `plugin.json` description (a test checks every skill is named there). Move the
+   shared version of every pack with `python3 tools/bump_version.py patch` (or `minor` for a new skill; a test checks
+   the packs agree); [release.md](release.md) says when it moves and how it reaches people.
 4. Produce `references/example-record.json` by running the skill on a fixture, check it by hand, and render it as a
    run of one step (`tests/test_report.py` does it for every skill on records). A chain has `references/example.json`,
    a page, instead.

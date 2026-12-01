@@ -3,7 +3,7 @@
   "run": "2026-11-30-1000-number-moved",
   "step": "01",
   "skill": "number-moved",
-  "version": "0.2.17",
+  "version": "0.5.0",
   "started": "2026-11-30T10:00:00+01:00",
   "ended": "2026-11-30T10:34:00+01:00",
   "input": {

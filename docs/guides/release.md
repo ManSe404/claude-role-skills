@@ -1,16 +1,19 @@
-# Release: how a pack version moves
+# Release: how the version moves
 
-There are no tags, release branches or channels. A pack reaches people when a pull request that raises its version is
-merged to `main`: Claude Code installs a new copy only when the version it computes for the plugin differs from the
-one the person has, so a change merged without a version bump does not reach anyone who already installed the pack.
+There are no tags, release branches or channels. Every pack shares one version
+([ADR 0027](../adr/0027-every-pack-shares-one-version.md)), and the packs reach people when a pull request that moves
+it is merged to `main`: Claude Code installs a new copy only when the version it computes for a plugin differs from the
+one the person has, so a change merged without a version bump does not reach anyone who already installed the packs.
 
 ## Every pull request that changes a pack
 
-1. **Raise the version in two places, together.** The pack's `plugins/PACK/.claude-plugin/plugin.json` and its entry in
-   `.claude-plugin/marketplace.json`. `tests/test_skill_files.py` (`test_marketplace_and_plugin_manifests_agree`)
-   fails when they differ. A patch bump (`0.4.8` to `0.4.9`) for a fix, a changed skill or a new copy of a shared file;
-   a minor bump for a new skill. A change to a shared file that every skill carries (`render_page.py`, `guard.py`)
-   reaches every pack, so every pack's version moves.
+1. **Move the shared version with the script.** `python3 tools/bump_version.py patch` for a fix, a changed skill or a
+   new copy of a shared file (`0.5.0` to `0.5.1`); `minor` for a new skill or a new pack (`0.5.1` to `0.6.0`); a whole
+   version such as `1.0.0` when it is chosen. It writes every `plugins/PACK/.claude-plugin/plugin.json`, every entry
+   of `.claude-plugin/marketplace.json` and the top-level `version` of every `references/example-record.json`
+   (which names its pack's version) together, and nothing else; `--check` prints the version.
+   `tests/test_skill_files.py` (`test_marketplace_and_plugin_manifests_agree`) fails when a pack's two manifests
+   differ or the packs disagree.
 2. **Name every skill in the description.** A new skill goes into the pack's `plugin.json` description and the
    marketplace entry's; the same test checks that every skill of the pack is named.
 3. **Write the copies.** `python3 tools/sync_shared.py` after a shared file changes; `make lint` checks them.
@@ -42,4 +45,6 @@ when asked ([testing.md](testing.md)). Their results stay outside the repository
 - Versions people can pin, a stable channel and a regression gate are a proposal, not agreed
   ([roadmap.md](../roadmap.md#versions-and-release-channels)).
 - The version is set in both `plugin.json` and `marketplace.json`. Claude Code takes the `plugin.json` value when both
-  are set and recommends setting it in one place; here a test keeps the two equal instead.
+  are set and recommends setting it in one place; here `tools/bump_version.py` writes both and a test keeps them equal.
+- Packs synced from claude.ai are updated on claude.ai, not with `claude plugin update`: there the person updates all
+  of them together, so the copies of the shared scripts match.

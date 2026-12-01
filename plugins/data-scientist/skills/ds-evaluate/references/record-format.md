@@ -363,7 +363,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    formats and templates. The renderer and the page format stay in the skill, because `report.py` draws with them.
 8. **The rest of the change.** The skill joins the list of record skills in `tests/test_page_schema.py`, whose
    tests then hold it to no archetype and no example page, the section template, both ways to run and the example
-   record. Bump the pack's patch version in its `plugin.json` and in `marketplace.json` together, change the pack's
+   record. Move the shared version of every pack (`python3 tools/bump_version.py patch`), change the pack's
    description where it says every skill ends in a page, regenerate `docs/reference/skills.md`
    (`python3 tools/skills_reference.py`), and update the pack's page in `docs/product/features/` and roadmap phase 2,
    item 1.

@@ -93,6 +93,7 @@ Edit these here, then run `python3 tools/sync_shared.py`. Never edit a copy unde
 | File | What it does |
 |---|---|
 | `sync_shared.py` | copies the shared files into every skill that names them; `--check` exits 1 when a copy is missing or differs |
+| `bump_version.py` | moves the one version every pack shares (ADR 0027) in every `plugin.json`, the marketplace and every example record's header together: `patch`, `minor` or a whole version; `--check` exits 1 when the packs disagree |
 | `skills_reference.py` | writes `docs/reference/skills.md` from the marketplace, the pack manifests and the `SKILL.md` files; `--check` exits 1 when the file is stale (`make lint` runs it) |
 | `selection_check.py` | loads every pack and checks which skill Claude picks for each prompt; real model calls; results go to `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<run>/` unless `--out` says otherwise |
 | `selection_cases.json` | the prompts for the selection check, each with the skills that are a right answer |
