@@ -65,11 +65,11 @@ process the runner also gives a run folder, a step number, the records to read a
     `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every problem, and add it:
     `run_folder.py add RUN_FOLDER RECORD.json`.
 13. In a process, answer with the record's path; at `needs-approval` the runner asks the person: `bug-hunt` and its
-    fix first, the commit of failing tests dropped, or a profile that allows the mark. Alone, write
-    `RUN_FOLDER/summary.md` (the tests, which fail today and why, what waits, three to six sentences from the record),
-    `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the task level (ADR 0022), the pull request's description.
+    fix first, the commit of failing tests dropped, or a profile that allows the mark. Alone, use Write to save
+    `RUN_FOLDER/summary.md` (the tests, which fail today and why, what waits, three to six sentences from the
+    record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict,
+    what to do first, and the record and summary paths. Only if the person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 14. Alone, then ask that choice and whether to push and open the pull request. On the person's yes, in their own
     message, run `work.publish.commands` in WORKTREE, the body on the standard input of `--body-file -`. The merge is
     theirs. Then `worktree.py remove REPO RUN_ID`; the branch stays until it is merged.
@@ -109,7 +109,7 @@ Write it in the language of the request, Serbian in Latin script; the commits an
 ## Writes
 
 - tests, fixtures and commits on `run/<run-id>` in the run's worktree; never a product file
-- the record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and report
+- the record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and any requested report
 
 ## Never
 

@@ -250,10 +250,12 @@ export CLAUDE_PAGES_DIR=<scratch-folder>
 python3 $SKILL/scripts/run_folder.py new acme-logistics arch-c4 --level architecture   # prints the folder
 # copy references/example-record.json to <folder>/records/01-arch-c4.json and set its run to the printed run id
 python3 $SKILL/scripts/run_folder.py add <folder> <folder>/records/01-arch-c4.json
+# Save the verdict and recommendation in <folder>/summary.md, as the standalone skill does with Write.
 python3 $SKILL/scripts/run_folder.py close <folder> --status done
-python3 $SKILL/scripts/report.py <folder>                                              # report.md and report.html
 ```
 
+At this point the skill hands back the verdict, first action, and record and summary paths. To check the optional
+report, run `python3 $SKILL/scripts/report.py <folder> --summary <folder>/summary.md`.
 Look at `report.html` (headless Chrome `--screenshot` does): the section's blocks are drawn as the page drew them,
 and a `code` block that holds a Markdown file keeps it whole in `report.md`. Every block of the section has a
 `title`: the report draws it as the block's heading, and `tests/test_report.py` looks for each one.

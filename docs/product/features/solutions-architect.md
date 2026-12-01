@@ -10,8 +10,8 @@ A small pack on top of the four specialist architect packs (`ai-architect`, `dat
 Without this pack, specialist pages contradict each other unnoticed: a model in one region and the data in another, each page with its own cost total and nothing adding them up. Joining the pages and naming the conflicts is all it does: it never redoes a specialist's work and never recomputes a specialist's number. `join_facts.py` lists where the pages disagree, as places to read, and Claude reads them and recommends a side. Every specialist writes a step record, not a page: the script reads the records in the pages folder's runs, whose `facts` keep the page shape, with the record's decisions and open items, and older pages beside them; given one run folder, it reads that run's records alone, which is how the `new-solution` process joins its own steps. Costs are grouped per currency and never added across currencies. Installing the pack installs the four specialist packs, because they come from the same marketplace.
 
 Both skills write step records ("Moving a skill to records" in `shared/record-format.md`). Run alone, each makes an
-architecture-level run of one step and renders its report, with `report.md` first for the brief, which ended in a
-note before. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
+architecture-level run and returns the record and `summary.md`. A requested report includes Markdown and HTML.
+The brief gives the Markdown path first. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
 which areas the brief needs (AI, data, software, cloud), and `process_check.py plan --record` drafts the specialist
 steps from them. The brief records each stated requirement with its source and names the selected areas and
 specialists in its verdict. The blueprint verdict explains which choices fit or conflict and why, then names the

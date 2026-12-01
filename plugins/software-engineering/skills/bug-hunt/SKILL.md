@@ -53,10 +53,11 @@ records to read; a triage's first error and what changed before it are the place
     in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
 12. In a process, add to `open` that the regression test and the fix wait for the person's yes (ADR 0013), and
-    answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the root cause and the fix you recommend,
-    three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the feature or task level (ADR 0022).
+    answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the root cause and the fix you
+    recommend, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`.
+    In two to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the
+    person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 13. Then ask whether to add the regression test and make the fix. After the yes: add the test and run it to show
     it fails for the right reason, make the fix, run the regression test and the whole suite, and report both.
 
@@ -95,7 +96,7 @@ Write it in the language of the request; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the regression test, then the fix; nothing else in the repo
 
 ## Never

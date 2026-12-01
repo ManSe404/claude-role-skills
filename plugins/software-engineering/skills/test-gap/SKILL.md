@@ -49,18 +49,18 @@ folder, a step number and the records to read; an audit's findings are the first
    read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
    every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
 10. In a process, add to `open` that the first tests wait for the person's yes, and answer with the record's path.
-    Alone, write `RUN_FOLDER/summary.md` (the verdict and the file to test first, three to six sentences from the
-    record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is, then `report.html`.
+    Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict and the file to test first, three to six sentences
+    from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the
+    verdict, what to do first, and the record and summary paths. Only if the person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 11. Then ask whether to write the first tests. After the yes: write them in the repo's own test style beside its
     other tests, run them and report which pass. A test that fails on a case you believe is right is a bug: hand
     it to the bug-hunt skill, never adjust the expectation to make it pass.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it, the note
-(`report.md`) first. Read [references/record-format.md](references/record-format.md) for the fields and
+One step record and no page of its own (ADRs 0012, 0022): give the Markdown path first
+when reporting. Read [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
 Section template: `review`. `section` holds what only this skill shows: `title` "Test gap", an `intro`, `stats`
@@ -90,7 +90,7 @@ Write it in the language of the request; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the new tests beside the existing ones; nothing else in the repo
 
 ## Never

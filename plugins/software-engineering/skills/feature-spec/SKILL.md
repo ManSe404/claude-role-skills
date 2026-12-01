@@ -52,10 +52,10 @@ process the runner also gives a run folder, a step number and the records to rea
    in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
    problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
 8. In a process, add to `open` that the file waits for the person's yes, and answer with the record's path. Alone,
-   write `RUN_FOLDER/summary.md` (what the item is, its level and rule, what is open, three to six sentences from the
-   record), `run_folder.py close RUN_FOLDER --status done`, then
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-   `report.md` is: Markdown only at the feature level (ADR 0022), the file in it; at the epic level `report.html` too.
+   use Write to save `RUN_FOLDER/summary.md` (what the item is, its level and rule, what is open, three to six
+   sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences,
+   give the verdict, what to do first, and the record and summary paths. Only if the person asks for a report, run
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 9. Then offer to write the file into the repository at `docs/product/features/<item>.md`, with one line linking it
    in `docs/roadmap.md` when the repository keeps one; write both only after the yes, the file unchanged.
 
@@ -96,7 +96,7 @@ Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: `docs/product/features/<item>.md` and its line in `docs/roadmap.md`, nothing else
 
 ## Never

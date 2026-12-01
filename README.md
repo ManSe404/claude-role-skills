@@ -9,7 +9,8 @@ record, and the process ends in one report of a standard shape. Why and how:
 [docs/product/vision.md](docs/product/vision.md).
 
 It is built. Fifty-nine skills in ten role packs are the steps: scripts do the counting, Claude tags every claim it
-did not count, and each skill writes one step record, in a process or run alone, whose report is rendered from it.
+did not count, and each skill writes one step record. Run alone, it returns the verdict, the first action, and the
+paths to the record and summary. Ask for a report to render one from that run.
 Six of them are executors that change code, tests, documents, dependencies or infrastructure code only on a run branch
 in a worktree of their own, and never push. The `workflows` pack holds the process system: the planner
 (`/workflows:plan <task>`) sets the level, picks one of fourteen process templates by its rules and drafts the plan

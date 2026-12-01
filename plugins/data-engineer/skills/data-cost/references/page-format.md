@@ -28,15 +28,15 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/render_page.py" --index "${CLAUDE_PAGES_DIR
 
 It writes `index.html` there: every page under the folder, by folder, newest first, with its verdict. A run folder
 (`<repo>/runs/<run-id>/` with its `run.json`, see `record-format.md`) is listed as one run, with its date, process, level
-and status, linked to its `report.html`, or to `report.md` when it has no page; its records are not pages.
+and status. When a report exists, the index links to `report.html` if present or to `report.md`.
 
 ## A note instead of a page
 
 No skill ends in a note any more. Eleven did, because their result is text, tables and findings, which belongs in a
 vault, a wiki or a pull request as Markdown: `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`,
 `postmortem`, `dependency-audit`, `test-gap`, `ai-stack`, `source-profile`, `pipeline-incident` and `solution-brief`.
-They moved to step records (`record-format.md`), and the report of their run is the note now, `report.md`, with
-`report.html` beside it. A skill that draws a page may still add a note when the request asks for one: it writes the
+They moved to step records (`record-format.md`). Run alone, they save `summary.md` and render `report.md` only
+on request, with HTML by level or request. A skill that draws a page may still add a note when the request asks for one: it writes the
 same JSON, renders the note first and the page beside it, and says the note's path at the end:
 
 ```bash

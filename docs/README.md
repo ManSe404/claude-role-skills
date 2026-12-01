@@ -35,7 +35,7 @@ this order:
 | 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report | current | 2026-11-30 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-30 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-30 |
-| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the record and its report | current | 2026-11-30 |
+| 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the record, summary and optional report | current | 2026-12-01 |
 | 19 | [diagrams/flow-workflow-chain.md](diagrams/flow-workflow-chain.md) | how a workflow runs its steps | current | 2026-11-30 |
 | 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the process system's blocks | current | 2026-11-30 |
 | 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report, with the ADRs | current | 2026-11-30 |

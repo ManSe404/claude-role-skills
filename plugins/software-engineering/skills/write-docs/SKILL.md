@@ -15,7 +15,7 @@ hooks:
 
 The job: put the documents another step drafted and the person accepted into the repository, unchanged, at their
 places in the layout, old ones moved and every link working, committed on the run's branch with the checks passing;
-the pull request description is its report (ADRs 0013, 0017, 0022).
+the pull request description is in its step record (ADRs 0013, 0017, 0022).
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
 `run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
@@ -70,12 +70,12 @@ read and the worktree; the plan's approvals name what the person accepted.
 12. Write the record (Output) as `RUN_FOLDER/records/NN-write-docs.json`, with the records you read in
     `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-13. In a process, answer with the record's path: the runner runs the gates and, after the person's merge approval,
-    the commands. Alone, write `RUN_FOLDER/summary.md` (what was written where, its checks, what waits),
-    `run_folder.py close RUN_FOLDER --status done`, then `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER
-    --summary RUN_FOLDER/summary.md`, and say where `report.md` is: Markdown only at the task level (ADR 0022).
-    Then ask whether to push and open the pull request; on the person's own yes run `work.publish.commands` in
-    WORKTREE, give its address, and `worktree.py remove REPO RUN_ID`. The merge is theirs.
+13. In a process, answer with the record's path: the runner runs the gates and, after the person's merge approval, the commands. Alone, use Write
+    to save `RUN_FOLDER/summary.md` (what was written where, its checks, what waits, three to six sentences from the record). Close with
+    `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict, what to do first, and the record and summary
+    paths. Only if the person asks for a report, run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`
+    and give its path. Ask whether to push and open the pull request; on the person's own yes run `work.publish.commands` in WORKTREE, give its
+    address, and `worktree.py remove REPO RUN_ID`. The merge is theirs.
 
 ## Output
 
@@ -109,7 +109,7 @@ Write it in the language of the request, Serbian in Latin script; the commit and
 ## Writes
 
 - documents, moves and commits on `run/<run-id>` in the run's worktree, nothing in the person's working copy; the
-  record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and report
+  record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and any requested report
 
 ## Never
 

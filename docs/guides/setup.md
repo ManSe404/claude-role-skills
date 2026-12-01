@@ -68,9 +68,9 @@ it, or you name the process in the task.
 ## Where the records and reports go
 
 Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<repo>/` when the variable is not set.
-Every run, of a process or of one skill alone, is a run folder, `<repo>/runs/<run-id>/`, with its records, its
-summary and its report; a chain's page sits next to its JSON, so a later run can compare. `render_page.py --index`
-writes `index.html` in the pages folder, which lists every page and every run under it, with a link to its report.
+Each run keeps its records and `summary.md` in `<repo>/runs/<run-id>/`. A standalone skill returns their paths and
+renders a report only if you ask for one. A process produces its report at the end. A chain's page sits next to its
+JSON, so a later run can compare. `render_page.py --index` lists the pages and runs and links reports where available.
 
 `CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
 ([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set

@@ -31,7 +31,8 @@ $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
   run.json                 the process, the profile it ran with, its status
   records/00-plan.json     the plan
   records/NN-<skill>.json  one record per step, numbered in the order the steps ran
-  report.md, report.html   the report rendered from the records
+  summary.md               the verdict and recommendation
+  report.md, report.html   the rendered report (on request for a skill run alone, HTML by level or request)
   gates.json               consecutive failures per gate command, kept by gates.py --run (three in a row: blocked)
   work-items.json          the work-item plan ticket-split wrote, the input of tracker.py, its state file beside it
 ```
@@ -183,7 +184,8 @@ the report with exit 1, even when the step's own check skipped them because its 
 
 ## The report
 
-When a step or the run ends, the runner renders the report from the run folder (ADRs 0014, 0022):
+The runner renders a process report from the run folder (ADRs 0014, 0022). A skill run alone renders one only
+when the person asks for a report, passing its saved summary with `--summary RUN_FOLDER/summary.md`.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
@@ -319,19 +321,21 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    N+1. Write the record (Output) as `RUN_FOLDER/records/NN-<skill>.json`, with that run id and the records you
       read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
       every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-   N+2. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to
-      do first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-      `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-      `report.html` is.
+   N+2. In a process, answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict
+      and what to do first, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`.
+      In two to four sentences, give the verdict, what to do first, and the record and summary paths.
+      Only if the person asks for a report, run
+      `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
    ```
 
    `<repo>` is the repository's name and `REPO` its folder; a skill that reads no repository (a brief) leaves
-   `--git` out. At the feature or task level the report is Markdown only: say where `report.md` is. A skill that
-   ended in a note (`page-format.md`) says where `report.md` is first, then `report.html`. When the skill's work ends
-   in something it writes into the repository only after the person's yes (the diagrams of `arch-c4`, the first
-   tests of `test-gap`, the ADR drafts of the deciding skills), in a process `open` says it waits for that yes, and
-   run alone the skill asks after the report. `Reads` adds "in a run, the records the runner names"; `Writes`
-   becomes "the record in the run folder and, run alone, its `summary.md` and report". The skill renders no page of its own either way, and in a process it renders no report: the runner does.
+   `--git` out. Write saves the summary directly, so it is ready at hand-back or for a later report request.
+   A requested report is Markdown at every level, with HTML at architecture or epic level or with `--html yes`.
+   A skill that ended in a note (`page-format.md`) gives the Markdown path first when reporting.
+   When a repository change needs approval (the diagrams of `arch-c4`, the first tests of `test-gap`, the ADR
+   drafts of the deciding skills), a process step records the pending approval in `open`. A skill run alone
+   asks at hand-back. `Reads` adds "in a run, the records the runner names". `Writes` becomes "the record in
+   the run folder and, run alone, its `summary.md` and any requested report". The runner renders the process report.
 3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
    version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
    `started` and `ended` carry a UTC offset and are read from the clock, `date -Iseconds` when the step starts and
@@ -345,7 +349,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    `cloud-design`, the DDL draft of `data-model`), the record carries it whole: one `code` block per file, `where` its place in the repository
    (`docs/diagrams/context.md`, `docs/adr/0001-<title>.md`), `code` the file as `doc_check.py --template` passed it
    when a template covers it, and a decision's `adr` names the ADR draft's place. Run alone, the
-   skill asks after the report and writes the text unchanged on the person's own yes; in a process the yes comes
+   skill asks at hand-back and writes the text unchanged on the person's own yes; in a process the yes comes
    after the report, so `open` says the document waits for it.
 5. **The example.** `references/example.json` gives way to `references/example-record.json`: run the skill's
    scripts on the fixture the example page came from, carry the checked content over, check every number against the
@@ -409,11 +413,11 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
    BASE..HEAD`), `tests` (every test it ran: the one that shows the problem, on the base and on the change, then each
    gate round as `gates.py` printed it), `publish`, and `rolled_back` when step 5 took the change back.
 8. **The section is the pull request's description** (ADR 0022): section template `report`, the blocks a reviewer
-   reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). Run alone, its report is that
-   description, Markdown at the task level.
+   reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). A requested report for a standalone
+   task renders that description in Markdown.
 9. **No push without the merge approval** (ADRs 0013, 0017). `work.publish` (above) holds the title, the body and the
    commands; the runner runs them after the person's merge approval and writes the address into the record with
-   `run_folder.py published` before the run closes. Run alone, the skill asks after its report and runs them on the
+   `run_folder.py published` before the run closes. Run alone, the skill asks at hand-back and runs them on the
    person's own yes in their next message, when its guard has stepped aside, and gives the address. The merge is
    always the person's; then `worktree.py remove` (the branch stays until it is merged).
 10. **The rest.** `facts.worktree` is written `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`, never the machine's path;

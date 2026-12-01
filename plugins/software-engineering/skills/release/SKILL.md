@@ -53,10 +53,11 @@ from its last tag. In a process the runner also gives a run folder, a step numbe
     `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
 11. In a process, add to `open` that the changelog and the version wait for the person's yes, and answer with the
-    record's path. Alone, write `RUN_FOLDER/summary.md` (ready or not, the version, what blocks it, three to six
-    sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the task level (ADR 0022).
+    record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (ready or not, the version, what blocks it,
+    three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to
+    four sentences, give the verdict, what to do first, and the record and summary paths. Only if the person asks
+    for a report, run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`
+    and give its path.
 12. Then offer to write the changelog entry and the new version into the files that carry it; write them only after
     the yes, unchanged. The commit, the tag and the push are the person's, by the repository's git flow.
 
@@ -95,7 +96,7 @@ Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the changelog entry and the version in the files that carry it, nothing else
 
 ## Never

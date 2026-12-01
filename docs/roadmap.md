@@ -186,7 +186,7 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
    [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
 1. **The pilot's steps write records.** Done, and with them every skill of the ten role packs: each writes a step
    record by "Moving a skill to records" in `shared/record-format.md`, adds it to the runner's run folder or, run
-   alone, makes a run of one step and renders its report. `arch-c4` writes the context, container and flow diagrams in
+   alone, closes its run with a saved summary and renders a report on request. `arch-c4` writes the context, container and flow diagrams in
    Mermaid; the conditional reviews carry `facts.data`, `facts.components` and `facts.regions`, which the report's
    Data, Cloud and AI sections read; documents a step drafts (ADRs, the docs set, the postmortem, an item file) stay in
    its record as `code` blocks checked by `doc_check.py` until the person's yes. Open: the cloud condition of

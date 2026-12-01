@@ -61,11 +61,11 @@ runner also gives a run folder, a step number and the records to read.
 9. Write the record (Output) as `RUN_FOLDER/records/NN-metric-spec.json`, with that run id and the records you read
    in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
    problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-10. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to do
-    first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the feature or task level, `report.html` beside it at architecture or epic
-    (ADR 0022).
+10. In a process, answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict and
+    what to do first, three to six sentences from the record). Close with
+    `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict, what to do first,
+    and the record and summary paths. Only if the person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 
 ## Output
 
@@ -107,7 +107,7 @@ Write it in the language of the request; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report; nothing in the repo
+- the record in the run folder and, run alone, its `summary.md` and any requested report; nothing in the repo
 
 ## Never
 

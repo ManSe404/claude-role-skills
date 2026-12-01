@@ -69,16 +69,16 @@ also gives a run folder, a step number and the records to read: the triage's, th
 12. Write the record (Output) as `RUN_FOLDER/records/NN-postmortem.json`, with that run id and the records you read
     in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-13. In a process, add to `open` that the document waits for the person's yes, and answer with the record's path.
-    Alone, write `RUN_FOLDER/summary.md` (the cause, the change that matters most, where the document goes),
-    `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the feature or task level (ADR 0022), the document in it. Then offer to write
-    the document to `docs/operations/postmortems/YYYY-MM-DD-<title>.md`, dated by the first error, unchanged.
+13. In a process, add to `open` that the document waits for the person's yes, and answer with the record's path. Alone,
+    use Write to save `RUN_FOLDER/summary.md` (the cause, the change that matters most, where the document goes, three to
+    six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences,
+    give the verdict, what to do first, and the record and summary paths. Only if the person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path. Offer
+    to write the document to `docs/operations/postmortems/YYYY-MM-DD-<title>.md`, dated by the first error, unchanged.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the document and a short report, drawn from the record.
+One step record and no page of its own (ADRs 0012, 0022). The record holds the document and its report section.
 Read [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json), a filled record, before you write.
 
@@ -107,7 +107,7 @@ Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the one file, `docs/operations/postmortems/YYYY-MM-DD-<title>.md` or the path the user named
 
 ## Never
