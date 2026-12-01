@@ -223,10 +223,14 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
 
 def merge(pages: list[Page]) -> Json:
     """Every fact with the page it came from, in one place."""
-    merged: Json = {k: [] for k in ("components", "regions", "data", "decisions", "assumptions", "open", "budgets")}
+    merged: Json = {
+        k: [] for k in ("requirements", "components", "regions", "data", "decisions", "assumptions", "open", "budgets")
+    }
     for page in pages:
         facts = page.facts or {}
         origin = {"page": page.file, "skill": page.skill}
+        if page.skill == BRIEF_SKILL:
+            merged["requirements"] = [{**item, **origin} for item in _dicts(facts.get("requirements"))]
         for key in ("components", "regions", "data", "decisions"):
             merged[key] += [{**item, **origin} for item in _dicts(facts.get(key))]
         for key in ("assumptions", "open"):

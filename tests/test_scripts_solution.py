@@ -349,6 +349,28 @@ def test_a_step_record_stands_in_for_a_page(tmp_path: Path) -> None:
     assert joined["pages"]["skipped"] == [] and joined["pages"]["invalid"] == []
 
 
+def test_join_preserves_all_client_requirements_even_without_a_specialist_decision(tmp_path: Path) -> None:
+    run = "rehearsal-rooms"
+    requirements = [
+        {"text": "Print tactile labels for each room.", "source": "room brief, line 4"},
+        {"text": "Show the rehearsal schedule while disconnected.", "source": "room brief, line 8"},
+    ]
+    brief = write_record(tmp_path, run, "solution-brief", "2031-05-14", facts={"requirements": requirements})
+    write_record(
+        tmp_path,
+        run,
+        "arch-style",
+        "2031-05-14",
+        facts={"requirements": [{"text": "Use a ribbon printer.", "source": "vendor suggestion"}]},
+        decisions=[{"title": "Room labels", "chosen": "Emboss a label at each door."}],
+    )
+    merged = join(tmp_path)["merged"]
+    assert merged["requirements"] == [
+        {**requirement, "page": f"{run}/{brief.name}", "skill": "solution-brief"} for requirement in requirements
+    ]
+    assert [decision["title"] for decision in merged["decisions"]] == ["Room labels"]
+
+
 def test_a_record_and_a_page_of_one_skill_the_newer_wins_and_the_record_on_the_same_day(tmp_path: Path) -> None:
     write_page(
         tmp_path, "ai-pattern", {"decisions": [{"title": "Pattern", "chosen": "page"}]}, "ai-pattern-2026-11-08.json"

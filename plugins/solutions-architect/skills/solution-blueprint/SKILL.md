@@ -35,7 +35,9 @@ records to read.
    the brief. Decide for each: real, not real (say why), or only the client can settle it. Never pass over one.
 5. Recommend a side for every real conflict, with the reason and what must change in which step. Name it as a
    recommendation: a person decides. Leave anything the records do not settle as an open question.
-6. Compare the brief with the records: what the brief asks for that no record covers.
+6. Start from `merged.requirements`. Cross-check the brief or its framing for anything omitted, including in older
+   records without this list. For each stated requirement, name the specialist decision and record that meet it.
+   Put any unmet or disputed part in `open`, with who can settle it.
 7. Costs: copy the script's `costs.groups` (each cloud or variant, per currency) with their dates and sources,
    adding only what the script added. Where `added_across_pages` has several sources, check they did not price the
    same thing twice. Never add across currencies, never convert one, and say which cost a group leaves out.
@@ -64,13 +66,14 @@ One step record and no page of its own (ADRs 0012, 0022): the report draws the c
 [references/page-format.md](references/page-format.md) for the blocks, `nested` included, and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
-Section template: `map`. `section` holds what only the join shows: `title` "Solution blueprint", an `intro` naming
-the project, the brief and what was joined, `stats` (records joined, conflicts real, conflicts not real, currencies)
-and titled `blocks` in this order: Records joined (table: record or page, skill, date, has facts), What is missing
-(kv), Assumed for this join (list), The whole solution (one `nested` block), Decisions of the specialists (table:
-decision, chosen, record), Cost (a callout on the prices, a table with one row per cloud or variant and currency,
-with dates, sources and what it leaves out, a text on the budget, and a table of the lines behind each row), Not
-covered (list), What to do first (ordered list). The rest goes in the record's own fields, never in a block:
+Section template: `map`. `section` holds what only the join shows: `title` "Solution blueprint", an `intro` naming the
+project, brief, selected areas and records joined, `stats` (records joined, conflicts real, conflicts not real,
+currencies) and titled `blocks` in this order: Records joined (table: record or page, skill, date, has facts), What is
+missing (kv), Assumed for this join (list), The whole solution (one `nested` block), Decisions of the specialists
+(table: decision, chosen, record, requirements covered), Cost (a price callout, a table with one row per cloud or
+variant and currency, with dates, sources and what it leaves out, a text on the budget, and a table of the lines
+behind each row), Not covered (list), What to do first (ordered list). The rest goes in the record's own fields, never
+in a block:
 
 - `findings`: one per conflict, high first, each with `where` the record or page it starts from
   (`{"document": "<file>"}`), `evidence` saying which step says what with the numbers, `fix` the side recommended and
@@ -78,7 +81,10 @@ covered (list), What to do first (ordered list). The rest goes in the record's o
   not to be real;
 - `decisions`: the sides recommended, each `chosen` written as a recommendation, `because` the rule or the reason;
 - `open`: the open questions, from the records and raised by joining them, each with who can answer it;
-- `verdict`: whether the specialists' work can be built together as it stands, in two sentences;
+- `verdict`: write the blueprint entry for the run's summary and final reply. Say whether the joined design holds
+  together. Name each conflict and its recommended resolution or open choice. If none, say which decisions were
+  checked and why they are compatible. Give a compact clause for each stated requirement with the decision that
+  covers it or the part still open. Preserve its scope and limits when grouping requirements under one decision;
 - `facts`: `scope`, `regions`, `data`, `components` (with the drawing's ids), `costs` (each group with `cloud`,
   `as_of` and `source`), `budget` and `assumptions`, which the report's level sections read;
 - `next`: the step to run again first, such as the specialist whose conflict blocks the most;
