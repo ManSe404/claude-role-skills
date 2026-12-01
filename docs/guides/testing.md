@@ -77,7 +77,23 @@ Each trial builds the committed fixture in a fresh workspace, copies the case's 
 sends the full bytes of `prompt.md`, including frontmatter, to Codex. `CLAUDE_PAGES_DIR` points to the workspace's
 `pages/`. The defaults are `--repeats 3`, `--jobs 3` and `--effort medium`.
 The tool prints the results directory. Use `--out DIR` for a new or empty directory outside the
-repository. The default is a fresh temporary directory.
+repository that does not contain the system temporary directory or the cache folder below. The default output is a
+fresh temporary directory.
+
+All trials and judges in a run share a fresh private `HOME`, with `CODEX_HOME` set to its `.codex` directory. It is
+created under `$XDG_CACHE_HOME/claude-role-skills/` (default `~/.cache/claude-role-skills/`), because Codex refuses
+to set up its command helpers when its home is under the system temporary directory, and removed after the run.
+This keeps the runner's instructions, memories, settings, plugins and user-installed skills out of the scores.
+The harness copies only `auth.json` from the runner's `$CODEX_HOME` (default `~/.codex`) and stops before
+starting Codex if the file is missing. If Codex refreshes the credential, the harness atomically replaces the
+unchanged source file with the refreshed copy and preserves its permissions. If the source changed or the
+write-back fails, the harness keeps the temporary credential and prints its path for recovery.
+
+Fixture scripts, trials and judges inherit only the runner's `PATH`, `LANG`, `LC_*`, `TZ`, `TERM`, `TMPDIR`,
+`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (also lowercase), `SSL_CERT_FILE`, `SSL_CERT_DIR`, `REQUESTS_CA_BUNDLE`
+and `NODE_EXTRA_CA_CERTS`, when set. The harness supplies both home paths and the workspace's `CLAUDE_PAGES_DIR`,
+and sets `GIT_CONFIG_NOSYSTEM=1`. The fixture builder supplies the identities for its commits.
+`run.json` records the home policy and the environment variable names under `isolation`.
 
 Each `trials/CASE.REP/trial.json` records the commit, input hashes, CLI version, model, effort, exit codes and
 timings. A required file must be new or have different content since fixture and skill setup. Required JSON
@@ -87,7 +103,9 @@ the SHA-256 of dirty files, including untracked files.
 Native `claude plugin eval` counts assistant tool calls from subagents. In Claude Code 2.1.333, the bundled
 eval module `chunk-8rb790tg.js` collects their `tool_use` blocks on line 139 and grades `toolCalls` on line 145.
 The Codex grader follows completed spawns through all descendants. On CLI versions that emit only waits, it
-gets the receiver IDs from the parent rollout. It looks under `$CODEX_HOME/sessions` (default `~/.codex/sessions`).
+gets the receiver IDs from the parent rollout. It reads the run's temporary `CODEX_HOME/sessions/`.
+With `--out DIR`, the harness copies that session tree to `DIR/sessions/` so the child evidence remains
+available after cleanup. Credentials stay outside the results directory.
 Parent CLI receipts cite event IDs in `events.jsonl`. Rollout receipts cite `thread_id:event_id`. In `trial.json`,
 `thread_id` identifies the parent, `rollout_sha256` maps each rollout read to its digest, and `missing_rollouts`
 lists unavailable evidence. A missing descendant makes tool graders incomplete. Agent graders match the recorded

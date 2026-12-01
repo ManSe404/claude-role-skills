@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import shlex
 from collections.abc import Callable, Iterator
@@ -424,8 +423,9 @@ def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *,
     return prompt or "", list(shell.values())
 
 
-def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, skills: dict[Path, Path]) -> None:
-    sessions = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
+def recover_rollouts(
+    trace: Trace, children: dict[str, Spawn], workspace: Path, skills: dict[Path, Path], sessions: Path
+) -> None:
     if trace.thread:
         # Some CLI versions emit only waits. The parent rollout identifies launches by call and receiver.
         try:
@@ -491,7 +491,7 @@ def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, 
         pending.extend((child, receiver, request) for receiver, request in nested.items())
 
 
-def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace:
+def read_trace(events: Path, workspace: Path, skills: dict[Path, Path], codex_home: Path) -> Trace:
     trace = Trace()
     children: dict[str, Spawn] = {}
     pending: dict[str, str] = {}
@@ -523,7 +523,7 @@ def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace
                 if tool.startswith("wait"):
                     trace.opaque_spawn = True
     trace.calls["Bash"].extend((key, shell_body(command)) for key, command in pending.items())
-    recover_rollouts(trace, children, workspace, skills)
+    recover_rollouts(trace, children, workspace, skills, codex_home / "sessions")
     return trace
 
 

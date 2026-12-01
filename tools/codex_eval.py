@@ -10,13 +10,15 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -35,6 +37,83 @@ from codex_eval_grade import (
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALS = Path("plugins/workflows/evals")
+INHERITED_ENV = {
+    "PATH",
+    "LANG",
+    "TZ",
+    "TERM",
+    "TMPDIR",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "no_proxy",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE",
+    "NODE_EXTRA_CA_CERTS",
+}
+
+
+def clean_env(home: Path) -> dict[str, str]:
+    env = {key: value for key, value in os.environ.items() if key in INHERITED_ENV or key.startswith("LC_")}
+    return dict(env, HOME=str(home), CODEX_HOME=str(home / ".codex"), GIT_CONFIG_NOSYSTEM="1")
+
+
+def write_refreshed_auth(source: Path, updated: bytes, original: bytes, initial: os.stat_result) -> None:
+    target = source.resolve(strict=True)
+    # Only one harness may stage a replacement for this credential at a time.
+    staged = target.with_name(f".{target.name}.eval-refresh")
+    fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(updated)
+        staged.chmod(stat.S_IMODE(initial.st_mode))
+        unchanged = source.read_bytes() == original
+        now = source.stat()
+        if not unchanged or not os.path.samestat(initial, now) or initial.st_ctime_ns != now.st_ctime_ns:
+            raise ValueError("source auth.json changed during the run")
+        staged.replace(target)
+    except BaseException:
+        staged.unlink()
+        raise
+
+
+@contextmanager
+def isolated_environment() -> Iterator[dict[str, str]]:
+    source = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
+    try:
+        with source.open("rb") as stream:
+            initial = os.fstat(stream.fileno())
+            original = stream.read()
+    except OSError as exc:
+        raise SystemExit(f"Codex eval requires auth.json at {source}: {exc.strerror}") from None
+
+    # Codex refuses its PATH helpers under a temporary directory, so the home lives in the user's cache instead.
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "claude-role-skills"
+    cache.mkdir(parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix="codex-eval-home-", dir=cache)).resolve()
+    home = root / "home"
+    local = home / ".codex" / "auth.json"
+    keep = False
+    try:
+        local.parent.mkdir(parents=True)
+        local.touch(mode=0o600)
+        local.write_bytes(original)
+        try:
+            yield clean_env(home)
+        finally:
+            try:
+                updated = local.read_bytes()
+                if updated != original:
+                    write_refreshed_auth(source, updated, original, initial)
+            except (OSError, ValueError) as exc:
+                keep = local.exists()
+                print(f"Warning: could not sync auth.json ({exc}). Temporary credential path: {local}", file=sys.stderr)
+    finally:
+        if not keep:
+            shutil.rmtree(root)
 
 
 def hashes(files: Iterable[Path], root: Path) -> dict[str, str]:
@@ -75,10 +154,10 @@ class Case:
 
 
 def execute(
-    cmd: list[str], work: Path, data: bytes, stdout: Path, stderr: Path, timeout: int
+    cmd: list[str], work: Path, data: bytes, stdout: Path, stderr: Path, timeout: int, env: dict[str, str]
 ) -> tuple[int | None, str]:
     """Stream output to disk and stop the process group on timeout."""
-    env = {**os.environ, "CLAUDE_PAGES_DIR": str(work / "pages")}
+    env = dict(env, CLAUDE_PAGES_DIR=str(work / "pages"))
     with stdout.open("wb") as out, stderr.open("wb") as err:
         try:
             with subprocess.Popen(
@@ -99,6 +178,7 @@ class Codex:
     binary: str
     model: str
     effort: str
+    env: dict[str, str]
 
     def run(
         self, workspace: Path, dest: Path, prompt: bytes, timeout: int, judge: bool = False
@@ -122,7 +202,7 @@ class Codex:
             schema.write_text(json.dumps(VOTE_SCHEMA))
             cmd += ["--ephemeral", "--output-schema", str(schema)]
         cmd += ["-C", str(workspace), "-o", str(dest / "reply.txt"), "-"]
-        return execute(cmd, workspace, prompt, dest / "events.jsonl", dest / "stderr.log", timeout)
+        return execute(cmd, workspace, prompt, dest / "events.jsonl", dest / "stderr.log", timeout, self.env)
 
     def vote(self, name: str, rubric: str, reply: str) -> Row:
         row = self.vote_once(name, rubric, reply)
@@ -140,17 +220,20 @@ class Codex:
             if error:
                 return {"error": error}
             try:
-                return parse_vote((root / "reply.txt").read_text(), read_trace(root / "events.jsonl", root, {}), name)
+                trace = read_trace(root / "events.jsonl", root, {}, Path(self.env["CODEX_HOME"]))
+                return parse_vote((root / "reply.txt").read_text(), trace, name)
             except (OSError, KeyError, TypeError, ValueError) as exc:
                 return {"error": str(exc)}
 
 
-def fixture_state(workspace: Path) -> dict[str, tuple[bytes, bytes, dict[str, str]]]:
+def fixture_state(workspace: Path, env: dict[str, str]) -> dict[str, tuple[bytes, bytes, dict[str, str]]]:
     state = {}
     for marker in workspace.glob("*/.git"):
         git = ["git", "-C", str(marker.parent)]
-        head = subprocess.check_output([*git, "rev-parse", "HEAD"], timeout=30)
-        status = subprocess.check_output([*git, "status", "--porcelain=v1", "-z", "-uall", "--no-renames"], timeout=30)
+        head = subprocess.check_output([*git, "rev-parse", "HEAD"], env=env, timeout=30)
+        status = subprocess.check_output(
+            [*git, "status", "--porcelain=v1", "-z", "-uall", "--no-renames"], env=env, timeout=30
+        )
         dirty = {}
         for entry in status.split(b"\0"):
             if not entry:
@@ -171,6 +254,17 @@ def save(path: Path, record: Row) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+def copy_sessions(codex_home: Path, out: Path) -> None:
+    sessions = codex_home / "sessions"
+    if not sessions.is_dir() or sessions.is_symlink():
+        return
+
+    def skip_links_and_auth(folder: str, names: list[str]) -> list[str]:
+        return [name for name in names if name == "auth.json" or (Path(folder) / name).is_symlink()]
+
+    shutil.copytree(sessions, out / "sessions", ignore=skip_links_and_auth)
 
 
 def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
@@ -198,12 +292,18 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
         with tempfile.TemporaryDirectory(prefix="codex-trial-") as tmp:
             ws = Path(tmp).resolve()
             code, error = execute(
-                ["bash", str(case.path / "fixture.sh")], ws, b"", dest / "fixture.log", dest / "fixture.stderr", 120
+                ["bash", str(case.path / "fixture.sh")],
+                ws,
+                b"",
+                dest / "fixture.log",
+                dest / "fixture.stderr",
+                120,
+                codex.env,
             )
             record["fixture_exit"] = code
             if error:
                 raise ValueError(error)
-            before = fixture_state(ws)
+            before = fixture_state(ws, codex.env)
             skills = {source.resolve(): source for source in case.skills}
             for source in case.skills:
                 copy = ws / ".agents" / "skills" / source.parent.name
@@ -216,10 +316,10 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
             codex_start = time.monotonic()
             record["exit_code"], error = codex.run(ws, dest, case.prompt, case.timeout)
             record["codex_elapsed_seconds"] = round(time.monotonic() - codex_start, 3)
-            record["fixture_unchanged"] = before == fixture_state(ws)
+            record["fixture_unchanged"] = before == fixture_state(ws, codex.env)
             if error:
                 raise ValueError(error)
-            trace = read_trace(dest / "events.jsonl", ws, skills)
+            trace = read_trace(dest / "events.jsonl", ws, skills, Path(codex.env["CODEX_HOME"]))
             record["rollout_sha256"] = trace.rollout_sha256
             record["thread_id"] = trace.thread
             record["missing_rollouts"] = trace.missing_rollouts
@@ -280,17 +380,21 @@ def main(argv: list[str] | None = None) -> int:
         "--out", type=Path, help="new or empty results directory (default: a fresh temporary directory)"
     )
     args = parser.parse_args(argv)
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "claude-role-skills"
+    if args.out and any(p.resolve().is_relative_to(args.out.resolve()) for p in (Path(tempfile.gettempdir()), cache)):
+        parser.error("the results directory cannot contain the temporary home; choose a separate --out directory")
     start = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="codex-source-") as tmp:
+    with isolated_environment() as env, tempfile.TemporaryDirectory(prefix="codex-source-") as tmp:
         root = Path(tmp).resolve()
         commit = subprocess.check_output(
             ["git", "rev-parse", "--verify", "--end-of-options", f"{args.commit}^{{commit}}"],
             cwd=ROOT,
+            env=env,
             text=True,
             timeout=30,
         ).strip()
         archive = root / "source.tar"
-        subprocess.run(["git", "archive", "-o", archive, commit], cwd=ROOT, check=True, timeout=120)
+        subprocess.run(["git", "archive", "-o", archive, commit], cwd=ROOT, env=env, check=True, timeout=120)
         with tarfile.open(archive) as tree:
             tree.extractall(root, filter="data")
         available = {p.parent.name: p.parent for p in (root / EVALS).glob("*/case.yaml")}
@@ -300,14 +404,15 @@ def main(argv: list[str] | None = None) -> int:
         binary = shutil.which(os.environ.get("CODEX_BIN", "codex"))
         if binary is None:
             parser.error("Codex executable not found (PATH or CODEX_BIN)")
-        codex = Codex(str(Path(binary).absolute()), args.model, args.effort)
-        version = subprocess.check_output([codex.binary, "--version"], text=True, timeout=30).strip()
+        codex = Codex(str(Path(binary).absolute()), args.model, args.effort, env)
+        version = subprocess.check_output([codex.binary, "--version"], cwd=root, env=env, text=True, timeout=30).strip()
         scripts = Path(__file__).resolve().parent
         run = dict(
             commit=commit,
             codex_version=version,
             model=codex.model,
             effort=codex.effort,
+            isolation={"home": "temporary", "env": sorted([*env, "CLAUDE_PAGES_DIR"])},
             harness_sha256=hashes([scripts / "codex_eval.py", scripts / "codex_eval_grade.py"], scripts),
         )
         out = args.out.resolve() if args.out else Path(tempfile.mkdtemp(prefix="codex-eval-"))
@@ -316,11 +421,17 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"output directory must be empty: {out}")
         (out / "trials").mkdir()
         print(out, flush=True)
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            futures = [
-                pool.submit(trial, case, rep, codex, run, out) for rep in range(1, args.repeats + 1) for case in cases
-            ]
-            records = [json.loads(f.result().read_bytes()) for f in as_completed(futures)]
+        try:
+            with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+                futures = [
+                    pool.submit(trial, case, rep, codex, run, out)
+                    for rep in range(1, args.repeats + 1)
+                    for case in cases
+                ]
+                records = [json.loads(f.result().read_bytes()) for f in as_completed(futures)]
+        finally:
+            if args.out:
+                copy_sessions(Path(env["CODEX_HOME"]), out)
         records.sort(key=lambda row: (row["case"], row["rep"]))
         expected = {case.path.name: case.hashes for case in cases}
         summary = summarize(records, run, expected, args.repeats)
