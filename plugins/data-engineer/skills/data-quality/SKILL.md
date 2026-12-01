@@ -36,11 +36,10 @@ process the runner also gives a run folder, a step number and the records to rea
 1. Read [references/checks.md](references/checks.md): what makes a check worthless, how to confirm it,
    how to set a verdict.
 2. Summarise: `python3 "${CLAUDE_SKILL_DIR}/scripts/quality_summary.py" REPO [--from DAY --to DAY]`,
-   output to your scratchpad. It says which files and fields it understood, then per check the passes,
-   warnings and failures, the checks that warn every day, never failed, cannot fail or were never tried
-   on bad data, single failures with their notes, freshness against each SLA, the quarantine per rule
-   and day with any step change and the values behind it, and a first verdict per table with reasons.
-   A hit is a place to read, not a finding.
+   output to your scratchpad. For a monthly close supplied as one cycle, run without date flags and use the
+   printed `period` through its last day, even across month-end. Use bounds for an explicitly requested interval
+   or to select one cycle from a longer history. Read the input coverage, check results, freshness, quarantine
+   and first verdict per table. Confirm each hit against its source.
 3. Read each check that the summary marks: its definition (query, thresholds), its test case, and for a
    failure its note. A single failure with a note that explains it and a pass the next day is not a
    finding; say it and why. A check that cannot fail is proven by reading its condition, not by its
@@ -86,7 +85,9 @@ fields, never in a block:
 - `findings`: high first, each with its file and line (the check's definition, the result line), the numbers, what
   it lets through, and the fix; `fact` when read, `guess` when not;
 - `open`: what the records cannot answer, each with who can;
-- `verdict`: in two sentences which tables not to use today and why, and the check to fix first;
+- `verdict`: for the run summary and reply, state the as-of date and group every table in `facts.tables` by
+  rating. Lead with “do not use” tables and why. Give each affected table's deadline and missed dates from
+  `freshness`, then the check to fix first.
 - `facts`: `scope` (the repository at its commit, the period), the summary's counts (results, passes, warnings,
   failures, rows quarantined, checks that prove nothing), `tables` (each with `name` and `verdict`: safe, use with
   care, do not use), which a later step reads, `data` (the personal columns the quarantine holds, with `class`,

@@ -8,7 +8,7 @@ Usage:
     python3 run_folder.py published FOLDER STEP --url URL
     python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
-    python3 run_folder.py close FOLDER --status done|blocked|cancelled
+    python3 run_folder.py close FOLDER --status done|blocked|cancelled [--reason TEXT]
     python3 run_folder.py list REPO
 
 A run is one folder, $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/ (~/claude-pages when the variable is unset), holding
@@ -47,8 +47,8 @@ same process started in the same minute gets -2 after it, a third -3.
   run running again. Refused when the run has no plan, is closed, or the point has no pending approval.
 - status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
   still blocked or waiting for approval, the plan's pending approvals (each with the step it follows and whether that
-  step is in, so it is due), the open items and the cost totals, each record checked again. Any runner
-  continues a run from this (ADR 0012).
+  step is in, so it is due), the open items and the cost totals, each record checked again. The reply digest gives
+  each step's verdict, record path, high findings and open items, the pending approval notes and what the run wrote.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added.
 - list: the runs of a repository, newest first.
@@ -69,6 +69,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -219,9 +220,12 @@ def pending_approvals(plan: Json, done_steps: set[str]) -> list[dict[str, Any]]:
     for approval in plan.get("approvals", []) if isinstance(plan, dict) else []:
         if not isinstance(approval, dict) or approval.get("status") != "pending":
             continue
-        match = AFTER_STEP.match(str(approval.get("note", "")))
+        note = approval.get("note", "")
+        match = AFTER_STEP.match(str(note))
         after = match.group("step") if match else None
-        pending.append({"point": approval.get("point"), "after": after, "due": after is None or after in done_steps})
+        pending.append(
+            {"point": approval.get("point"), "note": note, "after": after, "due": after is None or after in done_steps}
+        )
     return pending
 
 
@@ -416,6 +420,7 @@ def add_record(folder: Path, source: Path, check: Check, now: datetime.datetime 
     run["records"] = sorted({*earlier, name})
     run["cost"] = cost
     run["status"] = RUN_STATUS[data["status"]]
+    run.pop("blocked_reason", None)
     run.pop("ended", None)  # a run closed blocked reopens
     if kind == "plan" and run.get("level") != data["level"]["name"]:
         if "level" in run:
@@ -547,6 +552,7 @@ def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime
         plan["status"] = "done"
     problems, _ = check(plan, "plan", path.name)
     run["status"] = "approved" if point == "plan" else "running"
+    run.pop("blocked_reason", None)
     run.pop("ended", None)  # a run closed blocked reopens
     run_problems, _ = check(run, "run", RUN_FILE)
     problems += [f"{RUN_FILE}: {p}" for p in run_problems]
@@ -562,6 +568,81 @@ def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime
         "status": run["status"],
         "at": pending["at"],
     }
+
+
+def _digest(good: list[tuple[str, str, Json]], approvals: list[dict[str, Any]], complete: bool) -> dict[str, Any]:
+    """The checked step results in record order and the evidence the person needs at a stop."""
+    steps = []
+    locations = []
+    for name, kind, data in good:
+        if kind != "record":
+            continue
+        steps.append(
+            {
+                "step": data["step"],
+                "skill": data["skill"],
+                "status": data["status"],
+                "verdict": data["verdict"]["text"],
+                "record": f"{RECORDS}/{name}",
+                "high": [finding for finding in data["findings"] if finding["severity"] == "high"],
+                "open": data["open"],
+            }
+        )
+        if work := data.get("work"):
+            done = "rolled back" if work.get("rolled_back") else f"{len(work['files'])} file(s) changed"
+            locations.append(f"{work['branch']} ({done})")
+    if locations:
+        changes = f"The checkout is unchanged; executor work is only on {', '.join(dict.fromkeys(locations))}."
+    else:
+        changes = "No step recorded a change to the repository." if complete else "Repository changes unverified."
+    return {
+        "steps": steps,
+        "approvals": approvals,
+        "changes": f"{changes} The run wrote only to its run folder.",
+    }
+
+
+def _handoff(
+    folder: Path, run: Json, good: list[tuple[str, str, Json]], waiting: list[str], names: set[str], complete: bool
+) -> dict[str, str]:
+    """What this run published, and who takes over, from checked records including a block that add could not save."""
+    plans = [data for name, kind, data in good if kind == "plan" and name in names]
+    plan = plans[0] if len(plans) == 1 else None
+    merge_states = [a["status"] for a in plan["approvals"] if a["point"] == "merge"] if plan else []
+    # Before authorization the runner cannot publish. After it, a missing URL could be an interrupted publication.
+    work_records = [(name, data["work"]) for name, _, data in good if "work" in data]
+    proposed = any("publish" in work and not work.get("pull_request") for _, work in work_records)
+    before_publish = plan is not None and "approved" not in merge_states and (bool(merge_states) or not proposed)
+    receipts = [(name, work) for name, work in work_records if work.get("pull_request")]
+    pushed = opened = merged = "no" if complete and before_publish and not receipts else "unverified"
+    verified = [work for name, work in receipts if name in names and URL.fullmatch(work["pull_request"])]
+    if verified:
+        opened = "yes (" + ", ".join(dict.fromkeys(work["pull_request"] for work in verified)) + ")"
+        if any("publish" in work for work in verified):  # published writes the URL after the commands succeed
+            pushed = "yes"
+    publication = f"Pushed: {pushed}. Pull request opened: {opened}. Merged: {merged}."
+    if "pending" in merge_states and run.get("status") not in CLOSED:
+        publication += " The pull request waits for the person's merge approval."
+    elif proposed and not merge_states and run.get("status") not in CLOSED:
+        publication += " Opening the pull request requires the person's merge approval (unverified)."
+    result = {"publication": publication}
+    if run.get("status") in CLOSED:
+        return result
+    reason = run.get("blocked_reason")
+    blockers = [reason] if run.get("status") == "blocked" and isinstance(reason, str) else []
+    for name, _, data in good:
+        if name in waiting and data["status"] == "blocked":
+            reason = " ".join([data.get("verdict", {}).get("text", ""), *data["open"]]).strip() or "unverified"
+            blockers.append(f"Step {data['step']} ({data['skill']}): {reason}")
+    if blockers or run.get("status") == "blocked":
+        result.update(
+            blocker="\n".join(blockers) or "Blocking step and reason: unverified.",
+            next=f"/workflows:plan {shlex.quote(str(folder.resolve()))}",
+            decision=(
+                "The run went back to the planner, which proposes a follow-up run; nothing more runs until your yes."
+            ),
+        )
+    return result
 
 
 def run_status(folder: Path, check: Check) -> dict[str, Any]:
@@ -592,6 +673,8 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
             verdict = data.get("verdict")
             entry.update(step=data["step"], skill=data["skill"], status=data["status"], ended=data["ended"])
             entry["verdict"] = {"tone": verdict.get("tone", "info"), "text": verdict["text"]} if verdict else None
+            if work := data.get("work"):
+                entry.update(publish="publish" in work, pull_request=work.get("pull_request", ""))
             good.append((record.name, kind, data))
         entries.append(entry)
 
@@ -604,6 +687,10 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
     waiting = [f for f, _, d in good if d["status"] in WAITING and later_skills[d["skill"]] == d["step"]]
     cost, currency_problems = totals([d["cost"] for _, _, d in good])
     problems += currency_problems
+    registered = run.get("records")
+    names = {name for name in registered if isinstance(name, str)} if isinstance(registered, list) else set()
+    complete = not problems and names <= {name for name, _, _ in good}
+    approvals = pending_approvals(plan, done_steps)
     return {
         "ok": not problems,
         "run": run.get("run", folder.name),
@@ -621,7 +708,9 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
         "next": {**last[2]["next"], "from": last[0]} if last and "next" in last[2] else None,
         "remaining": [s for s in plan["steps"] if s["step"] not in done_steps] if plan else [],
         "waiting": waiting,
-        "approvals": pending_approvals(plan, done_steps) if plan else [],
+        "handoff": _handoff(folder, run, good, waiting, names, complete),
+        "digest": _digest(good, approvals, complete),
+        "approvals": approvals,
         "open": [{"file": f, "item": item} for f, _, d in good for item in d["open"]],
         "cost": cost,
         "estimate": plan.get("estimate") if plan else None,
@@ -629,7 +718,9 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
     }
 
 
-def close_run(folder: Path, status: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
+def close_run(
+    folder: Path, status: str, now: datetime.datetime, check: Check, reason: str | None = None
+) -> dict[str, Any]:
     """Set the run's final status and its end time."""
     run = read_run(folder, check)
     if run["status"] in CLOSED:
@@ -642,6 +733,12 @@ def close_run(folder: Path, status: str, now: datetime.datetime, check: Check) -
                 [f"run: the {', '.join(points)} approval waits for the person; approve it first, or leave the run open"]
             )
     run["status"] = status
+    if reason is not None:
+        if status != "blocked" or not reason.strip():
+            raise Refused(["close: --reason describes the blocking step and reason for --status blocked"])
+        run["blocked_reason"] = reason.strip()
+    elif status != "blocked":
+        run.pop("blocked_reason", None)
     run["ended"] = _stamp(now)
     problems, _ = check(run, "run", RUN_FILE)
     if problems:
@@ -724,6 +821,7 @@ def main(argv: list[str] | None = None) -> int:
     close = commands.add_parser("close", help="set the run's final status")
     close.add_argument("folder", type=Path, help="the run folder")
     close.add_argument("--status", required=True, choices=FINAL)
+    close.add_argument("--reason", help="the step and reason when the runner blocks outside a step record")
     listing = commands.add_parser("list", help="the runs of a repository, newest first")
     listing.add_argument("repo", help="the repository's name")
     args = parser.parse_args(argv)
@@ -744,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "status":
             result = run_status(args.folder, check)
         elif args.command == "close":
-            result = close_run(args.folder, args.status, now, check)
+            result = close_run(args.folder, args.status, now, check, args.reason)
         else:
             result = list_runs(pages_dir(), args.repo, check)
     except Refused as exc:

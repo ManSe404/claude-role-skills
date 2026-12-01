@@ -10,6 +10,8 @@ whose step records alone are read, so a process joins its own run and nothing el
 dated the day it ended, named <run-id>/<file>. When a skill has both, the newer wins by its day, and on the same day
 the record. A blueprint, page or record, is never an input.
 The output has the pages read, the facts merged with their source page, the costs per currency, and the conflicts.
+After record_check.py, --review-blueprint RECORD prints the source requirements and conflict findings beside
+the saved verdict and open items so the author can check coverage before adding the record.
 
 A conflict is a place to read, not a verdict: the script shows where two pages say different things and
 Claude reads them and decides what is real. Costs are never added across currencies and never converted.
@@ -223,10 +225,14 @@ def read_pages(paths: list[Path], expect: list[str] | None) -> tuple[list[Page],
 
 def merge(pages: list[Page]) -> Json:
     """Every fact with the page it came from, in one place."""
-    merged: Json = {k: [] for k in ("components", "regions", "data", "decisions", "assumptions", "open", "budgets")}
+    merged: Json = {
+        k: [] for k in ("requirements", "components", "regions", "data", "decisions", "assumptions", "open", "budgets")
+    }
     for page in pages:
         facts = page.facts or {}
         origin = {"page": page.file, "skill": page.skill}
+        if page.skill == BRIEF_SKILL:
+            merged["requirements"] = [{**item, **origin} for item in _dicts(facts.get("requirements"))]
         for key in ("components", "regions", "data", "decisions"):
             merged[key] += [{**item, **origin} for item in _dicts(facts.get(key))]
         for key in ("assumptions", "open"):
@@ -739,6 +745,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--today", help="YYYY-MM-DD, for staleness; defaults to today")
     parser.add_argument("--stale-days", type=int, default=STALE_COST_DAYS, help="a cost older than this is stale")
     parser.add_argument("--expect", help="comma-separated skills that must have run")
+    parser.add_argument(
+        "--review-blueprint", type=Path, help="compare the joined brief with this blueprint's reply fields"
+    )
     args = parser.parse_args(argv)
     try:
         today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
@@ -750,7 +759,23 @@ def main(argv: list[str] | None = None) -> int:
         print(f"not found: {', '.join(missing)}", file=sys.stderr)
         return 2
     expect = [s.strip() for s in args.expect.split(",") if s.strip()] if args.expect else None
-    json.dump(join(args.paths, today, args.stale_days, expect), sys.stdout, indent=1, ensure_ascii=False)
+    result = join(args.paths, today, args.stale_days, expect)
+    if args.review_blueprint:
+        try:
+            record = json.loads(args.review_blueprint.read_text(encoding="utf-8"))
+            if not _is_record(record) or record["skill"] != OWN_SKILL:
+                raise ValueError("expected a solution-blueprint step record")
+            result = {
+                "brief": result["pages"]["brief_page"],
+                "requirements": result["merged"]["requirements"],
+                "conflict_findings": record["findings"],
+                "verdict": record["verdict"]["text"],
+                "open": record["open"],
+            }
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"{args.review_blueprint}: {exc}", file=sys.stderr)
+            return 2
+    json.dump(result, sys.stdout, indent=1, ensure_ascii=False)
     print()
     return 0
 

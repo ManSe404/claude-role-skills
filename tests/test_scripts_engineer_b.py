@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -166,6 +167,23 @@ def test_cost_does_not_flag_the_most_expensive_job_whose_table_is_read_every_hou
 
 
 # ---------------------------------------------------------------------------- data-cost on small inputs
+
+
+def test_cost_keeps_both_sides_of_a_month_end_on_one_bill(tmp_path: Path) -> None:
+    days = [date(2032, 2, 12) + timedelta(days=n) for n in range(28)]
+    write(
+        tmp_path / "usage.csv",
+        "date,resource,resource_type,compute_eur\n" + "".join(f"{day},tide-pool,cluster,1.75\n" for day in days),
+    )
+    write(tmp_path / "storage.csv", "table,gb,eur_per_month\nharbor.retired_berths,12,7.35\n")
+    write(tmp_path / "query_log.csv", "date,consumer,table\n2032-03-10,pilot,harbor.active_berths\n")
+    bill = run_json(COST, str(tmp_path))
+    assert (bill["period"]["from"], bill["period"]["to"]) == ("2032-02-12", "2032-03-10")
+    assert (bill["currency"], bill["totals"]["total_eur"]) == ("EUR", "56.35")
+    [pool] = bill["candidates"]["compute_without_jobs"]
+    assert (pool["eur"], pool["weekend_eur"]) == ("49.00", "14.00")
+    [archive] = bill["candidates"]["unread_tables"]
+    assert (archive["table"], archive["eur_per_month"]) == ("harbor.retired_berths", "7.35")
 
 
 def test_allocate_splits_to_the_cent_and_adds_up() -> None:

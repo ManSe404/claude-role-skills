@@ -28,7 +28,9 @@ record to the run; alone it makes a run of one step and renders its report, Mark
 (`source-profile`, `source-contract`, `data-product`) and the task level (`pipeline-incident`), with a page at the
 architecture level (`data-quality`, `data-cost`, `data-migration`, which read a whole platform or estate). Five of them
 are the steps of two process templates in `workflows`: `data-incident` (`pipeline-incident`, `source-contract`,
-`data-quality`) and `platform-month` (`data-quality`, `data-cost`, `data-product`).
+`data-quality`) and `platform-month` (`data-quality`, `data-cost`, `data-product`). At a monthly close, the quality
+verdict names each table's rating as of the cycle's last day and dates its missed deadlines. The cost verdict gives
+the reconciled bill for the export's dates and each proposed cut's billed spend, estimated saving and approver.
 
 ## More
 

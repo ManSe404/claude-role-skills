@@ -26,7 +26,7 @@ the current repository, from `run_folder.py list <repo>`.
 
 1. See where the run stands: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" status <folder>`. Go on only when
    its status is `approved` or `running`; a step already recorded is not run again. `needs-approval` or `planned`:
-   the plan waits for the person, through the planner. `blocked`: back to the planner (step 8).
+   the plan waits for the person, through the planner. A `blocked` status or a `handoff.blocker` goes to step 8.
 2. Check the plan: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" check-plan <folder>/records/00-plan.json`.
    A problem stops a run that has not started (`approved`); a `running` run keeps the plan the person approved, so a
    template step added or dropped since then is a line in the summary, not a stop. Say the cost line: the plan's
@@ -75,12 +75,11 @@ the current repository, from `run_folder.py list <repo>`.
    `merge` point, show the checks, the review's verdict and each executor's `work.publish`; on the yes run its
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
-8. Back to the planner when a step is blocked, a gate is blocked, or something comes up the plan does not cover: stop,
-   `run_folder.py close <folder> --status blocked` unless the status is already `blocked`, and say why, with the
-   command `/workflows:plan` and the run folder. Never add, drop or swap a step here.
-9. When every step has run: `run_folder.py status <folder>`, then compose the summary: the summary and the
-   recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
-   list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
+8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
+   unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
+9. On every exit, read the `digest` of `run_folder.py status <folder>` and build the summary from it: one line per
+   step (number, skill, status, verdict, record path), each high finding with its evidence and place, each open item
+   under its step; read the record a line cites for names, errors, places and measurements with their basis.
 10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
     otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
@@ -91,10 +90,11 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-The run folder holds the records the steps wrote, `run.json` (kept by `run_folder.py` alone), `summary.md`, `report.md`
-and, at the architecture and epic level, `report.html`. The reply says which steps ran and the record each wrote, the
-summary, where the report and the summary are, the note line, the steps that need a record and what is still open. No
-page of its own (ADR 0022). Write in the language of the plan's ask; Serbian in Latin script.
+The summary and recommendation, report paths and note line, "Needs a record" with page paths, steps not run and why;
+no own page (ADR 0022). At an approval stop, answer each item of its note from its record. On every exit give
+`digest.changes`, what the run left to whom and the full `handoff` in the ask's language (Serbian in Latin script), or
+the saved status if reading it fails. Push, pull request or merge with no record is “unverified”; name a pending merge
+approval. A block: step, reason, `/workflows:plan <actual folder>`, the person's call on the follow-up run.
 
 ## Reads
 
