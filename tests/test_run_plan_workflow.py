@@ -143,6 +143,8 @@ def test_meta_names_every_phase_the_agents_use(tmp_path: Path) -> None:
     out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
     meta = out["meta"]
     assert set(meta) <= {"name", "description", "whenToUse", "phases"}
+    # The model is offered the script beside the run skill; without the Workflow tool it must take the skill.
+    assert "only when the person asks" in meta["whenToUse"] and "the run skill" in meta["whenToUse"]
     titles = [p["title"] for p in meta["phases"]]
     assert {c["phase"] for c in out["calls"]} <= set(titles)
     assert set(out["phases"]) <= set(titles)
