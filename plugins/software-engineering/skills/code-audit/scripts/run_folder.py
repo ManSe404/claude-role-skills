@@ -8,6 +8,7 @@ Usage:
     python3 run_folder.py published FOLDER STEP --url URL
     python3 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
     python3 run_folder.py status FOLDER
+    python3 run_folder.py reply FOLDER
     python3 run_folder.py close FOLDER --status done|blocked|cancelled [--reason TEXT]
     python3 run_folder.py list REPO
 
@@ -50,12 +51,13 @@ same process started in the same minute gets -2 after it, a third -3.
   step is in, so it is due), the open items and the cost totals, each record checked again. The Markdown reply renders
   the digest (step verdicts and paths, high findings, open items, due approval notes and changes) and the handoff
   (publication and, on a block, the return to the planner). Both are also available as structured fields.
+- reply: prints the reply field from status as plain Markdown.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added.
 - list: the runs of a repository, newest first.
 
-JSON on stdout. Exit 1 when a change is refused, or when status finds a file that fails its check, with the problems;
-exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
+JSON on stdout except for reply. Exit 1 for a refused change or a failed file check by status or reply.
+Exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
 each file whole; new --git only reads git. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in
 shared/ (ADR 0019).
 
@@ -858,6 +860,8 @@ def main(argv: list[str] | None = None) -> int:
     approval.add_argument("--note", default="", help="what the person said with the yes")
     status = commands.add_parser("status", help="where the run stands, from its records")
     status.add_argument("folder", type=Path, help="the run folder")
+    reply = commands.add_parser("reply", help="print the run's reply as plain Markdown")
+    reply.add_argument("folder", type=Path, help="the run folder")
     close = commands.add_parser("close", help="set the run's final status")
     close.add_argument("folder", type=Path, help="the run folder")
     close.add_argument("--status", required=True, choices=FINAL)
@@ -879,7 +883,7 @@ def main(argv: list[str] | None = None) -> int:
             result = set_published(args.folder, args.step, args.url, check)
         elif args.command == "approve":
             result = approve(args.folder, args.by, args.point, args.note, now, check)
-        elif args.command == "status":
+        elif args.command in ("status", "reply"):
             result = run_status(args.folder, check)
         elif args.command == "close":
             result = close_run(args.folder, args.status, now, check, args.reason)
@@ -893,7 +897,7 @@ def main(argv: list[str] | None = None) -> int:
     except (CannotRead, OSError) as exc:
         print(f"run_folder: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(result["reply"] if args.command == "reply" else json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get("ok", True) else 1
 
 

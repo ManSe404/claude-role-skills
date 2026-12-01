@@ -1,7 +1,7 @@
 # Command line
 
 Every shared script and every repository tool, with its commands and flags as its `--help` prints them. The shared
-scripts are Python 3.11+, standard library only, and print JSON on stdout. They are read-only except five, each
+scripts are Python 3.11+, standard library only, and normally print JSON on stdout. They are read-only except five, each
 writing only its own place: `worktree.py` a run's git worktree and branch, `run_folder.py` the run folder,
 `gates.py` the `gates.json` in a run folder (the repository commands it runs do what they do), `tracker.py` an
 approved plan of work items to the tracker, with their links into the item file and a state file beside the plan,
@@ -271,6 +271,7 @@ run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
 run_folder.py published FOLDER STEP --url URL
 run_folder.py approve FOLDER --by WHO [--point plan|level|scope|merge] [--note TEXT]
 run_folder.py status FOLDER
+run_folder.py reply FOLDER
 run_folder.py close FOLDER --status done|blocked|cancelled
 run_folder.py list REPO
 ```
@@ -283,6 +284,7 @@ run_folder.py list REPO
 | `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, next and remaining steps, blocks, open items, cost and pending approvals (point, note, step followed and whether due). The Markdown `reply` starts with a table of checked step records in order, including each full verdict and record path. It lists high findings with evidence and locations, open items and due approval notes, followed by changes, publication outcomes and, on a block, the reason, planner command and decision. The same data is available in `digest` and `handoff`. |
+| `reply` | print the `reply` field of `status` as plain Markdown with a trailing newline |
 | `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records |
 | `list` | the runs of a repository, newest first |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
@@ -291,8 +293,8 @@ run_folder.py list REPO
 | `--profile-json FILE` | the profile as `profile.py` printed it; without it the run records the profile `default` |
 | `--git PATH` | the repository's working copy: `run.json` records the commit it is at (`git rev-parse HEAD`, 10-second timeout) and `new` prints it as `commit`, so the report's header names it; when git cannot say, no commit and a warning in `warnings`. The path is never written |
 
-Exit `1` when a change is refused or `status` finds a file that fails its check; `2` when the folder is not a run
-folder or a file cannot be read.
+Exit `1` when a change is refused or either `status` or `reply` finds a file that fails its check.
+Exit `2` when the folder is not a run folder or a file cannot be read.
 
 ### gates.py
 
@@ -377,7 +379,7 @@ report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 | Flag | Default | What it does |
 |---|---|---|
 | `--html` | `auto` | `auto`: write `report.html` when the run's level is `architecture` or `epic`; `yes`: always; `no`: never. `report.md` is always written |
-| `--summary FILE` | | the summary drawn at the top (for the runner, its short answer followed by the full status reply), and kept as `summary.md` in the run folder; `-` reads it from standard input (`--summary - <<'END_OF_SUMMARY'`), which a subagent uses because Claude Code refuses it the Write tool for a report file; without it the report says it is not written yet |
+| `--summary FILE` | | the summary drawn at the top (for the runner, its two to four sentences followed by the Markdown from `run_folder.py reply`), and kept as `summary.md` in the run folder; `-` reads it from standard input (`--summary - <<'END_OF_SUMMARY'`), which a subagent uses because Claude Code refuses it the Write tool for a report file; without it the report says it is not written yet |
 | `--lang` | the profile's `language.reports` in `run.json` (`docs` follows `language.docs`), else `en` | the language of every word the report writes itself, English or Serbian (Latin script); the records' content stays as written |
 
 Prints `{"md": path, "html": path or null, "summary": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
