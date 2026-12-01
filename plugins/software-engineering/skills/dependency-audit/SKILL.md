@@ -28,7 +28,7 @@ records to read.
 2. Before any online lookup, ask the person for permission. For `--online`, ask to send only package names and
    versions to api.osv.dev, pypi.org, registry.npmjs.org and api.nuget.org for vulnerabilities and latest versions.
    Run the lookup only after their explicit yes to network access, separate from plan or wave approval. Without a
-   yes, continue offline and record in `open` which lookups were asked for and not done.
+   yes, continue offline and put the approval question in `open`.
 3. Vulnerabilities: for each one, is the vulnerable code reached? Read the advisory, find the
    affected function or feature, and search the repo for its use. Reached is [high] with
    file:line; not reached is [med], because a transitive use can hide it. A range without a lock
@@ -70,10 +70,11 @@ rest goes in the record's own fields, never in a block:
 - `findings`: worst first, one per vulnerability of a direct dependency (severity, reached or not, where, fixed in),
   then the pins that break, the unused packages and the pinning and locking problems, each with its file and line;
   `fact` when read or counted, `guess` when not (a reach not proven, a failure not run);
-- `open`: what the audit could not settle, such as online lookups asked for and not done, a failure read but not run,
-  or what only an owner knows, each with who could answer;
-- `verdict`: give this week's action and the packages it concerns. Name the online lookups requested. Say which ran
-  after approval and which, without a yes, were asked for and not done.
+- `open`: ask the person to approve each pending online lookup. Name what it would check and say it runs only after
+  their yes. For example, "Approve an online advisory lookup for <packages>? It runs only after your yes."
+  Include any other questions the audit could not settle and who could answer them.
+- `verdict`: give this week's action and the packages it concerns. Name the online lookups that ran after approval
+  and any still pending. Say which target versions remain unverified until the pending lookup runs.
 - `facts`: `scope` (the repo at its commit, and whether and when the lookups ran), the counts of `deps.py` (manifests,
   lock files, direct and transitive dependencies, unpinned) and of the lookups (vulnerabilities, direct and
   transitive, reached, majors behind);

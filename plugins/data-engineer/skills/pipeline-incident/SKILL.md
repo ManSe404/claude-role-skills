@@ -86,7 +86,8 @@ never in a block:
 - `findings`: the root cause high, then each contributing weakness, each with its file and line and the evidence
   counted; `fact` when the records and files prove it, `guess` when not, and a guess is also in `open`;
 - `open`: what is not proven, and the questions for the source owner and the consumers;
-- `verdict`: in two sentences what broke and why, and what to do first;
+- `verdict`: give what broke, why and what to do first in two sentences. Add one sentence saying this run reran no jobs,
+  backfilled no data and released no rows, and naming the rerun owner from the record ("unverified" if unknown).
 - `facts`: `scope` (the repository at its commit, the run), the trace's counts (failed runs, rows held back, tables
   late, days late, places with the same weakness), `held_back` (the tables not built or built wrong, which a later
   `data-quality` checks) and `assumptions`;
@@ -112,8 +113,7 @@ Write it in the language of the request; Serbian in Latin script.
 - Never reruns, backfills, cancels or schedules a job, never releases quarantined rows, never changes
   code, a check or a delivery.
 - Never sends an e-mail or a message; drafts go in the record.
-- Never names a cause the records and the files do not prove; what is not proven is a `guess` and is
-  listed in `open`.
+- Never names a cause the records and files do not prove. List each `guess` in `open`.
 - Never shows a personal value: columns and counts only. Never opens a `.env` file.
 - Never prints rows of a data file while working, not even in a diagnostic. Columns and counts,
   through the scripts.
