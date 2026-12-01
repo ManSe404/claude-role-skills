@@ -81,10 +81,10 @@ folder.
 8. Check it and fix every problem: `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <folder>/records/00-plan.json`
    and `process_check.py check-plan <folder>/records/00-plan.json` (the template's phases and skills, the catalogue).
    Then add it: `run_folder.py add <folder> <folder>/records/00-plan.json`.
-9. Show the plan and stop: the level and its rule, the template and why, the steps in order (phase, what each reads,
-   which run together), the dropped steps with their reasons, gates and approvals, and the cost line: the estimate,
-   with each step in its own subagent loading its skill afresh (ADR 0023). Ask for the yes; for a draft template
-   the yes also starts it by name.
+9. Show the plan and stop: the level and its rule, the template and why, the steps in order (each by its skill's
+   name, its phase, what it reads, which run together), the dropped steps by name with their reasons, gates and
+   approvals, and the cost line: the estimate, with each step in its own subagent loading its skill afresh (ADR 0023).
+   Ask for the yes; for a draft template the yes also starts it by name.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
     <folder>`, or a Mission Control mission). On changes, draft again with `-o` into the scratch folder and `add`
@@ -96,7 +96,7 @@ folder.
 ## Output
 
 The plan record, `records/00-plan.json` in the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`), in the shape
-of [references/record-format.md](references/record-format.md), and a reply: the plan as a short table, the cost line,
+of [references/record-format.md](references/record-format.md), and a reply: the plan as a short table naming each step's skill, the cost line,
 and the question. No page and no report: the run ends in one report, rendered by the runner from the records
 (ADR 0022). Write the reply in the language of the request; Serbian in Latin script.
 
