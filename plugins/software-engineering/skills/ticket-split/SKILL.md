@@ -85,7 +85,9 @@ its Plan filled). In the epic mode: Features instead of Tasks, and The epic file
   that cannot stay in one deployable), with its place, `fact` or `guess`;
 - `decisions`: the cut, when another was weighed, with why;
 - `open`: what the split cannot settle, and that the plan waits for the yes and `tracker.py apply`;
-- `verdict`: in two sentences how many tasks, in what order, and whether the plan can go to the tracker;
+- `verdict`: in two or three sentences, count the children and name them in build order. For a feature, say that
+  each task fits one pull request. For an epic, name each feature's single deployable and put the feature supplying
+  a contract before the features that read it, naming the contract. Say whether the plan can go to the tracker after approval.
 - `facts`: `scope`, `item_file`, `mode`, `tasks` [{`key`, `title`, `touches`, `after`}] or, in the epic mode,
   `features` [{`name`, `status`, `tracker`, `item_file`, `after`}] (the epic level of a report reads them) and
   `dependencies` [{`from`, `to`, `how`}] between their deployables, `work_items` (`work-items.json` in the run

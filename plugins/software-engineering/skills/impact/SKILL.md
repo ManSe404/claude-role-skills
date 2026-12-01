@@ -69,7 +69,8 @@ each with its check). The rest goes in the record's own fields, never in a block
 - `findings`: the untested paths and the risks the change brings, each with its file and line, `fact` when read,
   `guess` when not;
 - `open`: what the repository cannot show (other consumers, a setting's value per environment), each with who to ask;
-- `verdict`: whether the change is safe as one step, and if not, how many steps it needs;
+- `verdict`: in two sentences, name every deployable the change reaches by its folder or name in the repository map.
+  Say whether the change is safe as one step and, if it needs more, how many steps it takes.
 - `facts`: `scope` (the change and the repo at its commit), the counts of `refs.py` and of the rounds (direct,
   dynamic, indirect, boundaries, consumers, untested paths) and `contracts` (each API, message, schema or file
   format the change touches: `contract`, `change`, `where`), which the feature level of a report reads;
