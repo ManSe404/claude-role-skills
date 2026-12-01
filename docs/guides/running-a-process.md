@@ -59,7 +59,9 @@ and can answer at once. Its context stays small, because it reads only the recor
 
 `/workflows:run-plan <run folder>` runs `plugins/workflows/workflows/run-plan.js` as a Claude Code
 [dynamic workflow](https://code.claude.com/docs/en/workflows): it runs in the background, and `/workflows` shows its
-progress. It does what the runner does, with the steps of a parallel group running at the same time:
+progress. It does what the runner does, with the steps of a parallel group running at the same time. Its description
+tells Claude to start it only when you ask for it by name: a session that may not call the Workflow tool carries out
+the plan with the run skill instead, because a script it cannot start leaves it running the steps by hand.
 
 1. one agent reads where the run stands (`run_folder.py status`) and checks the plan against its template
    (`process_check.py check-plan`); for a plan with an executor step another makes the run's worktree

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'run-plan',
   description: 'Carry out the approved plan of a process run: one agent per step, parallel groups together, every record checked, the gates run, a stop at each approval, one report at the end',
-  whenToUse: 'Use when a run plan is approved and the run is long or has parallel steps; pass the run folder. It never plans and never approves: an unapproved plan stops it.',
+  whenToUse: 'Use only when the person asks for this workflow script by name and the Workflow tool is yours to call; otherwise carry out an approved plan with the run skill, which runs the same steps. Pass the run folder. It never plans and never approves: an unapproved plan stops it.',
   phases: [
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan with an executor step' },
     { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group; after a level yes, the work-item plan to tracker.py before write-docs' },
