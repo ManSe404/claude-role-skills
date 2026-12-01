@@ -721,3 +721,72 @@ def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pyt
     assert not trace.missing_rollouts
     assert trace.rollout_sha256 == {"child": grader.file_sha256(child)}
     assert trace.calls["Agent"] == [("child", "plan")]
+
+
+@pytest.mark.parametrize(
+    ("parent_read", "status", "inferred"),
+    [(True, 0, True), (False, 0, False), (True, 1, False)],
+)
+def test_forked_child_running_the_skills_own_files_counts_as_its_step(
+    parent_read: bool, status: int, inferred: bool, tmp_path: Path
+) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    (skill.parent / "scripts").mkdir(parents=True)
+    skill.write_text("---\nname: plan\n---\nRun the script.\n")
+    (skill.parent / "scripts/tool.py").write_text("print('ok')\n")
+    read = dict(
+        type="command_execution", id="read", command=f"cat {skill}", exit_code=0, aggregated_output=skill.read_text()
+    )
+    spawn = dict(
+        type="collab_tool_call",
+        id="spawn",
+        tool="spawn",
+        status="completed",
+        receiver_thread_ids=["child"],
+        prompt="gAAAAmasked",
+    )
+    events = tmp_path / "events.jsonl"
+    items = [read, spawn] if parent_read else [spawn]
+    events.write_text("\n".join(json.dumps(dict(type="item.completed", item=i)) for i in items))
+    write_rollout(
+        "child",
+        None,
+        [
+            dict(type="session_meta", payload=dict(id="child", forked_from_id="parent")),
+            dict(
+                type="event_msg",
+                payload=dict(
+                    type="exec_command_end",
+                    call_id="run",
+                    command=[
+                        "sh",
+                        "-c",
+                        f"date; python3 -B plan/scripts/tool.py | python3 -c '{'x' * 5000}'; ls plan/none.py",
+                    ],
+                    exit_code=status,
+                    aggregated_output="ok",
+                ),
+            ),
+        ],
+    )
+    trace = grader.read_trace(events, tmp_path, {skill: skill})
+    spec = dict(type="tool_used", tool="Agent", input_match="plan")
+    if inferred:
+        assert trace.inferred_agent_receipts == [
+            dict(event_id="spawn", value="skill:plan", agent_evidence="child-skill-files", skill_event_id="child:run")
+        ]
+        assert grader.grade(spec, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": ["spawn"]}
+    else:
+        assert not trace.inferred_agent_receipts
+        assert grader.grade(spec, tmp_path, trace, pytest.fail)["status"] == "incomplete"
+
+
+def test_a_judge_that_timed_out_is_asked_again_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    replies = [{"error": "Timed out after 240s"}, {"thread": "t", "passed": True, "reason": "ok"}]
+    monkeypatch.setattr(runner.Codex, "vote_once", lambda self, *args: replies.pop(0))
+    codex = runner.Codex("codex", "test-model", "low")
+    assert codex.vote("outcome", "rubric", "reply") == {"thread": "t", "passed": True, "reason": "ok", "attempts": 2}
+    replies[:] = [{"error": "Timed out after 240s"}, {"error": "Timed out after 240s"}]
+    assert codex.vote("outcome", "rubric", "reply") == {"error": "Timed out after 240s", "attempts": 2}
+    replies[:] = [{"error": "bad schema"}, {"thread": "t", "passed": True, "reason": "unused"}]
+    assert codex.vote("outcome", "rubric", "reply") == {"error": "bad schema"}

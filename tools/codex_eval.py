@@ -125,6 +125,13 @@ class Codex:
         return execute(cmd, workspace, prompt, dest / "events.jsonl", dest / "stderr.log", timeout)
 
     def vote(self, name: str, rubric: str, reply: str) -> Row:
+        row = self.vote_once(name, rubric, reply)
+        if str(row.get("error", "")).startswith("Timed out"):
+            # A judge that ran out of time has not judged: ask a fresh one, once.
+            row = {**self.vote_once(name, rubric, reply), "attempts": 2}
+        return row
+
+    def vote_once(self, name: str, rubric: str, reply: str) -> Row:
         request = [{"id": name, "rubric": rubric, "reply": reply}]
         prompt = (VOTE_PROMPT + json.dumps(request, ensure_ascii=False)).encode()
         with tempfile.TemporaryDirectory(prefix="codex-vote-") as tmp:
