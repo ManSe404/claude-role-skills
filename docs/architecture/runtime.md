@@ -105,11 +105,11 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
    `run_folder.py reply <folder>` prints the Markdown that `status` renders from its `digest` and `handoff`.
    Both runners answer the ask from the records in two to four sentences, giving the recommendation and answering
-   each item of a due approval note. They paste the command's output unchanged as the rest of the message,
-   translating only for an ask in another language. Each verdict has
-   its record path, and high findings, open items and due approvals precede the repository changes and publication
-   outcomes. A blocked run ends with the cause, planner command and decision. For a block outside a step record,
-   the runner saves the step and reason in `run.json`.
+   each item of a due approval note. They end the message with the command's entire output unchanged, translating
+   only for an ask in another language. On a block, the output opens with the cause, planner command and decision.
+   For a block outside a step record, the runner saves the step and reason in `run.json`. Every reply gives publication
+   outcomes and repository changes before any due approvals. Next come the step table with each verdict and record
+   path, high findings, and open items.
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
    the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is

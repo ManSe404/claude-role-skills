@@ -417,11 +417,12 @@ def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_pa
     assert handoff["next"] == f"/workflows:plan '{folder}'"
     assert "went back to the planner" in handoff["decision"] and "until your yes" in handoff["decision"]
     assert handoff["publication"] == "Pushed: no. Pull request opened: no. Merged: no."
-    assert status["reply"].split("\n\n")[-4:] == [
-        handoff["publication"],
+    assert status["reply"].split("\n\n")[:5] == [
         f"Blocked: {handoff['blocker']}",
         f"Next: `/workflows:plan '{folder}'`",
         handoff["decision"],
+        handoff["publication"],
+        status["digest"]["changes"],
     ]
     path.unlink()
     reason = "Step 01 palette gate: the reference swatch is missing."
@@ -576,7 +577,10 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
             {"point": "merge", "note": approvals[2]["note"], "after": "02", "due": False},
         ]
     )
-    assert f"### Waiting for your approval\n\n- scope: {approvals[1]['note']}\n\n" in status["reply"]
+    assert status["reply"].startswith(
+        f"{status['handoff']['publication']}\n\n{status['digest']['changes']}\n\n"
+        f"### Waiting for your approval\n\n- scope: {approvals[1]['note']}\n\n| Step |"
+    )
     assert approvals[2]["note"] not in status["reply"]
     step = write(tmp_path / "b.json", record(run_id, "02", "code-audit"))
     code, out = cli(tmp_path, "add", str(folder), str(step))
@@ -638,7 +642,7 @@ def test_reply_without_records_has_no_empty_sections(tmp_path: Path) -> None:
     folder = new(tmp_path)
     code, status = cli(tmp_path, "status", str(folder))
     assert code == 0
-    assert status["reply"] == status["digest"]["changes"] + "\n\n" + status["handoff"]["publication"]
+    assert status["reply"] == status["handoff"]["publication"] + "\n\n" + status["digest"]["changes"]
     reply = run_cli(tmp_path, "reply", str(folder))
     assert (reply.returncode, reply.stdout) == (0, status["reply"] + "\n")
 
@@ -695,6 +699,8 @@ def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_
     }
     assert status["reply"] == "\n\n".join(
         [
+            status["handoff"]["publication"],
+            status["digest"]["changes"],
             "| Step | Skill | Status | Verdict | Record |\n"
             "| --- | --- | --- | --- | --- |\n"
             r"| 01 | inventory | done | Five pigments \| listed. Three trays checked. | records/01-inventory.json |"
@@ -704,8 +710,6 @@ def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_
             "- Step 02 (swatches): Violet listed twice. Both swatches use key V. (colour-chart.md)",
             "### Open",
             "- Step 02 (swatches): Choose a key.",
-            status["digest"]["changes"],
-            status["handoff"]["publication"],
         ]
     )
 

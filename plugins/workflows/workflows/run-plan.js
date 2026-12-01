@@ -246,7 +246,7 @@ const REPORT = {
 function recordSummary({ scripts, folder }) {
   return [
     'Answer the ask from the records in two to four sentences. Give the recommendation and, at an approval stop, answer each item in its note from the cited records.',
-    `Run \`python3 "${scripts}/run_folder.py" reply "${folder}"\` and paste its output unchanged as the rest of the summary. Write no table or step list of your own. Translate only when the ask is in another language (Serbian in Latin script).`,
+    `Run \`python3 "${scripts}/run_folder.py" reply "${folder}"\` and paste its output unchanged as the rest of the summary, from its first line to its last. Write nothing after it. Translate only when the ask is in another language (Serbian in Latin script).`,
   ].join(' ')
 }
 

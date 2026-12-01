@@ -20,14 +20,14 @@ template; a run of it goes from a plan the person approves to one report.
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
 On completion and at every stop, the runner answers the ask from the records in two to four sentences, including its
-recommendation and the answer to each item of a due approval note. It pastes the Markdown printed by
-`run_folder.py reply <folder>` unchanged as the rest of the message, translating only for an ask in another language
-(Serbian in Latin script).
-The table gives each recorded step's skill, status, full verdict and record path. High findings keep their evidence
-and location, open items name their step, and each due approval keeps its note. The reply names changes and reports
-whether the runner pushed, opened a pull request (with its URL) or merged. It includes any outstanding merge approval
-and marks outcomes the records cannot establish as `unverified`. On a block it gives the reason and the command for
-the planner, who proposes a follow-up run that waits for the person's yes. The report keeps the same summary.
+recommendation and the answer to each item of a due approval note. It ends the message with the entire Markdown output
+of `run_folder.py reply <folder>` unchanged, translating only for an ask in another language (Serbian in Latin script).
+On a block, the output opens with the reason, the planner command and the decision to return to the planner for a
+follow-up run that waits for the person's yes. Every reply reports whether the runner pushed, opened a pull request
+(with its URL) or merged, including any outstanding merge approval and marking outcomes the records cannot establish
+as `unverified`. Repository changes and any due approval notes follow. The table then gives each recorded step's skill,
+status, full verdict and record path. High findings follow with their evidence and location. Open items come last and
+name their step. The report keeps the same summary.
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
