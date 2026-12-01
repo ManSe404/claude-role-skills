@@ -3,7 +3,7 @@
   "run": "2026-11-30-1001-upgrade-deps",
   "step": "01",
   "skill": "upgrade-deps",
-  "version": "0.4.31",
+  "version": "0.4.32",
   "started": "2026-11-30T10:01:00+01:00",
   "ended": "2026-11-30T10:03:49+01:00",
   "input": {
@@ -95,11 +95,11 @@
   "open": [
     "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
     "The three tests the audit asks for before the upgrade are not in the repository: they ran here as checks; committing them is test work (`write-tests`).",
-    "PyYAML 6.0.3's notes: its CHANGES ends at 6.0.2; read the 6.0.3 release before the merge.",
+    "Approve an online lookup of the PyYAML 6.0.3 release notes for breaking changes before the merge? It runs only after your yes.",
     "What the image installs: `docker build` and one `import --notify` against a stub mail API were not run (the audit's open item)."
   ],
   "verdict": {
-    "text": "Wave 1 is on `run/2026-11-30-1001-upgrade-deps` in one commit, `3bcfa36`: requests 2.34.2 and PyYAML 6.0.3 with `safe_load`, closing the two reached advisories and 18 more, and `import requests` now works on Python 3.12. The gate passed in its first round; nothing is pushed.",
+    "text": "Wave 1 is on `run/2026-11-30-1001-upgrade-deps` in one commit, `3bcfa36`: requests 2.34.2 and PyYAML 6.0.3 with `safe_load`, closing the two reached advisories and 18 more, and `import requests` now works on Python 3.12. The gate passed in its first round; nothing is pushed. Breaking changes in PyYAML 6.0.3 remain unverified until the online release-note lookup runs.",
     "tone": "ok"
   },
   "section": {

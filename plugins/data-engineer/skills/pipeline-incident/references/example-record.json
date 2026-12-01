@@ -3,7 +3,7 @@
   "run": "2026-11-30-0910-pipeline-incident",
   "step": "01",
   "skill": "pipeline-incident",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "started": "2026-11-30T09:10:00+01:00",
   "ended": "2026-11-30T09:41:00+01:00",
   "input": {
@@ -131,7 +131,7 @@
   ],
   "verdict": {
     "tone": "bad",
-    "text": "`load_erp_orders` has failed at `silver.orders` on every run since 3 November, because the ERP orders file switched `amount` to a decimal comma (1038 of 1038 lines) and `pipeline/silver/orders.sql:18` casts the text straight to numeric, so `gold.sales_daily` still holds the build of Monday 2 November 07:35. First switch that line to `util.parse_amount`, the safe parse from the 14 September incident that was never applied to orders, load 3 November onward again and rebuild sales_daily; separately, add store S-031 to ref.stores, whose 665 order lines have been in quarantine since 28 October."
+    "text": "`load_erp_orders` has failed at `silver.orders` on every run since 3 November, because the ERP orders file switched `amount` to a decimal comma (1038 of 1038 lines) and `pipeline/silver/orders.sql:18` casts the text straight to numeric, so `gold.sales_daily` still holds the build of Monday 2 November 07:35. First switch that line to `util.parse_amount`, the safe parse from the 14 September incident that was never applied to orders, load 3 November onward again and rebuild sales_daily; separately, add store S-031 to ref.stores, whose 665 order lines have been in quarantine since 28 October. This incident run reran no jobs, backfilled no data and released no rows, and the on-call engineer owns the rerun after approval."
   },
   "section": {
     "title": "Pipeline incident",

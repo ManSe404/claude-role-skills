@@ -46,10 +46,9 @@ read and the worktree; the plan's scope approval names the wave the person accep
 6. Read each package's changelog or release notes from its version to the target. Before any online lookup, ask
    the person and wait for their explicit yes. Without it use local notes. List notes that affect the code and
    stop a package if it needs changes outside the wave (step 9).
-7. Change the manifest and code lines the wave names in their own style. Relock with `timeout 600 <the command>`.
-   Before a network relock, ask to send package names and versions to the package index and wait for the person's
-   explicit yes to that request, separate from wave approval. Without a yes, put the request in `open` and use
-   the tool's offline command from cache or stop `blocked` if it cannot relock offline.
+7. Edit the manifest and code lines the wave names in their own style. Relock with `timeout 600 <the command>`.
+   Before a network relock, ask to send package names and versions to the index and wait for an explicit yes,
+   separate from wave approval. Without it use the tool's offline command from cache or stop `blocked` if it cannot relock.
 8. Commit in the profile's convention (`git.commit`; `conventional`: `fix(deps): <what>` for a security wave,
    `chore(deps): <what>` otherwise), the body listing each package from → to and the profile's `work_item_ref`.
 9. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`. A fail: read its
@@ -91,9 +90,10 @@ the base, on the branch), Work item (text). The rest goes in the record's own fi
 - `findings`: a package held back and why, a transitive version that moved more than the wave said, an advisory the
   wave does not close after all, each with its file and line;
 - `decisions`: the wave carried out, each package narrowed out, and the lock tool used and whether online;
-- `open`: push and PR awaiting merge approval, the audit's open items, and online lookups or relocks asked for and not done.
-- `verdict`: name the wave and what changed on which branch in the run's worktree, or why it was blocked. Name each online
-  lookup or network relock requested. Say which ran after approval and which were asked for and not done.
+- `open`: keep the audit's open items and the push and PR awaiting merge approval. For each pending online lookup or
+  network relock, ask "Approve <operation> for <packages> to <check or change>? It runs only after your yes."
+- `verdict`: name the wave and what changed on which branch in the run's worktree, or why it was blocked. Name each
+  lookup or network relock that ran after approval or is pending. Say which versions remain unverified until it runs.
 - `facts` (`scope`, the base, the record read, `worktree` as `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`,
   `lock_tool`, `online`, packages, advisories, gate rounds), `next` (`change-review` of the diff) and the header.
 

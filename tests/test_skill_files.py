@@ -128,10 +128,20 @@ def test_skill_shape(skill: Path) -> None:
     ("skill", "terms"),
     [
         ("incident-triage", ("severity", "first error", "exception", "function", "file:line")),
+        (
+            "pipeline-incident",
+            (
+                "this run reran no jobs",
+                "backfilled no data",
+                "released no rows",
+                "rerun owner from the record",
+                "unverified",
+            ),
+        ),
         ("arch-c4", ("diagram", "context", "container", "flow", "mermaid")),
         ("iac-change", ("run/<run-id>", "worktree", "no plan or apply", "cloud account")),
-        ("dependency-audit", ("lookup", "after approval", "asked for and not done")),
-        ("upgrade-deps", ("lookup", "relock", "after approval", "asked for and not done")),
+        ("dependency-audit", ("lookup", "after approval", "versions remain unverified until")),
+        ("upgrade-deps", ("lookup", "relock", "after approval", "versions remain unverified until")),
     ],
 )
 def test_step_verdict_carries_the_run_reply_details(skill: str, terms: tuple[str, ...]) -> None:
@@ -146,7 +156,7 @@ def test_step_verdict_carries_the_run_reply_details(skill: str, terms: tuple[str
 
 @pytest.mark.parametrize(
     ("skill", "operation"),
-    [("dependency-audit", "--online"), ("upgrade-deps", "online lookup"), ("upgrade-deps", "network relock")],
+    [("dependency-audit", "online lookup"), ("upgrade-deps", "online lookup"), ("upgrade-deps", "network relock")],
 )
 def test_network_step_requires_a_yes_and_keeps_unapproved_requests_open(skill: str, operation: str) -> None:
     path = next(p for p in ALL_SKILLS if p.name == skill)
@@ -154,7 +164,10 @@ def test_network_step_requires_a_yes_and_keeps_unapproved_requests_open(skill: s
     step = next(s.lower() for s in re.split(r"^\d+\. ", steps, flags=re.M) if operation in s)
     assert "ask" in step and "explicit yes" in step
     open_items = re.search(r"^- `open`: (.*(?:\n  .*)*)", output, re.M)
-    assert open_items and "asked for and not done" in " ".join(open_items[1].split())
+    assert open_items, skill
+    instruction = " ".join(open_items[1].lower().split())
+    assert operation in instruction
+    assert re.search(r'"approve [^"?]*packages[^"?]*\? it runs only after your yes\.', instruction)
 
 
 @pytest.mark.parametrize("skill", ALL_SKILLS, ids=IDS)
