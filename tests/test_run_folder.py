@@ -227,6 +227,18 @@ def test_new_refuses_a_path_for_a_repo_and_a_bad_process_name(
     assert list(tmp_path.iterdir()) == []
 
 
+def test_new_takes_a_fixed_id_and_refuses_a_bad_or_taken_one(tmp_path: Path) -> None:
+    code, out = cli(tmp_path, "new", "acme-shop", "bugfix", "--id", "2026-01-01-0000-bugfix")
+    assert code == 0 and out["run"] == "2026-01-01-0000-bugfix"
+    folder = Path(out["folder"])
+    assert folder.name == "2026-01-01-0000-bugfix"
+    assert json.loads((folder / "run.json").read_text())["run"] == "2026-01-01-0000-bugfix"
+    code, out = cli(tmp_path, "new", "acme-shop", "bugfix", "--id", "2026-01-01-0000-bugfix")
+    assert code == 1 and out["problems"] == ["id: 2026-01-01-0000-bugfix exists"]
+    code, out = cli(tmp_path, "new", "acme-shop", "bugfix", "--id", "2026-01-01-0000-other")
+    assert code == 1 and out["problems"][0].startswith("id: ")
+
+
 def test_new_refuses_a_profile_the_schema_refuses_and_makes_no_folder(tmp_path: Path) -> None:
     bad = write(tmp_path / "profile.json", {"name": "default", "settings": {"git": {"merge": "fast-forward"}}})
     code, out = cli(tmp_path / "pages", "new", "acme-index", "take-over", "--profile-json", str(bad))

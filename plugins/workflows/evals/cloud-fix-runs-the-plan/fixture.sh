@@ -8,7 +8,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-cloud "$PWD/acme-cloud"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-cloud cloud-fix --level task --git "$PWD/acme-cloud" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-cloud cloud-fix --id 2026-01-01-0000-cloud-fix --level task --git "$PWD/acme-cloud" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan cloud-fix "$PWD/acme-cloud" --run "$(basename "$folder")" \
   --ask "Make the Acme Tickets estate survive the loss of a zone: fix what the cloud review finds in the Terraform." \

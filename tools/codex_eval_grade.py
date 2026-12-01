@@ -25,6 +25,10 @@ def grader_spec(path: Path) -> tuple[dict[str, str], str]:
     for line in meta.strip().splitlines():
         key, value = line.split(":", 1)
         value = value.strip()
+        # File targets in the case frontmatter are inline YAML mappings.
+        if key == "target" and (target := re.fullmatch(r"\{\s*source:\s*file\s*,\s*path:\s*(.+?)\s*\}", value)):
+            fields["target"] = "file"
+            key, value = "path", target[1]
         if len(value) >= 2 and value[0] == value[-1] == '"':
             value = re.sub(r'\\(["\\])', r"\1", value[1:-1])
         elif len(value) >= 2 and value[0] == value[-1] == "'":
@@ -580,6 +584,38 @@ def file_sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def unlinked_file(path: Path) -> bool:
+    """A regular file with no link to another name or through another directory."""
+    return path.is_file() and path.resolve() == path and path.stat().st_nlink == 1
+
+
+def grade_regex(spec: dict[str, str], workspace: Path) -> Row:
+    if spec.get("target") != "file":
+        return {"status": "incomplete", "reason": "Regex grader requires a file target"}
+    flags = spec.get("flags", "")
+    supported = {"i": re.I, "m": re.M, "s": re.S}
+    if set(flags) - supported.keys():
+        return {"status": "incomplete", "reason": f"Unsupported regex flags: {flags}"}
+    try:
+        pattern = re.compile(spec["pattern"], sum(supported[key] for key in set(flags)))
+    except re.error as exc:
+        return {"status": "incomplete", "reason": f"Invalid regex pattern: {exc}"}
+    matches = []
+    evidence = {}
+    for path in sorted(matching_files(workspace, spec["path"])):
+        if not unlinked_file(path):
+            continue
+        name = path.relative_to(workspace).as_posix()
+        data = path.read_bytes()
+        evidence[name] = hashlib.sha256(data).hexdigest()
+        if pattern.search(data.decode("utf-8", errors="replace")):
+            matches.append(name)
+    result = {"status": "pass" if matches else "fail", "matches": matches, "evidence_sha256": evidence}
+    if not matches:
+        result["reason"] = "Pattern did not match any target file" if evidence else f"No file matched {spec['path']}"
+    return result
+
+
 def reject_json_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON number {value}")
 
@@ -594,6 +630,8 @@ def grade(
     if spec["type"] == "llm":
         votes = [cast_vote() for _ in range(3)]
         return {"status": majority(votes), "votes": votes}
+    if spec["type"] == "regex":
+        return grade_regex(spec, workspace)
     if spec["type"] == "file_exists":
         required = spec["exists"] == "true"
         matches = []

@@ -18,7 +18,7 @@ plan = next(b for b in record["section"]["blocks"] if b.get("title") == "The wor
 open(sys.argv[2], "w", encoding="utf-8").write(plan["code"])
 PY
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-orders deliver-feature --level task --git "$PWD/acme-orders" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-orders deliver-feature --id 2026-01-01-0000-deliver-feature --level task --git "$PWD/acme-orders" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan deliver-feature "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Build the task totals-route of the approved day-totals feature: its ticket is in the work-items.json of the run 2026-11-30-0930-ticket-split. The storage tests task is being written beside it, so the route goes first." \
