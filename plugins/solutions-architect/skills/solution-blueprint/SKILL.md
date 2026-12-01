@@ -36,8 +36,10 @@ records to read.
 5. Recommend a side for every real conflict, with the reason and what must change in which step. Name it as a
    recommendation: a person decides. Leave anything the records do not settle as an open question.
 6. Start from `merged.requirements`. Cross-check the brief or its framing for anything omitted, including in older
-   records without this list. For each stated requirement, name the specialist decision and record that meet it.
-   Put any unmet or disputed part in `open`, with who can settle it.
+   records without this list. Cite the specialist record for each decision and check the requirement's scope,
+   quantities and conditions. For a placement rule, compare each chosen region and the components processing the
+   affected data there with the rule. Name which placements fit, which conflict and which lack evidence, including any
+   unspecified region.
 7. Costs: copy the script's `costs.groups` (each cloud or variant, per currency) with their dates and sources,
    adding only what the script added. Where `added_across_pages` has several sources, check they did not price the
    same thing twice. Never add across currencies, never convert one, and say which cost a group leaves out.
@@ -53,7 +55,11 @@ records to read.
     (add `--git REPO` when the project is a repository).
 11. Write the record (Output) as `RUN_FOLDER/records/NN-solution-blueprint.json`, with that run id and the records you
     read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
-    every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
+    every problem, then rerun the join on the same inputs with `--review-blueprint RECORD.json`. Read each original
+    requirement against just the saved verdict and open items. Can a reader recover who or what it covers, its limits,
+    and the decision or outstanding question? Compare the verdict with the findings, including reasons for dismissed
+    conflicts. If the decisions fit, the verdict must say which decisions and why. Correct omissions,
+    repeat both checks and add the record with `run_folder.py add RUN_FOLDER RECORD.json`.
 12. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and what to do
     first, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
     `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
@@ -80,11 +86,13 @@ in a block:
   what must change, `fact` when read in the records, `guess` when not; `declined` with a `reason` when it turned out
   not to be real;
 - `decisions`: the sides recommended, each `chosen` written as a recommendation, `because` the rule or the reason;
-- `open`: the open questions, from the records and raised by joining them, each with who can answer it;
-- `verdict`: write the blueprint entry for the run's summary and final reply. Say whether the joined design holds
-  together. Name each conflict and its recommended resolution or open choice. If none, say which decisions were
-  checked and why they are compatible. Give a compact clause for each stated requirement with the decision that
-  covers it or the part still open. Preserve its scope and limits when grouping requirements under one decision;
+- `verdict.text` starts with the conflict check's result and reason. Name the choices compared and the fact that
+  makes them fit or conflict. For each real conflict, give the recommended resolution or the choice still needed.
+  Follow with a compact clause per fully met requirement giving its scope and the specialist choice that meets it.
+  Use as many clauses as needed. These clauses supply the runner's blueprint verdict;
+- `open` carries a separate item for every requirement a decision cannot demonstrably meet in full. Name the
+  requirement, any part covered, the missing evidence or choice, and who can supply it. Include other open questions
+  from the join with their owners;
 - `facts`: `scope`, `regions`, `data`, `components` (with the drawing's ids), `costs` (each group with `cloud`,
   `as_of` and `source`), `budget` and `assumptions`, which the report's level sections read;
 - `next`: the step to run again first, such as the specialist whose conflict blocks the most;

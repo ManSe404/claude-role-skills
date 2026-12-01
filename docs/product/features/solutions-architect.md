@@ -14,9 +14,12 @@ architecture-level run of one step and renders its report, with `report.md` firs
 note before. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
 which areas the brief needs (AI, data, software, cloud), and `process_check.py plan --record` drafts the specialist
 steps from them. The brief records each stated requirement with its source and names the selected areas and
-specialists in its verdict. The blueprint links each requirement to a specialist decision or records what remains
-open and who can settle it. Its verdict gives the run's reply those outcomes and the conflicts found, or explains
-why the decisions fit together. The reviews check the joined design.
+specialists in its verdict. The blueprint verdict explains which choices fit or conflict and why, then names the
+decision that meets each fully covered requirement. Each outstanding requirement gets its own open item with its
+scope, the missing evidence or decision and its owner. For placement rules the blueprint checks each chosen region
+and identifies any unknown location. Before adding the record, the author uses `join_facts.py --review-blueprint`
+with the original inputs and saved record to compare the brief and the conflict findings with the verdict and open
+items the runner can use. The reviews check the joined design.
 
 ## More
 

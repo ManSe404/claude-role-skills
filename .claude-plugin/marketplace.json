@@ -51,7 +51,7 @@
       "name": "solutions-architect",
       "source": "./plugins/solutions-architect",
       "description": "Two skills that sit on top of the specialist packs and own the whole: solution-brief and solution-blueprint. Installing it installs the four specialist packs.",
-      "version": "0.2.20"
+      "version": "0.2.21"
     },
     {
       "name": "data-analyst",

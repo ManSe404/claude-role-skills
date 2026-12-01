@@ -371,6 +371,43 @@ def test_join_preserves_all_client_requirements_even_without_a_specialist_decisi
     assert [decision["title"] for decision in merged["decisions"]] == ["Room labels"]
 
 
+def test_blueprint_review_compares_the_brief_with_only_the_saved_reply_fields(tmp_path: Path) -> None:
+    run = "pottery-studio"
+    requirements = [
+        {"text": "Print a mixing card for each glaze batch.", "source": "studio brief, line 2"},
+        {"text": "Label every shelf in both kilns.", "source": "studio brief, line 3"},
+    ]
+    brief = write_record(tmp_path, run, "solution-brief", "2032-03-11", facts={"requirements": requirements})
+    verdict = "The firing schedule and mixing station share a batch number. The printer issues a card for each batch."
+    finding = {"title": "Batch references agree", "severity": "low", "status": "declined", "reason": "Same batch key."}
+    record = write_record(
+        tmp_path,
+        run,
+        "solution-blueprint",
+        "2032-03-11",
+        facts={"requirements": requirements[:1]},
+        findings=[finding],
+        decisions=[{"title": "Shelf labels", "chosen": "Mark shelves in the larger kiln."}],
+        verdict={"text": verdict, "tone": "warn"},
+        open=["Choose a label."],
+    )
+    review = join(tmp_path, "--review-blueprint", str(record))
+    assert review == {
+        "brief": f"{run}/{brief.name}",
+        "requirements": [{**r, "page": f"{run}/{brief.name}", "skill": "solution-brief"} for r in requirements],
+        "conflict_findings": [finding],
+        "verdict": verdict,
+        "open": ["Choose a label."],
+    }
+    kiln_question = (
+        "Every shelf in both kilns needs a label. The potter must choose a heatproof mark for the small kiln."
+    )
+    saved = json.loads(record.read_text())
+    saved["open"] = [kiln_question]
+    record.write_text(json.dumps(saved))
+    assert join(tmp_path, "--review-blueprint", str(record))["open"] == [kiln_question]
+
+
 def test_a_record_and_a_page_of_one_skill_the_newer_wins_and_the_record_on_the_same_day(tmp_path: Path) -> None:
     write_page(
         tmp_path, "ai-pattern", {"decisions": [{"title": "Pattern", "chosen": "page"}]}, "ai-pattern-2026-11-08.json"
