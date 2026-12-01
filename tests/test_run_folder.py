@@ -405,7 +405,7 @@ def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_pa
     handoff = cli(tmp_path, "status", str(folder))[1]["handoff"]
     assert handoff["blocker"] == "Step 01 (palette): Two swatches share a name. Which swatch should be used?"
     assert handoff["next"] == f"/workflows:plan '{folder}'"
-    assert "You decide whether to approve" in handoff["decision"]
+    assert "went back to the planner" in handoff["decision"] and "until your yes" in handoff["decision"]
     assert handoff["publication"] == "Pushed: no. Pull request opened: no. Merged: no."
     path.unlink()
     reason = "Step 01 palette gate: the reference swatch is missing."

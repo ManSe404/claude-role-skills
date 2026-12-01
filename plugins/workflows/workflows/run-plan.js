@@ -397,7 +397,7 @@ function blocked(why) {
   return {
     status: 'blocked', why, folder,
     next: `/workflows:plan ${JSON.stringify(folder)}`,
-    decision: 'The run goes back to the planner. You decide whether to approve the proposed follow-up run.',
+    decision: 'The run went back to the planner, which proposes a follow-up run; nothing more runs until your yes.',
     ...reply(),
   }
 }

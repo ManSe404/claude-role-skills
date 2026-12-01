@@ -638,7 +638,9 @@ def _handoff(
         result.update(
             blocker="\n".join(blockers) or "Blocking step and reason: unverified.",
             next=f"/workflows:plan {shlex.quote(str(folder.resolve()))}",
-            decision="The run goes back to the planner. You decide whether to approve the proposed follow-up run.",
+            decision=(
+                "The run went back to the planner, which proposes a follow-up run; nothing more runs until your yes."
+            ),
         )
     return result
 
