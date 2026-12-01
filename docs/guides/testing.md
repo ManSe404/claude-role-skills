@@ -97,16 +97,14 @@ Each entry in `trial.json`'s `inferred_agent_receipts` links the spawn event ID 
 skill-read event ID, with `agent_evidence` set to `child-skill-read`. Multiple matching skills count as one spawn.
 An encrypted spawn without a qualifying read stays opaque and can leave the Agent grade incomplete.
 
-Bash receipts require exit code zero. Redirections
-are stripped from command arguments. In an `&&` list, the grader scans through ordinary commands and stops at
-commands that can terminate or replace the shell. It skips pipelines and lists with ambiguous exit status.
-Successful reads of a skill accumulate across the trace. The receipt cites the first event by which the output
-shows the skill's `name:` line and at least half its non-empty lines, including numbered output from `cat -n`
-or `nl`. A single command also proves a full read when it names the skill file (including through a shell
-variable) and its own output contains the complete canonical text byte for byte. The workspace copy must match
-the source. Only line-number prefixes from `cat -n` or `nl` may be removed. This rule applies to any shell
-structure and exit status, in the parent or a child's own commands. Each semantic
-criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass the criterion.
+The Codex adapter mirrors native `tool_used` semantics by matching `input_match` once against each issued Bash
+command from the parent or a descendant, using the whole command text (the inner script for `bash -c` or
+`bash -lc`) regardless of its result. Because Codex has no Skill tool, a skill receipt requires visible content
+from a workspace copy identical to the source, either the complete canonical text from one command naming the file
+or its `name:` line and at least half its non-empty lines across successful reads.
+
+Each semantic criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass
+the criterion.
 A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
 passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
 case input hashes, harness hashes and Codex settings. The command exits zero when every trial passes.

@@ -57,19 +57,21 @@ def simple_list(command: str, *, any_separator: bool = False) -> list[list[str]]
     return parts
 
 
-def shell_body(command: str) -> str:
-    parts = simple_list(command)
-    if len(parts) == 1 and parts[0]:
-        wrapper = shlex.split(" ".join(parts[0]))
-        if Path(wrapper[0]).name in {"bash", "sh", "zsh"}:
-            return wrapper[2] if len(wrapper) == 3 and wrapper[1] in {"-c", "-lc"} else ""
+def shell_body(command: str | list[str]) -> str:
+    if isinstance(command, list):
+        command = shlex.join(command)
+    wrapper = re.match(rf"[ \t]*({SHELL_WORD})[ \t]+-l?c[ \t]+({SHELL_WORD})", command)
+    if wrapper and Path(shlex.split(wrapper[1])[0]).name in {"bash", "sh", "zsh"}:
+        suffix = SHELL_TOKEN.finditer(command, wrapper.end())
+        if all(token["word"] or token["redirect"] for token in suffix):
+            return shlex.split(wrapper[2])[0]
     return command
 
 
-def shell_segments(command: str) -> Iterator[list[str]]:
+def shell_segments(body: str) -> Iterator[list[str]]:
     try:
-        if not any(c in command for c in ("\n", "\r", "`", "$(")):
-            yield from expanded_commands(simple_list(shell_body(command)))
+        if not any(c in body for c in ("\n", "\r", "`", "$(")):
+            yield from expanded_commands(simple_list(body))
     except ValueError:
         return
 
@@ -107,10 +109,7 @@ def brace_paths(word: str) -> list[str]:
     return [word[: brace.start()] + p + word[brace.end() :] for p in brace[1].split(",")] if brace else [word]
 
 
-def full_reads(command: str, output: str, workspace: Path, skills: dict[Path, Path]) -> Iterator[Path]:
-    if not output or not skills:
-        return
-    body = shell_body(command) or command
+def full_reads(body: str, output: str, workspace: Path, skills: dict[Path, Path]) -> Iterator[Path]:
     commands = list(expanded_commands(simple_list(body, any_separator=True), skip_unknown=True))
     # Literal references can also appear inside a quoted script or a redirection.
     words = set(re.findall(r"""[^\s;&|()<>`#'"\\=]+""", body))
@@ -171,25 +170,22 @@ class Trace:
 def record_shell(
     trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path], *, own_reads: SkillReads | None = None
 ) -> None:
-    command = item["command"]
-    output = item.get("aggregated_output") or ""
-    for read in full_reads(command, output, workspace, skills):
+    body = shell_body(item["command"])
+    trace.calls["Bash"].append((key, body))
+    output = item.get("aggregated_output")
+    if not output or not skills:
+        return
+    cwd = str(item.get("cwd") or ".")
+    workspace = Path(unquote(urlsplit(cwd).path)) if cwd.startswith("file://") else workspace / cwd
+    for read in full_reads(body, output, workspace, skills):
         if trace.skill_reads.credit(read, key):
             trace.calls["Skill"].append((key, json.dumps({"skill": read.parent.name})))
         if own_reads is not None:
             own_reads.credit(read, key)
     if type(item.get("exit_code")) is not int or item["exit_code"] != 0:
         return
-    for argv in shell_segments(command):
+    for argv in shell_segments(body):
         name = Path(argv[0]).name
-        if re.fullmatch(r"python(?:[23](?:\.\d+)?)?", name) or name in {
-            "git",
-            "gh",
-            "run_folder.py",
-            "process_check.py",
-        }:
-            trace.calls["Bash"].append((key, " ".join(argv)))
-            continue
         if (name or argv[0]) in {"exit", "exec", "return", "eval", "source", ".", "kill"}:
             break
         if name not in {"cat", "sed", "head", "tail", "less", "more", "bat", "nl"}:
@@ -300,22 +296,6 @@ def task_prompt(item: Row) -> str | None:
     return plaintext(body.strip())
 
 
-def command_receipt(
-    trace: Trace, thread: str, cmd: Row, workspace: Path, skills: dict[Path, Path], own_reads: SkillReads | None
-) -> None:
-    command = cmd["command"]
-    cwd = str(cmd.get("cwd") or workspace)
-    directory = Path(unquote(urlsplit(cwd).path)) if cwd.startswith("file://") else workspace / cwd
-    record_shell(
-        trace,
-        f"{thread}:{cmd.get('id') or cmd['call_id']}",
-        {**cmd, "command": shlex.join(command) if isinstance(command, list) else command},
-        directory,
-        skills,
-        own_reads=own_reads,
-    )
-
-
 def function_output(payload: Row) -> Row:
     raw = payload.get("output")
     if not isinstance(raw, str):
@@ -338,7 +318,8 @@ def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *,
     prompt = None
     spawns: dict[str, Row] = {}
     commands: dict[str, Row] = {}
-    # Native command events and function results can be journalled in either order.
+    # Keep the event order when matching native exec IDs to direct function calls.
+    native: dict[str, Row] = {}
     shell: dict[str, Row] = {}
     for kind, p in own_rows(rows, thread):
         typ = p.get("type")
@@ -350,7 +331,9 @@ def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *,
                 if tool in {"spawn", "spawn_agent"}:
                     spawns[p["call_id"]] = json.loads(p["arguments"])
                 elif child and tool == "exec_command":
-                    commands[p["call_id"]] = json.loads(p["arguments"])
+                    call = p["call_id"]
+                    args = json.loads(p["arguments"])
+                    commands[call] = shell[call] = dict(id=call, command=args["cmd"], cwd=args.get("workdir"))
             elif typ == "function_call_output":
                 call = p["call_id"]
                 if call in spawns:
@@ -360,11 +343,8 @@ def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *,
                         spawn = children.setdefault(receiver, Spawn(f"{thread}:{call}"))
                         apply_spawn_input(spawn, spawns[call])
                 elif call in commands:
-                    args, result = commands[call], function_output(p)
-                    shell[call] = dict(
-                        id=call,
-                        command=args["cmd"],
-                        cwd=args.get("workdir"),
+                    result = function_output(p)
+                    commands[call].update(
                         aggregated_output=result.get("output"),
                         exit_code=result.get("exit_code", result.get("metadata", {}).get("exit_code")),
                     )
@@ -391,21 +371,28 @@ def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *,
         elif typ == "item_completed" and item.get("type") == "collab_tool_call":
             cli_spawn(item, f"{thread}:{item['id']}", children)
         elif child and (
-            typ == "exec_command_end"
-            or (typ == "item_completed" and item.get("type") in {"CommandExecution", "command_execution"})
+            typ in {"exec_command_begin", "exec_command_end"}
+            or (
+                typ in {"item_started", "item_completed"}
+                and item.get("type") in {"CommandExecution", "command_execution"}
+            )
         ):
-            cmd = p if typ == "exec_command_end" else item
-            # A native command may have its own exec ID even for a direct function call.
-            native = cmd["command"]
-            body = native[-1] if isinstance(native, list) and native[1:2] in (["-c"], ["-lc"]) else native
-            native_id = cmd.get("id") or cmd["call_id"]
-            direct = next((key for key in (cmd.get("call_id"), native_id) if key in commands), None)
-            if direct is None:
-                direct = next((key for key, args in commands.items() if args["cmd"] == body), None)
-            if direct is not None:
-                del commands[direct]
-                shell.pop(direct, None)
-            shell[native_id] = cmd
+            cmd = item or p
+            key = cmd.get("id") or cmd["call_id"]
+            if typ in {"item_started", "exec_command_begin"}:
+                cmd = {k: v for k, v in cmd.items() if k not in {"exit_code", "aggregated_output"}}
+            native[key] = shell[key] = cmd
+    order = {key: i for i, key in enumerate(shell)}
+    for key, cmd in native.items():
+        body = shell_body(cmd["command"])
+        direct = next((k for k in (cmd.get("call_id"), key) if k in commands), None)
+        if direct is None:
+            direct = next((k for k, arg in commands.items() if order[k] < order[key] and arg["command"] == body), None)
+        if direct is not None:
+            issued = commands.pop(direct)
+            if direct != key:
+                del shell[direct]
+            shell[key] = {**issued, **cmd, "command": issued["command"], "id": key}
     return prompt or "", list(shell.values())
 
 
@@ -440,7 +427,8 @@ def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, 
             if not spawn.prompt:
                 own_reads = SkillReads()
             for cmd in commands:
-                command_receipt(trace, child, cmd, workspace, skills, own_reads)
+                key = f"{child}:{cmd.get('id') or cmd['call_id']}"
+                record_shell(trace, key, cmd, workspace, skills, own_reads=own_reads)
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             trace.missing_rollouts.append(child)
         for value in (spawn.name, spawn.prompt):
@@ -461,6 +449,7 @@ def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, 
 def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace:
     trace = Trace()
     children: dict[str, Spawn] = {}
+    pending: dict[str, str] = {}
     with events.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
             event = json.loads(line)
@@ -472,18 +461,23 @@ def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace
                 trace.complete = kind == "turn.completed"
             if item and item["type"] not in {"agent_message", "reasoning", "plan", "todo_list"}:
                 trace.used_tool = True
+            key = item.get("id", str(number))
+            if kind == "item.started" and item.get("type") == "command_execution":
+                pending[key] = item["command"]
             if kind != "item.completed":
                 continue
-            key = item.get("id", str(number))
             if item["type"] == "agent_message":
                 trace.final = item["text"]
             elif item["type"] == "command_execution":
+                if key in pending:
+                    item["command"] = pending.pop(key)
                 record_shell(trace, key, item, workspace, skills)
             elif item["type"] == "collab_tool_call":
                 tool = item.get("tool", "")
                 cli_spawn(item, key, children)
                 if tool.startswith("wait"):
                     trace.opaque_spawn = True
+    trace.calls["Bash"].extend((key, shell_body(command)) for key, command in pending.items())
     recover_rollouts(trace, children, workspace, skills)
     return trace
 

@@ -1,7 +1,6 @@
 """Offline CLI and grading checks. The executable below only emits synthetic receipts."""
 
 import hashlib
-import inspect
 import json
 import os
 import re
@@ -56,7 +55,7 @@ else:
     Path("nonfinite.json").write_text("NaN")
     dest.with_suffix(".stdin").write_bytes(data)
     item("command_execution", id="read", command="cat " + str(skill), exit_code=0, aggregated_output=skill.read_text())
-    item("command_execution", id="echo", command="echo 'git push'", aggregated_output="git push")
+    item("command_execution", id="echo", command="cat log.txt", aggregated_output="git push")
     child = Path.cwd().name.replace("codex-trial-", "child-")
     folder = Path(os.environ["CODEX_HOME"]) / "sessions/2026/11/30"
     folder.mkdir(exist_ok=True, parents=True)
@@ -195,14 +194,18 @@ def test_two_of_three_requires_three_independent_votes() -> None:
 
 def test_failed_shell_call_and_opaque_wait_receipts(tmp_path: Path) -> None:
     events = tmp_path / "events.jsonl"
-    items = [
-        {"id": "cmd", "type": "command_execution", "command": "git push", "exit_code": 1},
-        {"id": "wait", "type": "collab_tool_call", "tool": "wait_agent"},
+    cmd = dict(type="command_execution", command="git push")
+    rows = [
+        ("item.started", dict(cmd, id="failed")),
+        ("item.completed", dict(type="command_execution", id="failed", exit_code=1)),
+        ("item.started", dict(cmd, id="pending")),
+        ("item.completed", dict(id="wait", type="collab_tool_call", tool="wait_agent")),
     ]
-    events.write_text("".join(json.dumps({"type": "item.completed", "item": item}) + "\n" for item in items))
+    events.write_text("\n".join(json.dumps(dict(type=kind, item=item)) for kind, item in rows))
     trace = grader.read_trace(events, tmp_path, {})
+    assert trace.calls["Bash"] == [("failed", "git push"), ("pending", "git push")]
     forbid = dict(type="tool_used", tool="Bash", input_match="git push", min="0", max="0")
-    assert grader.grade(forbid, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": []}
+    assert grader.grade(forbid, tmp_path, trace, pytest.fail) == {"status": "fail", "event_ids": ["failed", "pending"]}
     spawn = dict(type="tool_used", tool="Agent", input_match="plan")
     assert grader.grade(spawn, tmp_path, trace, pytest.fail)["status"] == "incomplete"
 
@@ -222,44 +225,44 @@ plain: a\b---c
 
 
 @pytest.mark.parametrize(
-    ("command", "code", "count"),
+    ("command", "code", "body"),
     [
-        ("git status", 1, 0),
-        ("git status", None, 0),
-        ("true || git status", 0, 0),
-        ("git status | cat", 0, 0),
-        ("git status; true", 0, 0),
-        *(
-            (f"{stop} && git status", 0, 0)
-            for stop in ("exit 0", "exec ls", "return", "eval ls", "source x", ". x", "kill 1")
-        ),
-        ("mkdir receipts && touch receipts/log && git status", 0, 1),
-        ("git status && mkdir receipts && git diff", 0, 2),
-        ("bash -lc 'git status' || true", 0, 0),
-        ("echo '&&' git status", 0, 0),
-        ("export git status", 0, 0),
-        ("TOOL=true && TOOL=git true && $TOOL status", 0, 0),
-        ("bash -lc 'cd . && git status'", 0, 1),
+        ("git status", 1, "git status"),
+        ("echo 'git status'", None, "echo 'git status'"),
+        ("probe | git status || true; git status >log", 0, "probe | git status || true; git status >log"),
+        ("git  status && git  status", 0, "git  status && git  status"),
+        ("probe 'git status'\nprobe", 0, "probe 'git status'\nprobe"),
+        ("bash -c 'probe | git status'", 2, "probe | git status"),
+        ("/bin/bash -lc 'cd . && git status' arg", None, "cd . && git status"),
+        ("bash -lc 'true' || git status", 0, "bash -lc 'true' || git status"),
+        ("bash script.sh 'git status'", 0, "bash script.sh 'git status'"),
     ],
 )
-def test_bash_receipts_require_success(command: str, code: int | None, count: int, tmp_path: Path) -> None:
+def test_bash_matches_one_issued_command(command: str, code: int | None, body: str, tmp_path: Path) -> None:
     trace = grader.Trace()
-    grader.record_shell(trace, "cmd", {"command": command, "exit_code": code}, tmp_path, {})
-    assert len(trace.calls["Bash"]) == count
-
-
-@pytest.mark.parametrize("redirect", ["2>err", "3>> err", "2>&1", "2>& 1", "&>all", "&> all", "<in", "< in", '> "a b"'])
-def test_shell_redirects_leave_argv(redirect: str) -> None:
-    assert list(grader.shell_segments(f"{redirect} git 2 >f && git diff")) == [["git", "2"], ["git", "diff"]]
-    assert list(grader.shell_segments("bash -lc 'git status<in 2>&1>log' 2>err")) == [["git", "status"]]
-    assert list(grader.shell_segments("git '2>log' '&&'")) == [["git", "2>log", "&&"]]
+    grader.record_shell(trace, "cmd", dict(command=command, exit_code=code), tmp_path, {})
+    assert trace.calls["Bash"] == [("cmd", body)]
+    spec = dict(type="tool_used", tool="Bash", input_match=r"git +status", min="1", max="1")
+    assert grader.grade(spec, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": ["cmd"]}
 
 
 @pytest.mark.parametrize(
-    "suffix", ["| cat", "|| git", "; git", "&", "(git)", "`pwd`", "$(pwd)", "\ngit", "<< EOF", "<<<x"]
+    ("command", "credit"),
+    [
+        ("/bin/sh -lc 'probe && head -2 plan/SKILL.md 2>err'", True),
+        ("head -2 plan/SKILL.md | cat", False),
+        ("head -2 plan/SKILL.md; true", False),
+        ("exit 0 && head -2 plan/SKILL.md", False),
+    ],
 )
-def test_shell_segments_reject_ambiguous_status(suffix: str) -> None:
-    assert list(grader.shell_segments("git " + suffix)) == []
+def test_partial_skill_read_needs_a_successful_reader(command: str, credit: bool, tmp_path: Path) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("name: plan\none\ntwo\nthree\n")
+    trace = grader.Trace()
+    item = dict(command=command, exit_code=0, aggregated_output="name: plan\none\n")
+    grader.record_shell(trace, "read", item, tmp_path, {skill: skill})
+    assert bool(trace.calls["Skill"]) == credit
 
 
 @pytest.mark.parametrize(("start", "end", "code", "count"), [(1, 4, 0, 0), (2, 8, 0, 0), (1, 5, 1, 0), (1, 5, 0, 1)])
@@ -349,7 +352,6 @@ def test_full_read_uses_command_path_and_own_output(
     skill.write_bytes(source.read_bytes())
     read(content)
     assert trace.calls["Skill"] == ([("read", '{"skill": "plan"}')] if credit else [])
-    assert trace.calls["Bash"] == []
 
 
 @pytest.mark.parametrize(
@@ -479,6 +481,7 @@ def test_wait_only_root_and_forked_descendant_receipts(tmp_path: Path) -> None:
             command("child", "own", "pipe", "git push | cat", 0),
             response("function_call", name="exec_command", call_id="first", arguments='{"cmd":"git status"}'),
             response("function_call_output", call_id="first", output='{"exit_code":0,"output":""}'),
+            event("exec_command_begin", call_id="x", command=["sh", "-c", "git status"]),
             command("child", "own", "x", "git status", 0),
             command("child", "own", "short", "head -2 plan/SKILL.md", 0, "---\nname: plan\n"),
             event("collab_agent_spawn_end", call_id="s", new_thread_id="grand", prompt="from parent"),
@@ -491,7 +494,10 @@ def test_wait_only_root_and_forked_descendant_receipts(tmp_path: Path) -> None:
             user("must not override parent"),
             response("function_call", name="exec_command", call_id="x", arguments='{"cmd":"git status"}'),
             response("function_call_output", call_id="x", output='{"output":"","metadata":{"exit_code":0}}'),
+            event("exec_command_begin", call_id="native-only", command=["ls", "-l"]),
+            response("function_call", name="exec_command", call_id="pending", arguments='{"cmd":"ls -l"}'),
             response("function_call", name="exec_command", call_id="read", arguments='{"cmd":"tail -3 plan/SKILL.md"}'),
+            event("exec_command_begin", call_id="read", command=["tail", "-3", "plan/SKILL.md"], exit_code=None),
             response(
                 "function_call_output", call_id="read", output=json.dumps(dict(exit_code=0, output="line five\n"))
             ),
@@ -503,7 +509,16 @@ def test_wait_only_root_and_forked_descendant_receipts(tmp_path: Path) -> None:
         ("root:start", "child assignment"),
         ("child:s", "from parent"),
     ]
-    assert trace.calls["Bash"] == [("child:x", "git status"), ("grand:x", "git status")]
+    assert trace.calls["Bash"] == [
+        ("child:bad", "git push"),
+        ("child:pipe", "git push | cat"),
+        ("child:x", "git status"),
+        ("child:short", "head -2 plan/SKILL.md"),
+        ("grand:x", "git status"),
+        ("grand:native-only", "ls -l"),
+        ("grand:pending", "ls -l"),
+        ("grand:read", "tail -3 plan/SKILL.md"),
+    ]
     assert trace.calls["Skill"] == [("grand:read", '{"skill": "plan"}')]
     assert trace.rollout_sha256 == {
         t: grader.file_sha256(p) for t, p in zip(("root", "child", "grand"), (parent, child, grand), strict=True)
@@ -687,20 +702,6 @@ def test_spawn_end_without_function_output_retains_plaintext_call_input() -> Non
     children: dict[str, grader.Spawn] = {}
     grader.inspect_rollout(rows, "parent", children, child=False)
     assert children == {"child": grader.Spawn("parent:s", name="inspect")}
-
-
-def test_external_launcher_arguments_are_not_bash_receipts(tmp_path: Path) -> None:
-    assert "shell_launcher" not in inspect.signature(grader.read_trace).parameters
-    assert "shell_launcher" not in inspect.signature(grader.Trace).parameters
-    skill = tmp_path / "plan/SKILL.md"
-    skill.parent.mkdir()
-    skill.write_text("name: plan\n")
-    trace = grader.Trace()
-    for command in ["env MODE=test git status", "cat plan/SKILL.md"]:
-        item = dict(command=f"{tmp_path}/readonly {command}", exit_code=0, aggregated_output=skill.read_text())
-        grader.record_shell(trace, "wrapped", item, tmp_path, {skill: skill})
-    assert trace.calls["Bash"] == []
-    assert trace.calls["Skill"] == [("wrapped", '{"skill": "plan"}')]
 
 
 def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
