@@ -31,9 +31,10 @@ script finds none. In a process the runner also gives a run folder, a step numbe
    add `--usage`, `--storage`, `--queries`, `--runs` or `--jobs` for files outside the repository.
    Read `inputs` first: which file and column fed each field, and what was not found. A missing input
    is said in the record, never guessed.
-3. Check the sum: `adds_up.equals_compute_total` must be true, and compute plus storage must equal
-   `totals.total_eur`. If the export carries its own total, compare. Every money figure in the record
-   is one the script printed, or a product of them with its formula shown (cost a run × runs saved).
+3. For a supplied billing cycle, take the bill and its `period.from` and `period.to` from step 2 on the full
+   export, even across calendar month-end. Require `adds_up.equals_compute_total` and check that compute plus
+   storage for those dates equals `totals.total_eur`. Compare with the export's own total when present. Label
+   any requested calendar subtotal with its dates and coverage. Show the formula for derived figures.
 4. Confirm each candidate by reading, never from the script alone:
    - an unread table: the SQL that creates it and its comments, a search of the repository for its
      name (an export, a notebook, a BI file reads outside the query log), when it was made;
@@ -77,7 +78,9 @@ fields, never in a block:
   numbers, and the fix with its saving a month and the formula; `fact` when proved from the records, `guess` when
   not;
 - `open`: every sign-off still needed, naming whose;
-- `verdict`: in one or two sentences how much can be cut and which item is biggest;
+- `verdict`: for the run summary and reply, give the bill's dates, currency, reconciled `totals.total_eur` and
+  how much can be saved. List the supported cuts from `findings`, largest saving first. For each give the action,
+  its spend over the billed period, the estimated monthly saving (or known bound) and who decides from `open`.
 - `facts`: `scope` (the repository at its commit, the period), the totals the script printed (compute, storage,
   total, savings a month), `costs` (a line per cluster and storage with `item`, `monthly`, `currency`, `as_of` and
   `source`) and `assumptions`;

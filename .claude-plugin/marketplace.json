@@ -33,7 +33,7 @@
       "name": "data-engineer",
       "source": "./plugins/data-engineer",
       "description": "Seven skills for data engineers: source-profile, source-contract, pipeline-incident, data-quality, data-cost, data-migration and data-product.",
-      "version": "0.1.15"
+      "version": "0.1.16"
     },
     {
       "name": "software-architect",

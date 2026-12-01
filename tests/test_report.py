@@ -487,6 +487,16 @@ def test_a_platform_month_run_reports_its_three_records_with_a_page(tmp_path: Pa
 
 
 @pytest.mark.parametrize(
+    ("skill", "fields"),
+    [("data-cost", {"totals.total_eur", "findings", "open"}), ("data-quality", {"facts.tables", "freshness"})],
+)
+def test_monthly_review_sources_are_in_the_step_verdict_template(skill: str, fields: set[str]) -> None:
+    template = (ROOT / "plugins/data-engineer/skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+    verdict = template.split("\n- `verdict`:", 1)[1].split("\n- ", 1)[0]
+    assert fields <= set(re.findall(r"`([\w.]+)`", verdict))
+
+
+@pytest.mark.parametrize(
     ("family", "second", "text"),
     [
         ("execution", "Changes", "No step changed a file."),
