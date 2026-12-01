@@ -39,8 +39,10 @@ number and the records to read.
 5. Name the areas: AI, data, software and cloud, each needed when one of its specialists is, with the
    specialists it brings in and the reason. The planner drafts the process from them.
 6. Order the needed ones as routing.md says, and say which earlier record each one needs.
-7. Write the shared facts every specialist must start from: regions and data rules, budget, team, deadlines,
-   assumptions. One wording, used in every call, so `solution-blueprint` can join the results.
+7. Record every functional and non-functional requirement the person stated. Keep quantities, scope and conditions
+   intact. Carry shared facts and assumptions in the same wording across calls, and include each requirement
+   in the calls of the specialists whose decisions it constrains.
+   If no specialist can settle it, name the requirement and who can settle it in `open`.
 8. Write the exact calls to run next, one per needed specialist, in order: the plugin and skill name, the brief,
    and the shared facts that specialist must use. Nothing is run here: alone, the user runs them or plans the
    whole solution with `/workflows:plan`, which reads this record; in a process, the runner runs them.
@@ -75,8 +77,10 @@ Next calls (code block, the exact calls in order). The rest goes in the record's
 - `findings`: what contradicts itself inside the brief (two budgets, a rule a goal breaks), each with its line,
   `{"document": "<brief>", "line": N}`, `fact`; empty when there is none;
 - `decisions`: empty: who runs is in `facts`, and what each specialist decides is theirs;
-- `verdict`: who runs and why, in two sentences;
-- `facts`: `scope`, `regions`, `data` (each with its `rule`), `budget` (`monthly`, `currency`, `source`; left out
+- `verdict`: name the needed areas from `facts.areas` and their specialists, with the reason for the handoff.
+  This is the solution-brief entry in the run's summary and reply;
+- `facts`: `requirements` (each with its `text` and `source`, the brief's line or the person's words),
+  `scope`, `regions`, `data` (each with its `rule`), `budget` (`monthly`, `currency`, `source`; left out
   when the brief states none), `specialists` (the needed skill names in order), `areas` (one per area: `area` ai,
   data, software or cloud, `needed`, `skills`, `why`) and `assumptions`, in the wording of the calls: the keys
   `solution-blueprint` joins and the planner reads;
