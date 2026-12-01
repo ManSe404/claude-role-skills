@@ -203,7 +203,9 @@ def test_a_step_reads_its_times_from_the_clock_and_the_report_takes_the_summary_
     step = prompt(out, "02 code-audit")
     assert "`date -Iseconds` when you start" in step and "never work a time out" in step.lower()
     report = prompt(out, "report")
-    assert "digest.changes" in report and "record path" in report
+    for instruction in (prompt(out, "prepare"), prompt(out, "status after 01"), report):
+        assert "short answer to the ask from the records" in instruction
+        assert "reply field from run_folder.py status in full, word for word" in instruction
     assert f"report.py {prep['folder']} --summary - <<'END_OF_SUMMARY'" in report
     assert f"--summary {prep['folder']}/summary.md" not in report and "Write summary.md" not in report
     assert "Never write summary.md or any other file with the Write tool" in report
@@ -292,16 +294,19 @@ def test_a_blocked_step_goes_back_to_the_planner(tmp_path: Path) -> None:
     prep = prepared(tmp_path)
     responses = happy(tmp_path, prep)
     responses["status after 01"] = status(("01", "codebase-map"), state="blocked")
-    responses["send back"] = {
+    handoff = {
         "blocker": "Step 01: the palette index is missing.",
         "publication": "Pushed: no. Pull request opened: no. Merged: no.",
         "next": f"/workflows:plan {prep['folder']}",
         "decision": "Approve the planner's follow-up run?",
     }
+    summary = "Restore the palette index.\n\nBlocked: Step 01: the palette index is missing."
+    responses["send back"] = {"handoff": handoff, "summary": summary}
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "01 codebase-map", "status after 01", "send back"]
     assert out["result"]["status"] == "blocked"
-    assert responses["send back"].items() <= out["result"].items()
+    assert handoff.items() <= out["result"].items()
+    assert out["result"]["summary"] == summary
     assert "--status blocked" in prompt(out, "send back")
 
 
@@ -519,10 +524,17 @@ def test_after_the_merge_yes_the_pull_request_is_opened_and_its_address_recorded
     assert out["result"]["publication"] == receipt["publication"]
 
     recorded[1]["pull_request"] = ""
-    responses["publish"] = {"status": "failed", "pull_requests": [], "summary": "git push: rejected."}
+    run_summary = "Check the remote.\n\nPushed: unverified. Pull request opened: unverified. Merged: unverified."
+    responses["publish"] = {
+        "status": "failed",
+        "pull_requests": [],
+        "summary": "git push: rejected.",
+        "run_summary": run_summary,
+    }
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "publish"] and out["result"]["status"] == "stopped"
     assert "rejected" in out["result"]["why"]
+    assert out["result"]["summary"] == run_summary
     assert out["result"]["publication"] == "Pushed: unverified. Pull request opened: unverified. Merged: unverified."
 
 

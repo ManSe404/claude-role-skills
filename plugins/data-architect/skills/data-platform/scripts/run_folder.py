@@ -47,8 +47,9 @@ same process started in the same minute gets -2 after it, a third -3.
   run running again. Refused when the run has no plan, is closed, or the point has no pending approval.
 - status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
   still blocked or waiting for approval, the plan's pending approvals (each with the step it follows and whether that
-  step is in, so it is due), the open items and the cost totals, each record checked again. The reply digest gives
-  each step's verdict, record path, high findings and open items, the pending approval notes and what the run wrote.
+  step is in, so it is due), the open items and the cost totals, each record checked again. The Markdown reply renders
+  the digest (step verdicts and paths, high findings, open items, due approval notes and changes) and the handoff
+  (publication and, on a block, the return to the planner). Both are also available as structured fields.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added.
 - list: the runs of a repository, newest first.
@@ -645,6 +646,42 @@ def _handoff(
     return result
 
 
+def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
+    """Render the checked facts once so each runner can pass on the same complete account."""
+    rows = []
+    findings = []
+    items: list[str] = []
+    for step in digest["steps"]:
+        cells = (
+            re.sub(r"\r\n?|\n", " ", step[k]).replace("|", r"\|")
+            for k in ("step", "skill", "status", "verdict", "record")
+        )
+        rows.append("| " + " | ".join(cells) + " |")
+        label = f"Step {step['step']} ({step['skill']})"
+        for finding in step["high"]:
+            where = finding["where"]
+            place = where.get("file", where.get("document"))
+            if "line" in where:
+                place = f"{place}:{where['line']}"
+            title = finding["title"].removesuffix(".")
+            findings.append(f"- {label}: {title}. {finding['evidence']} ({place})")
+        items.extend(f"- {label}: {item}" for item in step["open"])
+
+    paragraphs = []
+    if rows:
+        paragraphs.append(
+            "\n".join(["| Step | Skill | Status | Verdict | Record |", "| --- | --- | --- | --- | --- |", *rows])
+        )
+    approvals = [f"- {a['point']}: {a['note']}" for a in digest["approvals"] if a["due"]]
+    for heading, bullets in (("High findings", findings), ("Open", items), ("Waiting for your approval", approvals)):
+        if bullets:
+            paragraphs.append(f"### {heading}\n\n" + "\n".join(bullets))
+    paragraphs.extend([digest["changes"], handoff["publication"]])
+    if "blocker" in handoff:
+        paragraphs.extend([f"Blocked: {handoff['blocker']}", f"Next: `{handoff['next']}`", handoff["decision"]])
+    return "\n\n".join(paragraphs)
+
+
 def run_status(folder: Path, check: Check) -> dict[str, Any]:
     """Where the run stands, from its records, each checked again."""
     path = folder / RUN_FILE
@@ -691,6 +728,8 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
     names = {name for name in registered if isinstance(name, str)} if isinstance(registered, list) else set()
     complete = not problems and names <= {name for name, _, _ in good}
     approvals = pending_approvals(plan, done_steps)
+    digest = _digest(good, approvals, complete)
+    handoff = _handoff(folder, run, good, waiting, names, complete)
     return {
         "ok": not problems,
         "run": run.get("run", folder.name),
@@ -708,8 +747,9 @@ def run_status(folder: Path, check: Check) -> dict[str, Any]:
         "next": {**last[2]["next"], "from": last[0]} if last and "next" in last[2] else None,
         "remaining": [s for s in plan["steps"] if s["step"] not in done_steps] if plan else [],
         "waiting": waiting,
-        "handoff": _handoff(folder, run, good, waiting, names, complete),
-        "digest": _digest(good, approvals, complete),
+        "handoff": handoff,
+        "digest": digest,
+        "reply": _reply(digest, handoff),
         "approvals": approvals,
         "open": [{"file": f, "item": item} for f, _, d in good for item in d["open"]],
         "cost": cost,

@@ -19,14 +19,14 @@ template; a run of it goes from a plan the person approves to one report.
 | Mission | way 3: `mission_from_plan.py write <run folder>` (in the `run` skill) turns the approved plan into a Mission Control mission, `mission.toml` in the run folder, whose criteria (each step's record, each approval the person gives during the run, each gate command, each verdict gate, the report) Mission Control runs outside the session once the run has ended (for a plan that changes code, in a clone the run's branch is fetched into after the start), with a run branch only for a plan with an executor step, so "done" is decided there; for unattended runs | `shared/mission_from_plan.py` |
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
 
-On completion and at every stop, the reply gives one line per recorded step with its skill, status, verdict and
-record path. Each high finding keeps its evidence and location, and open items stay with the step that raised them.
-At an approval, the reply gives the concrete results the approval note asks the person to review. It identifies the
-runner's writes in the run folder and any executor work on the run's branch in its worktree.
-The runner also reports whether it pushed, opened a pull request (with its URL) and merged.
-It names any outstanding merge approval and marks outcomes the records cannot establish as `unverified`. A blocked
-run names the step and reason, gives `/workflows:plan` with that run folder, and asks whether to approve the
-follow-up run once the planner proposes it.
+On completion and at every stop, the runner answers the ask briefly from the records, including its recommendation
+and the answer to each item of a due approval note. It follows that answer with the full Markdown `reply` from
+`run_folder.py status`, word for word, translating only when the ask is in another language (Serbian in Latin script).
+The table gives each recorded step's skill, status, full verdict and record path. High findings keep their evidence
+and location, open items name their step, and each due approval keeps its note. The reply names changes and reports
+whether the runner pushed, opened a pull request (with its URL) or merged. It includes any outstanding merge approval
+and marks outcomes the records cannot establish as `unverified`. On a block it gives the reason and the command for
+the planner, who proposes a follow-up run that waits for the person's yes. The report keeps the same summary.
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,

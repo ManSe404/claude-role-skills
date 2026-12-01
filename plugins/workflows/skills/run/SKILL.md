@@ -77,9 +77,10 @@ the current repository, from `run_folder.py list <repo>`.
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
    unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
-9. On every exit, read the `digest` of `run_folder.py status <folder>` and build the summary from it: one line per
-   step (number, skill, status, verdict, record path), each high finding with its evidence and place, each open item
-   under its step; read the record a line cites for names, errors, places and measurements with their basis.
+9. On every exit, answer the ask briefly from the records: the recommendation and, at an approval stop, the answer
+   to each item in its note. Then copy `reply` from `run_folder.py status <folder>` in full, word for word: never
+   shorten, merge, reorder or reword a line; translate only when the ask is in another language (Serbian in Latin
+   script).
 10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
     otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
@@ -90,11 +91,9 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-The summary and recommendation, report paths and note line, "Needs a record" with page paths, steps not run and why;
-no own page (ADR 0022). At an approval stop, answer each item of its note from its record. On every exit give
-`digest.changes`, what the run left to whom and the full `handoff` in the ask's language (Serbian in Latin script), or
-the saved status if reading it fails. Push, pull request or merge with no record is “unverified”; name a pending merge
-approval. A block: step, reason, `/workflows:plan <actual folder>`, the person's call on the follow-up run.
+The short answer, then the full `reply` from status as in step 9; the same text goes to `report.py --summary`. Use
+the saved status if reading fails. A push, pull request or merge with no record is “unverified”. Give report paths and
+the note line, "Needs a record" with page paths, and steps not run and why. No own page (ADR 0022).
 
 ## Reads
 
