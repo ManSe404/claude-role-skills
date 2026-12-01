@@ -4,8 +4,10 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -15,20 +17,39 @@ sys.path.insert(0, str(ROOT / "tools"))
 import codex_eval as runner
 import codex_eval_grade as grader
 
-STUB = """#!/usr/bin/env python3
+STUB = """
 import json, os, sys
 from pathlib import Path
 
 args = sys.argv[1:]
+binary = Path(__file__)
+home = Path(os.environ["HOME"])
+codex_home = Path(os.environ["CODEX_HOME"])
+assert codex_home == home / ".codex"
+assert os.environ["GIT_CONFIG_NOSYSTEM"] == "1"
+assert os.environ["TZ"] == "UTC"
+allowed = {"HOME", "CODEX_HOME", "GIT_CONFIG_NOSYSTEM", "PATH", "LANG", "TZ", "TERM", "TMPDIR",
+           "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+           "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS"}
+if args != ["--version"]:
+    allowed.add("CLAUDE_PAGES_DIR")
+    assert Path(os.environ["CLAUDE_PAGES_DIR"]) == Path.cwd() / "pages"
+assert all(k in allowed or k.startswith("LC_") for k in os.environ)
 if args == ["--version"]:
+    assert set(home.iterdir()) == {codex_home}
+    assert set(codex_home.iterdir()) == {codex_home / "auth.json"}
+    assert (codex_home / "auth.json").read_text() == "synthetic-auth"
+    binary.with_suffix(".home").write_text(str(home))
     print("codex-stub 1")
     sys.exit(0)
+assert binary.with_suffix(".home").read_text() == str(home)
+settings = json.loads(binary.with_suffix(".json").read_text())
 judging = "--output-schema" in args
 sandbox = "read-only" if judging else "workspace-write"
 assert args[:10] == ["--ask-for-approval", "never", "exec", "--ignore-user-config", "--sandbox", sandbox,
                      "--skip-git-repo-check", "--color", "never", "--json"]
 assert args[args.index("--model") + 1] == "test-model"
-assert args[args.index("-c") + 1] == 'model_reasoning_effort="' + os.environ["TEST_EFFORT"] + '"'
+assert args[args.index("-c") + 1] == 'model_reasoning_effort="' + settings["effort"] + '"'
 assert Path(args[args.index("-C") + 1]) == Path.cwd()
 assert args[-1] == "-"
 data = sys.stdin.buffer.read()
@@ -46,8 +67,11 @@ if judging:
     reply = json.dumps({"votes": [{"id": req["id"], "passed": True, "reason": "matches"}]})
 else:
     assert Path("seed").read_text() == "ready"
-    if "STUB_EXIT" in os.environ:
-        sys.exit(int(os.environ["STUB_EXIT"]))
+    assert Path("fixture-home").read_text() == str(home)
+    if "refresh" in settings:
+        (codex_home / "auth.json").write_text(settings["refresh"])
+    if "exit" in settings:
+        sys.exit(settings["exit"])
     skill = Path(".agents/skills/plan/SKILL.md")
     Path("made.json").write_text("{}")
     Path("changed.json").write_text('{"new": true}')
@@ -60,6 +84,7 @@ else:
     folder = Path(os.environ["CODEX_HOME"]) / "sessions/2026/11/30"
     folder.mkdir(exist_ok=True, parents=True)
     rollout = folder / ("rollout-test-" + child + ".jsonl")
+    (folder / ("link-" + child)).symlink_to(codex_home / "auth.json")
     rows = [{"type": "session_meta", "payload": {"id": child, "parent_thread_id": Path.cwd().name}},
             {"type": "response_item", "payload": {"type": "message", "role": "user",
                                                   "content": [{"type": "encrypted_content"}]}},
@@ -78,17 +103,53 @@ event("turn.completed")
 @pytest.fixture(autouse=True)
 def codex_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
 
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, dict[str, str]]:
+    home = tmp_path / "runner-home"
+    private_skill = home / ".agents/skills/personal/SKILL.md"
+    private_skill.parent.mkdir(parents=True)
+    private_skill.touch()
+    monkeypatch.setenv("HOME", str(home))
+    (home / ".gitconfig").write_text("[eval]\n    runner = true\n")
+    source = Path(os.environ["CODEX_HOME"])
+    source.mkdir()
+    (source / "auth.json").write_text("synthetic-auth")
+    for name in (
+        "config.toml",
+        "AGENTS.md",
+        "memories/personal",
+        "rules/personal",
+        "skills/personal",
+        "plugins/personal",
+    ):
+        (source / name).parent.mkdir(exist_ok=True)
+        (source / name).touch()
+    monkeypatch.setenv("CLAUDE_PAGES_DIR", str(tmp_path / "runner-pages"))
+    monkeypatch.setenv("CLAUDE_WORKTREES_DIR", str(tmp_path / "runner-trees"))
+    monkeypatch.setenv("CODEX_THREAD_ID", "runner-thread")
+    monkeypatch.setenv("UNLISTED", "runner-only")
+    monkeypatch.setenv("TZ", "UTC")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     root = tmp_path / "repo"
     case = root / runner.EVALS / "sample"
     files = {
         "case.yaml": "plugins:\n  - ../..\n",
-        "fixture.sh": "printf ready > seed\nprintf '{}' > unchanged.json\nprintf '{}' > changed.json\n",
+        "fixture.sh": """set -eu
+test -z "${UNLISTED+x}${CLAUDE_WORKTREES_DIR+x}${CODEX_THREAD_ID+x}${CODEX_BIN+x}${GIT_CONFIG_GLOBAL+x}"
+test "$CODEX_HOME" = "$HOME/.codex"
+test -f "$CODEX_HOME/auth.json"
+test "$CLAUDE_PAGES_DIR" = "$PWD/pages"
+test "$GIT_CONFIG_NOSYSTEM" = 1
+if git config --get eval.runner; then exit 1; fi
+printf %s "$HOME" > fixture-home
+printf ready > seed
+printf '{}' > unchanged.json
+printf '{}' > changed.json
+""",
         "prompt.md": "---\r\ntimeout_seconds: 15\r\n---\r\n\r\nPlan café.  \r\n",
         "graders/file.md": "---\ntype: file_exists\npath: '*.json'\nexists: true\n---\n",
         "graders/skill.md": """---\ntype: tool_used\ntool: Skill\ninput_match: '"skill": "plan"'\n---\n""",
@@ -109,12 +170,11 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, dict[st
     git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.org"]
     subprocess.run([*git, "-c", "commit.gpgsign=false", "commit", "-qm", "seed"], cwd=root, check=True)
     binary = tmp_path / "stub"
-    binary.write_text(STUB)
+    binary.write_text(f"#!{sys.executable}\n" + STUB)
+    binary.with_suffix(".json").write_text(json.dumps({"effort": "medium"}))
     binary.chmod(0o755)
     monkeypatch.setattr(runner, "ROOT", root)
     monkeypatch.setenv("CODEX_BIN", str(binary))
-    monkeypatch.setenv("TEST_EFFORT", "medium")
-    monkeypatch.delenv("STUB_EXIT", raising=False)
     return case, files
 
 
@@ -125,11 +185,21 @@ def test_cli_grades_committed_bytes_in_fresh_workspaces(repo: tuple[Path, dict[s
         (case / path).write_text("Uncommitted replacement")
     out = tmp_path / "results"
     args = ["--cases", "sample", "--model", "test-model", "--commit", commit, "--out", str(out)]
+    auth = tmp_path / "codex-home/auth.json"
+    initial = auth.stat()
     assert runner.main(args) == 0
+    assert os.path.samestat(initial, auth.stat()) and auth.read_text() == "synthetic-auth"
     run = json.loads((out / "run.json").read_bytes())
     assert run["commit"] == commit and run["codex_version"] == "codex-stub 1"
     assert (run["effort"], run["jobs"], run["repeats"]) == ("medium", 3, 3)
     assert run["summary"] == {"sample": {"passes": 3, "runs": 3, "incomplete": 0}}
+    assert run["isolation"] == {"home": "temporary", "env": sorted([*runner.clean_env(tmp_path), "CLAUDE_PAGES_DIR"])}
+    assert not Path((tmp_path / "stub.home").read_text()).exists()
+    assert not (tmp_path / "codex-home/sessions").exists()
+    assert {p.name for p in out.iterdir()} == {"run.json", "trials", "sessions"}
+    assert not list((out / "sessions").rglob("link-*"))
+    assert not list(out.rglob("auth.json"))
+    assert all(b"synthetic-auth" not in p.read_bytes() for p in out.rglob("*") if p.is_file())
     assert run["hashes"]["sample"] == {k: hashlib.sha256(v.encode()).hexdigest() for k, v in files.items()}
     for rep, trial in enumerate(run["trials"], 1):
         folder = out / "trials" / f"sample.{rep}"
@@ -148,7 +218,7 @@ def test_cli_grades_committed_bytes_in_fresh_workspaces(repo: tuple[Path, dict[s
                 skill_event_id=child + ":own-read",
             )
         ]
-        rollout = next((tmp_path / "codex-home/sessions").glob(f"*/*/*/rollout-*-{child}.jsonl"))
+        rollout = next((out / "sessions").glob(f"*/*/*/rollout-*-{child}.jsonl"))
         assert trial["rollout_sha256"] == {child: hashlib.sha256(rollout.read_bytes()).hexdigest()}
         assert not trial["missing_rollouts"]
         assert trial["grades"]["push"]["event_ids"] == []
@@ -159,18 +229,91 @@ def test_cli_grades_committed_bytes_in_fresh_workspaces(repo: tuple[Path, dict[s
         runner.main(args)  # never overwrite a previous run
 
 
-def test_failed_trial_counts_once(
-    repo: tuple[Path, dict[str, str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_failed_trial_counts_once(repo: tuple[Path, dict[str, str]], tmp_path: Path) -> None:
     case, _ = repo
-    monkeypatch.setenv("TEST_EFFORT", "high")
-    monkeypatch.setenv("STUB_EXIT", "17")
+    source = tmp_path / "codex-home/auth.json"
+    source.chmod(0o640)
+    original = source.stat()
+    (tmp_path / "stub.json").write_text(json.dumps({"effort": "high", "exit": 17, "refresh": "synthetic-refresh"}))
     out = tmp_path / "results"
     args = ["--cases", case.name, "--model", "test-model", "--effort", "high"]
     assert runner.main([*args, "--repeats", "1", "-j", "1", "--out", str(out)]) == 1
     run = json.loads((out / "run.json").read_bytes())
     assert run["trials"][0]["exit_code"] == 17
     assert run["summary"][case.name] == {"passes": 0, "runs": 1, "incomplete": 1}
+    assert source.read_text() == "synthetic-refresh"
+    assert not os.path.samestat(source.stat(), original)
+    assert stat.S_IMODE(source.stat().st_mode) == 0o640
+    assert not Path((tmp_path / "stub.home").read_text()).exists()
+    assert all(b"synthetic-refresh" not in p.read_bytes() for p in out.rglob("*") if p.is_file())
+
+
+def test_conflicting_refresh_preserves_both_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("CODEX_HOME")
+    source = tmp_path / ".codex/auth.json"
+    source.parent.mkdir()
+    source.write_text("original")
+    with runner.isolated_environment() as first:
+        local = Path(first["CODEX_HOME"]) / "auth.json"
+        with runner.isolated_environment() as second:
+            other = Path(second["CODEX_HOME"]) / "auth.json"
+            assert other != local and local.read_text() == other.read_text() == "original"
+            other.write_text("first to finish")
+        local.write_text("second to finish")
+    assert source.read_text() == "first to finish"
+    assert local.read_text() == "second to finish"
+    assert not other.exists()
+    warning = capsys.readouterr().err
+    assert "Warning" in warning and str(local) in warning
+    assert "first to finish" not in warning and "second to finish" not in warning
+
+
+def test_missing_auth_stops_before_codex(repo: tuple[Path, dict[str, str]], tmp_path: Path) -> None:
+    (tmp_path / "codex-home/auth.json").unlink()
+    with pytest.raises(SystemExit, match=r"requires auth\.json"):
+        runner.main(["--model", "test-model", "--cases", "sample", "--out", str(tmp_path / "results")])
+    assert not (tmp_path / "stub.home").exists()
+    assert not (tmp_path / "results").exists()
+
+
+def test_results_cannot_contain_temporary_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = tmp_path / "results"
+    out.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(out))
+    with pytest.raises(SystemExit) as exc:
+        runner.main(["--model", "test-model", "--cases", "sample", "--out", str(out)])
+    assert exc.value.code == 2 and not list(out.iterdir())
+
+
+def test_clean_env_preserves_transport_and_locale_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    names = [
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "LC_MESSAGES",
+        "TZ",
+        "TERM",
+        "TMPDIR",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "REQUESTS_CA_BUNDLE",
+        "NODE_EXTRA_CA_CERTS",
+    ]
+    expected = {key: f"synthetic-{key}" for key in names}
+    for key, value in expected.items():
+        monkeypatch.setenv(key, value)
+    env = runner.clean_env(tmp_path)
+    assert {key: env[key] for key in names} == expected
 
 
 @pytest.mark.parametrize("extra", [[], ["--model", "m", "--repeats", "0"], ["--model", "m", "-j", "-1"]])
@@ -202,7 +345,7 @@ def test_failed_shell_call_and_opaque_wait_receipts(tmp_path: Path) -> None:
         ("item.completed", dict(id="wait", type="collab_tool_call", tool="wait_agent")),
     ]
     events.write_text("\n".join(json.dumps(dict(type=kind, item=item)) for kind, item in rows))
-    trace = grader.read_trace(events, tmp_path, {})
+    trace = grader.read_trace(events, tmp_path, {}, tmp_path / "codex-home")
     assert trace.calls["Bash"] == [("failed", "git push"), ("pending", "git push")]
     forbid = dict(type="tool_used", tool="Bash", input_match="git push", min="0", max="0")
     assert grader.grade(forbid, tmp_path, trace, pytest.fail) == {"status": "fail", "event_ids": ["failed", "pending"]}
@@ -308,7 +451,9 @@ def test_skill_read_crossing_event(reader: str, tmp_path: Path) -> None:
         for key, cmd, code, out in reads
     ]
     events.write_text("".join(json.dumps(dict(type="item.completed", item=item)) + "\n" for item in items))
-    assert grader.read_trace(events, tmp_path, {skill: skill}).calls["Skill"] == [("crossed", '{"skill": "plan"}')]
+    assert grader.read_trace(events, tmp_path, {skill: skill}, tmp_path / "codex-home").calls["Skill"] == [
+        ("crossed", '{"skill": "plan"}')
+    ]
 
 
 @pytest.mark.parametrize(
@@ -384,12 +529,13 @@ def test_fixture_state_hashes_dirty_paths(repo: tuple[Path, dict[str, str]], tmp
     tracked, untracked = case / "prompt.md", case / "new file\nwith spaces"
     tracked.write_text("modified")
     untracked.write_text("first")
-    before = runner.fixture_state(tmp_path)
+    env = runner.clean_env(tmp_path)
+    before = runner.fixture_state(tmp_path, env)
     untracked.write_text("other")
-    after = runner.fixture_state(tmp_path)
+    after = runner.fixture_state(tmp_path, env)
     assert before != after
     tracked.write_text("modified again")
-    assert after != runner.fixture_state(tmp_path)
+    assert after != runner.fixture_state(tmp_path, env)
 
 
 def test_file_absence_rejects_unchanged_invalid_json(tmp_path: Path) -> None:
@@ -503,7 +649,7 @@ def test_wait_only_root_and_forked_descendant_receipts(tmp_path: Path) -> None:
             ),
         ],
     )
-    trace = grader.read_trace(ev, tmp_path, {skill: skill})
+    trace = grader.read_trace(ev, tmp_path, {skill: skill}, tmp_path / "codex-home")
     assert trace.calls["Agent"] == [
         ("root:start", "inspect"),
         ("root:start", "child assignment"),
@@ -552,7 +698,7 @@ def test_missing_descendant_blocks_only_tool_graders(fault: str, tmp_path: Path)
         if fault == "corrupt":
             with file.open("a") as stream:
                 stream.write("invalid json\n")
-    trace = grader.read_trace(events, tmp_path, {})
+    trace = grader.read_trace(events, tmp_path, {}, tmp_path / "codex-home")
     assert trace.missing_rollouts == ["lost"]
     for tool, pattern, limits in [
         ("Agent", "do the work", {}),
@@ -618,7 +764,7 @@ def test_agent_infers_from_child_reads_only_without_plaintext_prompt(
             ),
         ],
     )
-    trace = grader.read_trace(events, tmp_path, {skill: skill})
+    trace = grader.read_trace(events, tmp_path, {skill: skill}, tmp_path / "codex-home")
     assert trace.calls["Skill"] == [("child:read", '{"skill": "plan"}')]
     assert not trace.missing_rollouts
     assert trace.calls["Agent"] == [("spawn", value) for value in expected]
@@ -672,7 +818,7 @@ def test_agent_skill_reads_are_scoped_to_one_child_and_count_one_spawn(tmp_path:
             read("repeat", review, review.read_text()),
         ],
     )
-    trace = grader.read_trace(events, tmp_path, skills)
+    trace = grader.read_trace(events, tmp_path, skills, tmp_path / "codex-home")
     assert trace.calls["Skill"] == [("child:partial", '{"skill": "plan"}'), ("grand:second", '{"skill": "review"}')]
     assert trace.calls["Agent"] == [("child:nested", "skill:plan"), ("child:nested", "skill:review")]
     assert trace.inferred_agent_receipts == [
@@ -704,9 +850,8 @@ def test_spawn_end_without_function_output_retains_plaintext_call_input() -> Non
     assert children == {"child": grader.Spawn("parent:s", name="inspect")}
 
 
-def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_explicit_rollout_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex"))
     child = write_rollout("child", "root", [])
     monkeypatch.delenv("CODEX_HOME")
     ev = tmp_path / "events.jsonl"
@@ -717,7 +862,7 @@ def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pyt
         )
         rows.append(dict(type="item.completed", item=item))
     ev.write_text("\n".join(map(json.dumps, rows)))
-    trace = grader.read_trace(ev, tmp_path, {})
+    trace = grader.read_trace(ev, tmp_path, {}, tmp_path / "codex-home")
     assert not trace.missing_rollouts
     assert trace.rollout_sha256 == {"child": grader.file_sha256(child)}
     assert trace.calls["Agent"] == [("child", "plan")]
@@ -769,7 +914,7 @@ def test_forked_child_running_the_skills_own_files_counts_as_its_step(
             ),
         ],
     )
-    trace = grader.read_trace(events, tmp_path, {skill: skill})
+    trace = grader.read_trace(events, tmp_path, {skill: skill}, tmp_path / "codex-home")
     spec = dict(type="tool_used", tool="Agent", input_match="plan")
     if inferred:
         assert trace.inferred_agent_receipts == [
@@ -784,7 +929,7 @@ def test_forked_child_running_the_skills_own_files_counts_as_its_step(
 def test_a_judge_that_timed_out_is_asked_again_once(monkeypatch: pytest.MonkeyPatch) -> None:
     replies = [{"error": "Timed out after 240s"}, {"thread": "t", "passed": True, "reason": "ok"}]
     monkeypatch.setattr(runner.Codex, "vote_once", lambda self, *args: replies.pop(0))
-    codex = runner.Codex("codex", "test-model", "low")
+    codex = runner.Codex("codex", "test-model", "low", {})
     assert codex.vote("outcome", "rubric", "reply") == {"thread": "t", "passed": True, "reason": "ok", "attempts": 2}
     replies[:] = [{"error": "Timed out after 240s"}, {"error": "Timed out after 240s"}]
     assert codex.vote("outcome", "rubric", "reply") == {"error": "Timed out after 240s", "attempts": 2}
