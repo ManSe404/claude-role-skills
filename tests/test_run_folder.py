@@ -26,12 +26,18 @@ SETTINGS = json.loads((EXAMPLE / "run.json").read_text(encoding="utf-8"))["profi
 NOW = datetime.datetime(2026, 11, 29, 10, 15, 7, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
 
 
-def cli(pages: Path, *args: str, cwd: Path | None = None, script: Path = SCRIPT) -> tuple[int, Any]:
-    """Run the script as a skill does, with pages as CLAUDE_PAGES_DIR; (exit code, parsed stdout or stderr)."""
+def run_cli(
+    pages: Path, *args: str, cwd: Path | None = None, script: Path = SCRIPT
+) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "CLAUDE_PAGES_DIR": str(pages)}
-    proc = subprocess.run(
+    return subprocess.run(
         [sys.executable, str(script), *args], capture_output=True, text=True, check=False, timeout=60, env=env, cwd=cwd
     )
+
+
+def cli(pages: Path, *args: str, cwd: Path | None = None, script: Path = SCRIPT) -> tuple[int, Any]:
+    """Run the script as a skill does, with pages as CLAUDE_PAGES_DIR; (exit code, parsed stdout or stderr)."""
+    proc = run_cli(pages, *args, cwd=cwd, script=script)
     return proc.returncode, json.loads(proc.stdout) if proc.stdout else proc.stderr
 
 
@@ -113,6 +119,8 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
     code, out = cli(pages, "status", str(folder))
     assert code == 0 and out["ok"] and out["problems"] == []
     assert (out["run"], out["status"], out["level"]) == (run_id, "blocked", "architecture")
+    reply = run_cli(pages, "reply", str(folder))
+    assert (reply.returncode, reply.stdout) == (0, out["reply"] + "\n")
     assert [r["file"] for r in out["records"]] == run["records"]
     assert out["last"] == {"file": "02-code-audit.json", "step": "02", "skill": "code-audit", "status": "blocked"}
     assert out["next"] == {**AUDIT["next"], "from": "02-code-audit.json"}
@@ -614,11 +622,25 @@ def test_a_folder_without_run_json_exits_2(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------- status and list
 
 
+@pytest.mark.parametrize("missing", [True, False], ids=["missing-folder", "unreadable-run-json"])
+def test_reply_refuses_the_same_folder_as_status(tmp_path: Path, missing: bool) -> None:
+    folder = tmp_path / "run"
+    if not missing:
+        folder.mkdir()
+        (folder / "run.json").write_text("{", encoding="utf-8")
+    code, error = cli(tmp_path, "status", str(folder))
+    assert code == 2
+    reply = run_cli(tmp_path, "reply", str(folder))
+    assert (reply.returncode, reply.stdout, reply.stderr) == (code, "", error)
+
+
 def test_reply_without_records_has_no_empty_sections(tmp_path: Path) -> None:
     folder = new(tmp_path)
     code, status = cli(tmp_path, "status", str(folder))
     assert code == 0
     assert status["reply"] == status["digest"]["changes"] + "\n\n" + status["handoff"]["publication"]
+    reply = run_cli(tmp_path, "reply", str(folder))
+    assert (reply.returncode, reply.stdout) == (0, status["reply"] + "\n")
 
 
 def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_path: Path) -> None:
@@ -705,6 +727,8 @@ def test_status_reports_a_record_that_fails_its_check(tmp_path: Path) -> None:
     shutil.copy(folder / "run.json", folder / "records" / "04-arch-c4.json")
     code, out = cli(tmp_path, "status", str(folder))
     assert code == 1 and not out["ok"]
+    reply = run_cli(tmp_path, "reply", str(folder))
+    assert (reply.returncode, reply.stdout) == (1, out["reply"] + "\n")
     assert out["problems"] == [
         "records/02-code-audit.json: record.status: must be one of done, blocked, needs-approval",
         "records/03-dependency-audit.json: record.run: 2026-01-01-0900-x is another run",

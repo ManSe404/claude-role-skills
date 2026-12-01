@@ -77,10 +77,10 @@ the current repository, from `run_folder.py list <repo>`.
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
    unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
-9. On every exit, answer the ask briefly from the records: the recommendation and, at an approval stop, the answer
-   to each item in its note. Then copy `reply` from `run_folder.py status <folder>` in full, word for word: never
-   shorten, merge, reorder or reword a line; translate only when the ask is in another language (Serbian in Latin
-   script).
+9. On every exit, answer the ask from the records in two to four sentences (the recommendation; at an approval stop,
+   each item of its note). Then paste the output of `run_folder.py reply <folder>` unchanged as the rest of the message:
+   it holds the step table, findings, open items, approvals, changes and hand-back, so write no table or step list of
+   your own. Translate it only when the ask is in another language (Serbian in Latin script).
 10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
     otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
@@ -91,9 +91,10 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-The short answer, then the full `reply` from status as in step 9; the same text goes to `report.py --summary`. Use
-the saved status if reading fails. A push, pull request or merge with no record is “unverified”. Give report paths and
-the note line, "Needs a record" with page paths, and steps not run and why. No own page (ADR 0022).
+Two to four sentences answering the ask, then the output of `run_folder.py reply <folder>` unchanged (step 9); the
+same text goes to `report.py --summary`. Use the saved status if reading fails. A push, pull request or merge with no
+record is “unverified”. Give report paths and the note line, "Needs a record" with page paths, and steps not run and
+why. No own page (ADR 0022).
 
 ## Reads
 

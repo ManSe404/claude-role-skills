@@ -204,8 +204,9 @@ def test_a_step_reads_its_times_from_the_clock_and_the_report_takes_the_summary_
     assert "`date -Iseconds` when you start" in step and "never work a time out" in step.lower()
     report = prompt(out, "report")
     for instruction in (prompt(out, "prepare"), prompt(out, "status after 01"), report):
-        assert "short answer to the ask from the records" in instruction
-        assert "reply field from run_folder.py status in full, word for word" in instruction
+        assert "ask from the records in two to four sentences" in instruction
+        assert f'run_folder.py" reply "{prep["folder"]}"' in instruction
+        assert "paste its output unchanged as the rest of the summary" in instruction
     assert f"report.py {prep['folder']} --summary - <<'END_OF_SUMMARY'" in report
     assert f"--summary {prep['folder']}/summary.md" not in report and "Write summary.md" not in report
     assert "Never write summary.md or any other file with the Write tool" in report

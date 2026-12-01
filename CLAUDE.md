@@ -27,7 +27,7 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the
   profile's gate commands, so the profile files travel with it), of `record_check.py` with `record-schema.json` and
   `record-format.md` (the step record, the plan and `run.json`), of `run_folder.py` (the run folder: new, add, cost,
-  published, approve, status, close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
+  published, approve, status, reply, close, list; marked by `scripts/run_folder.py` and copied with the record checker and its schemas), of `worktree.py`
   (a run's git worktree, marked by `scripts/worktree.py`; the one shared script that changes git state, and only its
   own worktree and branch), of `tracker.py` with `work-items-schema.json` (the tracker writer, marked by
   `scripts/tracker.py`: it writes an approved work-item plan through `gh` or `az` only when the profile allows it, and
@@ -67,7 +67,7 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   in one sentence what the skill does. `when_to_use` starts with "Use when" or "Use before" and says in one or two
   sentences when, and where a neighbouring request goes. Together under 400 characters: with many skills installed
   the listing is over its budget and Claude Code cuts descriptions.
-- Scripts: Python 3.11+, standard library only, read-only, JSON on stdout, referenced as
+- Scripts: Python 3.11+, standard library only, read-only, JSON on stdout (`run_folder.py reply` prints Markdown), referenced as
   `${CLAUDE_SKILL_DIR}/scripts/<name>.py`. Every outbound call has a timeout and is opt-in.
 - Every SKILL.md frontmatter has the `hooks:` block that runs `scripts/guard.py` (a copy of `shared/guard.py`), with
   `personal` for the skills that ship `data_profile.py` and `executor` for the executor skills.
