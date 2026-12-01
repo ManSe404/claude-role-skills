@@ -168,7 +168,14 @@ class Trace:
 
 
 def record_shell(
-    trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path], *, own_reads: SkillReads | None = None
+    trace: Trace,
+    key: str,
+    item: Row,
+    workspace: Path,
+    skills: dict[Path, Path],
+    *,
+    own_reads: SkillReads | None = None,
+    own_uses: dict[Path, str] | None = None,
 ) -> None:
     body = shell_body(item["command"])
     trace.calls["Bash"].append((key, body))
@@ -184,6 +191,8 @@ def record_shell(
             own_reads.credit(read, key)
     if type(item.get("exit_code")) is not int or item["exit_code"] != 0:
         return
+    if own_uses is not None:
+        record_skill_files(body, workspace, skills, key, own_uses)
     for argv in shell_segments(body):
         name = Path(argv[0]).name
         if (name or argv[0]) in {"exit", "exec", "return", "eval", "source", ".", "kill"}:
@@ -210,6 +219,25 @@ def record_shell(
                     trace.calls["Skill"].append((key, json.dumps({"skill": source.parent.name})))
                 if own_reads is not None:
                     own_reads.credit(source, key, (lines, visible))
+
+
+PATH_WORD = re.compile(r"[^\s'\"`;|&<>()=]*/[^\s'\"`;|&<>()=]*")
+
+
+def record_skill_files(body: str, workspace: Path, skills: dict[Path, Path], key: str, uses: dict[Path, str]) -> None:
+    """Note each skill whose own scripts or references a successful command names, in any position."""
+    folders = {installed.parent: source for installed, source in skills.items()}
+    for word in PATH_WORD.findall(body):
+        for arg in brace_paths(word):
+            try:
+                path = (workspace / arg).resolve()
+                if path.name == "SKILL.md" or not path.is_file():
+                    continue
+            except OSError:  # an inline script may hold a word longer than a file name can be
+                continue
+            source = next((s for folder, s in folders.items() if path.is_relative_to(folder)), None)
+            if source is not None:
+                uses.setdefault(source, key)
 
 
 @dataclass
@@ -419,6 +447,7 @@ def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, 
         seen.add(child)
         nested: dict[str, Spawn] = {}
         own_reads = None
+        own_uses: dict[Path, str] = {}
         try:
             rows = rollout(child, sessions, parent, trace)
             prompt, commands = inspect_rollout(rows, child, nested, child=True)
@@ -428,20 +457,36 @@ def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, 
                 own_reads = SkillReads()
             for cmd in commands:
                 key = f"{child}:{cmd.get('id') or cmd['call_id']}"
-                record_shell(trace, key, cmd, workspace, skills, own_reads=own_reads)
+                record_shell(
+                    trace,
+                    key,
+                    cmd,
+                    workspace,
+                    skills,
+                    own_reads=own_reads,
+                    own_uses=own_uses if own_reads is not None else None,
+                )
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             trace.missing_rollouts.append(child)
         for value in (spawn.name, spawn.prompt):
             if value:
                 trace.calls["Agent"].append((spawn.key, value))
-        if own_reads is not None and own_reads.receipts:
-            for source, read_key in own_reads.receipts.items():
-                value = f"skill:{source.parent.name}"
-                trace.calls["Agent"].append((spawn.key, value))
-                trace.inferred_agent_receipts.append(
-                    dict(event_id=spawn.key, value=value, agent_evidence="child-skill-read", skill_event_id=read_key)
-                )
-        elif not spawn.prompt:
+        inferred: list[tuple[Path, str, str]] = []
+        if own_reads is not None:
+            inferred = [(source, read_key, "child-skill-read") for source, read_key in own_reads.receipts.items()]
+            # A forked child inherits the parent's reading of SKILL.md and goes straight to the skill's own files.
+            inferred += [
+                (source, use_key, "child-skill-files")
+                for source, use_key in own_uses.items()
+                if source not in own_reads.receipts and source in trace.skill_reads.receipts
+            ]
+        for source, read_key, evidence in inferred:
+            value = f"skill:{source.parent.name}"
+            trace.calls["Agent"].append((spawn.key, value))
+            trace.inferred_agent_receipts.append(
+                dict(event_id=spawn.key, value=value, agent_evidence=evidence, skill_event_id=read_key)
+            )
+        if not inferred and not spawn.prompt:
             trace.opaque_spawn = True
         pending.extend((child, receiver, request) for receiver, request in nested.items())
 

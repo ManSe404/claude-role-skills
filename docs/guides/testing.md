@@ -94,8 +94,11 @@ lists unavailable evidence. A missing descendant makes tool graders incomplete. 
 spawn name or prompt, including a prompt recovered from the child's initial task message. A spawn name is a label the agent
 chose, not its instruction, so when the prompt is unavailable each skill that meets the read threshold in that child's own commands supplies a `skill:<name>` value for the spawn.
 Each entry in `trial.json`'s `inferred_agent_receipts` links the spawn event ID to its value and the qualifying
-skill-read event ID, with `agent_evidence` set to `child-skill-read`. Multiple matching skills count as one spawn.
-An encrypted spawn without a qualifying read stays opaque and can leave the Agent grade incomplete.
+skill-read event ID, with `agent_evidence` set to `child-skill-read`. A forked child inherits the parent's reading of
+`SKILL.md` and goes straight to the skill's own files: when a successful command of the child names an existing file
+in an installed skill's folder, and that skill's `SKILL.md` was read earlier in the trial, the skill supplies the value
+with `agent_evidence` set to `child-skill-files` and the command's event ID. Multiple matching skills count as one
+spawn. An encrypted spawn with neither stays opaque and can leave the Agent grade incomplete.
 
 The Codex adapter mirrors native `tool_used` semantics by matching `input_match` once against each issued Bash
 command from the parent or a descendant, using the whole command text (the inner script for `bash -c` or
@@ -104,7 +107,8 @@ from a workspace copy identical to the source, either the complete canonical tex
 or its `name:` line and at least half its non-empty lines across successful reads.
 
 Each semantic criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass
-the criterion.
+the criterion. A judge that runs out of time (240 seconds) is replaced by a fresh one once, and its vote records
+`attempts: 2`.
 A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
 passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
 case input hashes, harness hashes and Codex settings. The command exits zero when every trial passes.
