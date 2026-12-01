@@ -89,9 +89,9 @@ did not run and why), Work item (text). The rest goes in the record's own fields
 - `work`: `branch` (`run/<run-id>`), `commit`, `files`, `tests` (step 10), `publish`, `rolled_back` after step 7's;
 - `findings`: each accepted finding not closed (its place, `status` open, the reason), the same weakness outside the
   scope, and a validator that fails on the base; `decisions`: each fix carried out and each choice inside it;
-- `open`: the push and the pull request wait for the merge approval, applying is the person's after the merge, the
-  validators that did not run, and the "safe when" conditions still to meet;
-- `verdict`: the change, what it closed, the checks; `ok`, `warn` when a needed validator did not run, `bad` blocked;
+- `open`: push and PR awaiting merge approval, the person's post-merge apply, skipped validators and unmet "safe when" conditions.
+- `verdict`: give the change on `run/<run-id>` in the run's worktree (or why none), findings closed and checks run. Say
+  no plan or apply ran against a cloud account. Use `bad` if blocked, `warn` for skipped required validation, else `ok`.
 - `facts`: `scope`, the base, the record read, `worktree` as `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>`, files, lines,
   findings accepted and closed, hits before and after, validators run and not run, gate rounds, gate commands' source;
 - `next`: `cloud-review` of the branch, which confirms the findings closed; the header, `status`, `cost` as usual.

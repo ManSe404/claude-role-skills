@@ -25,10 +25,10 @@ records to read.
 1. Inventory, offline: `python3 "${CLAUDE_SKILL_DIR}/scripts/deps.py" REPO`, output to your
    scratchpad. Manifests, lock files, direct and transitive dependencies, ranges without a lock,
    duplicates, and where each direct dependency is imported.
-2. Online, only after the yes: tell the user that `--online` sends package names and versions,
-   and nothing else, to api.osv.dev, pypi.org, registry.npmjs.org and api.nuget.org. After the
-   yes, run it again with `--online`. Without the yes, the record covers the offline part and its
-   `open` says that vulnerabilities and latest versions were not checked.
+2. Before any online lookup, ask the person for permission. For `--online`, ask to send only package names and
+   versions to api.osv.dev, pypi.org, registry.npmjs.org and api.nuget.org for vulnerabilities and latest versions.
+   Run the lookup only after their explicit yes to network access, separate from plan or wave approval. Without a
+   yes, continue offline and record in `open` which lookups were asked for and not done.
 3. Vulnerabilities: for each one, is the vulnerable code reached? Read the advisory, find the
    affected function or feature, and search the repo for its use. Reached is [high] with
    file:line; not reached is [med], because a transitive use can hide it. A range without a lock
@@ -70,9 +70,10 @@ rest goes in the record's own fields, never in a block:
 - `findings`: worst first, one per vulnerability of a direct dependency (severity, reached or not, where, fixed in),
   then the pins that break, the unused packages and the pinning and locking problems, each with its file and line;
   `fact` when read or counted, `guess` when not (a reach not proven, a failure not run);
-- `open`: what the audit could not settle, such as the lookups not done without the yes, a failure read but not run,
+- `open`: what the audit could not settle, such as online lookups asked for and not done, a failure read but not run,
   or what only an owner knows, each with who could answer;
-- `verdict`: what to do this week;
+- `verdict`: give this week's action and the packages it concerns. Name the online lookups requested. Say which ran
+  after approval and which, without a yes, were asked for and not done.
 - `facts`: `scope` (the repo at its commit, and whether and when the lookups ran), the counts of `deps.py` (manifests,
   lock files, direct and transitive dependencies, unpinned) and of the lookups (vulnerabilities, direct and
   transitive, reached, majors behind);

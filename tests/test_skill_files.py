@@ -124,6 +124,39 @@ def test_skill_shape(skill: Path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("skill", "terms"),
+    [
+        ("incident-triage", ("severity", "first error", "exception", "function", "file:line")),
+        ("arch-c4", ("diagram", "context", "container", "flow", "mermaid")),
+        ("iac-change", ("run/<run-id>", "worktree", "no plan or apply", "cloud account")),
+        ("dependency-audit", ("lookup", "after approval", "asked for and not done")),
+        ("upgrade-deps", ("lookup", "relock", "after approval", "asked for and not done")),
+    ],
+)
+def test_step_verdict_carries_the_run_reply_details(skill: str, terms: tuple[str, ...]) -> None:
+    path = next(p for p in ALL_SKILLS if p.name == skill)
+    template = (path / "SKILL.md").read_text().split("Section template:", 1)[1].split("## Reads", 1)[0]
+    verdict = re.search(r"^- `verdict`: (.*(?:\n  .*)*)", template, re.M)
+    assert verdict, skill
+    instruction = " ".join(verdict[1].lower().split())
+    for term in terms:
+        assert term in instruction, (skill, term)
+
+
+@pytest.mark.parametrize(
+    ("skill", "operation"),
+    [("dependency-audit", "--online"), ("upgrade-deps", "online lookup"), ("upgrade-deps", "network relock")],
+)
+def test_network_step_requires_a_yes_and_keeps_unapproved_requests_open(skill: str, operation: str) -> None:
+    path = next(p for p in ALL_SKILLS if p.name == skill)
+    steps, output = (path / "SKILL.md").read_text().split("## Steps", 1)[1].split("## Output", 1)
+    step = next(s.lower() for s in re.split(r"^\d+\. ", steps, flags=re.M) if operation in s)
+    assert "ask" in step and "explicit yes" in step
+    open_items = re.search(r"^- `open`: (.*(?:\n  .*)*)", output, re.M)
+    assert open_items and "asked for and not done" in " ".join(open_items[1].split())
+
+
 @pytest.mark.parametrize("skill", ALL_SKILLS, ids=IDS)
 def test_skill_links_resolve(skill: Path) -> None:
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
