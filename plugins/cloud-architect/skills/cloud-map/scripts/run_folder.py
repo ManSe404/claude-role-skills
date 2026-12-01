@@ -53,7 +53,9 @@ same process started in the same minute gets -2 after it, a third -3.
   (publication and, on a block, the return to the planner). Both are also available as structured fields.
 - reply: prints the reply field from status as plain Markdown.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
-  closed done or cancelled takes no more records; one closed blocked reopens when a record is added.
+  closed done or cancelled takes no more records; one closed blocked reopens when a record is added. It prints the
+  handoff and the reply as the closed run has them. When run.json cannot be written (a shell that may not write
+  files), it exits 1 with written false, the closed run.json as `content` for a file tool, and still the reply.
 - list: the runs of a repository, newest first.
 
 JSON on stdout except for reply. Exit 1 for a refused change or a failed file check by status or reply.
@@ -686,12 +688,13 @@ def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
     return "\n\n".join(paragraphs)
 
 
-def run_status(folder: Path, check: Check) -> dict[str, Any]:
-    """Where the run stands, from its records, each checked again."""
+def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]:
+    """Where the run stands, from its records, each checked again; `saved` stands in for a run.json that could not
+    be written, so the reply still carries the hand-back."""
     path = folder / RUN_FILE
     if not path.is_file():
         raise CannotRead(f"{folder}: not a run folder (no {RUN_FILE})")
-    run = _read(path)
+    run = _read(path) if saved is None else saved
     problems = [f"{RUN_FILE}: {p}" for p in check(run, "run", RUN_FILE)[0]]
     run = run if isinstance(run, dict) else {}
     entries: list[dict[str, Any]] = []
@@ -787,8 +790,24 @@ def close_run(
     problems, _ = check(run, "run", RUN_FILE)
     if problems:
         raise Refused([f"{RUN_FILE}: {p}" for p in problems])
-    _write(folder / RUN_FILE, _dump(run))
-    return {"ok": True, "run": run["run"], "status": status, "ended": run["ended"], "run_json": str(folder / RUN_FILE)}
+    path = folder / RUN_FILE
+    result: dict[str, Any] = {
+        "ok": True,
+        "run": run["run"],
+        "status": status,
+        "ended": run["ended"],
+        "run_json": str(path),
+    }
+    try:
+        _write(path, _dump(run))
+    except OSError as exc:  # a shell that may not write files (an eval sandbox): the runner writes it with a file tool
+        result.update(ok=False, written=False, content=_dump(run))
+        result["problems"] = [f"{RUN_FILE}: not written ({exc}); write `content` to {path} with a file tool"]
+        state = run_status(folder, check, run)
+    else:
+        result["written"] = True
+        state = run_status(folder, check)
+    return {**result, "handoff": state["handoff"], "reply": state["reply"]}
 
 
 def list_runs(root: Path, repo: str, check: Check) -> dict[str, Any]:
