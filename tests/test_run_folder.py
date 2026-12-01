@@ -377,6 +377,10 @@ def test_publication_handoff_before_and_after_approval_and_a_publication_receipt
     work = {"branch": branch, "files": ["palette.py"], "tests": [], "publish": proposal}
     source = write(tmp_path / "record.json", record(folder.name, "01", "fix", work=work))
     assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    assert cli(tmp_path, "status", str(folder))[1]["digest"]["changes"] == (
+        f"The checkout is unchanged; executor work is only on {branch} (1 file(s) changed). "
+        "The run wrote only to its run folder."
+    )
     assert publication() == (
         "Pushed: no. Pull request opened: no. Merged: no. The pull request waits for the person's merge approval."
     )
@@ -388,6 +392,7 @@ def test_publication_handoff_before_and_after_approval_and_a_publication_receipt
     assert publication() == f"Pushed: yes. Pull request opened: yes ({url}). Merged: unverified."
     (folder / "records" / "01-fix.json").unlink()
     assert publication() == unknown
+    assert "Repository changes unverified." in cli(tmp_path, "status", str(folder))[1]["digest"]["changes"]
 
 
 def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_path: Path) -> None:
@@ -400,7 +405,7 @@ def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_pa
     handoff = cli(tmp_path, "status", str(folder))[1]["handoff"]
     assert handoff["blocker"] == "Step 01 (palette): Two swatches share a name. Which swatch should be used?"
     assert handoff["next"] == f"/workflows:plan '{folder}'"
-    assert "You decide whether to approve" in handoff["decision"]
+    assert "went back to the planner" in handoff["decision"] and "until your yes" in handoff["decision"]
     assert handoff["publication"] == "Pushed: no. Pull request opened: no. Merged: no."
     path.unlink()
     reason = "Step 01 palette gate: the reference swatch is missing."
@@ -546,10 +551,15 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
     assert (
         cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))))[0] == 0
     )
-    assert cli(tmp_path, "status", str(folder))[1]["approvals"] == [
-        {"point": "scope", "after": "01", "due": True},
-        {"point": "merge", "after": "02", "due": False},
-    ]
+    status = cli(tmp_path, "status", str(folder))[1]
+    assert (
+        status["approvals"]
+        == status["digest"]["approvals"]
+        == [
+            {"point": "scope", "note": approvals[1]["note"], "after": "01", "due": True},
+            {"point": "merge", "note": approvals[2]["note"], "after": "02", "due": False},
+        ]
+    )
     step = write(tmp_path / "b.json", record(run_id, "02", "code-audit"))
     code, out = cli(tmp_path, "add", str(folder), str(step))
     assert code == 1 and out["problems"] == [
@@ -594,6 +604,58 @@ def test_a_folder_without_run_json_exits_2(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------- status and list
 
 
+def test_digest_attributes_results_and_high_findings_to_their_step(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    plan_file = write(tmp_path / "plan.json", plan(folder.name))
+    assert cli(tmp_path, "add", str(folder), str(plan_file))[0] == 0
+    finding = {
+        "title": "Violet listed twice",
+        "severity": "high",
+        "where": {"file": "pigments.py", "line": 64},
+        "evidence": "Both swatches use key V.",
+        "tag": "fact",
+    }
+    other = {**finding, "where": {"document": "colour-chart.md"}, "tag": "guess"}
+    for number, skill, verdict, findings, items in (
+        (
+            "02",
+            "swatches",
+            "Two swatches collide.",
+            [finding, {**finding, "severity": "low"}, other],
+            ["Choose a key."],
+        ),
+        ("01", "inventory", "Five pigments listed.", [], []),
+    ):
+        step = record(folder.name, number, skill, verdict={"text": verdict}, findings=findings, open=items)
+        assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "step.json", step)))[0] == 0
+    code, status = cli(tmp_path, "status", str(folder))
+    assert code == 0
+    assert status["digest"] == {
+        "steps": [
+            {
+                "step": "01",
+                "skill": "inventory",
+                "status": "done",
+                "verdict": "Five pigments listed.",
+                "record": "records/01-inventory.json",
+                "high": [],
+                "open": [],
+            },
+            {
+                "step": "02",
+                "skill": "swatches",
+                "status": "done",
+                "verdict": "Two swatches collide.",
+                "record": "records/02-swatches.json",
+                "high": [finding, other],
+                "open": ["Choose a key."],
+            },
+        ],
+        "approvals": [],
+        "changes": "No step recorded a change to the repository. The run wrote only to its run folder.",
+    }
+
+
 def test_status_of_the_example_run_matches_its_run_json(tmp_path: Path) -> None:
     code, out = cli(tmp_path, "status", str(EXAMPLE))
     run = json.loads((EXAMPLE / "run.json").read_text(encoding="utf-8"))
@@ -618,6 +680,7 @@ def test_status_reports_a_record_that_fails_its_check(tmp_path: Path) -> None:
     ]
     assert [r["valid"] for r in out["records"]] == [True, False, False, False]
     assert out["last"]["file"] == "00-plan.json"
+    assert out["digest"]["steps"] == [] and "unverified" in out["digest"]["changes"]
 
 
 def test_list_gives_the_runs_of_a_repo_newest_first(tmp_path: Path) -> None:

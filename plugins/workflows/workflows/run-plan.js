@@ -110,6 +110,13 @@ const RECORDED = {
     pull_request: { type: 'string', description: "its work.pull_request, the opened pull request's address, or an empty string" },
   },
 }
+const RECORD_SUMMARY = [
+  "Build the summary from the digest in run_folder.py status, in the ask's language (Serbian in Latin script).",
+  'Give one line per step with its number, skill, status, verdict and record path. Read the cited record for affected names, errors and locations, or measurements and their basis.',
+  'Include each high finding with its evidence and place (file or document and recorded line), and each open item under its step.',
+  'At an approval stop, give the point and answer each item in its note from the record that holds it, including values and their basis.',
+  'Include digest.changes and say which actions the run left to whom.',
+].join(' ')
 const HANDOFF = {
   type: 'object',
   description: 'Copy handoff from run_folder.py status, including every field, for the final reply.',
@@ -119,8 +126,9 @@ const HANDOFF = {
 const UNKNOWN = { publication: 'Pushed: unverified. Pull request opened: unverified. Merged: unverified.' }
 const PREPARE = {
   type: 'object',
-  required: ['scripts', 'repo', 'folder', 'run', 'status', 'ask', 'steps', 'recorded', 'gates', 'approvals', 'problems', 'handoff'],
+  required: ['scripts', 'repo', 'folder', 'run', 'status', 'ask', 'steps', 'recorded', 'gates', 'approvals', 'problems', 'handoff', 'summary'],
   properties: {
+    summary: { type: 'string' },
     handoff: HANDOFF,
     scripts: { type: 'string', description: 'absolute path of the folder holding run_folder.py' },
     repo: { type: 'string', description: 'absolute path of the repository' },
@@ -196,8 +204,8 @@ const STEP_ANSWER = {
 }
 const STATUS = {
   type: 'object',
-  required: ['status', 'recorded', 'problems', 'handoff'],
-  properties: { handoff: HANDOFF, status: { type: 'string' }, recorded: { type: 'array', items: RECORDED }, problems: STRINGS },
+  required: ['status', 'recorded', 'problems', 'handoff', 'summary'],
+  properties: { summary: { type: 'string' }, handoff: HANDOFF, status: { type: 'string' }, recorded: { type: 'array', items: RECORDED }, problems: STRINGS },
 }
 const GATE = {
   type: 'object',
@@ -255,8 +263,9 @@ function preparePrompt() {
     `2. ${repo}`,
     `3. ${folder}`,
     '4. Run `python3 <scripts>/run_folder.py status <folder>` and `python3 <scripts>/process_check.py check-plan <folder>/records/00-plan.json`.',
-    '5. Read <folder>/records/00-plan.json and <folder>/run.json, and nothing else of the run.',
+    '5. Read <folder>/records/00-plan.json and <folder>/run.json, and the step records cited by the digest for the summary.',
     "Answer with the absolute paths of the scripts, the repository and the run folder; the run id; the run's status from run_folder.py status; the plan's level name, input.ask, steps (step, skill, phase, reads, parallel as written), gates and approvals (point, status, note as written) and estimate; every valid step record the status lists whose file run.json's records also hold, so it was added (step, skill, status, its verdict's tone, whether its work.publish is there and its work.pull_request); and in problems every problem check-plan or status printed, and a repository whose folder name is not run.json's repo.",
+    RECORD_SUMMARY,
     EVIDENCE,
   ].join('\n')
 }
@@ -299,7 +308,8 @@ function stepPrompt(prep, step, where, code, missing, base) {
 
 function statusPrompt(prep) {
   return [
-    `Run \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\` and read ${prep.folder}/run.json. Answer with the run's status, every valid step record the status lists whose file run.json's records also hold, so run_folder.py add took it (step, skill, status, its verdict's tone, whether its work.publish is there and its work.pull_request), and the status's problems. Change nothing.`,
+    `Run \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\` and read ${prep.folder}/run.json. Answer with the run's status, every valid step record the status lists whose file run.json's records also hold, so run_folder.py add took it (step, skill, status, its verdict's tone, whether its work.publish is there and its work.pull_request), and the status's problems. Change nothing. The plan's ask: ${prep.ask}`,
+    RECORD_SUMMARY,
     EVIDENCE,
   ].join('\n')
 }
@@ -364,7 +374,7 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
   return [
     `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
     `1. \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; read the step records in ${prep.folder}/records/.`,
-    `2. Compose the summary: the summary and the recommendation in three to six sentences drawn only from the records (verdicts, high findings, open items);${missing.length ? ` a list "Needs a record": ${missing.join('; ')};` : ''}${tracked ? ` what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary};` : ''}${opened.length ? ` the pull request${opened.length > 1 ? 's' : ''} opened after the merge approval: ${opened.map(p => p.url).join(', ')};` : ''} and the steps not run and why. Write in the language of the plan's ask; Serbian in Latin script.`,
+    `2. ${RECORD_SUMMARY} Give the recommendation and the steps not run and why.${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
     `3. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
     `4. Hand the summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
     'Answer with the paths of report.md and report.html (empty when none), the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
@@ -377,23 +387,27 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
 phase('Prepare')
 const prep = await agent(preparePrompt(), { label: 'prepare', phase: 'Prepare', schema: PREPARE, effort: 'low' })
 let handoff = prep?.handoff || UNKNOWN
-if (!prep) return { status: 'stopped', why: 'The preparing agent gave no answer; nothing ran.', ...handoff }
+let summary = prep?.summary
+function reply() {
+  return { summary: summary || 'Step results and repository changes are unverified.', ...handoff }
+}
+if (!prep) return { status: 'stopped', why: 'The preparing agent gave no answer; nothing ran.', ...reply() }
 const folder = prep.folder
 function blocked(why) {
   return {
     status: 'blocked', why, folder,
     next: `/workflows:plan ${JSON.stringify(folder)}`,
-    decision: 'The run goes back to the planner. You decide whether to approve the proposed follow-up run.',
-    ...handoff,
+    decision: 'The run went back to the planner, which proposes a follow-up run; nothing more runs until your yes.',
+    ...reply(),
   }
 }
 if (prep.status === 'blocked' || handoff.blocker) return { ...blocked('The run is blocked.'), problems: prep.problems }
-if (prep.problems.length) return { status: 'stopped', why: 'The plan or the run folder has problems; nothing ran.', problems: prep.problems, folder, ...handoff }
+if (prep.problems.length) return { status: 'stopped', why: 'The plan or the run folder has problems; nothing ran.', problems: prep.problems, folder, ...reply() }
 if (!approvedPlan(prep.approvals) || prep.status === 'planned') {
-  return { status: 'needs-approval', why: "The plan waits for the person's yes, through the planner (/workflows:plan). This script never approves.", folder, ...handoff }
+  return { status: 'needs-approval', why: "The plan waits for the person's yes, through the planner (/workflows:plan). This script never approves.", folder, ...reply() }
 }
-if (prep.status === 'needs-approval') return { status: 'needs-approval', why: 'A step waits for the person; ask them, then run this again.', folder, ...handoff }
-if (prep.status !== 'approved' && prep.status !== 'running') return { status: prep.status, why: 'The run is closed; nothing to run.', folder, ...handoff }
+if (prep.status === 'needs-approval') return { status: 'needs-approval', why: 'A step waits for the person; ask them, then run this again.', folder, ...reply() }
+if (prep.status !== 'approved' && prep.status !== 'running') return { status: prep.status, why: 'The run is closed; nothing to run.', folder, ...reply() }
 
 const recorded = new Set(prep.recorded.map(r => r.step))
 const done = new Set(prep.recorded.filter(r => r.status === 'done').map(r => r.step))
@@ -421,7 +435,7 @@ function askPerson(approval) {
     why: `The plan stops here for the person${after ? ` after step ${after}` : ''}: ${approval.note || approval.point}`,
     how: `On the person's own yes: python3 ${prep.scripts}/run_folder.py approve ${folder} --point ${approval.point} --by person, then run /workflows:run-plan ${folder} again. This script never approves.`,
     needs_record: needsRecord,
-    folder, ...handoff,
+    folder, ...reply(),
   }
 }
 
@@ -430,7 +444,7 @@ let base = ''
 if (code && remaining.length) {
   const worktree = await agent(worktreePrompt(prep), { label: 'worktree', phase: 'Prepare', schema: WORKTREE, effort: 'low' })
   if (!worktree || !worktree.ok) {
-    return { status: 'stopped', why: "The run's worktree could not be made; nothing ran.", problems: (worktree && worktree.problems) || [], folder, ...handoff }
+    return { status: 'stopped', why: "The run's worktree could not be made; nothing ran.", problems: (worktree && worktree.problems) || [], folder, ...reply() }
   }
   where = worktree.path
   base = worktree.base || ''
@@ -440,14 +454,14 @@ async function publish() {
   const steps = prep.steps.filter(s => toPublish.has(s.step))
   const answer = await agent(publishPrompt(prep, steps, mergeYes), { label: 'publish', phase: 'Report', schema: PUBLISHED, effort: 'low' })
   handoff = answer?.handoff || UNKNOWN
-  if (!answer) return { status: 'stopped', why: 'The publishing agent gave no answer; run this again: a pull request already opened is in its record.', folder, ...handoff }
+  if (!answer) return { status: 'stopped', why: 'The publishing agent gave no answer; run this again: a pull request already opened is in its record.', folder, ...reply() }
   for (const pr of answer.pull_requests) {
     toPublish.delete(pr.step)
     opened.push(pr)
   }
   log(`publish: ${answer.status}`)
   if (answer.status !== 'published') {
-    return { status: 'stopped', why: `Publishing after the merge approval failed: ${answer.summary} Run this again once it is fixed.`, pull_requests: opened, folder, ...handoff }
+    return { status: 'stopped', why: `Publishing after the merge approval failed: ${answer.summary} Run this again once it is fixed.`, pull_requests: opened, folder, ...reply() }
   }
   return null
 }
@@ -465,7 +479,7 @@ async function runGate(gate) {
       schema: GATE,
       effort: 'low',
     })
-    if (!outcome) return { status: 'stopped', why: `The gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...handoff }
+    if (!outcome) return { status: 'stopped', why: `The gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...reply() }
     if (outcome.status === 'pass') return null
     if (outcome.status === 'cannot-run') {
       return sendBack(`The gate "${gate.name}" after step ${gate.after} cannot run: ${outcome.summary} Add what is missing in a separate pull request (ADR 0017).`)
@@ -478,7 +492,7 @@ async function runGate(gate) {
       phase: 'Gates',
       agentType: 'general-purpose',
     })
-    if (!fixed) return { status: 'stopped', why: `The fix after the gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...handoff }
+    if (!fixed) return { status: 'stopped', why: `The fix after the gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...reply() }
   }
   return null
 }
@@ -490,7 +504,7 @@ let tracked = null
 
 async function handToTracker() {
   tracked = await agent(trackerPrompt(prep, splitDone(), levelYes), { label: 'tracker', phase: 'Steps', schema: TRACKER, effort: 'low' })
-  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder, ...handoff }
+  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder, ...reply() }
   log(`tracker: ${tracked.status}`)
   return null
 }
@@ -525,8 +539,9 @@ for (const group of groupsOf(remaining)) {
     effort: 'low',
   })
   handoff = status?.handoff || UNKNOWN
+  if (!status) return { status: 'stopped', why: 'run_folder.py status gave no answer. The summary is from before this group. Run this again to continue.', folder, ...reply() }
+  summary = status.summary
   if (handoff.blocker) return sendBack(handoff.blocker)
-  if (!status) return { status: 'stopped', why: 'run_folder.py status gave no answer; run this again to continue.', folder, ...handoff }
   for (const [i, step] of group.entries()) {
     const record = status.recorded.find(r => r.step === step.step && r.skill === step.skill)
     const answer = answers[i]
@@ -540,7 +555,7 @@ for (const group of groupsOf(remaining)) {
     }
     if (record.status === 'blocked') return sendBack(`Step ${step.step}, ${step.skill}, is blocked.`)
     if (record.status === 'needs-approval') {
-      return { status: 'needs-approval', why: `Step ${step.step}, ${step.skill}, waits for the person; ask them, then run this again.`, folder, ...handoff }
+      return { status: 'needs-approval', why: `Step ${step.step}, ${step.skill}, waits for the person; ask them, then run this again.`, folder, ...reply() }
     }
     done.add(step.step)
     tones[step.step] = record.tone || 'info'
@@ -569,7 +584,7 @@ if (!tracked && !writesItemFile && levelYes && splitDone()) {
   if (stop) return stop
 }
 const report = await agent(reportPrompt(prep, needsRecord, forPerson, tracked, opened), { label: 'report', phase: 'Report', schema: REPORT })
-if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder, ...handoff }
+if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder, ...reply() }
 return {
   status: report.closed ? 'done' : 'open',
   folder,

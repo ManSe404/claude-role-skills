@@ -103,8 +103,12 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    and listed in the run's `summary.md`
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
-   Both runner entry points take the final handoff from `run_folder.py status`. It reads the approvals, publication
-   receipts and blocked step records. For a block outside a step record, the runner saves the step and reason in `run.json`.
+   Both runner entry points build the reply from the `digest` in `run_folder.py status`. It groups each checked step's
+   verdict, high findings with their locations, and open items by record path. Pending approvals carry the note from
+   the plan. The runner uses the cited records to answer each item in a due note. The digest names the runner's own
+   writes in the run folder and identifies executor work by its branch and the files it changed. The separate `handoff` comes from
+   approvals, publication receipts and blocked records. For a block outside a step record, the runner saves the
+   step and reason in `run.json`.
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
    the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is
