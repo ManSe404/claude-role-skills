@@ -1,0 +1,16 @@
+{
+  "description": "Refreshes an existing generated documentation overview at the end of a turn (ADR 0028).",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/write-docs/scripts/docs_page.py\"; [ -f \"$f\" ] && exec python3 \"$f\" --hook; true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

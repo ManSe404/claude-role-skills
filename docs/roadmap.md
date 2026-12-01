@@ -11,6 +11,8 @@ holds one line per item and links to its file, so several people can plan at onc
 Each pack also had a plan written before it was built. Those plans have left the repository and stay readable at
 commit `b1f3804`, linked below.
 
+- Next, add the [generated documentation overview](adr/0028-one-generated-overview-page-of-the-docs.md) to the personal project templates.
+
 ## Goal
 
 A system of processes. A process (a workflow) is one family of work on one level

@@ -1,14 +1,17 @@
-# Documentation
+# claude-role-skills
 
 claude-role-skills is a process system built on Claude Code skills by role: a planner composes a process (one family
 at one level) from the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to
-0026). It is built: fifty-nine skills in ten role packs, six of them executors, write records; the planner, the
+0026).
+
+It is built: fifty-nine skills in ten role packs, six of them executors, write records; the planner, the
 runner, the run folder, the gates, the report renderer and fourteen process templates exist, every template a draft
 until its eval passes. What is still open, and what only the owner can do, ends the [roadmap](roadmap.md). Read in
 this order:
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
+| 0 | [Documentation overview](index.html) | the reading order, features, architecture diagrams, decisions, code map, roadmap and guides on one generated page | current | 2026-12-01 |
 | 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-30 |
 | 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-30 |
 | 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-30 |
@@ -94,6 +97,7 @@ edited once accepted; a new one supersedes it.
 | 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
 | 51 | [0026 Records name their schema version, and a change taken back says so](adr/0026-record-schema-version-and-rollback.md) | accepted; amends the field list of 0012 | 2026-11-29 |
 | 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
+| 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

@@ -69,6 +69,10 @@ to the tracker. Each task fits one pull request. For an epic it names each featu
 before its consumers. The estimate verdict gives each task's range in days and its basis, then the total range and
 the unknown that widens it most.
 
+After an approved documentation write, `docs-draft` and `write-docs` refresh the repository's
+[documentation overview](../../index.html) when present. The pack's Stop hook also refreshes a marked overview
+after other Claude Code edits ([ADR 0028](../../adr/0028-one-generated-overview-page-of-the-docs.md)).
+
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-engineering).
