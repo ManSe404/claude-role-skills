@@ -203,6 +203,7 @@ def test_a_step_reads_its_times_from_the_clock_and_the_report_takes_the_summary_
     step = prompt(out, "02 code-audit")
     assert "`date -Iseconds` when you start" in step and "never work a time out" in step.lower()
     report = prompt(out, "report")
+    assert "digest.changes" in report and "record path" in report
     assert f"report.py {prep['folder']} --summary - <<'END_OF_SUMMARY'" in report
     assert f"--summary {prep['folder']}/summary.md" not in report and "Write summary.md" not in report
     assert "Never write summary.md or any other file with the Write tool" in report
@@ -250,10 +251,11 @@ def test_a_plan_without_the_persons_yes_stops_before_any_step(tmp_path: Path) ->
 @pytest.mark.parametrize("state", ["blocked", "done", "cancelled"])
 @needs_node
 def test_a_blocked_or_closed_run_runs_nothing(tmp_path: Path, state: str) -> None:
-    prep = prepared(tmp_path, status=state)
+    prep = prepared(tmp_path, status=state, summary="01 swatches: five pigments listed (records/01-swatches.json).")
     out = run(tmp_path, {"prepare": prep}, args=prep["folder"])
     assert labels(out) == ["prepare"]
     assert out["result"]["status"] == state
+    assert out["result"]["summary"] == prep["summary"]
 
 
 @needs_node
@@ -273,11 +275,15 @@ def test_an_approval_after_a_step_stops_the_run_there(tmp_path: Path) -> None:
     responses = happy(tmp_path, prep)
     receipt = {"publication": "Pushed: no. Pull request opened: no. Merged: no."}
     responses["status after 01"]["handoff"] = receipt
+    summary = "01 codebase-map: four swatch books, records/01-codebase-map.json. Review the violet swatches."
+    responses["status after 01"]["summary"] = summary
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "01 codebase-map", "status after 01", GATE.format(n=1)]
     result = out["result"]
     assert result["status"] == "needs-approval" and result["point"] == "scope"
     assert result["publication"] == receipt["publication"]
+    assert result["summary"] == summary
+    assert "answer each item in its note" in prompt(out, "status after 01")
     assert "run_folder.py approve" in result["how"] and "--point scope" in result["how"]
 
 

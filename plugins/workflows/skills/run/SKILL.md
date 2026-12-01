@@ -77,9 +77,9 @@ the current repository, from `run_folder.py list <repo>`.
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
    unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
-9. When every step has run: `run_folder.py status <folder>`, then compose the summary: the summary and the
-   recommendation in three to six sentences, drawn only from the records (verdicts, high findings, open items); a
-   list "Needs a record" with each step that wrote a page and its page's path; the steps not run and why.
+9. On every exit, read the `digest` of `run_folder.py status <folder>` and build the summary from it: one line per
+   step (number, skill, status, verdict, record path), each high finding with its evidence and place, each open item
+   under its step; read the record a line cites for names, errors, places and measurements with their basis.
 10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
     otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
@@ -90,11 +90,11 @@ the current repository, from `run_folder.py list <repo>`.
 
 ## Output
 
-Give the summary and paths, the note line, each step's record, missing records and open items; no own page (ADR 0022).
-On every exit, including a block or approval stop, read `run_folder.py status <folder>` and include its full `handoff`
-in the final reply in the ask's language (Serbian in Latin script). If reading or closing failed, give the saved status
-when known. Mark unsupported push, PR and merge outcomes “unverified” and name any pending merge approval. On a block,
-give the step, reason, `/workflows:plan <actual folder>` and the person's decision on the planner's follow-up run.
+The summary and recommendation, report paths and note line, "Needs a record" with page paths, steps not run and why;
+no own page (ADR 0022). At an approval stop, answer each item of its note from its record. On every exit give
+`digest.changes`, what the run left to whom and the full `handoff` in the ask's language (Serbian in Latin script), or
+the saved status if reading it fails. Push, pull request or merge with no record is “unverified”; name a pending merge
+approval. A block: step, reason, `/workflows:plan <actual folder>`, the person's call on the follow-up run.
 
 ## Reads
 
