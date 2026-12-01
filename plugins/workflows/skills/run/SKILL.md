@@ -76,11 +76,11 @@ the current repository, from `run_folder.py list <repo>`.
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
    `run_folder.py published <folder> <NN> --url <address>`. No yes yet: report with the run left open (step 10).
 8. Return blocked steps, gates and work outside the plan to the planner. Use `run_folder.py close <folder> --status blocked`
-   unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`.
+   unless already blocked. For a block outside a step record, pass `--reason "<step and observed cause>"`. A close
+   with `written: false` (a shell that may not write files) gives `content`: write it to `run_json` with the file tool.
 9. On every exit, answer the ask from the records in two to four sentences (the recommendation; at an approval stop,
-   each item of its note). Run `run_folder.py reply <folder>` and paste its output unchanged as the rest of the summary,
-   from its first line to its last. Write nothing after it. Translate only when the ask is in another language
-   (Serbian in Latin script).
+   each item of its note). Then paste the output of `run_folder.py reply <folder>` unchanged, first line to last, and
+   write nothing after it. Translate only for an ask in another language (Serbian in Latin script).
 10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
     otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3

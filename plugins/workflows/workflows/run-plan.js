@@ -351,7 +351,7 @@ function publishPrompt(prep, steps, approval) {
 function closePrompt(prep, why) {
   return [
     `The run goes back to the planner: ${why}`,
-    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. Then copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Give the summary for the plan's ask: ${prep.ask}. Change nothing else.`,
+    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. If close printed written false (a shell that may not write files), write its content to its run_json with your file tool and copy handoff from close's output; otherwise copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Give the summary for the plan's ask: ${prep.ask}. Change nothing else.`,
     recordSummary(prep),
     EVIDENCE,
   ].join('\n')

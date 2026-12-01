@@ -433,6 +433,30 @@ def test_blocked_handoff_before_registration_and_without_a_blocked_record(tmp_pa
     assert "blocker" not in cli(tmp_path, "status", str(folder))[1]["handoff"]
 
 
+def test_a_close_that_cannot_write_still_prints_the_hand_back(tmp_path: Path) -> None:
+    """In a shell that may not write files (an eval sandbox) close leaves run.json as it was, exits 1 and still prints
+    the hand-back and the reply of the closed run, with the closed run.json for a file tool."""
+    folder = new(tmp_path)
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(folder.name))))[0] == 0
+    before = (folder / "run.json").read_text(encoding="utf-8")
+    reason = "Step 01 worktree: the run's worktree could not be made."
+    folder.chmod(0o555)
+    try:
+        code, out = cli(tmp_path, "close", str(folder), "--status", "blocked", "--reason", reason)
+    finally:
+        folder.chmod(0o755)
+    assert code == 1 and out["ok"] is False and out["written"] is False, out
+    assert (folder / "run.json").read_text(encoding="utf-8") == before
+    assert out["handoff"]["blocker"] == reason and out["reply"].startswith(f"Blocked: {reason}\n\nNext: ")
+    assert "went back to the planner" in out["reply"] and "Pushed: no." in out["reply"]
+    assert json.loads(out["content"])["status"] == "blocked"
+    (folder / "run.json").write_text(out["content"], encoding="utf-8")
+    assert_run_json_valid(folder)
+    assert cli(tmp_path, "status", str(folder))[1]["reply"] == out["reply"]
+    code, closed = cli(tmp_path, "close", str(folder), "--status", "cancelled")
+    assert code == 0 and closed["written"] is True and "blocker" not in closed["handoff"]
+
+
 def test_published_writes_the_pull_requests_address_into_the_executors_record(tmp_path: Path) -> None:
     """After the merge approval the runner opens the pull request from work.publish; its address goes into the
     executor's record (work.pull_request), and the report shows it instead of the one still waiting."""
