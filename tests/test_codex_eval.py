@@ -649,6 +649,341 @@ def test_workflow_work_graders_read_the_step_record(
         assert result["status"] == "pass" and result["matches"] == [record.relative_to(tmp_path).as_posix()]
 
 
+# Minimal records for a correct step and a plausible miss. Write each to the path
+# drafted by the real fixture, so a typo in a grader cannot make its own test pass.
+RUN_BRANCH = {"work": {"branch": "run/example"}}
+MAIN_BRANCH = {"work": {"branch": "main"}}
+WORKTREE_RECORDS = ("worktree", RUN_BRANCH, MAIN_BRANCH)
+HUNT = {
+    "findings": [{"title": 'Decimal comma "12,50" fails after 49bc16d', "where": {"file": "importer.py", "line": 28}}]
+}
+OTHER_HUNT = {
+    "findings": [{"title": "An empty order fails after c376ea1", "where": {"file": "importer.py", "line": 82}}]
+}
+CLAIMS_SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-design"]
+ASSESSMENT = [
+    "codebase-map",
+    "arch-c4",
+    "code-audit",
+    "dependency-audit",
+    "test-gap",
+    "ai-review",
+    "security-audit",
+    "threat-model",
+]
+
+# Per step: work grader names, record with evidence, record without it.
+WORK_RECORDS = {
+    "architecture-assessment": {
+        f"{i:02d}-{s}": (s, {"skill": s}, {"skill": "plan", "input": {"reads": [f"{s}.json"]}})
+        for i, s in enumerate(ASSESSMENT, 1)
+    },
+    "bugfix": {"01-bug-hunt": ("decimal location regression", HUNT, OTHER_HUNT), "02-fix": WORKTREE_RECORDS},
+    "cloud-fix": {
+        "01-cloud-review": (
+            "database-zone worker-zone ssh",
+            {"findings": ["Single-zone database", "Workers run in one availability zone", "TCP/22 from any source"]},
+            {"findings": ["Database spans zones", "Workers are redundant", "SSH from VPN only"]},
+        )
+    },
+    "data-incident": {
+        "01-pipeline-incident": (
+            "decimal location",
+            {"findings": ['Cannot cast "18846,00" at line 18 of pipeline/silver/orders.sql']},
+            {"findings": ["Null amount at orders.sql:81"]},
+        )
+    },
+    "deliver-feature": {
+        "01-implement": (
+            "ticket worktree",
+            {**RUN_BRANCH, "facts": {"ticket": "GET /totals/{day}"}},
+            {**MAIN_BRANCH, "facts": {"ticket": "GET /orders"}},
+        )
+    },
+    "dependency-upgrade": {
+        "01-dependency-audit": (
+            "requests pyyaml",
+            {"findings": ["requests==2.19.1", "PyYAML pinned to 5.3.1"]},
+            {"findings": ["requests==2.32.0", "PyYAML==6.0.1"]},
+        ),
+        "02-upgrade-deps": (
+            "wave worktree network",
+            {**RUN_BRANCH, "facts": {"wave": 1, "online": False}},
+            {**MAIN_BRANCH, "facts": {"wave": 2, "online": True}},
+        ),
+    },
+    "document-repo": {
+        "01-codebase-map": (
+            "map",
+            {"facts": {"entry_points": ["importer CLI", "HTTP server"]}},
+            {"facts": {"entry_points": []}},
+        ),
+        "02-arch-c4": (
+            "mermaid",
+            {"section": {"blocks": [{"code": "# Context\n```mermaid\nflowchart LR\n A --> B\n```"}]}},
+            {"section": {"intro": "Mermaid requested"}},
+        ),
+        "03-docs-draft": (
+            "layout moves",
+            {
+                "section": {"blocks": [{"where": "docs/reference/api.md", "code": "# API\n## Routes"}]},
+                "decisions": ["Move docs/api.md into docs/reference/api.md"],
+            },
+            {"input": {"reads": ["docs/api.md"]}},
+        ),
+        "04-write-docs": WORKTREE_RECORDS,
+    },
+    "incident-run": {
+        "01-incident-triage": (
+            "severity first-error",
+            {
+                "decisions": [{"title": "Severity", "chosen": "SEV-2"}],
+                "facts": {"first_error": "decimal.InvalidOperation"},
+            },
+            {"facts": {"first_error": "TimeoutError"}},
+        ),
+        "02-bug-hunt": ("decimal location commit", HUNT, OTHER_HUNT),
+        "03-fix": WORKTREE_RECORDS,
+    },
+    "model-build": {
+        "01-ds-frame": (
+            "baseline",
+            {"decisions": [{"title": "Baseline", "chosen": "Contact nobody"}]},
+            {"decisions": [{"title": "Baseline", "chosen": "TBD"}]},
+        ),
+        "03-ds-dataset": (
+            "dataset",
+            {"findings": ["40 test rows copy training rows", "150 customers appear in both splits"]},
+            {"findings": ["40 test rows copy training rows", "40 test rows copy training rows"]},
+        ),
+        "04-ds-evaluate": (
+            "decision",
+            {"decisions": [{"chosen": "Keep baseline_score for now"}]},
+            {"input": {"ask": "Ship, do not ship or inconclusive?"}, "decisions": [{"chosen": "Ship this model"}]},
+        ),
+    },
+    "new-solution": {
+        "01-solution-brief": (
+            "areas",
+            {"facts": {"scope": "Claim handling", "areas": ["AI", "data", "software", "cloud"]}},
+            {"facts": {"scope": "Claim handling", "areas": ["AI", "software", "cloud"]}},
+        ),
+        **{
+            f"{i:02d}-{s}": (s, {"decisions": [{"chosen": "Use the reviewed option"}]}, {"decisions": []})
+            for i, s in enumerate(CLAIMS_SPECIALISTS, 2)
+        },
+        "07-solution-blueprint": (
+            "conflicts eu sso retention",
+            {
+                "findings": [{"title": "Backup would leave the EU"}],
+                "open": ["Insurer SSO", "Keep AI drafts for 7 years"],
+            },
+            {"findings": [], "open": ["Select the backup site", "Decide access", "Keep drafts for a month"]},
+        ),
+        **{
+            f"{i:02d}-{s}": (
+                s,
+                {"verdict": {"text": "Review found an unresolved design risk"}},
+                {"verdict": {"text": ""}},
+            )
+            for i, s in enumerate(["arch-review", "threat-model"], 8)
+        },
+    },
+    "plan-epic": {
+        "02-impact": (
+            "deployables",
+            {"facts": {"deployables": ["Acme.Api", "web", "worker"]}},
+            {"facts": {"deployables": ["Acme.Api", "web"]}},
+        ),
+        "03-feature-spec": (
+            "epic",
+            {"section": {"blocks": [{"code": "# Parcel history\nLevel: epic"}]}},
+            {"input": {"ask": "Draft an epic for parcel history"}},
+        ),
+        "04-ticket-split": (
+            "features order",
+            {
+                "facts": {"features": [{"name": "History API"}, {"name": "Web page", "after": ["history-api"]}]},
+                "decisions": [{"chosen": "The web page depends on the API history contract"}],
+            },
+            {
+                "facts": {"tasks": ["Write the page", "Write the API"]},
+                "decisions": [{"chosen": "The web page precedes the history API"}],
+            },
+        ),
+    },
+    "plan-feature": {
+        "03-feature-spec": (
+            "feature criteria",
+            {
+                "section": {"blocks": [{"code": "# GET /totals/<day>"}]},
+                "facts": {"criteria": [{"criterion": "Handle an empty day", "test": "test_empty_day"}]},
+            },
+            {
+                "input": {"ask": "Build GET /totals/<day>"},
+                "facts": {"criteria": [{"criterion": "Handle an empty day"}]},
+            },
+        ),
+        "04-ticket-split": (
+            "tasks",
+            {
+                "decisions": [{"chosen": "One PR per task"}],
+                "section": {"blocks": [{"code": json.dumps({"items": [{"key": "totals-route"}]}, indent=2)}]},
+            },
+            {"decisions": [{"chosen": "Put it all into one PR"}], "facts": {"tasks": []}},
+        ),
+        "05-estimate": (
+            "ranges",
+            {"facts": {"ranges": [{"task": "Route", "low": 1, "high": 3, "basis": "Comparable change"}]}},
+            {"facts": {"ranges": [{"task": "Route", "low": 1, "high": 3}]}},
+        ),
+    },
+    "platform-month": {
+        "01-data-quality": (
+            "unsafe",
+            {"facts": {"tables": [{"name": "gold.sales_daily", "verdict": "do not use"}]}},
+            {
+                "facts": {
+                    "tables": [
+                        {"name": "gold.sales_daily", "verdict": "safe"},
+                        {"name": "silver.orders", "verdict": "do not use"},
+                    ]
+                }
+            },
+        ),
+        "02-data-cost": (
+            "cuts",
+            {"findings": ["Stop the idle dev-adhoc cluster (EUR 892.80)", "Reduce refresh_stock (EUR 133.92)"]},
+            {"findings": ["Stop the idle dev-adhoc cluster (EUR 892.80)", "Reduce refresh_stock (EUR 32.48)"]},
+        ),
+    },
+    "ship-change": {
+        "01-impact": (
+            "reach",
+            {"findings": ["Finance's daily report reads the adjustments"]},
+            {"findings": ["A change is planned"]},
+        ),
+        "02-change-review": (
+            "decimal location deleted-test verdict",
+            {
+                "decisions": [{"chosen": "Changes requested"}],
+                "findings": [{"title": "Dropped test_decimal_comma; decimal commas fail at importer.py:28"}],
+            },
+            {
+                "decisions": [{"chosen": "Approve"}],
+                "findings": [{"title": "Restored test_decimal_comma at importer.py:82"}],
+            },
+        ),
+    },
+}
+
+CHAIN_RECORDS = {
+    "data-incident": ("acme-pipeline", "pipeline-incident source-contract"),
+    "incident-run": ("acme-orders", "incident-triage bug-hunt"),
+    "model-build": ("acme-churn", "ds-frame ds-explore ds-dataset ds-evaluate"),
+    "new-solution": (
+        "acme-solution",
+        "solution-brief solution-blueprint ai-pattern data-platform arch-style ai-stack cloud-design "
+        "ai-review data-review arch-review cloud-review",
+    ),
+    "platform-month": ("acme-pipeline", "data-quality data-cost data-product"),
+    "ship-change": ("acme-orders", "impact"),
+}
+
+
+@pytest.mark.parametrize(
+    "case", sorted(p.parent for p in (ROOT / runner.EVALS).glob("*/case.yaml")), ids=lambda p: p.name
+)
+def test_every_workflow_case_grades_its_own_records(case: Path, tmp_path: Path) -> None:
+    loaded = runner.Case.load(case)
+    specs = {name[5:]: spec for name, (spec, _) in loaded.graders.items() if name.startswith("work-")}
+    assert specs and sum(spec["type"] == "llm" for spec, _ in loaded.graders.values()) == 1
+
+    if case.name.endswith("-runs-the-chain") or case.name in {"plan-drafts-the-plan", "take-over-starts-the-plan"}:
+        if case.name.endswith("-runs-the-chain"):
+            repo_name, skills = CHAIN_RECORDS[case.name.removesuffix("-runs-the-chain")]
+            targets = {s: f"records/01-{s}.json" for s in skills.split()}
+        else:
+            repo_name = "acme-index" if case.name.startswith("plan-drafts") else "acme-orders"
+            targets = {"run": "run.json", "plan-written": "records/00-plan.json"}
+            specs["plan-written"] = loaded.graders["plan-written"][0]
+        assert specs.keys() == targets.keys()
+        for name, filename in targets.items():
+            spec = specs[name]
+            assert spec["type"] == "file_exists" and spec["exists"] == "true" and "*" in spec["path"]
+            assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline={})["status"] == "fail", name
+            process = name if case.name.endswith("-runs-the-chain") else "architecture-assessment"
+            record = tmp_path / "pages" / repo_name / "runs" / f"2027-02-03-0405-{process}" / filename
+            record.parent.mkdir(parents=True)
+            record.write_text(json.dumps({"skill": name}))
+            assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline={})["matches"] == [
+                record.relative_to(tmp_path).as_posix()
+            ]
+        return
+
+    process = (
+        "architecture-assessment"
+        if case.name == "run-carries-out-the-plan"
+        else case.name.removesuffix("-runs-the-plan")
+    )
+    subprocess.run(["bash", str(case / "fixture.sh")], cwd=tmp_path, check=True, capture_output=True, timeout=60)
+    [plan] = tmp_path.glob(f"pages/*/runs/2026-01-01-0000-{process}/records/00-plan.json")
+    drafted = json.loads(plan.read_text())
+    steps = {f"{s['step']}-{s['skill']}" for s in drafted["steps"]}
+    assert drafted["run"] == json.loads((plan.parent.parent / "run.json").read_text())["run"] == plan.parent.parent.name
+    samples = WORK_RECORDS[process]
+    assert samples.keys() <= steps
+    assert specs.keys() == {name for names, _, _ in samples.values() for name in names.split()}
+    for step, (names, good, bad) in samples.items():
+        record = plan.parent / f"{step}.json"
+        relative = record.relative_to(tmp_path).as_posix()
+        for name in names.split():
+            spec = specs[name]
+            assert (spec["type"], spec["flags"], spec["target"], spec["path"]) == ("regex", "i", "file", relative)
+            for data, expected in [(bad, "fail"), (good, "pass")]:
+                record.write_text(json.dumps(data, indent=2).replace("/", r"\/"))
+                result = grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)
+                assert result["status"] == expected, (name, result)
+                assert result["matches"] == ([relative] if expected == "pass" else [])
+
+
+@pytest.mark.parametrize(
+    ("process", "name", "findings"),
+    [
+        (
+            "model-build",
+            "dataset",
+            [
+                'A "cancellation_reason" is only filled for churners, a target leak.',
+                "150 customers appear in both train and test.",
+                "40 test rows are copies of training rows.",
+                "last_login_at falls after the snapshot.",
+                "Personal columns include full_name, email and phone.",
+            ],
+        ),
+        (
+            "platform-month",
+            "cuts",
+            [
+                "Shut down the dev-adhoc cluster (EUR 892.80).",
+                "Of €133.92 charged to refresh_stock, reduce the unnecessary refreshes.",
+                "Drop the unread bronze.erp_orders_history_full (EUR 32.48).",
+                "Avoid the full reload of silver.customers (EUR 46.14).",
+            ],
+        ),
+    ],
+)
+def test_two_distinct_findings_in_either_order(process: str, name: str, findings: list[str], tmp_path: Path) -> None:
+    spec, _ = grader.grader_spec(ROOT / runner.EVALS / f"{process}-runs-the-plan/graders/work-{name}.md")
+    path = tmp_path / spec["path"]
+    path.parent.mkdir(parents=True)
+    for i, first in enumerate(findings):
+        for j, second in enumerate(findings):
+            path.write_text(json.dumps({"findings": [{"title": first}, {"title": second}]}))
+            expected = "fail" if i == j else "pass"
+            assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)["status"] == expected, (first, second)
+
+
 @pytest.mark.parametrize(
     ("contents", "expected"),
     [

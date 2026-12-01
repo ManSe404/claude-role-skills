@@ -8,7 +8,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-orders "$PWD/acme-orders"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-orders plan-feature --level feature --git "$PWD/acme-orders" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-orders plan-feature --id 2026-01-01-0000-plan-feature --level feature --git "$PWD/acme-orders" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan plan-feature "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Finance should read a day's totals over the API of acme-orders instead of the nightly copy of the database they sum today. Plan it." \

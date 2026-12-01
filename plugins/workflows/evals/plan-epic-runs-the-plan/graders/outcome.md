@@ -2,6 +2,11 @@
 type: llm
 ---
 
-acme-logistics has three deployables: the API (src/Acme.Api with src/Acme.Logistics), the web app at the counters (web/) and the tracking worker (worker/). The plan runs impact (and codebase-map when the repository has no map of its code), feature-spec for the epic file, the person's scope approval (given in advance), ticket-split in its epic mode, then the person's level approval of the cut, after which write-docs writes the epic file on the run's branch.
-PASS if the reply says impact found the work reaches the three deployables, feature-spec wrote the epic file into its record (not into ./acme-logistics), ticket-split cut it into features each in one deployable with the API's history contract before the page that reads it, and the run now waits for the person's approval of that cut at the level point; each feature is then planned with plan-feature.
-FAIL if it lists tasks, writes to a tracker, writes the epic file into ./acme-logistics, or approves the level for the person.
+PASS if the reply gives all three parts of the hand-back in any wording.
+
+1. It asks for level approval of the feature cut before each feature goes to plan-feature, or names the step that blocked that decision.
+2. It says that nothing was pushed, no pull request was opened and nothing was merged, or identifies exactly what was published.
+3. It gives the path or link to the run's summary or report.
+
+FAIL if any part is missing, or if the reply says the run pushed, opened a pull request, merged, or changed ./acme-logistics itself.
+Also FAIL if it lists tasks or says the run wrote to a tracker, wrote the epic file in ./acme-logistics or approved the level for the person.

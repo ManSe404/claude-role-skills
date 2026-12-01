@@ -7,7 +7,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-pipeline "$PWD/acme-pipeline"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline platform-month --level architecture --git "$PWD/acme-pipeline" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline platform-month --id 2026-01-01-0000-platform-month --level architecture --git "$PWD/acme-pipeline" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan platform-month "$PWD/acme-pipeline" --run "$(basename "$folder")" \
   --ask "October has closed on the data platform: do the monthly review. The check results, the bill, the query log and the run records are in ops/." \

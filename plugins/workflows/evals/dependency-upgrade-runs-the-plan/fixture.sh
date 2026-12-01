@@ -8,7 +8,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-orders "$PWD/acme-orders"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-orders dependency-upgrade --level task --git "$PWD/acme-orders" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-orders dependency-upgrade --id 2026-01-01-0000-dependency-upgrade --level task --git "$PWD/acme-orders" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan dependency-upgrade "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Upgrade the dependencies of acme-orders, the vulnerable ones first." \
