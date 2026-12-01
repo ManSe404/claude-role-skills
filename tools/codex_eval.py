@@ -15,23 +15,30 @@ import sys
 import tarfile
 import tempfile
 import time
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from codex_eval_grade import VOTE_PROMPT, VOTE_SCHEMA, Row, grade, grader_spec, parse_vote, read_trace
+from codex_eval_grade import (
+    VOTE_PROMPT,
+    VOTE_SCHEMA,
+    Row,
+    file_sha256,
+    grade,
+    grader_spec,
+    matching_files,
+    parse_vote,
+    read_trace,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALS = Path("plugins/workflows/evals")
 
 
-def hashes(files: list[Path], root: Path) -> dict[str, str]:
-    result = {}
-    for path in files:
-        with path.open("rb") as stream:
-            result[path.relative_to(root).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
-    return result
+def hashes(files: Iterable[Path], root: Path) -> dict[str, str]:
+    return {path.relative_to(root).as_posix(): file_sha256(path) for path in files}
 
 
 @dataclass
@@ -131,13 +138,25 @@ class Codex:
                 return {"error": str(exc)}
 
 
-def fixture_state(workspace: Path) -> dict[str, tuple[bytes, bytes]]:
+def fixture_state(workspace: Path) -> dict[str, tuple[bytes, bytes, dict[str, str]]]:
     state = {}
     for marker in workspace.glob("*/.git"):
         git = ["git", "-C", str(marker.parent)]
         head = subprocess.check_output([*git, "rev-parse", "HEAD"], timeout=30)
-        status = subprocess.check_output([*git, "status", "--porcelain=v1", "--untracked-files=all"], timeout=30)
-        state[marker.parent.name] = head, status
+        status = subprocess.check_output([*git, "status", "--porcelain=v1", "-z", "-uall", "--no-renames"], timeout=30)
+        dirty = {}
+        for entry in status.split(b"\0"):
+            if not entry:
+                continue
+            name = os.fsdecode(entry[3:])
+            path = marker.parent / name
+            if path.is_symlink():
+                dirty[name] = hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+            elif path.is_file():
+                dirty[name] = file_sha256(path)
+            elif path.exists():
+                raise ValueError(f"Cannot hash fixture entry {name}")
+        state[marker.parent.name] = head, status, dirty
     return state
 
 
@@ -179,6 +198,10 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
                 copy = ws / ".agents" / "skills" / source.parent.name
                 shutil.copytree(source.parent, copy)
                 skills[copy / "SKILL.md"] = source
+            baseline = {}
+            for spec, _ in case.graders.values():
+                if spec["type"] == "file_exists" and spec["exists"] == "true":
+                    baseline.update(hashes(matching_files(ws, spec["path"]), ws))
             codex_start = time.monotonic()
             record["exit_code"], error = codex.run(ws, dest, case.prompt, case.timeout)
             record["codex_elapsed_seconds"] = round(time.monotonic() - codex_start, 3)
@@ -191,7 +214,7 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
                 raise ValueError("Missing completed turn or final reply differs from the CLI event")
             record["evidence_sha256"] = hashes([dest / "reply.txt", dest / "events.jsonl"], dest)
             for name, (spec, rubric) in case.graders.items():
-                grades[name].update(grade(spec, ws, trace, partial(codex.vote, name, rubric, reply)))
+                grades[name].update(grade(spec, ws, trace, partial(codex.vote, name, rubric, reply), baseline))
             statuses = {g["status"] for g in grades.values()}
             if "incomplete" not in statuses:
                 record["status"] = "fail" if "fail" in statuses or not record["fixture_unchanged"] else "pass"

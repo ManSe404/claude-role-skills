@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shlex
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -15,49 +17,118 @@ Row = dict[str, Any]
 
 
 def grader_spec(path: Path) -> tuple[dict[str, str], str]:
-    start, meta, body = path.read_text(encoding="utf-8").split("---", 2)
+    start, meta, body = re.split(r"^---[ \t]*$", path.read_text(encoding="utf-8"), maxsplit=2, flags=re.M)
     if start.strip():
         raise ValueError(f"Missing grader frontmatter in {path}")
     fields = {}
     for line in meta.strip().splitlines():
         key, value = line.split(":", 1)
         value = value.strip()
-        # The original adapter strips quotes and preserves every regex backslash.
-        if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            value = re.sub(r'\\(["\\])', r"\1", value[1:-1])
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1].replace("''", "'")
         fields[key.strip()] = value
     return fields, body.strip()
 
 
+# Keep raw quotes and word boundaries so literal operators stay in argv and only an
+# adjacent, unquoted descriptor is part of a redirect (e.g. "2 >f" vs "2>f").
+SHELL_WORD = r"""(?:[^\s;&|()<>`#'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+"""
+SHELL_TOKEN = re.compile(
+    rf"(?P<redirect>[0-9]*>&[ \t]*[0-9]+(?=$|[\s;&|<>])|(?:&>|[0-9]*(?:>>?|<))[ \t]*{SHELL_WORD})"
+    rf"|(?P<word>{SHELL_WORD})|&&|[^ \t]"
+)
+
+
+def simple_list(command: str) -> list[list[str]]:
+    parts: list[list[str]] = [[]]
+    for token in SHELL_TOKEN.finditer(command):
+        if token["word"]:
+            parts[-1].append(token[0])
+        elif token[0] == "&&":
+            parts.append([])
+        elif not token["redirect"]:
+            return []
+    return parts
+
+
+def shell_body(command: str) -> str:
+    parts = simple_list(command)
+    if len(parts) == 1 and parts[0]:
+        wrapper = shlex.split(" ".join(parts[0]))
+        if Path(wrapper[0]).name in {"bash", "sh", "zsh"}:
+            return wrapper[2] if len(wrapper) == 3 and wrapper[1] in {"-c", "-lc"} else ""
+    return command
+
+
 def shell_segments(command: str) -> Iterator[list[str]]:
     try:
-        wrapper = shlex.split(command)
-        if len(wrapper) >= 3 and Path(wrapper[0]).name in {"bash", "sh", "zsh"} and "c" in wrapper[1]:
-            command = wrapper[2]
-        lexer = shlex.shlex(command.replace("\n", ";"), posix=True, punctuation_chars=";&|()")
-        lexer.whitespace_split = True
-        segments: list[list[str]] = [[]]
-        for word in lexer:
-            if re.fullmatch(r"[;&|()]+", word):
-                segments.append([])
-            else:
-                segments[-1].append(word)
+        if not any(c in command for c in ("\n", "\r", "`", "$(")):
+            yield from expanded_commands(simple_list(shell_body(command)))
     except ValueError:
         return
+
+
+def expanded_commands(parts: list[list[str]]) -> Iterator[list[str]]:
     variables: dict[str, str] = {}
 
     def expand(value: str) -> str:
         return re.sub(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)", lambda m: variables.get(m[1] or m[2], m[0]), value)
 
-    for words in segments:
-        while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in {"env", "command", "export"}):
+    assignment = re.compile(r"^[A-Za-z_]\w*=").match
+    for part in parts:
+        words = shlex.split(" ".join(part))
+        if any("$" in raw and ("'" in raw or "\\" in raw) for raw in part):
+            return  # shlex strips the quoting that distinguishes literal dollars from expansions.
+        if words and words[0] == "export":
+            words = [w for w in words[1:] if not re.fullmatch(r"[A-Za-z_]\w*", w)]
+            if not all(assignment(word) for word in words):
+                return
+        standalone = all(assignment(word) for word in words)
+        while words and (assignment(words[0]) or words[0] in {"env", "command"}):
             prefix = words.pop(0)
-            if "=" in prefix:
+            if standalone:
                 name, value = prefix.split("=", 1)
-                if "$(" not in value and "`" not in value:
-                    variables[name] = expand(value)
+                variables[name] = expand(value)
         if words:
             yield [expand(word) for word in words]
+
+
+def listed_cats(command: str, success: bool) -> Iterator[list[str]]:
+    """Find plain cat commands in the unconditional prefix of a ; or newline list.
+    The caller must independently verify their complete output before crediting a read.
+    """
+    if "SKILL.md" not in command:
+        return
+    try:
+        parts: list[list[str]] = []
+        words: list[str] = []
+        for token in SHELL_TOKEN.finditer(shell_body(command)):
+            if token["word"] and "$(" not in token[0] and "`" not in token[0]:
+                words.append(token[0])
+            elif token[0] in {";", "\n"}:
+                if words:
+                    parts.append(words)
+                words = []
+            else:
+                if not success:
+                    return
+                break
+        else:
+            if parts and words:
+                parts.append(words)
+            if parts and not success:
+                parts.pop()  # The final command owns the failed list status.
+        for argv in expanded_commands(parts):
+            if Path(argv[0]).name == "cat":
+                yield argv
+            # Only cross ordinary external inspections. Shell control flow and
+            # builtins can skip the read or change how its path resolves.
+            elif Path(argv[0]).name == "kill" or (argv[0] not in {"ls", "rg"} and not Path(argv[0]).is_absolute()):
+                break
+    except ValueError:
+        return
 
 
 @dataclass
@@ -67,12 +138,27 @@ class Trace:
     final: str = ""
     used_tool: bool = False
     opaque_spawn: bool = False
+    skill_lines: dict[Path, set[int] | None] = field(default_factory=dict)
     calls: dict[str, list[tuple[str, str]]] = field(default_factory=lambda: {"Bash": [], "Skill": [], "Agent": []})
 
 
 def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path]) -> None:
+    if type(item.get("exit_code")) is not int:
+        return
+    success = item["exit_code"] == 0
     output = item.get("aggregated_output") or ""
-    for argv in shell_segments(item["command"]):
+    commands = list(shell_segments(item["command"]))
+    if commands and not success:
+        return
+    for argv in commands or listed_cats(item["command"], success):
+        if not commands:
+            # The list status belongs to another command. Require every cat operand to
+            # be a known skill and its entire, concatenated contents to be visible.
+            paths = [(workspace / arg).resolve() for arg in argv[1:]]
+            if not paths or not all(p in skills and p.is_file() for p in paths):
+                continue
+            if "".join(skills[p].read_text() for p in paths) not in output:
+                continue
         name = Path(argv[0]).name
         if re.fullmatch(r"python(?:[23](?:\.\d+)?)?", name) or name in {
             "git",
@@ -81,6 +167,9 @@ def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dic
             "process_check.py",
         }:
             trace.calls["Bash"].append((key, " ".join(argv)))
+            continue
+        if (name or argv[0]) in {"exit", "exec", "return", "eval", "source", ".", "kill"}:
+            break
         if name not in {"cat", "sed", "head", "tail", "less", "more", "bat", "nl"}:
             continue
         for word in argv[1:]:
@@ -91,11 +180,21 @@ def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dic
                 source = skills.get(path)
                 if source is None or not path.is_file() or path.read_bytes() != source.read_bytes():
                     continue
-                lines = {line.strip() for line in source.read_text().splitlines() if len(line.strip()) >= 38}
-                matches = sum(line in output for line in lines)
-                if (matches and item.get("exit_code") == 0) or (
-                    matches >= 2 and f"name: {source.parent.name}\n" in output
+                seen = trace.skill_lines.setdefault(source, set())
+                if seen is None:
+                    continue
+                lines = [line for line in source.read_text().splitlines() if line.strip()]
+                shown = output.splitlines()
+                if name == "nl" or (
+                    name == "cat" and any(w in {"-n", "-b", "--number", "--number-nonblank"} for w in argv)
                 ):
+                    shown = [re.sub(r"^ *[0-9]+\t", "", line) for line in shown]
+                for start, _, size in SequenceMatcher(
+                    None, lines, [s for s in shown if s.strip()], autojunk=False
+                ).get_matching_blocks():
+                    seen.update(range(start, start + size))
+                if 2 * len(seen) >= len(lines) and any(lines[i] == f"name: {source.parent.name}" for i in seen):
+                    trace.skill_lines[source] = None
                     trace.calls["Skill"].append((key, json.dumps({"skill": source.parent.name})))
 
 
@@ -179,18 +278,46 @@ def majority(votes: list[Row]) -> str:
     return "pass" if sum(v["passed"] for v in votes) >= 2 else "fail"
 
 
-def grade(spec: dict[str, str], workspace: Path, trace: Trace, cast_vote: Callable[[], Row]) -> Row:
+def matching_files(workspace: Path, pattern: str) -> Iterator[Path]:
+    return (p for p in workspace.glob(pattern) if p.is_file() and p.resolve().is_relative_to(workspace))
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def reject_json_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON number {value}")
+
+
+def grade(
+    spec: dict[str, str],
+    workspace: Path,
+    trace: Trace,
+    cast_vote: Callable[[], Row],
+    baseline: dict[str, str] | None = None,
+) -> Row:
     if spec["type"] == "llm":
         votes = [cast_vote() for _ in range(3)]
         return {"status": majority(votes), "votes": votes}
     if spec["type"] == "file_exists":
-        matches = sorted(
-            str(p.relative_to(workspace))
-            for p in workspace.glob(spec["path"])
-            if p.is_file() and p.resolve().is_relative_to(workspace)
-        )
-        passed = bool(matches) == (spec["exists"] == "true")
-        return {"status": "pass" if passed else "fail", "matches": matches}
+        required = spec["exists"] == "true"
+        matches = []
+        for path in matching_files(workspace, spec["path"]):
+            name = path.relative_to(workspace).as_posix()
+            if required:
+                if baseline is None:
+                    raise ValueError("Missing post-fixture file snapshot")
+                if name in baseline and file_sha256(path) == baseline[name]:
+                    continue
+                if path.suffix.lower() == ".json":
+                    try:
+                        json.loads(path.read_bytes(), parse_constant=reject_json_constant)
+                    except (ValueError, RecursionError):
+                        continue
+            matches.append(name)
+        return {"status": "pass" if bool(matches) == required else "fail", "matches": sorted(matches)}
     if spec["type"] == "tool_used":
         tool = spec["tool"]
         ids = list(dict.fromkeys(key for key, arg in trace.calls[tool] if re.search(spec["input_match"], arg)))

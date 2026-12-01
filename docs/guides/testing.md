@@ -80,7 +80,17 @@ The tool prints the results directory. Use `--out DIR` for a new or empty direct
 repository. The default is a fresh temporary directory.
 
 Each `trials/CASE.REP/trial.json` records the commit, input hashes, CLI version, model, effort, exit codes and
-timings. File checks list matching paths. Tool checks cite event IDs in the trial's `events.jsonl`. Each semantic
+timings. A required file must be new or have different content since fixture and skill setup. Required JSON
+files must parse. An absence check fails on any matching file. The fixture check compares Git HEAD, status and
+the SHA-256 of dirty files, including untracked files.
+
+Tool checks cite event IDs in the trial's `events.jsonl`. Bash receipts require exit code zero. Redirections
+are stripped from command arguments. In an `&&` list, the grader scans through ordinary commands and stops at
+commands that can terminate or replace the shell. It skips pipelines and lists with ambiguous exit status.
+Successful reads of a skill accumulate across the trace. The receipt cites the first event by which the output
+shows the skill's `name:` line and at least half its non-empty lines, including numbered output from `cat -n`
+or `nl`. A separate `cat` in a semicolon or newline list can also prove a read when its complete skill files
+appear together in the output, even if a later command fails. Each semantic
 criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass the criterion.
 A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
 passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
