@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shlex
 from collections.abc import Callable, Iterator
@@ -11,6 +12,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 # JSONL item fields and the evidence recorded for each grader depend on its type.
 Row = dict[str, Any]
@@ -132,17 +134,39 @@ def listed_cats(command: str, success: bool) -> Iterator[list[str]]:
 
 
 @dataclass
+class SkillReads:
+    lines: dict[Path, set[int]] = field(default_factory=dict)
+    receipts: dict[Path, str] = field(default_factory=dict)
+
+    def credit(self, source: Path, key: str, lines: list[str], visible: set[int]) -> bool:
+        if source in self.receipts:
+            return False
+        seen = self.lines.setdefault(source, set())
+        seen.update(visible)
+        if 2 * len(seen) < len(lines) or not any(lines[i] == f"name: {source.parent.name}" for i in seen):
+            return False
+        self.receipts[source] = key
+        del self.lines[source]
+        return True
+
+
+@dataclass
 class Trace:
     thread: str = ""
     complete: bool = False
     final: str = ""
     used_tool: bool = False
     opaque_spawn: bool = False
-    skill_lines: dict[Path, set[int] | None] = field(default_factory=dict)
+    rollout_sha256: dict[str, str] = field(default_factory=dict)
+    missing_rollouts: list[str] = field(default_factory=list)
+    skill_reads: SkillReads = field(default_factory=SkillReads)
+    inferred_agent_receipts: list[dict[str, str]] = field(default_factory=list)
     calls: dict[str, list[tuple[str, str]]] = field(default_factory=lambda: {"Bash": [], "Skill": [], "Agent": []})
 
 
-def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path]) -> None:
+def record_shell(
+    trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path], *, own_reads: SkillReads | None = None
+) -> None:
     if type(item.get("exit_code")) is not int:
         return
     success = item["exit_code"] == 0
@@ -180,8 +204,7 @@ def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dic
                 source = skills.get(path)
                 if source is None or not path.is_file() or path.read_bytes() != source.read_bytes():
                     continue
-                seen = trace.skill_lines.setdefault(source, set())
-                if seen is None:
+                if source in trace.skill_reads.receipts and (own_reads is None or source in own_reads.receipts):
                     continue
                 lines = [line for line in source.read_text().splitlines() if line.strip()]
                 shown = output.splitlines()
@@ -189,17 +212,259 @@ def record_shell(trace: Trace, key: str, item: Row, workspace: Path, skills: dic
                     name == "cat" and any(w in {"-n", "-b", "--number", "--number-nonblank"} for w in argv)
                 ):
                     shown = [re.sub(r"^ *[0-9]+\t", "", line) for line in shown]
-                for start, _, size in SequenceMatcher(
-                    None, lines, [s for s in shown if s.strip()], autojunk=False
-                ).get_matching_blocks():
-                    seen.update(range(start, start + size))
-                if 2 * len(seen) >= len(lines) and any(lines[i] == f"name: {source.parent.name}" for i in seen):
-                    trace.skill_lines[source] = None
+                blocks = SequenceMatcher(None, lines, [s for s in shown if s.strip()], autojunk=False)
+                visible = {i for start, _, size in blocks.get_matching_blocks() for i in range(start, start + size)}
+                if trace.skill_reads.credit(source, key, lines, visible):
                     trace.calls["Skill"].append((key, json.dumps({"skill": source.parent.name})))
+                if own_reads is not None:
+                    own_reads.credit(source, key, lines, visible)
+
+
+@dataclass
+class Spawn:
+    key: str
+    prompt: str = ""
+    name: str = ""
+
+
+def plaintext(value: object) -> str:
+    return value if isinstance(value, str) and not value.startswith("gAAAA") else ""
+
+
+def apply_spawn_input(spawn: Spawn, args: Row) -> None:
+    spawn.prompt = spawn.prompt or plaintext(args.get("message")) or plaintext(args.get("prompt"))
+    spawn.name = spawn.name or plaintext(args.get("task_name")) or plaintext(args.get("name"))
+
+
+def cli_spawn(item: Row, key: str, children: dict[str, Spawn]) -> None:
+    if item.get("tool") in {"spawn", "spawn_agent"} and item.get("status") == "completed":
+        for child in item.get("receiver_thread_ids") or []:
+            spawn = children.setdefault(child, Spawn(key))
+            apply_spawn_input(spawn, item)
+
+
+def rollout(thread: str, sessions: Path, parent: str | None, trace: Trace) -> list[Row]:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", thread):
+        raise ValueError("Invalid rollout thread ID")
+    paths = sessions.glob(f"*/*/*/rollout-*-{thread}.jsonl")
+    file = next(paths, None)
+    if file is None:
+        raise FileNotFoundError(thread)
+    if next(paths, None) is not None or not file.resolve().is_relative_to(sessions.resolve()):
+        raise ValueError("Ambiguous or non-local rollout")
+    data = file.read_bytes()
+    trace.rollout_sha256[thread] = hashlib.sha256(data).hexdigest()
+    first, *rows = [json.loads(line) for line in data.splitlines()]
+    meta = first["payload"]
+    if first["type"] != "session_meta" or meta["id"] != thread:
+        raise ValueError("Rollout identity mismatch")
+    if parent is not None:
+        source = meta.get("source")
+        spawn = source.get("subagent", {}).get("thread_spawn", {}) if isinstance(source, dict) else {}
+        parents = {v for v in (meta.get("parent_thread_id"), spawn.get("parent_thread_id")) if v is not None}
+        if parents and parents != {parent}:
+            raise ValueError("Rollout parent mismatch")
+    return rows
+
+
+def own_rows(rows: list[Row], thread: str) -> Iterator[tuple[str, Row]]:
+    # Forks can copy complete ancestor turns, including task messages and successful commands.
+    own_turns = {
+        p.get("turn_id") for row in rows if (p := row["payload"]).get("thread_id") == thread and p.get("turn_id")
+    }
+    own = True
+    for row in rows:
+        kind, p = row["type"], row["payload"]
+        if kind == "session_meta":
+            own = p.get("id") == thread
+        elif kind == "event_msg" and p.get("type") == "task_started" and own_turns:
+            own = p.get("turn_id") in own_turns
+        if own and p.get("thread_id", thread) == thread:
+            yield kind, p
+
+
+def task_prompt(item: Row) -> str | None:
+    content = item.get("content", [])
+    tags = item.get("internal_chat_message_metadata_passthrough", {}).get("content_item_metadata", [])
+    if len(tags) == len(content):
+        content = [
+            part
+            for part, tag in zip(content, tags, strict=True)
+            if tag.get("provenance", {}).get("type") not in {"agents_md", "harness"}
+        ]
+        if not content:
+            return None
+    body = "\n".join(c["text"] for c in content if c.get("type") in {"input_text", "text"})
+    if item.get("type") == "agent_message":
+        header, sep, body = body.partition("\nPayload:\n")
+        if not sep or header.partition("\n")[0] != "Message Type: NEW_TASK":
+            return None
+    elif item.get("role") != "user" or body.startswith(("# AGENTS.md instructions", "<environment_context>")):
+        return None
+    return plaintext(body.strip())
+
+
+def command_receipt(
+    trace: Trace, thread: str, cmd: Row, workspace: Path, skills: dict[Path, Path], own_reads: SkillReads | None
+) -> None:
+    command = cmd["command"]
+    cwd = str(cmd.get("cwd") or workspace)
+    directory = Path(unquote(urlsplit(cwd).path)) if cwd.startswith("file://") else workspace / cwd
+    record_shell(
+        trace,
+        f"{thread}:{cmd.get('id') or cmd['call_id']}",
+        {**cmd, "command": shlex.join(command) if isinstance(command, list) else command},
+        directory,
+        skills,
+        own_reads=own_reads,
+    )
+
+
+def function_output(payload: Row) -> Row:
+    raw = payload.get("output")
+    if not isinstance(raw, str):
+        return {}
+    try:
+        obj = json.loads(raw)
+    except ValueError:
+        # Only the tool's envelope can vouch for status. Never search stdout for an exit code.
+        match = re.fullmatch(
+            r"Chunk ID: [^\n]+\nWall time: [^\n]+\nProcess exited with code (-?\d+)\n"
+            r"(?:Original token count: \d+\n)?(?:Final output|Output):\n(.*)",
+            raw,
+            re.S,
+        )
+        return {"exit_code": int(match[1]), "output": match[2]} if match else {}
+    return obj if isinstance(obj, dict) else {}
+
+
+def inspect_rollout(rows: list[Row], thread: str, children: dict[str, Spawn], *, child: bool) -> tuple[str, list[Row]]:
+    prompt = None
+    spawns: dict[str, Row] = {}
+    commands: dict[str, Row] = {}
+    # Native command events and function results can be journalled in either order.
+    shell: dict[str, Row] = {}
+    for kind, p in own_rows(rows, thread):
+        typ = p.get("type")
+        if kind == "response_item":
+            if child and prompt is None and typ in {"message", "agent_message"}:
+                prompt = task_prompt(p)
+            if typ == "function_call":
+                tool = p.get("name", "").split(".")[-1]
+                if tool in {"spawn", "spawn_agent"}:
+                    spawns[p["call_id"]] = json.loads(p["arguments"])
+                elif child and tool == "exec_command":
+                    commands[p["call_id"]] = json.loads(p["arguments"])
+            elif typ == "function_call_output":
+                call = p["call_id"]
+                if call in spawns:
+                    result = function_output(p)
+                    receiver = result.get("agent_id") or result.get("thread_id")
+                    if receiver and not result.get("error") and result.get("status") not in ("failed", "errored"):
+                        spawn = children.setdefault(receiver, Spawn(f"{thread}:{call}"))
+                        apply_spawn_input(spawn, spawns[call])
+                elif call in commands:
+                    args, result = commands[call], function_output(p)
+                    shell[call] = dict(
+                        id=call,
+                        command=args["cmd"],
+                        cwd=args.get("workdir"),
+                        aggregated_output=result.get("output"),
+                        exit_code=result.get("exit_code", result.get("metadata", {}).get("exit_code")),
+                    )
+            continue
+        if kind != "event_msg":
+            continue
+        item = p.get("item", {})
+        if child and prompt is None:
+            if typ == "user_message":
+                prompt = task_prompt({"role": "user", "content": [{"type": "text", "text": p["message"]}]})
+            elif typ == "item_completed" and item.get("type") == "UserMessage":
+                prompt = task_prompt({**item, "role": "user"})
+        if typ == "item_completed" and item.get("type") == "SubAgentActivity" and item.get("kind") == "started":
+            child_id, call = item["agent_thread_id"], item["id"]
+            spawn = children.setdefault(child_id, Spawn(f"{thread}:{call}"))
+            apply_spawn_input(spawn, spawns.get(call, {}))
+            apply_spawn_input(spawn, item)
+        elif (
+            typ == "collab_agent_spawn_end" and p.get("new_thread_id") and p.get("status") not in ("failed", "errored")
+        ):
+            spawn = children.setdefault(p["new_thread_id"], Spawn(f"{thread}:{p['call_id']}"))
+            apply_spawn_input(spawn, spawns.get(p["call_id"], {}))
+            apply_spawn_input(spawn, p)
+        elif typ == "item_completed" and item.get("type") == "collab_tool_call":
+            cli_spawn(item, f"{thread}:{item['id']}", children)
+        elif child and (
+            typ == "exec_command_end"
+            or (typ == "item_completed" and item.get("type") in {"CommandExecution", "command_execution"})
+        ):
+            cmd = p if typ == "exec_command_end" else item
+            # A native command may have its own exec ID even for a direct function call.
+            native = cmd["command"]
+            body = native[-1] if isinstance(native, list) and native[1:2] in (["-c"], ["-lc"]) else native
+            native_id = cmd.get("id") or cmd["call_id"]
+            direct = next((key for key in (cmd.get("call_id"), native_id) if key in commands), None)
+            if direct is None:
+                direct = next((key for key, args in commands.items() if args["cmd"] == body), None)
+            if direct is not None:
+                del commands[direct]
+                shell.pop(direct, None)
+            shell[native_id] = cmd
+    return prompt or "", list(shell.values())
+
+
+def recover_rollouts(trace: Trace, children: dict[str, Spawn], workspace: Path, skills: dict[Path, Path]) -> None:
+    sessions = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "sessions"
+    if trace.thread:
+        # Some CLI versions emit only waits. The parent rollout identifies launches by call and receiver.
+        try:
+            rows = rollout(trace.thread, sessions, None, trace)
+            inspect_rollout(rows, trace.thread, children, child=False)
+        except FileNotFoundError:
+            if trace.opaque_spawn and not children:
+                trace.missing_rollouts.append(trace.thread)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            trace.missing_rollouts.append(trace.thread)
+    pending = [(trace.thread, child, spawn) for child, spawn in children.items()]
+    seen = {trace.thread}
+    if children:
+        trace.used_tool = True
+        trace.opaque_spawn = False
+    for parent, child, spawn in pending:
+        if child in seen:
+            continue
+        seen.add(child)
+        nested: dict[str, Spawn] = {}
+        own_reads = None
+        try:
+            rows = rollout(child, sessions, parent, trace)
+            prompt, commands = inspect_rollout(rows, child, nested, child=True)
+            spawn.prompt = spawn.prompt or prompt
+            # A task name is a label the agent chose, not the instruction: infer whenever the prompt is hidden.
+            if not spawn.prompt:
+                own_reads = SkillReads()
+            for cmd in commands:
+                command_receipt(trace, child, cmd, workspace, skills, own_reads)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            trace.missing_rollouts.append(child)
+        for value in (spawn.name, spawn.prompt):
+            if value:
+                trace.calls["Agent"].append((spawn.key, value))
+        if own_reads is not None and own_reads.receipts:
+            for source, read_key in own_reads.receipts.items():
+                value = f"skill:{source.parent.name}"
+                trace.calls["Agent"].append((spawn.key, value))
+                trace.inferred_agent_receipts.append(
+                    dict(event_id=spawn.key, value=value, agent_evidence="child-skill-read", skill_event_id=read_key)
+                )
+        elif not spawn.prompt:
+            trace.opaque_spawn = True
+        pending.extend((child, receiver, request) for receiver, request in nested.items())
 
 
 def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace:
     trace = Trace()
+    children: dict[str, Spawn] = {}
     with events.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
             event = json.loads(line)
@@ -220,17 +485,10 @@ def read_trace(events: Path, workspace: Path, skills: dict[Path, Path]) -> Trace
                 record_shell(trace, key, item, workspace, skills)
             elif item["type"] == "collab_tool_call":
                 tool = item.get("tool", "")
-                if (
-                    tool in {"spawn", "spawn_agent"}
-                    and item.get("status") == "completed"
-                    and item.get("receiver_thread_ids")
-                ):
-                    if item.get("prompt"):
-                        trace.calls["Agent"].append((key, item["prompt"]))
-                    else:
-                        trace.opaque_spawn = True
-                elif tool.startswith("wait"):
+                cli_spawn(item, key, children)
+                if tool.startswith("wait"):
                     trace.opaque_spawn = True
+    recover_rollouts(trace, children, workspace, skills)
     return trace
 
 
@@ -322,7 +580,10 @@ def grade(
         tool = spec["tool"]
         ids = list(dict.fromkeys(key for key, arg in trace.calls[tool] if re.search(spec["input_match"], arg)))
         passed = len(ids) >= int(spec.get("min", 1)) and ("max" not in spec or len(ids) <= int(spec["max"]))
-        if tool == "Agent" and not passed and trace.opaque_spawn:
+        if trace.missing_rollouts:
+            return {"status": "incomplete", "event_ids": ids, "missing_rollouts": trace.missing_rollouts}
+        over_max = "max" in spec and len(ids) > int(spec["max"])
+        if tool == "Agent" and trace.opaque_spawn and not over_max and (not passed or "max" in spec):
             return {"status": "incomplete", "event_ids": ids, "reason": "Spawn input unavailable"}
         return {"status": "pass" if passed else "fail", "event_ids": ids}
     return {"status": "incomplete", "reason": f"Unsupported grader type {spec['type']}"}

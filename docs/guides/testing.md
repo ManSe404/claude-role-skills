@@ -84,7 +84,20 @@ timings. A required file must be new or have different content since fixture and
 files must parse. An absence check fails on any matching file. The fixture check compares Git HEAD, status and
 the SHA-256 of dirty files, including untracked files.
 
-Tool checks cite event IDs in the trial's `events.jsonl`. Bash receipts require exit code zero. Redirections
+Native `claude plugin eval` counts assistant tool calls from subagents. In Claude Code 2.1.333, the bundled
+eval module `chunk-8rb790tg.js` collects their `tool_use` blocks on line 139 and grades `toolCalls` on line 145.
+The Codex grader follows completed spawns through all descendants. On CLI versions that emit only waits, it
+gets the receiver IDs from the parent rollout. It looks under `$CODEX_HOME/sessions` (default `~/.codex/sessions`).
+Parent CLI receipts cite event IDs in `events.jsonl`. Rollout receipts cite `thread_id:event_id`. In `trial.json`,
+`thread_id` identifies the parent, `rollout_sha256` maps each rollout read to its digest, and `missing_rollouts`
+lists unavailable evidence. A missing descendant makes tool graders incomplete. Agent graders match the recorded
+spawn name or prompt, including a prompt recovered from the child's initial task message. A spawn name is a label the agent
+chose, not its instruction, so when the prompt is unavailable each skill that meets the read threshold in that child's own commands supplies a `skill:<name>` value for the spawn.
+Each entry in `trial.json`'s `inferred_agent_receipts` links the spawn event ID to its value and the qualifying
+skill-read event ID, with `agent_evidence` set to `child-skill-read`. Multiple matching skills count as one spawn.
+An encrypted spawn without a qualifying read stays opaque and can leave the Agent grade incomplete.
+
+Bash receipts require exit code zero. Redirections
 are stripped from command arguments. In an `&&` list, the grader scans through ordinary commands and stops at
 commands that can terminate or replace the shell. It skips pipelines and lists with ambiguous exit status.
 Successful reads of a skill accumulate across the trace. The receipt cites the first event by which the output

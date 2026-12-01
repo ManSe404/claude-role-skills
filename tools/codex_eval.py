@@ -176,6 +176,10 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
         rep=rep,
         hashes=case.hashes,
         grades=grades,
+        thread_id=None,
+        rollout_sha256={},
+        missing_rollouts=[],
+        inferred_agent_receipts=[],
         exit_code=None,
         codex_elapsed_seconds=None,
         fixture_exit=None,
@@ -209,6 +213,10 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
             if error:
                 raise ValueError(error)
             trace = read_trace(dest / "events.jsonl", ws, skills)
+            record["rollout_sha256"] = trace.rollout_sha256
+            record["thread_id"] = trace.thread
+            record["missing_rollouts"] = trace.missing_rollouts
+            record["inferred_agent_receipts"] = trace.inferred_agent_receipts
             reply = (dest / "reply.txt").read_text().strip()
             if not trace.complete or not reply or trace.final.strip() != reply:
                 raise ValueError("Missing completed turn or final reply differs from the CLI event")
