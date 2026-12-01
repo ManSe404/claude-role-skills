@@ -270,10 +270,14 @@ def test_an_approval_after_a_step_stops_the_run_there(tmp_path: Path) -> None:
         {"point": "scope", "status": "pending", "note": "After step 01 (01-codebase-map.json). Widen the scope?"},
     ]
     prep = prepared(tmp_path, approvals=approvals)
-    out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    responses = happy(tmp_path, prep)
+    receipt = {"publication": "Pushed: no. Pull request opened: no. Merged: no."}
+    responses["status after 01"]["handoff"] = receipt
+    out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "01 codebase-map", "status after 01", GATE.format(n=1)]
     result = out["result"]
     assert result["status"] == "needs-approval" and result["point"] == "scope"
+    assert result["publication"] == receipt["publication"]
     assert "run_folder.py approve" in result["how"] and "--point scope" in result["how"]
 
 
@@ -282,10 +286,16 @@ def test_a_blocked_step_goes_back_to_the_planner(tmp_path: Path) -> None:
     prep = prepared(tmp_path)
     responses = happy(tmp_path, prep)
     responses["status after 01"] = status(("01", "codebase-map"), state="blocked")
+    responses["send back"] = {
+        "blocker": "Step 01: the palette index is missing.",
+        "publication": "Pushed: no. Pull request opened: no. Merged: no.",
+        "next": f"/workflows:plan {prep['folder']}",
+        "decision": "Approve the planner's follow-up run?",
+    }
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "01 codebase-map", "status after 01", "send back"]
     assert out["result"]["status"] == "blocked"
-    assert "/workflows:plan" in out["result"]["next"]
+    assert responses["send back"].items() <= out["result"].items()
     assert "--status blocked" in prompt(out, "send back")
 
 
@@ -483,6 +493,8 @@ def test_after_the_merge_yes_the_pull_request_is_opened_and_its_address_recorded
     responses = happy(tmp_path, prep)
     url = "https://github.example.com/acme/acme-orders/pull/15"
     responses["publish"] = {"status": "published", "pull_requests": [{"step": "02", "url": url}], "summary": "pushed"}
+    receipt = {"publication": f"Pushed: yes. Pull request opened: yes ({url}). Merged: unverified."}
+    responses["publish"]["handoff"] = receipt
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "publish", "report"]
     text = prompt(out, "publish")
@@ -491,16 +503,21 @@ def test_after_the_merge_yes_the_pull_request_is_opened_and_its_address_recorded
     assert "no merge" in text and "Approved by Ana Example." in text
     assert url in prompt(out, "report")
     assert out["result"]["status"] == "done" and out["result"]["pull_requests"] == [{"step": "02", "url": url}]
+    assert out["result"]["publication"] == receipt["publication"]
 
     recorded[1]["pull_request"] = url  # opened already: a rerun publishes nothing again
+    prep["handoff"] = receipt
     out = run(tmp_path, happy(tmp_path, prep), args=prep["folder"])
+    assert out["result"]["pull_requests"] == [{"step": "02", "url": url}]
     assert labels(out) == ["prepare", "report"]
+    assert out["result"]["publication"] == receipt["publication"]
 
     recorded[1]["pull_request"] = ""
     responses["publish"] = {"status": "failed", "pull_requests": [], "summary": "git push: rejected."}
     out = run(tmp_path, responses, args=prep["folder"])
     assert labels(out) == ["prepare", "publish"] and out["result"]["status"] == "stopped"
     assert "rejected" in out["result"]["why"]
+    assert out["result"]["publication"] == "Pushed: unverified. Pull request opened: unverified. Merged: unverified."
 
 
 @needs_node

@@ -110,10 +110,18 @@ const RECORDED = {
     pull_request: { type: 'string', description: "its work.pull_request, the opened pull request's address, or an empty string" },
   },
 }
+const HANDOFF = {
+  type: 'object',
+  description: 'Copy handoff from run_folder.py status, including every field, for the final reply.',
+  required: ['publication'],
+  properties: { publication: { type: 'string' }, blocker: { type: 'string' }, next: { type: 'string' }, decision: { type: 'string' } },
+}
+const UNKNOWN = { publication: 'Pushed: unverified. Pull request opened: unverified. Merged: unverified.' }
 const PREPARE = {
   type: 'object',
-  required: ['scripts', 'repo', 'folder', 'run', 'status', 'ask', 'steps', 'recorded', 'gates', 'approvals', 'problems'],
+  required: ['scripts', 'repo', 'folder', 'run', 'status', 'ask', 'steps', 'recorded', 'gates', 'approvals', 'problems', 'handoff'],
   properties: {
+    handoff: HANDOFF,
     scripts: { type: 'string', description: 'absolute path of the folder holding run_folder.py' },
     repo: { type: 'string', description: 'absolute path of the repository' },
     folder: { type: 'string', description: 'absolute path of the run folder' },
@@ -188,8 +196,8 @@ const STEP_ANSWER = {
 }
 const STATUS = {
   type: 'object',
-  required: ['status', 'recorded', 'problems'],
-  properties: { status: { type: 'string' }, recorded: { type: 'array', items: RECORDED }, problems: STRINGS },
+  required: ['status', 'recorded', 'problems', 'handoff'],
+  properties: { handoff: HANDOFF, status: { type: 'string' }, recorded: { type: 'array', items: RECORDED }, problems: STRINGS },
 }
 const GATE = {
   type: 'object',
@@ -198,8 +206,9 @@ const GATE = {
 }
 const PUBLISHED = {
   type: 'object',
-  required: ['status', 'pull_requests', 'summary'],
+  required: ['status', 'pull_requests', 'summary', 'handoff'],
   properties: {
+    handoff: HANDOFF,
     status: { enum: ['published', 'failed'] },
     pull_requests: {
       type: 'array',
@@ -321,6 +330,7 @@ function publishPrompt(prep, steps, approval) {
     `1. \`python3 ${prep.scripts}/worktree.py status ${prep.repo} ${prep.run}\` gives the worktree's path.`,
     `2. For each of ${records.join(', ')}: run the commands of its work.publish, in order, in the worktree, the body on standard input for --body-file -. Run nothing else: no merge, no force, no other branch.`,
     `3. Write each pull request's address into its record: \`python3 ${prep.scripts}/run_folder.py published ${prep.folder} <NN> --url <address>\`, NN the record's step.`,
+    `After the attempt, including a partial failure, copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\` into your answer.`,
     'Answer with status published when every command ran and every address is in its record, failed otherwise (which command, and the last lines it printed, in summary); the steps with their addresses; and in summary what was pushed and opened, in a few lines.',
     EVIDENCE,
   ].join('\n')
@@ -329,7 +339,8 @@ function publishPrompt(prep, steps, approval) {
 function closePrompt(prep, why) {
   return [
     `The run goes back to the planner: ${why}`,
-    `Run \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`; unless its status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. Answer with the status it ends in. Change nothing else.`,
+    `Unless status is already blocked, run \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status blocked\`. For a block outside a step record pass the step and reason above as one literal --reason argument. Then copy handoff from \`python3 ${prep.scripts}/run_folder.py status ${prep.folder}\`, even if close failed. Change nothing else.`,
+    EVIDENCE,
   ].join('\n')
 }
 
@@ -365,15 +376,24 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
 
 phase('Prepare')
 const prep = await agent(preparePrompt(), { label: 'prepare', phase: 'Prepare', schema: PREPARE, effort: 'low' })
-if (!prep) return { status: 'stopped', why: 'The preparing agent gave no answer; nothing ran.' }
+let handoff = prep?.handoff || UNKNOWN
+if (!prep) return { status: 'stopped', why: 'The preparing agent gave no answer; nothing ran.', ...handoff }
 const folder = prep.folder
-if (prep.problems.length) return { status: 'stopped', why: 'The plan or the run folder has problems; nothing ran.', problems: prep.problems, folder }
-if (!approvedPlan(prep.approvals) || prep.status === 'planned') {
-  return { status: 'needs-approval', why: "The plan waits for the person's yes, through the planner (/workflows:plan). This script never approves.", folder }
+function blocked(why) {
+  return {
+    status: 'blocked', why, folder,
+    next: `/workflows:plan ${JSON.stringify(folder)}`,
+    decision: 'The run goes back to the planner. You decide whether to approve the proposed follow-up run.',
+    ...handoff,
+  }
 }
-if (prep.status === 'needs-approval') return { status: 'needs-approval', why: 'A step waits for the person; ask them, then run this again.', folder }
-if (prep.status === 'blocked') return { status: 'blocked', why: 'The run is blocked: it goes back to the planner.', next: `/workflows:plan with the run folder ${folder}`, folder }
-if (prep.status !== 'approved' && prep.status !== 'running') return { status: prep.status, why: 'The run is closed; nothing to run.', folder }
+if (prep.status === 'blocked' || handoff.blocker) return { ...blocked('The run is blocked.'), problems: prep.problems }
+if (prep.problems.length) return { status: 'stopped', why: 'The plan or the run folder has problems; nothing ran.', problems: prep.problems, folder, ...handoff }
+if (!approvedPlan(prep.approvals) || prep.status === 'planned') {
+  return { status: 'needs-approval', why: "The plan waits for the person's yes, through the planner (/workflows:plan). This script never approves.", folder, ...handoff }
+}
+if (prep.status === 'needs-approval') return { status: 'needs-approval', why: 'A step waits for the person; ask them, then run this again.', folder, ...handoff }
+if (prep.status !== 'approved' && prep.status !== 'running') return { status: prep.status, why: 'The run is closed; nothing to run.', folder, ...handoff }
 
 const recorded = new Set(prep.recorded.map(r => r.step))
 const done = new Set(prep.recorded.filter(r => r.status === 'done').map(r => r.step))
@@ -383,13 +403,14 @@ const code = changesCode(prep.steps)
 // Executor records whose pull request waits for the runner: work.publish there, work.pull_request not yet.
 const toPublish = new Set(prep.recorded.filter(r => r.publish && !r.pull_request).map(r => r.step))
 const mergeYes = prep.approvals.find(a => a.point === 'merge' && a.status === 'approved')
-const opened = []
+const opened = prep.recorded.filter(r => r.pull_request).map(r => ({ step: r.step, url: r.pull_request }))
 const needsRecord = []
 log(costLine(prep.estimate, prep.steps.length, remaining.length))
 
 async function sendBack(why) {
-  await agent(closePrompt(prep, why), { label: 'send back', phase: 'Report', effort: 'low' })
-  return { status: 'blocked', why, next: `/workflows:plan with the run folder ${folder}`, needs_record: needsRecord, folder }
+  const saved = await agent(closePrompt(prep, why), { label: 'send back', phase: 'Report', schema: HANDOFF, effort: 'low' })
+  if (saved?.publication) handoff = saved
+  return { ...blocked(why), needs_record: needsRecord }
 }
 
 function askPerson(approval) {
@@ -400,7 +421,7 @@ function askPerson(approval) {
     why: `The plan stops here for the person${after ? ` after step ${after}` : ''}: ${approval.note || approval.point}`,
     how: `On the person's own yes: python3 ${prep.scripts}/run_folder.py approve ${folder} --point ${approval.point} --by person, then run /workflows:run-plan ${folder} again. This script never approves.`,
     needs_record: needsRecord,
-    folder,
+    folder, ...handoff,
   }
 }
 
@@ -409,7 +430,7 @@ let base = ''
 if (code && remaining.length) {
   const worktree = await agent(worktreePrompt(prep), { label: 'worktree', phase: 'Prepare', schema: WORKTREE, effort: 'low' })
   if (!worktree || !worktree.ok) {
-    return { status: 'stopped', why: "The run's worktree could not be made; nothing ran.", problems: (worktree && worktree.problems) || [], folder }
+    return { status: 'stopped', why: "The run's worktree could not be made; nothing ran.", problems: (worktree && worktree.problems) || [], folder, ...handoff }
   }
   where = worktree.path
   base = worktree.base || ''
@@ -418,14 +439,15 @@ if (code && remaining.length) {
 async function publish() {
   const steps = prep.steps.filter(s => toPublish.has(s.step))
   const answer = await agent(publishPrompt(prep, steps, mergeYes), { label: 'publish', phase: 'Report', schema: PUBLISHED, effort: 'low' })
-  if (!answer) return { status: 'stopped', why: 'The publishing agent gave no answer; run this again: a pull request already opened is in its record.', folder }
+  handoff = answer?.handoff || UNKNOWN
+  if (!answer) return { status: 'stopped', why: 'The publishing agent gave no answer; run this again: a pull request already opened is in its record.', folder, ...handoff }
   for (const pr of answer.pull_requests) {
     toPublish.delete(pr.step)
     opened.push(pr)
   }
   log(`publish: ${answer.status}`)
   if (answer.status !== 'published') {
-    return { status: 'stopped', why: `Publishing after the merge approval failed: ${answer.summary} Run this again once it is fixed.`, pull_requests: opened, folder }
+    return { status: 'stopped', why: `Publishing after the merge approval failed: ${answer.summary} Run this again once it is fixed.`, pull_requests: opened, folder, ...handoff }
   }
   return null
 }
@@ -443,20 +465,20 @@ async function runGate(gate) {
       schema: GATE,
       effort: 'low',
     })
-    if (!outcome) return { status: 'stopped', why: `The gate "${gate.name}" gave no answer; run this again to continue.`, folder }
+    if (!outcome) return { status: 'stopped', why: `The gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...handoff }
     if (outcome.status === 'pass') return null
     if (outcome.status === 'cannot-run') {
-      return sendBack(`The gate "${gate.name}" cannot run: ${outcome.summary} Add what is missing in a separate pull request (ADR 0017).`)
+      return sendBack(`The gate "${gate.name}" after step ${gate.after} cannot run: ${outcome.summary} Add what is missing in a separate pull request (ADR 0017).`)
     }
-    if (outcome.status === 'blocked' || round === GATE_ROUNDS) return sendBack(`The gate "${gate.name}" failed three times in a row: ${outcome.summary}`)
-    if (!code) return sendBack(`The gate "${gate.name}" failed: ${outcome.summary} A read-only plan cannot fix what a gate finds.`)
+    if (outcome.status === 'blocked' || round === GATE_ROUNDS) return sendBack(`The gate "${gate.name}" after step ${gate.after} failed three times in a row: ${outcome.summary}`)
+    if (!code) return sendBack(`The gate "${gate.name}" after step ${gate.after} failed: ${outcome.summary} A read-only plan cannot fix what a gate finds.`)
     const owner = prep.steps.find(s => s.step === gate.after)
     const fixed = await agent(fixPrompt(prep, owner, gate, outcome, where), {
       label: `fix ${owner.step} ${owner.skill}, round ${round}`,
       phase: 'Gates',
       agentType: 'general-purpose',
     })
-    if (!fixed) return { status: 'stopped', why: `The fix after the gate "${gate.name}" gave no answer; run this again to continue.`, folder }
+    if (!fixed) return { status: 'stopped', why: `The fix after the gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...handoff }
   }
   return null
 }
@@ -468,7 +490,7 @@ let tracked = null
 
 async function handToTracker() {
   tracked = await agent(trackerPrompt(prep, splitDone(), levelYes), { label: 'tracker', phase: 'Steps', schema: TRACKER, effort: 'low' })
-  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder }
+  if (!tracked) return { status: 'stopped', why: 'The tracker writer gave no answer; run this again: tracker.py continues where it stopped.', folder, ...handoff }
   log(`tracker: ${tracked.status}`)
   return null
 }
@@ -502,7 +524,9 @@ for (const group of groupsOf(remaining)) {
     schema: STATUS,
     effort: 'low',
   })
-  if (!status) return { status: 'stopped', why: 'run_folder.py status gave no answer; run this again to continue.', folder }
+  handoff = status?.handoff || UNKNOWN
+  if (handoff.blocker) return sendBack(handoff.blocker)
+  if (!status) return { status: 'stopped', why: 'run_folder.py status gave no answer; run this again to continue.', folder, ...handoff }
   for (const [i, step] of group.entries()) {
     const record = status.recorded.find(r => r.step === step.step && r.skill === step.skill)
     const answer = answers[i]
@@ -516,7 +540,7 @@ for (const group of groupsOf(remaining)) {
     }
     if (record.status === 'blocked') return sendBack(`Step ${step.step}, ${step.skill}, is blocked.`)
     if (record.status === 'needs-approval') {
-      return { status: 'needs-approval', why: `Step ${step.step}, ${step.skill}, waits for the person; ask them, then run this again.`, folder }
+      return { status: 'needs-approval', why: `Step ${step.step}, ${step.skill}, waits for the person; ask them, then run this again.`, folder, ...handoff }
     }
     done.add(step.step)
     tones[step.step] = record.tone || 'info'
@@ -545,10 +569,11 @@ if (!tracked && !writesItemFile && levelYes && splitDone()) {
   if (stop) return stop
 }
 const report = await agent(reportPrompt(prep, needsRecord, forPerson, tracked, opened), { label: 'report', phase: 'Report', schema: REPORT })
-if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder }
+if (!report) return { status: 'stopped', why: 'The report agent gave no answer; run this again to render the report.', needs_record: needsRecord, folder, ...handoff }
 return {
   status: report.closed ? 'done' : 'open',
   folder,
+  ...handoff,
   report: report.md,
   html: report.html || null,
   note: report.note || '',
