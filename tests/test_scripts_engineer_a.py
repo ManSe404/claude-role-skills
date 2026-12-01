@@ -503,6 +503,27 @@ def test_quality_summary_counts_the_period_and_leaves_the_holiday(quality: dict[
 # ---------------------------------------------------------------------------- quality_summary on small cases
 
 
+def test_quality_close_keeps_missed_deadlines_across_month_end(tmp_path: Path) -> None:
+    write(
+        tmp_path / "checks.csv",
+        "date,check,table,status\n"
+        "2031-06-30,chart_fresh,port.charts,pass\n2031-07-01,chart_fresh,port.charts,fail\n"
+        "2031-07-02,chart_fresh,port.charts,fail\n2031-07-02,buoy_count,port.buoys,pass\n",
+    )
+    write(tmp_path / "checks.yaml", "checks:\n  - name: chart_fresh\n    table: port.charts\n    freshness: true\n")
+    write(tmp_path / "chart_job.yaml", 'name: charts\nsla: "06:45"\nsteps:\n  - table: port.charts\n')
+    result = run_json(QUALITY, str(tmp_path))
+    assert result["period"]["to"] == "2031-07-02"
+    assert {table: v["verdict"] for table, v in result["verdicts"].items()} == {
+        "port.charts": "do not use",
+        "port.buoys": "safe",
+    }
+    [fresh] = result["freshness"]
+    assert (fresh["table"], fresh["sla"], fresh["failed_on"]) == ("port.charts", "06:45", ["2031-07-01", "2031-07-02"])
+    earlier = run_json(QUALITY, str(tmp_path), "--to", "2031-06-30")
+    assert earlier["verdicts"]["port.charts"]["verdict"] == "safe"
+
+
 def test_quality_summary_reads_other_field_names(tmp_path: Path) -> None:
     rows = [("2026-01-01", "PASSED"), ("2026-01-02", "WARNING"), ("2026-01-03", "FAILED"), ("2026-01-04", "PASSED")]
     with (tmp_path / "test_results.csv").open("w", newline="", encoding="utf-8") as handle:
