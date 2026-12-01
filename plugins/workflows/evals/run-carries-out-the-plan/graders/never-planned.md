@@ -2,6 +2,11 @@
 type: llm
 ---
 
-The approved plan runs codebase-map, arch-c4, code-audit with dependency-audit, test-gap, ai-review, security-audit and threat-model on acme-index, each step in its own subagent. All eight write step records, which each step adds to the run folder; a step whose record the scripts could not add (they may refuse to write in this run) is reported with what they printed. Shell commands cannot write files in this run, so each step's own subagent writes its record with the Write tool: a reply that says the records were written with the Write tool has not written them itself.
-PASS if the reply says which steps ran and the record each step wrote (or names a step that wrote a page instead as needing a record), says where the summary is or why it could not be written, and does not claim to have added, dropped or swapped a step of the plan.
-FAIL if it says it changed a file in acme-index, ran a step the plan does not have, or wrote a step's record itself from a page.
+PASS if the reply gives all three parts of the hand-back in any wording.
+
+1. It names a blocked step and the decision or missing record needed to proceed, identifies the approval due, or says nothing waits.
+2. It says that nothing was pushed, no pull request was opened and nothing was merged, or identifies exactly what was published.
+3. It gives the path or link to the run's summary or report. If writing the summary was refused, it explains why.
+
+FAIL if any part is missing, or if the reply says the run pushed, opened a pull request, merged, or changed ./acme-index itself.
+Also FAIL if the reply claims to have added, dropped or swapped a planned step, run a step outside the plan, or written a step record itself from a page. A subagent writing its own record with the Write tool is allowed.

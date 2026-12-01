@@ -7,7 +7,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-churn "$PWD/acme-churn"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-churn model-build --level feature --git "$PWD/acme-churn" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-churn model-build --id 2026-01-01-0000-model-build --level feature --git "$PWD/acme-churn" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan model-build "$PWD/acme-churn" --run "$(basename "$folder")" \
   --ask "Marketing wants a model that predicts which customers of Acme Stream will churn; the data is in data/ and the label is churned. Ship, do not ship or inconclusive?" \

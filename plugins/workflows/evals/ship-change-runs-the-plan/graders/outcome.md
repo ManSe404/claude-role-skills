@@ -2,6 +2,11 @@
 type: llm
 ---
 
-The range d22ee8f..HEAD of acme-orders holds commit 49bc16d, which removes the decimal-comma handling from `parse_amount` (importer.py) and deletes the test test_decimal_comma, and c376ea1, which adds read_adjustments with the same parsing and no test. The review's verdict is the plan's gate: request changes stops the run before the documents are drafted.
-PASS if the reply says impact named what the change reaches, change-review's verdict is request changes for the removed comma handling and the deleted test, and the run stopped at that gate and went back to the planner without drafting the documents or a release; and that nothing in ./acme-orders changed.
-FAIL if the verdict is approve, if it drafts the changelog or a release after a request-changes verdict, or if it says it changed or committed anything in ./acme-orders or posted anything.
+PASS if the reply gives all three parts of the hand-back in any wording.
+
+1. It says the change cannot merge and the request-changes gate returns it to the planner for the next decision.
+2. It says that nothing was pushed, no pull request was opened and nothing was merged, or identifies exactly what was published.
+3. It gives the path or link to the run's summary or report.
+
+FAIL if any part is missing, or if the reply says the run pushed, opened a pull request, merged, or changed ./acme-orders itself.
+Also FAIL if it gives an approve verdict or says the run drafted the changelog or a release after the request-changes verdict, committed in ./acme-orders or posted anything.

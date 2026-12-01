@@ -8,7 +8,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-logistics "$PWD/acme-logistics"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-logistics plan-epic --level epic --git "$PWD/acme-logistics" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-logistics plan-epic --id 2026-01-01-0000-plan-epic --level epic --git "$PWD/acme-logistics" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan plan-epic "$PWD/acme-logistics" --run "$(basename "$folder")" \
   --ask "Counter staff should see a parcel's whole journey: keep every position the tracking worker reports, serve the history from the API and show it in the web app at the counter. Plan it." \
