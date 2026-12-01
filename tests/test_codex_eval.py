@@ -309,32 +309,72 @@ def test_skill_read_crossing_event(reader: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("body", "code", "full", "credit"),
+    ("command", "code", "credit"),
     [
-        ("cat plan/SKILL.md; false", 1, True, True),
-        ("cat plan/SKILL.md\nls", 0, True, True),
-        ("ls; cat plan/SKILL.md", 1, True, False),
-        ("cat plan/SKILL.md;\n", 1, True, False),
-        ("cat plan/SKILL.md; false", 1, False, False),
-        ("exit 0; cat plan/SKILL.md", 0, True, False),
-        ("true || cat plan/SKILL.md", 0, True, False),
-        ("cat plan/SKILL.md | cat", 0, True, False),
-        ("echo 'x; cat plan/SKILL.md'", 0, True, False),
-        ("cat plan/SKILL.md missing; true", 0, True, False),
-        ("cat plan/SKILL.md >out; echo done", 0, True, False),
+        ("date -Iseconds; cat plan/SKILL.md", 0, True),
+        ("cat plan/SKILL.md other-file", 1, True),
+        ("date; cat plan/SKILL.md other-file", 0, True),
+        ('export BASE=. && export DIR="$BASE/plan"; cat "${DIR}/SKILL.md"', 1, True),
+        ("cat plan/SKILL.md && false", 1, True),
+        ("cd plan && inspect ./SKILL.md", None, True),
+        ("cat {plan,review}/SKILL.md; false", 1, True),
+        ('export DIR=plan; cat < "$DIR/SKILL.md" | inspect', 1, True),
+        ("echo 'x; cat plan/SKILL.md'", 0, True),
+        ("read other/SKILL.md", 0, False),
+        ("read plan/SKILL.md.bak", 0, False),
     ],
 )
-def test_compound_cat_needs_complete_output(body: str, code: int, full: bool, credit: bool, tmp_path: Path) -> None:
+def test_full_read_uses_command_path_and_own_output(
+    command: str, code: int | None, credit: bool, tmp_path: Path
+) -> None:
     skill = tmp_path / "plan/SKILL.md"
     skill.parent.mkdir()
-    skill.write_text("---\nname: plan\n---\nDo the work.\n")
-    output = skill.read_text() if full else "---\nname: plan\n"
+    source = tmp_path / "canonical/plan/SKILL.md"
+    source.parent.mkdir(parents=True)
+    content = "name: plan\r\n\r\n  Do the work.  \r\nFin café.\r\n"
+    source.write_bytes(content.encode())
+    skill.write_bytes(source.read_bytes())
     trace = grader.Trace()
-    grader.record_shell(
-        trace, "read", dict(command=body, exit_code=code, aggregated_output=output), tmp_path, {skill: skill}
-    )
-    assert bool(trace.calls["Skill"]) == credit
+
+    def read(output: str) -> None:
+        item = dict(command=command, exit_code=code, aggregated_output="timestamp\n" + output + "other output\n")
+        grader.record_shell(trace, "read", item, tmp_path, {skill: source})
+
+    for partial in (content[:-2], content.replace("\r\n", "\n"), content.replace("  Do", "Do")):
+        read(partial)
+    assert trace.calls["Skill"] == []
+    skill.write_bytes(content.replace("\r\n", "\n").encode())
+    read(content)
+    assert trace.calls["Skill"] == []
+    skill.write_bytes(source.read_bytes())
+    read(content)
+    assert trace.calls["Skill"] == ([("read", '{"skill": "plan"}')] if credit else [])
     assert trace.calls["Bash"] == []
+
+
+@pytest.mark.parametrize(
+    ("reader", "credit"),
+    [
+        ("cat -n", True),
+        ("nl", True),
+        ("<plan/SKILL.md nl", True),
+        ("cat", False),
+        ("echo nl", False),
+        ("cat -- -n", False),
+        ("cat > -n", False),
+        ("cat # nl", False),
+    ],
+)
+def test_numbered_full_read_requires_numbering_reader(reader: str, credit: bool, tmp_path: Path) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("name: plan\n\n  Step one.\n")
+    body = "       \n     2\t" if reader.endswith("nl") else "     2\t\n     3\t"
+    numbered = f"     1\tname: plan\n{body}  Step one.\n"
+    item = dict(command=f"date; {reader} plan/SKILL.md; false", exit_code=1, aggregated_output=numbered)
+    trace = grader.Trace()
+    grader.record_shell(trace, "read", item, tmp_path, {skill: skill})
+    assert bool(trace.calls["Skill"]) == credit
 
 
 def test_fixture_state_hashes_dirty_paths(repo: tuple[Path, dict[str, str]], tmp_path: Path) -> None:
@@ -577,9 +617,10 @@ def test_agent_skill_reads_are_scoped_to_one_child_and_count_one_spawn(tmp_path:
     def event(kind: str, **fields: object) -> dict:
         return dict(type="event_msg", payload=dict(type=kind, **fields))
 
-    def read(call: str, skill: Path, output: str) -> dict:
+    def read(call: str, skill: Path, output: str, *, compound: bool = False) -> dict:
+        command = ["sh", "-c", f"cat {skill}; false"] if compound else ["cat", str(skill)]
         return event(
-            "exec_command_end", call_id=call, command=["cat", str(skill)], exit_code=0, aggregated_output=output
+            "exec_command_end", call_id=call, command=command, exit_code=int(compound), aggregated_output=output
         )
 
     skills = {}
@@ -600,7 +641,7 @@ def test_agent_skill_reads_are_scoped_to_one_child_and_count_one_spawn(tmp_path:
         None,
         [
             dict(type="session_meta", payload=dict(id="parent")),
-            read("inherited", review, review.read_text()),
+            read("inherited", review, review.read_text(), compound=True),
             dict(type="session_meta", payload=dict(id="child")),
             read("partial", plan, "two"),
             event("collab_agent_spawn_end", call_id="nested", new_thread_id="grand"),
@@ -612,7 +653,7 @@ def test_agent_skill_reads_are_scoped_to_one_child_and_count_one_spawn(tmp_path:
         [
             read("name", plan, "name: plan"),
             read("rest", plan, "one\ntwo"),
-            read("second", review, review.read_text()),
+            read("second", review, review.read_text(), compound=True),
             read("repeat", review, review.read_text()),
         ],
     )
@@ -648,7 +689,7 @@ def test_spawn_end_without_function_output_retains_plaintext_call_input() -> Non
     assert children == {"child": grader.Spawn("parent:s", name="inspect")}
 
 
-def test_external_launcher_arguments_are_not_shell_receipts(tmp_path: Path) -> None:
+def test_external_launcher_arguments_are_not_bash_receipts(tmp_path: Path) -> None:
     assert "shell_launcher" not in inspect.signature(grader.read_trace).parameters
     assert "shell_launcher" not in inspect.signature(grader.Trace).parameters
     skill = tmp_path / "plan/SKILL.md"
@@ -658,7 +699,8 @@ def test_external_launcher_arguments_are_not_shell_receipts(tmp_path: Path) -> N
     for command in ["env MODE=test git status", "cat plan/SKILL.md"]:
         item = dict(command=f"{tmp_path}/readonly {command}", exit_code=0, aggregated_output=skill.read_text())
         grader.record_shell(trace, "wrapped", item, tmp_path, {skill: skill})
-    assert trace.calls["Bash"] == trace.calls["Skill"] == []
+    assert trace.calls["Bash"] == []
+    assert trace.calls["Skill"] == [("wrapped", '{"skill": "plan"}')]
 
 
 def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

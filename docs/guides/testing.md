@@ -102,8 +102,10 @@ are stripped from command arguments. In an `&&` list, the grader scans through o
 commands that can terminate or replace the shell. It skips pipelines and lists with ambiguous exit status.
 Successful reads of a skill accumulate across the trace. The receipt cites the first event by which the output
 shows the skill's `name:` line and at least half its non-empty lines, including numbered output from `cat -n`
-or `nl`. A separate `cat` in a semicolon or newline list can also prove a read when its complete skill files
-appear together in the output, even if a later command fails. Each semantic
+or `nl`. A single command also proves a full read when it names the skill file (including through a shell
+variable) and its own output contains the complete canonical text byte for byte. The workspace copy must match
+the source. Only line-number prefixes from `cat -n` or `nl` may be removed. This rule applies to any shell
+structure and exit status, in the parent or a child's own commands. Each semantic
 criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass the criterion.
 A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
 passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,

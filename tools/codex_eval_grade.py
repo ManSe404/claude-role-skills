@@ -38,17 +38,19 @@ def grader_spec(path: Path) -> tuple[dict[str, str], str]:
 # adjacent, unquoted descriptor is part of a redirect (e.g. "2 >f" vs "2>f").
 SHELL_WORD = r"""(?:[^\s;&|()<>`#'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+"""
 SHELL_TOKEN = re.compile(
-    rf"(?P<redirect>[0-9]*>&[ \t]*[0-9]+(?=$|[\s;&|<>])|(?:&>|[0-9]*(?:>>?|<))[ \t]*{SHELL_WORD})"
-    rf"|(?P<word>{SHELL_WORD})|&&|[^ \t]"
+    rf"(?P<redirect>[0-9]*>&[ \t]*[0-9]+(?=$|[\s;&|<>])|(?:&>|[0-9]*(?:>>?|<))[ \t]*(?P<target>{SHELL_WORD}))"
+    rf"|(?P<word>{SHELL_WORD})|#[^\n]*|&&|[^ \t]"
 )
 
 
-def simple_list(command: str) -> list[list[str]]:
+def simple_list(command: str, *, any_separator: bool = False) -> list[list[str]]:
     parts: list[list[str]] = [[]]
     for token in SHELL_TOKEN.finditer(command):
         if token["word"]:
             parts[-1].append(token[0])
-        elif token[0] == "&&":
+        elif any_separator and token["target"]:
+            parts.insert(-1, [token[0].removesuffix(token["target"]), token["target"]])
+        elif token[0] == "&&" or (any_separator and not token["redirect"]):
             parts.append([])
         elif not token["redirect"]:
             return []
@@ -72,7 +74,7 @@ def shell_segments(command: str) -> Iterator[list[str]]:
         return
 
 
-def expanded_commands(parts: list[list[str]]) -> Iterator[list[str]]:
+def expanded_commands(parts: list[list[str]], *, skip_unknown: bool = False) -> Iterator[list[str]]:
     variables: dict[str, str] = {}
 
     def expand(value: str) -> str:
@@ -81,12 +83,15 @@ def expanded_commands(parts: list[list[str]]) -> Iterator[list[str]]:
     assignment = re.compile(r"^[A-Za-z_]\w*=").match
     for part in parts:
         words = shlex.split(" ".join(part))
-        if any("$" in raw and ("'" in raw or "\\" in raw) for raw in part):
-            return  # shlex strips the quoting that distinguishes literal dollars from expansions.
+        # shlex strips the quoting that distinguishes literal dollars from expansions.
+        unknown = any("$" in raw and ("'" in raw or "\\" in raw) for raw in part)
         if words and words[0] == "export":
             words = [w for w in words[1:] if not re.fullmatch(r"[A-Za-z_]\w*", w)]
-            if not all(assignment(word) for word in words):
-                return
+            unknown |= not all(assignment(word) for word in words)
+        if unknown:
+            if skip_unknown:
+                continue
+            return
         standalone = all(assignment(word) for word in words)
         while words and (assignment(words[0]) or words[0] in {"env", "command"}):
             prefix = words.pop(0)
@@ -97,40 +102,37 @@ def expanded_commands(parts: list[list[str]]) -> Iterator[list[str]]:
             yield [expand(word) for word in words]
 
 
-def listed_cats(command: str, success: bool) -> Iterator[list[str]]:
-    """Find plain cat commands in the unconditional prefix of a ; or newline list.
-    The caller must independently verify their complete output before crediting a read.
-    """
-    if "SKILL.md" not in command:
+def brace_paths(word: str) -> list[str]:
+    brace = re.search(r"\{([a-zA-Z0-9_./-]+(?:,[a-zA-Z0-9_./-]+)+)\}", word)
+    return [word[: brace.start()] + p + word[brace.end() :] for p in brace[1].split(",")] if brace else [word]
+
+
+def full_reads(command: str, output: str, workspace: Path, skills: dict[Path, Path]) -> Iterator[Path]:
+    if not output or not skills:
         return
-    try:
-        parts: list[list[str]] = []
-        words: list[str] = []
-        for token in SHELL_TOKEN.finditer(shell_body(command)):
-            if token["word"] and "$(" not in token[0] and "`" not in token[0]:
-                words.append(token[0])
-            elif token[0] in {";", "\n"}:
-                if words:
-                    parts.append(words)
-                words = []
-            else:
-                if not success:
-                    return
-                break
-        else:
-            if parts and words:
-                parts.append(words)
-            if parts and not success:
-                parts.pop()  # The final command owns the failed list status.
-        for argv in expanded_commands(parts):
-            if Path(argv[0]).name == "cat":
-                yield argv
-            # Only cross ordinary external inspections. Shell control flow and
-            # builtins can skip the read or change how its path resolves.
-            elif Path(argv[0]).name == "kill" or (argv[0] not in {"ls", "rg"} and not Path(argv[0]).is_absolute()):
-                break
-    except ValueError:
+    body = shell_body(command) or command
+    commands = list(expanded_commands(simple_list(body, any_separator=True), skip_unknown=True))
+    # Literal references can also appear inside a quoted script or a redirection.
+    words = set(re.findall(r"""[^\s;&|()<>`#'"\\=]+""", body))
+    words.update(word for argv in commands for word in argv)
+    paths = {workspace / arg for w in words if Path(w).name == "SKILL.md" for arg in brace_paths(w)}
+    if workspace / "SKILL.md" in paths:
+        folders = {p.parent.name for p in skills}
+        paths.update(workspace / w / "SKILL.md" for w in words if Path(w).name in folders)
+    if not paths:
         return
+    readers = [(Path(argv[0]).name, argv[1 : argv.index("--")] if "--" in argv else argv[1:]) for argv in commands]
+    has_nl = any(name == "nl" for name, _ in readers)
+    numbered = has_nl or any(name == "cat" and ("-n" in opts or "--number" in opts) for name, opts in readers)
+    prefix = rb"^ *[0-9]+\t" + (rb"|^ {7}(?=\n)" if has_nl else b"")
+    raw = output.encode("utf-8", errors="surrogatepass")
+    plain = re.sub(prefix, b"", raw, flags=re.M) if numbered else raw
+    for path in sorted(paths):
+        source = skills.get(path.resolve())
+        if source is not None and path.is_file():
+            content = source.read_bytes()
+            if content and (content in raw or (numbered and content in plain)) and path.read_bytes() == content:
+                yield source
 
 
 @dataclass
@@ -138,15 +140,17 @@ class SkillReads:
     lines: dict[Path, set[int]] = field(default_factory=dict)
     receipts: dict[Path, str] = field(default_factory=dict)
 
-    def credit(self, source: Path, key: str, lines: list[str], visible: set[int]) -> bool:
+    def credit(self, source: Path, key: str, partial: tuple[list[str], set[int]] | None = None) -> bool:
         if source in self.receipts:
             return False
-        seen = self.lines.setdefault(source, set())
-        seen.update(visible)
-        if 2 * len(seen) < len(lines) or not any(lines[i] == f"name: {source.parent.name}" for i in seen):
-            return False
+        if partial is not None:
+            lines, visible = partial
+            seen = self.lines.setdefault(source, set())
+            seen.update(visible)
+            if 2 * len(seen) < len(lines) or not any(lines[i] == f"name: {source.parent.name}" for i in seen):
+                return False
         self.receipts[source] = key
-        del self.lines[source]
+        self.lines.pop(source, None)
         return True
 
 
@@ -167,22 +171,16 @@ class Trace:
 def record_shell(
     trace: Trace, key: str, item: Row, workspace: Path, skills: dict[Path, Path], *, own_reads: SkillReads | None = None
 ) -> None:
-    if type(item.get("exit_code")) is not int:
-        return
-    success = item["exit_code"] == 0
+    command = item["command"]
     output = item.get("aggregated_output") or ""
-    commands = list(shell_segments(item["command"]))
-    if commands and not success:
+    for read in full_reads(command, output, workspace, skills):
+        if trace.skill_reads.credit(read, key):
+            trace.calls["Skill"].append((key, json.dumps({"skill": read.parent.name})))
+        if own_reads is not None:
+            own_reads.credit(read, key)
+    if type(item.get("exit_code")) is not int or item["exit_code"] != 0:
         return
-    for argv in commands or listed_cats(item["command"], success):
-        if not commands:
-            # The list status belongs to another command. Require every cat operand to
-            # be a known skill and its entire, concatenated contents to be visible.
-            paths = [(workspace / arg).resolve() for arg in argv[1:]]
-            if not paths or not all(p in skills and p.is_file() for p in paths):
-                continue
-            if "".join(skills[p].read_text() for p in paths) not in output:
-                continue
+    for argv in shell_segments(command):
         name = Path(argv[0]).name
         if re.fullmatch(r"python(?:[23](?:\.\d+)?)?", name) or name in {
             "git",
@@ -197,9 +195,7 @@ def record_shell(
         if name not in {"cat", "sed", "head", "tail", "less", "more", "bat", "nl"}:
             continue
         for word in argv[1:]:
-            brace = re.search(r"\{([a-zA-Z0-9_./-]+(?:,[a-zA-Z0-9_./-]+)+)\}", word)
-            names = [word[: brace.start()] + p + word[brace.end() :] for p in brace[1].split(",")] if brace else [word]
-            for arg in names:
+            for arg in brace_paths(word):
                 path = (workspace / arg).resolve()
                 source = skills.get(path)
                 if source is None or not path.is_file() or path.read_bytes() != source.read_bytes():
@@ -214,10 +210,10 @@ def record_shell(
                     shown = [re.sub(r"^ *[0-9]+\t", "", line) for line in shown]
                 blocks = SequenceMatcher(None, lines, [s for s in shown if s.strip()], autojunk=False)
                 visible = {i for start, _, size in blocks.get_matching_blocks() for i in range(start, start + size)}
-                if trace.skill_reads.credit(source, key, lines, visible):
+                if trace.skill_reads.credit(source, key, (lines, visible)):
                     trace.calls["Skill"].append((key, json.dumps({"skill": source.parent.name})))
                 if own_reads is not None:
-                    own_reads.credit(source, key, lines, visible)
+                    own_reads.credit(source, key, (lines, visible))
 
 
 @dataclass
