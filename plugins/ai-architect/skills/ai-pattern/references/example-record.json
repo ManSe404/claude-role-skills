@@ -3,7 +3,7 @@
   "run": "2026-11-08-0930-ai-pattern",
   "step": "01",
   "skill": "ai-pattern",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "started": "2026-11-08T09:30:00+01:00",
   "ended": "2026-11-08T10:12:00+01:00",
   "input": {

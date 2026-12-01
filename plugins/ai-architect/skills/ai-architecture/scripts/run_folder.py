@@ -2,7 +2,7 @@
 """Make a run folder, add each step's record to it, and read where the run stands (ADRs 0012, 0019).
 
 Usage:
-    python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
+    python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH] [--id RUN_ID]
     python3 run_folder.py add FOLDER RECORD.json
     python3 run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
     python3 run_folder.py published FOLDER STEP --url URL
@@ -327,16 +327,23 @@ def new_run(
     now: datetime.datetime,
     check: Check,
     git: Path | None = None,
+    run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Make <root>/<repo>/runs/<run-id>/ with records/ and run.json, status planned, and the commit git names."""
+    """Make <root>/<repo>/runs/<run-id>/ with records/ and run.json, status planned, and the commit git names.
+
+    run_id fixes the folder's name (YYYY-MM-DD-HHMM-<process>) for a fixture or a test, so a grader can name a record's
+    path; it is refused when that folder exists. Without it the name comes from the clock.
+    """
     problems = []
     if not REPO_NAME.match(repo):
         problems.append(f"repo: {repo!r} must be the repository's name, not a path (letters, digits, '.', '_', '-')")
     if not NAME.match(process):
         problems.append(f"process: {process!r} must be a template or skill name, lower-case words joined by '-'")
+    if run_id is not None and not re.fullmatch(rf"\d{{4}}-\d{{2}}-\d{{2}}-\d{{4}}-{re.escape(process)}", run_id):
+        problems.append(f"id: {run_id!r} must be YYYY-MM-DD-HHMM-{process}")
     if problems:
         raise Refused(problems)
-    base = f"{now:%Y-%m-%d-%H%M}-{process}"
+    base = run_id or f"{now:%Y-%m-%d-%H%M}-{process}"
     run: dict[str, Any] = {"schema": check.version, "run": base, "process": process, "repo": repo}
     warnings: list[str] = []
     if git is not None:
@@ -353,22 +360,24 @@ def new_run(
         raise Refused(problems)
     runs = root / repo / "runs"
     runs.mkdir(parents=True, exist_ok=True)
-    for n in range(1, MAX_SAME_MINUTE + 1):
-        run_id = base if n == 1 else f"{base}-{n}"
+    for n in range(1, 2 if run_id else MAX_SAME_MINUTE + 1):
+        name = base if n == 1 else f"{base}-{n}"
         try:
-            (runs / run_id).mkdir()
+            (runs / name).mkdir()
         except FileExistsError:
             continue
         break
     else:
+        if run_id:
+            raise Refused([f"id: {base} exists"])
         raise Refused([f"run: {MAX_SAME_MINUTE} runs of {process} already started at {now:%Y-%m-%d %H:%M}"])
-    folder = runs / run_id
-    run["run"] = run_id
+    folder = runs / name
+    run["run"] = name
     (folder / RECORDS).mkdir()
     _write(folder / RUN_FILE, _dump(run))
     return {
         "ok": True,
-        "run": run_id,
+        "run": name,
         "folder": str(folder),
         "run_json": str(folder / RUN_FILE),
         "commit": run.get("commit"),
@@ -881,6 +890,12 @@ def main(argv: list[str] | None = None) -> int:
     new.add_argument("--level", choices=LEVELS, help="the level the run works at")
     new.add_argument("--profile-json", type=Path, metavar="FILE", help="the profile as profile.py printed it")
     new.add_argument("--git", type=Path, metavar="PATH", help="the repository's working copy: record its commit")
+    new.add_argument(
+        "--id",
+        dest="run_id",
+        metavar="RUN_ID",
+        help="a fixed run id, YYYY-MM-DD-HHMM-<process>, for a fixture or a test",
+    )
     add = commands.add_parser("add", help="check a record or the plan and add it to the run")
     add.add_argument("folder", type=Path, help="the run folder")
     add.add_argument("record", type=Path, help="the record or plan JSON")
@@ -915,7 +930,9 @@ def main(argv: list[str] | None = None) -> int:
         check = Check()
         if args.command == "new":
             profile = _profile(args.profile_json)
-            result = new_run(pages_dir(), args.repo, args.process, args.level, profile, now, check, args.git)
+            result = new_run(
+                pages_dir(), args.repo, args.process, args.level, profile, now, check, args.git, args.run_id
+            )
         elif args.command == "add":
             result = add_record(args.folder, args.record, check, now)
         elif args.command == "cost":

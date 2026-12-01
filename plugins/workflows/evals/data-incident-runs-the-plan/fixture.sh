@@ -8,7 +8,7 @@ root="$here/../../../.."
 [ -f "$root/fixtures/build_fixture.py" ] || { echo "repository not found from $here" >&2; exit 1; }
 python3 "$root/fixtures/build_fixture.py" acme-pipeline "$PWD/acme-pipeline"
 export CLAUDE_PAGES_DIR="$PWD/pages"
-folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline data-incident --level task --git "$PWD/acme-pipeline" \
+folder="$(python3 "$root/shared/run_folder.py" new acme-pipeline data-incident --id 2026-01-01-0000-data-incident --level task --git "$PWD/acme-pipeline" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan data-incident "$PWD/acme-pipeline" --run "$(basename "$folder")" \
   --ask "Finance says the sales numbers have not moved since Monday morning; the nightly load failed, and the run records, check results and quarantine are in ops/." \

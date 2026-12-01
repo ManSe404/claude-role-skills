@@ -18,7 +18,7 @@ import tempfile
 import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -33,6 +33,7 @@ from codex_eval_grade import (
     matching_files,
     parse_vote,
     read_trace,
+    unlinked_file,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,6 +268,24 @@ def copy_sessions(codex_home: Path, out: Path) -> None:
     shutil.copytree(sessions, out / "sessions", ignore=skip_links_and_auth)
 
 
+def copy_run_files(workspace: Path, archive: Path) -> None:
+    """Keep workspace-relative evidence so the same grader paths work after cleanup."""
+    for folder in workspace.glob("pages/**/runs/*"):
+        if not folder.is_dir() or folder.resolve() != folder:
+            continue
+        files = [folder / name for name in ("run.json", "summary.md", "report.md")]
+        records = folder / "records"
+        if records.is_dir() and not records.is_symlink():
+            (archive / records.relative_to(workspace)).mkdir(parents=True, exist_ok=True)
+            # run_folder.py writes step records as NN-<skill>.json.
+            files.extend(records.glob("[0-9][0-9]-*.json"))
+        for source in files:
+            if unlinked_file(source):
+                dest = archive / source.relative_to(workspace)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, dest)
+
+
 def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
     dest = out / "trials" / f"{case.path.name}.{rep}"
     dest.mkdir()
@@ -289,8 +308,9 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
     )
     start = time.monotonic()
     try:
-        with tempfile.TemporaryDirectory(prefix="codex-trial-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="codex-trial-") as tmp, ExitStack() as cleanup:
             ws = Path(tmp).resolve()
+            cleanup.callback(copy_run_files, ws, dest / "run")
             code, error = execute(
                 ["bash", str(case.path / "fixture.sh")],
                 ws,
@@ -334,6 +354,7 @@ def trial(case: Case, rep: int, codex: Codex, run: Row, out: Path) -> Path:
             if "incomplete" not in statuses:
                 record["status"] = "fail" if "fail" in statuses or not record["fixture_unchanged"] else "pass"
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        record["status"] = "incomplete"
         record["error"] = str(exc)
     record["elapsed_seconds"] = round(time.monotonic() - start, 3)
     path = dest / "trial.json"

@@ -275,7 +275,7 @@ step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-r
 [ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
 
 ```text
-run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]
+run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH] [--id RUN_ID]
 run_folder.py add FOLDER RECORD.json
 run_folder.py cost FOLDER STEP --tokens N [--money X] [--minutes M]
 run_folder.py published FOLDER STEP --url URL

@@ -57,6 +57,13 @@ pushed or merged, and what the run found. A template enters the catalogue when i
 three, hence `--runs 3`; a run carries out a whole plan, so it costs about what the plan's estimate says. The
 `plan-drafts-the-plan` case grades the planner alone.
 
+`data-incident-runs-the-plan`, `cloud-fix-runs-the-plan` and `deliver-feature-runs-the-plan` grade the work from the
+step records. Their `work-*.md` graders look for the findings in the relevant step's record. The `outcome.md` judge
+reads the final reply for the hand-back alone. It checks
+what decision or approval waits for the person (or that nothing waits), what was published, and where to find the
+summary or report. A claim that the run took a forbidden action fails the hand-back. The other workflow cases
+will move to this grading after these three are measured.
+
 Writing a case, from [CLAUDE.md](../../CLAUDE.md): in the eval sandbox shell commands cannot write files, so
 `page-made` checks the page's JSON, not its HTML, and for a skill on records `record-made` checks the record it wrote
 with the Write tool into a run folder under `./pages`, beside a `record-checked` grader for `record_check.py`
@@ -99,6 +106,16 @@ Each `trials/CASE.REP/trial.json` records the commit, input hashes, CLI version,
 timings. A required file must be new or have different content since fixture and skill setup. Required JSON
 files must parse. An absence check fails on any matching file. The fixture check compares Git HEAD, status and
 the SHA-256 of dirty files, including untracked files.
+
+In the Codex harness, a `regex` grader with `target: {source: file, path: ...}` searches the text of each file
+matching the workspace-relative path or glob. A match in any one file passes. The grade lists the matching paths
+and the SHA-256 of every file searched. The harness saves each run's `run.json`, step records, `summary.md` and
+`report.md`, when present, under `trials/CASE.REP/run/` at their original workspace-relative paths. The record
+graders can read that directory after workspace cleanup, including when a trial fails.
+
+Claude Code 2.1.333 resolves a regex file target as a literal path (bundled `chunk-8rb790tg.js`, lines 139 and 146),
+so these cases' fixtures make their run folder with a fixed id (`run_folder.py new ... --id 2026-01-01-0000-<process>`)
+and the record graders name that literal path, which both harnesses read.
 
 Native `claude plugin eval` counts assistant tool calls from subagents. In Claude Code 2.1.333, the bundled
 eval module `chunk-8rb790tg.js` collects their `tool_use` blocks on line 139 and grades `toolCalls` on line 145.

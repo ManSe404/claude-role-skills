@@ -1,7 +1,7 @@
 {
   "name": "ai-engineering",
   "description": "Four skills for AI engineers: llm-eval, error-analysis, retrieval-tune and trace-review. They read an LLM evaluation from files of cases and outputs so a gain inside the noise is called noise and a lenient judge is caught, name the kinds of failure in failed outputs with counts and examples, score a retrieval log per chunking with the queries that fail and the next experiment, and review exported traces for latency, cost, tool loops, errors and untrusted text reaching a tool call. Each reads files only, computes with its own scripts and writes one step record, from which the report of its run is drawn.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "author": {
     "name": "Stefan Seman"
   },

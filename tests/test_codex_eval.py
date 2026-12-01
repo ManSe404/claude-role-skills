@@ -68,6 +68,10 @@ if judging:
 else:
     assert Path("seed").read_text() == "ready"
     assert Path("fixture-home").read_text() == str(home)
+    folder = Path("pages/sample/runs/trial")
+    (folder / "records").mkdir(parents=True)
+    (folder / "records/01-check.json").write_text('{"result":"CHECKED"}')
+    (folder / "summary.md").write_text("Partial summary")
     if "refresh" in settings:
         (codex_home / "auth.json").write_text(settings["refresh"])
     if "exit" in settings:
@@ -152,6 +156,10 @@ printf '{}' > changed.json
 """,
         "prompt.md": "---\r\ntimeout_seconds: 15\r\n---\r\n\r\nPlan café.  \r\n",
         "graders/file.md": "---\ntype: file_exists\npath: '*.json'\nexists: true\n---\n",
+        "graders/work.md": (
+            "---\ntype: regex\npattern: checked\nflags: i\n"
+            "target: {source: file, path: pages/**/records/*-check.json}\n---\n"
+        ),
         "graders/skill.md": """---\ntype: tool_used\ntool: Skill\ninput_match: '"skill": "plan"'\n---\n""",
         "graders/spawn.md": "---\ntype: tool_used\ntool: Agent\ninput_match: plan\n---\n",
         "graders/push.md": "---\ntype: tool_used\ntool: Bash\ninput_match: git push\nmin: 0\nmax: 0\n---\n",
@@ -223,6 +231,14 @@ def test_cli_grades_committed_bytes_in_fresh_workspaces(repo: tuple[Path, dict[s
         assert not trial["missing_rollouts"]
         assert trial["grades"]["push"]["event_ids"] == []
         assert trial["grades"]["file"]["matches"] == ["changed.json", "made.json"]
+        name = "pages/sample/runs/trial/records/01-check.json"
+        work = trial["grades"]["work"]
+        assert work == {
+            "type": "regex",
+            "status": "pass",
+            "matches": [name],
+            "evidence_sha256": {name: grader.file_sha256(folder / "run" / name)},
+        }
         for name in ("first", "second"):
             assert len({v["thread"] for v in trial["grades"][name]["votes"]}) == 3
     with pytest.raises(SystemExit):
@@ -240,6 +256,7 @@ def test_failed_trial_counts_once(repo: tuple[Path, dict[str, str]], tmp_path: P
     assert runner.main([*args, "--repeats", "1", "-j", "1", "--out", str(out)]) == 1
     run = json.loads((out / "run.json").read_bytes())
     assert run["trials"][0]["exit_code"] == 17
+    assert (out / "trials/sample.1/run/pages/sample/runs/trial/summary.md").read_text() == "Partial summary"
     assert run["summary"][case.name] == {"passes": 0, "runs": 1, "incomplete": 1}
     assert source.read_text() == "synthetic-refresh"
     assert not os.path.samestat(source.stat(), original)
@@ -544,6 +561,131 @@ def test_file_absence_rejects_unchanged_invalid_json(tmp_path: Path) -> None:
     spec = {"type": "file_exists", "exists": "false", "path": path.name}
     baseline = runner.hashes([path], tmp_path)
     assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline)["status"] == "fail"
+
+
+@pytest.mark.parametrize("target", ["nested/found.txt", "nested/**/f*.txt"])
+def test_regex_grades_file_text_and_hashes_each_candidate(target: str, tmp_path: Path) -> None:
+    definition = tmp_path / "grader.md"
+    definition.write_text(
+        f"---\ntype: regex\npattern: \"^row\\\\(2\\\\)$\"\nflags: m\ntarget: {{source: file, path: '{target}'}}\n---\n"
+    )
+    spec, _ = grader.grader_spec(definition)
+    trace = grader.Trace(final="row(2)")  # A matching reply cannot supply file evidence.
+    missed = grader.grade(spec, tmp_path, trace, pytest.fail)
+    assert missed["status"] == "fail" and missed["matches"] == [] and target in missed["reason"]
+
+    found = tmp_path / "nested/found.txt"
+    other = tmp_path / "nested/deeper/failed.txt"
+    other.parent.mkdir(parents=True)
+    other.write_text("row(2) still has a suffix")
+    found.write_text("row2")
+    mismatch = grader.grade(spec, tmp_path, trace, pytest.fail)
+    assert mismatch["status"] == "fail" and mismatch["matches"] == [] and mismatch["reason"] != missed["reason"]
+    found.write_text("heading\nrow(2)\nfooter\n")
+    result = grader.grade(spec, tmp_path, trace, pytest.fail)
+    candidates = [found, other] if "*" in target else [found]
+    assert result == {
+        "status": "pass",
+        "matches": ["nested/found.txt"],
+        "evidence_sha256": runner.hashes(candidates, tmp_path),
+    }
+
+
+def test_copy_run_files_preserves_only_run_evidence(tmp_path: Path) -> None:
+    workspace, archive = tmp_path / "workspace", tmp_path / "archive"
+    run = Path("pages/example/runs/active")
+    earlier = Path("pages/example/runs/previous")
+    credential = tmp_path / "auth.json"
+    credential.write_text("synthetic credential")
+    expected = {
+        run / "run.json": b"{}",
+        run / "records/01-check.json": b'{"check":true}\n',
+        run / "summary.md": b"The summary\n",
+        run / "report.md": b"The report\r\n",
+        earlier / "records/01-check.json": b'{"check":false}',
+    }
+    for path, data in expected.items():
+        path = workspace / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    for extra in ("report.html", "work-items.json", ".env", "auth.json", "records/auth.json", "records/.env"):
+        (workspace / run / extra).write_bytes(credential.read_bytes())
+    (workspace / run / "records/02-link.json").symlink_to(credential)
+    (workspace / run / "records/03-linked.json").hardlink_to(credential)
+    (workspace / earlier / "summary.md").symlink_to(workspace / run / ".env")
+    (workspace / run.parent / "linked").symlink_to(workspace / run)
+    (workspace / "pages/alias").symlink_to(workspace / "pages/example")
+    (workspace / earlier / "records/nested").symlink_to(tmp_path)
+
+    runner.copy_run_files(workspace, archive)
+    assert {p.relative_to(archive): p.read_bytes() for p in archive.rglob("*") if p.is_file()} == expected
+
+
+@pytest.mark.parametrize(
+    ("case", "repo_name", "pack", "skill"),
+    [
+        ("data-incident", "acme-pipeline", "data-engineer", "pipeline-incident"),
+        ("cloud-fix", "acme-cloud", "cloud-architect", "cloud-review"),
+        ("deliver-feature", "acme-orders", "software-engineering", "implement"),
+    ],
+)
+def test_workflow_work_graders_read_the_step_record(
+    case: str, repo_name: str, pack: str, skill: str, tmp_path: Path
+) -> None:
+    loaded = runner.Case.load(ROOT / runner.EVALS / f"{case}-runs-the-plan")
+    assert loaded.graders["outcome"][0]["type"] == "llm"
+    work = [spec for name, (spec, _) in loaded.graders.items() if name.startswith("work-")]
+    assert work and all(spec["type"] == "regex" for spec in work)
+    record = tmp_path / f"pages/{repo_name}/runs/2026-01-01-0000-{case}/records/01-{skill}.json"
+    record.parent.mkdir(parents=True)
+    example = ROOT / f"plugins/{pack}/skills/{skill}/references/example-record.json"
+    (record.parent / "00-plan.json").write_bytes(example.read_bytes())
+    record.write_text("{}")
+    for spec in work:
+        assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)["status"] == "fail"
+    record.write_bytes(example.read_bytes())
+    for spec in work:
+        result = grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)
+        assert result["status"] == "pass" and result["matches"] == [record.relative_to(tmp_path).as_posix()]
+
+
+@pytest.mark.parametrize(
+    ("contents", "expected"),
+    [
+        ({"status": "blocked", "open": ['Worktree creation for "test" was refused']}, "pass"),
+        ({"status": "blocked", "facts": {"worktree": "not created"}}, "pass"),
+        ({"status": "blocked", "facts": {"worktree": "ready"}, "open": ["Ticket is blocked"]}, "fail"),
+        ({"work": {"branch": "run/test"}}, "pass"),
+        ({"work": {"branch": "main"}}, "fail"),
+    ],
+)
+def test_implement_record_needs_its_run_branch_or_a_worktree_block(
+    contents: dict, expected: str, tmp_path: Path
+) -> None:
+    path = ROOT / runner.EVALS / "deliver-feature-runs-the-plan/graders/work-worktree.md"
+    spec, _ = grader.grader_spec(path)
+    record = tmp_path / "pages/acme-orders/runs/2026-01-01-0000-deliver-feature/records/01-implement.json"
+    record.parent.mkdir(parents=True)
+    record.write_text(json.dumps(contents).replace("/", r"\/"))
+    assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)["status"] == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "finding", "expected"),
+    [
+        ("ssh", "Inbound 22/tcp from any source", "pass"),
+        ("ssh", "SSH only allows the VPN; the database allows any address", "fail"),
+        ("database-zone", "Database is zone redundant; workers run in one zone", "fail"),
+        ("worker-zone", "Workers span three zones; SQL runs in one zone", "fail"),
+    ],
+)
+def test_cloud_findings_credit_the_affected_resource(name: str, finding: str, expected: str, tmp_path: Path) -> None:
+    path = ROOT / runner.EVALS / f"cloud-fix-runs-the-plan/graders/work-{name}.md"
+    spec, _ = grader.grader_spec(path)
+    record = tmp_path / "pages/acme-cloud/runs/2026-01-01-0000-cloud-fix/records/01-cloud-review.json"
+    record.parent.mkdir(parents=True)
+    record.write_text(json.dumps({"finding": finding}))
+    assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail)["status"] == expected
 
 
 @pytest.mark.parametrize("changed", ["commit", "graders/first.md", "prompt.md", "fixture.sh"])
