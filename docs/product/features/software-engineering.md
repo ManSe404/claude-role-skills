@@ -62,6 +62,13 @@ decides, `ticket-split` and `estimate` plan the tasks) and of `plan-epic` (`feat
 `ticket-split` in its epic mode for the features), and `release` closes `ship-change` once the person has merged, when
 the repository releases by tags.
 
+In a planning run, the impact verdict names the affected deployables and how many steps the change needs. The spec
+verdict says what the item delivers, identifies its file in the record, counts the criteria with their named tests
+and says whether it is ready to split. The split verdict names the children in order and says when the plan can go
+to the tracker. Each task fits one pull request. For an epic it names each feature's deployable and puts a contract
+before its consumers. The estimate verdict gives each task's range in days and its basis, then the total range and
+the unknown that widens it most.
+
 ## More
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#software-engineering).

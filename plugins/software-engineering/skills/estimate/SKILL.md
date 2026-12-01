@@ -70,7 +70,8 @@ fields, never in a block:
 - `findings`: what the counting shows that puts a range at risk (a code file no test names, a module many import, a
   new file with no history), with its place and `fact` or `guess`;
 - `open`: what `cannot_say` lists, and anything the person must settle before the range holds;
-- `verdict`: in two sentences the total range and the one unknown that widens it most;
+- `verdict`: in two sentences, give each task's name and range in days with its basis (similar changes in the
+  repository's history or the row in the size table). Then give the total range and the unknown that widens it most, if any.
 - `facts`: `scope`, `history` (where it came from and how many durations are known) and `ranges` [{`task`, `low`,
   `high`, `basis`}];
 - `next`: the step it proposes, or none;

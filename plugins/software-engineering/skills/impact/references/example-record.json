@@ -3,7 +3,7 @@
   "run": "2026-11-06-1000-impact",
   "step": "01",
   "skill": "impact",
-  "version": "0.4.30",
+  "version": "0.4.31",
   "started": "2026-11-06T10:00:00+01:00",
   "ended": "2026-11-06T10:38:00+01:00",
   "input": {
@@ -121,7 +121,7 @@
     "Whether the cron job runs `import --notify`, so that receipts carry the total: the log does not show it."
   ],
   "verdict": {
-    "text": "**Not safe as one step: it needs 4 deploys.** A required `vat_rate` breaks 3 static call sites, 1 dynamic one in `report.py` (it fails only when the report runs) and 4 tests. The bigger risk is the money: `settings.vat_rate` has been loaded since the first commit but **never read**. Wiring it in makes whatever value each environment holds live in the totals that finance sums, so check that value and tell finance before callers switch.",
+    "text": "The change reaches the `acme-orders` deployable, where making `vat_rate` required would break existing callers, including the daily report. A single step is unsafe, so use four deploys to check each environment's rate and tell finance before the callers switch.",
     "tone": "warn"
   },
   "section": {

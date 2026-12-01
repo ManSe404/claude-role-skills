@@ -3,7 +3,7 @@
  "run": "2026-11-30-1000-estimate",
  "step": "01",
  "skill": "estimate",
- "version": "0.4.30",
+ "version": "0.4.31",
  "started": "2026-11-30T10:00:00+01:00",
  "ended": "2026-11-30T10:18:00+01:00",
  "input": {
@@ -79,7 +79,7 @@
   "pull requests: none were read; a saved `gh pr list` export goes in with --prs"
  ],
  "verdict": {
-  "text": "The three tasks take 1.75 to 5.5 days of one person's work, one after the other, every range from the size table because git cannot say how long any earlier change took. The route is the widest, 1 to 4 days: no test drives the HTTP handler yet, and it holds the routes the new one joins.",
+  "text": "The size table gives the storage tests 0.5 to 1 day (tests only), the totals route 1 to 4 days (one code file), and the finance document 0.25 to 0.5 days (documents only). The total is 1.75 to 5.5 days in sequence, with the untested handler and the existing route contracts widening the high end equally.",
   "tone": "info"
  },
  "section": {
