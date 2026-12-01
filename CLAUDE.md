@@ -2,7 +2,8 @@
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
 the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; built, with
-fourteen templates, one in the catalogue, and what is still open in `docs/roadmap.md`). The skills come from one marketplace with one plugin per role: `software-engineering`,
+fourteen templates, one in the catalogue, and what is still open in `docs/roadmap.md`). Every pack shares one
+version (ADR 0027), moved by `python3 tools/bump_version.py`. The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the
 process templates, `take-over` and the chains over all the others).
@@ -86,7 +87,7 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, `summary.md`, close and
   `report.py`), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync
   copies them, `references/example-record.json` replaces `example.json`, the eval's `page-made` becomes
-  `record-made`, and the pack's patch version moves. A document the repository keeps goes into the record whole, as
+  `record-made`, and the shared version moves (`python3 tools/bump_version.py patch`, ADR 0027). A document the repository keeps goes into the record whole, as
   a `code` block, and into the repository only after the person's yes.
 - A skill that changes code is an executor (ADR 0013) and follows "Writing an executor skill" in
   `shared/record-format.md`, as `fix` and `iac-change` do: the line `Executor skill: ...` after the job, the hook in

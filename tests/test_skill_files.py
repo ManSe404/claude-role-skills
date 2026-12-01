@@ -251,6 +251,8 @@ def test_marketplace_and_plugin_manifests_agree() -> None:
         skills = sorted(p.parent.name for p in plugin_dir.glob("skills/*/SKILL.md"))
         for skill in skills:
             assert skill in manifest["description"], f"{skill} missing from the {entry['name']} description"
+    shared = {entry["version"] for entry in market["plugins"]}
+    assert len(shared) == 1, f"every pack shares one version (ADR 0027, tools/bump_version.py): {sorted(shared)}"
 
 
 def test_no_client_names_or_real_addresses_in_examples() -> None:

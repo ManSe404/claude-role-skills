@@ -295,7 +295,9 @@ takes; none needs code first.
 
 ## Versions and release channels
 
-A proposal for pack versions people can pull, a stable channel and a regression gate, not agreed and not built.
+Every pack shares one version since 2026-12-01 ([ADR 0027](adr/0027-every-pack-shares-one-version.md)), moved by
+`tools/bump_version.py`. Versions people can pin, a stable channel and a regression gate are a proposal, not agreed and
+not built.
 
 ## Open decisions
 
