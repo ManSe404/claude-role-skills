@@ -25,10 +25,12 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
 5. **Record.** Claude writes the step record, in its section template, checks it with `record_check.py` and adds it
    to the run folder the runner gave it with `run_folder.py add`; run alone, the skill makes a run of one step
    (`run_folder.py new`, which records the repository's commit with `--git`), adds the record, writes `summary.md`,
-   closes the run and renders its report with `report.py`: `report.md`, and `report.html` through `render_page.py` at
-   the architecture and epic level ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
+   and closes the run. Only when the person asks for a report does it run `report.py` with the saved summary
+   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
    [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
-6. **Hand back.** Claude tells the person the verdict and where the report is. After the person's next message the
+6. **Hand back.** A process step returns the record path to the runner. A standalone skill gives the person the
+   verdict, what to do first, and the record and summary paths in two to four sentences. It includes the report
+   path if requested. After the person's next message the
    guard steps aside, so what a skill does "after the yes" runs under the person's normal permissions.
 
 What the record holds and where it goes is in [data.md](data.md). Every skill of the ten role packs runs this way. A
@@ -122,7 +124,7 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    `report.py` keeps it as `summary.md` (a subagent is refused the Write tool for a report file). At the task level a run that changes code also ends in a pull
    request: the executor writes it into its record (`work.publish`), the runner pushes the branch and opens it after
    the person's merge approval and writes its address into that record (`run_folder.py published`), so the report
-   shows it, and the person merges it. A run of one skill ends the same way, with that skill's section. Built:
+   shows it, and the person merges it. A requested report for a standalone skill uses that skill's section. Built:
    `report.py RUN_FOLDER` checks every record with `record_check.py`, fills the templates of
    `shared/report-templates.json` and draws the report through `render_page.py`, in the profile's report language
    ([shared/record-format.md](../../shared/record-format.md#the-report)). A change an executor took back

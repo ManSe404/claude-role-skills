@@ -14,7 +14,7 @@ hooks:
 # Fix
 
 The job: turn a root cause that `bug-hunt` proved, and the person accepted, into the smallest change that makes its
-failing test pass, committed on the run's branch with the gates passing. Its pull request description is its report;
+failing test pass, committed on the run's branch with the gates passing. Its pull request description is in its step record;
 it never pushes, opens the pull request or merges (ADRs 0013, 0017, 0022).
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
@@ -62,18 +62,19 @@ a step number, the records to read and the run's worktree; the plan's scope appr
     `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
 12. In a process, answer with the record's path: the runner runs the gates again, the review and, after the person's
-    merge approval, the commands. Alone, write `RUN_FOLDER/summary.md` (what changed, its tests, what waits, three to
-    six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the task level (ADR 0022), the pull request's description.
+    merge approval, the commands. Alone, use Write to save `RUN_FOLDER/summary.md` (what changed, its tests, what
+    waits, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In
+    two to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the person
+    asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 13. Alone, then ask whether to push and open the pull request. On the person's yes, in their own message, run
     `work.publish.commands` in WORKTREE, the body on the standard input of `--body-file -`, and give its address. The
     merge is theirs. Then `worktree.py remove REPO RUN_ID`; the branch stays until it is merged.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description, the report
-of a run alone. Read "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
+One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description.
+Read "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
 Section template: `report`. `section` holds the pull request: `title` "Fix", an `intro` naming the branch, its base
@@ -107,7 +108,7 @@ profile's `language.docs`.
 ## Writes
 
 - code, tests and commits on `run/<run-id>` in the run's worktree; nothing in the person's working copy
-- the record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and report
+- the record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and any requested report
 
 ## Never
 

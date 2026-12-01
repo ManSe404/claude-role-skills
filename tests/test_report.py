@@ -1021,10 +1021,8 @@ def test_the_security_section_names_only_the_security_skills_the_run_did_not_use
 
 
 @pytest.mark.parametrize("skill", SECTION_SKILLS, ids=[s.name for s in SECTION_SKILLS])
-def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, skill: Path) -> None:
-    """A skill run alone makes a one-step run with run_folder.py, adds its record and renders the report with its own
-    copies of the scripts; the example record goes through the same commands, at the level its SKILL.md names: HTML
-    beside the Markdown at the architecture or epic level, Markdown only at the feature or task level (ADR 0022)."""
+def test_standalone_run_closes_with_its_summary_and_renders_on_request(tmp_path: Path, skill: Path) -> None:
+    """Exercise both hand-backs with the skill's own scripts and its declared level."""
     scripts = skill / "scripts"
     record = read(skill / "references" / "example-record.json")
     assert (record["skill"], record["step"], record["input"]["reads"]) == (skill.name, "01", [])
@@ -1045,15 +1043,21 @@ def test_the_example_record_renders_as_a_run_of_its_skill_alone(tmp_path: Path, 
     record = in_the_past(json.loads(json.dumps(record).replace(record["run"], made["run"])))
     source = write(folder / "records" / f"01-{skill.name}.json", record)
     assert run(str(scripts / "run_folder.py"), "add", str(folder), str(source))["warnings"] == []
-    (folder / "summary.md").write_text("A summary.\n", encoding="utf-8")
+    summary = folder / "summary.md"
+    summary.write_text("A summary.\n", encoding="utf-8")
     assert run(str(scripts / "run_folder.py"), "close", str(folder), "--status", "done")["status"] == "done"
-    out = run(str(scripts / "report.py"), str(folder), "--summary", str(folder / "summary.md"))
+    assert read(folder / "run.json")["status"] == "done"
+    assert source.is_file() and summary.read_text(encoding="utf-8") == "A summary.\n"
+    assert not (folder / "report.md").exists() and not (folder / "report.html").exists()
+
+    out = run(str(scripts / "report.py"), str(folder), "--summary", str(summary))
     if level in ("architecture", "epic"):
         assert out["html"] and Path(out["html"]).is_file()
     else:
         assert out["html"] is None and not (folder / "report.html").exists()
     markdown = Path(out["md"]).read_text(encoding="utf-8")
     assert markdown.startswith(f"# {record['section']['title']} of acme\n")
+    assert "A summary." in markdown
     for block in record["section"]["blocks"]:
         assert f"### {block['title']}" in markdown, block["title"]
     for finding in record["findings"]:

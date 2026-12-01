@@ -60,7 +60,7 @@ render_page.py --index FOLDER                # FOLDER/index.html, listing every 
 | `-o`, `--output OUTPUT` | where to write the HTML, or the Markdown with `--md` |
 | `--md` | write a Markdown note instead of HTML |
 | `--site SITE` | write all the pages of a site JSON; nothing is written when one of them is invalid |
-| `--index INDEX` | write `index.html` in that folder: every page under it, and every run folder (`<repo>/runs/<run-id>/` with `run.json`) linked to its report |
+| `--index INDEX` | write `index.html` in that folder: every page under it, and every run folder (`<repo>/runs/<run-id>/` with `run.json`), with a report link when one exists |
 | `--check` | validate against `page-format.md`, `page-schema.json` and the page's archetype; write nothing |
 
 Exit `1` when the page is invalid, with each problem and its JSON path.
@@ -383,6 +383,9 @@ what was written before it is in the state file and the item file, and a rerun c
 Renders the report of a run from its records into the run folder
 ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md), [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md);
 [shared/record-format.md](../../shared/record-format.md#the-report)).
+
+The runner calls this at the end of a process. A standalone skill saves `RUN_FOLDER/summary.md` with Write and
+closes the run. To render a report on request, pass `--summary RUN_FOLDER/summary.md` to include that saved text.
 
 ```text
 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]

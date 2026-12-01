@@ -2,7 +2,7 @@
 
 ## Question
 
-What happens from a request to the step record and its report, and where does the guard hook act?
+What does a skill hand back, when does it render a report, and where does the guard hook act?
 
 ## Diagram
 
@@ -10,6 +10,7 @@ What happens from a request to the step record and its report, and where does th
 sequenceDiagram
   actor U as Person
   participant CC as Claude Code
+  participant R as Process runner
   participant G as scripts/guard.py (hook)
   participant S as the skill's scripts
   participant RF as scripts/run_folder.py
@@ -28,15 +29,25 @@ sequenceDiagram
       G-->>CC: the output with e-mail addresses, IBANs and JMBGs removed
     end
   end
-  CC->>RF: new REPO SKILL --level L --git REPO (run alone; in a process the runner gave the folder)
-  RF->>P: run.json with the repository's commit
+  alt standalone skill
+    CC->>RF: new REPO SKILL --level L --git REPO
+    RF->>P: run.json with the repository's commit
+  else process step
+    R->>CC: run folder and step number
+  end
   CC->>P: records/NN-SKILL.json, checked with record_check.py
   CC->>RF: add FOLDER RECORD.json
-  CC->>P: summary.md (run alone)
-  CC->>RF: close FOLDER --status done (run alone)
-  CC->>RP: FOLDER --summary FOLDER/summary.md (run alone)
-  RP->>P: report.md, and report.html at the architecture and epic level
-  CC-->>U: the verdict and where to open the report
+  alt standalone skill
+    CC->>P: Write summary.md
+    CC->>RF: close FOLDER --status done
+    opt person requested a report
+      CC->>RP: FOLDER --summary FOLDER/summary.md
+      RP->>P: report.md, and report.html by level or request
+    end
+    CC-->>U: verdict, first action, record and summary paths, and any requested report path
+  else process step
+    CC-->>R: record path
+  end
   U->>CC: next message: the guard steps aside, normal permissions apply
 ```
 

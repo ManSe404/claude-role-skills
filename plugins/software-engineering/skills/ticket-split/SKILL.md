@@ -59,10 +59,11 @@ run folder, a step number and the records to read.
    with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every problem, and add it:
    `run_folder.py add RUN_FOLDER RECORD.json`.
 10. In a process, add to `open` that the plan and the Plan table wait for the person's yes, and answer with the
-    record's path. Alone, write `RUN_FOLDER/summary.md` (the tasks in order, what each proves, what is open, three to
-    six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the feature level (ADR 0022).
+    record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the tasks in order, what each proves, what is
+    open, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two
+    to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the person asks
+    for a report, run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`
+    and give its path.
 11. Then ask for the yes. After it, write the Plan table into the feature file in the repository, and give the
     command that writes the plan to the tracker, for the person to run:
     `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply RUN_FOLDER/work-items.json --approved-by NAME --repo REPO`
@@ -106,7 +107,7 @@ Serbian in Latin script.
 
 ## Writes
 
-- the record and `work-items.json` in the run folder and, run alone, its `summary.md` and report
+- the record and `work-items.json` in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the feature file's Plan table and Status in the repository, nothing else
 
 ## Never

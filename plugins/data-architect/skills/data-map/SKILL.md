@@ -43,10 +43,11 @@ also gives a run folder, a step number and the records to read.
 10. Write the record (Output) as `RUN_FOLDER/records/NN-data-map.json`, with that run id and the records you read
     in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-11. In a process, answer with the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and the first
-    thing to look at, three to six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and give the link
-    to `report.html` that opens the main flow (`report.html#flow=<id>&step=1`).
+11. In a process, answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict and the first
+    thing to look at, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In
+    two to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the person asks for
+    a report, run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its
+    path. Link the main flow (`report.html#flow=<id>&step=1`) in the HTML report.
 
 ## Output
 
@@ -85,7 +86,7 @@ Write it in the language of the request; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report; nothing in the repo
+- the record in the run folder and, run alone, its `summary.md` and any requested report; nothing in the repo
 
 ## Never
 

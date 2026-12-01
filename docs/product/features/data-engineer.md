@@ -24,7 +24,7 @@ for `source-profile`, `source-contract`, `data-quality` and `data-cost`, `incide
 for `data-migration`, `map` for `data-product`), the findings tied to their file and line, the open questions, and the
 facts a later step reads (`held_back` of `pipeline-incident`, `tables` of `data-quality`, `costs` of `data-cost`, `data`
 of the skills that find personal columns, `components` of `data-migration` and `data-product`). In a process it adds the
-record to the run; alone it makes a run of one step and renders its report, Markdown only at the feature level
+record to the run. Run alone, it returns the record and `summary.md`. A requested report is Markdown at the feature level
 (`source-profile`, `source-contract`, `data-product`) and the task level (`pipeline-incident`), with a page at the
 architecture level (`data-quality`, `data-cost`, `data-migration`, which read a whole platform or estate). Five of them
 are the steps of two process templates in `workflows`: `data-incident` (`pipeline-incident`, `source-contract`,

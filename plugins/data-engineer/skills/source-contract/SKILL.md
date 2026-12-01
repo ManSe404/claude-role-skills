@@ -60,12 +60,12 @@ run folder, a step number and the records to read.
 8. Write the record (Output) as `RUN_FOLDER/records/NN-source-contract.json`, with that run id and the records you
    read in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix
    every problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-9. In a process, add to `open` that the contract waits for the source owner and the person's yes, and answer with
-   the record's path. Alone, write `RUN_FOLDER/summary.md` (the verdict and the conflict to settle first, three to
-   six sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-   `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-   `report.md` is (Markdown only at the feature level). Then ask whether to write the contract into the repository;
-   after the yes, write the record's YAML unchanged as that one file, and nothing else.
+9. In a process, add to `open` that the contract waits for the source owner and the person's yes, and answer with the record's
+   path. Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict and the conflict to settle first, three to six sentences
+   from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict, what
+   to do first, and the record and summary paths. Only if the person asks for a report, run
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path. Ask whether to
+   write the contract into the repository; after the yes, write the record's YAML unchanged as that one file, and nothing else.
 
 ## Output
 
@@ -106,7 +106,7 @@ Write it in the language of the request; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes, the contract file in the repository, and nothing else
 
 ## Never

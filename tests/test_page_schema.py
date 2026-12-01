@@ -307,9 +307,6 @@ def test_a_step_skill_on_records_names_its_section_template_and_both_ways_to_run
     # skill feeds (ADR 0011), and at the feature or task level the report is Markdown only (ADR 0022).
     level = re.search(rf'run_folder\.py"? new <repo> {skill.name} --level (architecture|epic|feature|task)', text)
     assert level, "the run of one step names its level"
-    if level.group(1) in ("feature", "task"):
-        assert "`report.md` is" in text and "Markdown only" in text
     assert "run_folder.py add RUN_FOLDER RECORD.json" in text
-    assert "--summary RUN_FOLDER/summary.md" in text and "run_folder.py close RUN_FOLDER --status done" in text
     assert "references/example-record.json" in text
     assert (skill / "references" / "example-record.json").is_file()

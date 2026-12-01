@@ -59,11 +59,11 @@ the records it names are sources, cited as such.
 9. Write the record (Output) as `RUN_FOLDER/records/NN-docs-draft.json`, with that run id and the records you read
    in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
    problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-10. In a process, add to `open` that the draft waits for the person's yes, and answer with the record's path.
-    Alone, write `RUN_FOLDER/summary.md` (what the document is for, where it goes and what is left, three to six
-    sentences from the record), `run_folder.py close RUN_FOLDER --status done`, then
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md`, and say where
-    `report.md` is: Markdown only at the feature or task level (ADR 0022), the draft in it.
+10. In a process, add to `open` that the draft waits for the person's yes, and answer with the record's path. Alone,
+    use Write to save `RUN_FOLDER/summary.md` (what the document is for, where it goes and what is left, three to six
+    sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences,
+    give the verdict, what to do first, and the record and summary paths. Only if the person asks for a report, run
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
 11. Then offer to write the draft into the repository at its place in the layout (or the path the person
     names); write it only after the yes, unchanged, and say what it replaced. For a docs set, existing documents
     are moved into the layout with `git mv`, their links fixed. In a process the executor `write-docs` does both.
@@ -71,8 +71,8 @@ the records it names are sources, cited as such.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the document from its template and a short report, which
-the report draws from the record. Read [references/record-format.md](references/record-format.md) for the fields
+One step record and no page of its own (ADRs 0012, 0022). The record holds the document from its template and the
+section used when rendering a report. Read [references/record-format.md](references/record-format.md) for the fields
 and [references/example-record.json](references/example-record.json) for a filled record before you write.
 
 Section template: `report`. `section` holds what only this skill shows: `title` "Documentation draft", an `intro`
@@ -106,7 +106,7 @@ its documents; Serbian in Latin script.
 
 ## Writes
 
-- the record in the run folder and, run alone, its `summary.md` and report
+- the record in the run folder and, run alone, its `summary.md` and any requested report
 - after the yes: the agreed files, at their place in the layout or the path the user named
 
 ## Never

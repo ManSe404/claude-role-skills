@@ -1,8 +1,7 @@
 # Page design
 
 Every report of a run, and the page of each of the six chains, is drawn by `shared/render_page.py`, so this is the
-design of every skill's output: a skill writes a step record, and `shared/report.py` draws the report of its run
-through the same renderer (below). How it is produced is in
+design used when `shared/report.py` draws a report from the step records. How it is produced is in
 [architecture/runtime.md](../architecture/runtime.md#a-skill-run-today); the blocks a record's section holds are those
 of [shared/page-format.md](../../shared/page-format.md).
 
@@ -31,15 +30,16 @@ page changes with it.
 - **Nested boxes:** the `nested` block draws boxes inside boxes with zoom between levels.
 - **Processes:** the `flowchart` block draws a process with branches: start, steps, decisions with their answers, end.
 - **One place for all pages:** `render_page.py --index FOLDER` writes an index of every page under a folder, and of
-  every run: a run folder is one row, with its date, process, level and status, linked to its report.
+  every run: each row shows its date, process, level and status, and links to its report when available.
 - **A note for a vault, a wiki or a pull request:** `--md` writes the same JSON as a Markdown note, each drawing
-  replaced by its table. The text-only skills, listed in `shared/page-format.md`, write the note by default.
+  replaced by its table. A requested standalone report includes the Markdown note.
 
 The page reads the same without its script: the script only adds the interactions above.
 
 ## The report of a run
 
-A run ends in one report, rendered by `shared/report.py` from the run's records (ADRs 0014, 0022). Markdown always
+A process ends in one report. A standalone skill renders a report only on request. Both use `shared/report.py`
+and the saved records (ADRs 0014, 0022). Markdown always
 (`report.md`, a note for a vault, a wiki or a pull request); an HTML page (`report.html`) at the architecture and epic
 level, where a whole is read, or when the person asks. Both are drawn from one report model by `render_page.py`, so
 the report has the look above and no design of its own. The page follows the reference layout of ADR 0014:

@@ -84,8 +84,8 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 - Moving a skill to records follows "Moving a skill to records" in `shared/record-format.md`, as the ten
   steps of the architecture assessment did: the Output section becomes the section template (`` Section template: `<archetype>` `` and what
   `section` holds), the last steps give the two ways to run in the words given there (in a process: add the record
-  to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, `summary.md`, close and
-  `report.py`), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync
+  to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, save `summary.md`, close and
+  hand back the paths, running `report.py` only on request), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync
   copies them, `references/example-record.json` replaces `example.json`, the eval's `page-made` becomes
   `record-made`, and the shared version moves (`python3 tools/bump_version.py patch`, ADR 0027). A document the repository keeps goes into the record whole, as
   a `code` block, and into the repository only after the person's yes.
