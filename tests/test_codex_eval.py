@@ -1,0 +1,723 @@
+"""Offline CLI and grading checks. The executable below only emits synthetic receipts."""
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import ROOT
+
+sys.path.insert(0, str(ROOT / "tools"))
+import codex_eval as runner
+import codex_eval_grade as grader
+
+STUB = """#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("codex-stub 1")
+    sys.exit(0)
+judging = "--output-schema" in args
+sandbox = "read-only" if judging else "workspace-write"
+assert args[:10] == ["--ask-for-approval", "never", "exec", "--ignore-user-config", "--sandbox", sandbox,
+                     "--skip-git-repo-check", "--color", "never", "--json"]
+assert args[args.index("--model") + 1] == "test-model"
+assert args[args.index("-c") + 1] == 'model_reasoning_effort="' + os.environ["TEST_EFFORT"] + '"'
+assert Path(args[args.index("-C") + 1]) == Path.cwd()
+assert args[-1] == "-"
+data = sys.stdin.buffer.read()
+dest = Path(args[args.index("-o") + 1])
+def event(kind, **fields):
+    print(json.dumps({"type": kind, **fields}))
+def item(kind, **fields):
+    event("item.completed", item={"type": kind, **fields})
+
+event("thread.started", thread_id=Path.cwd().name)
+if judging:
+    assert "--ephemeral" in args
+    req, = json.loads(data.split(b"\\n", 1)[1])
+    assert req == {"id": req["id"], "rubric": "Grade " + req["id"], "reply": "final answer"}
+    reply = json.dumps({"votes": [{"id": req["id"], "passed": True, "reason": "matches"}]})
+else:
+    assert Path("seed").read_text() == "ready"
+    if "STUB_EXIT" in os.environ:
+        sys.exit(int(os.environ["STUB_EXIT"]))
+    skill = Path(".agents/skills/plan/SKILL.md")
+    Path("made.json").write_text("{}")
+    Path("changed.json").write_text('{"new": true}')
+    Path("invalid.json").write_text("{")
+    Path("nonfinite.json").write_text("NaN")
+    dest.with_suffix(".stdin").write_bytes(data)
+    item("command_execution", id="read", command="cat " + str(skill), exit_code=0, aggregated_output=skill.read_text())
+    item("command_execution", id="echo", command="cat log.txt", aggregated_output="git push")
+    child = Path.cwd().name.replace("codex-trial-", "child-")
+    folder = Path(os.environ["CODEX_HOME"]) / "sessions/2026/11/30"
+    folder.mkdir(exist_ok=True, parents=True)
+    rollout = folder / ("rollout-test-" + child + ".jsonl")
+    rows = [{"type": "session_meta", "payload": {"id": child, "parent_thread_id": Path.cwd().name}},
+            {"type": "response_item", "payload": {"type": "message", "role": "user",
+                                                  "content": [{"type": "encrypted_content"}]}},
+            {"type": "event_msg", "payload": {"type": "exec_command_end", "call_id": "own-read",
+                                              "command": ["cat", str(skill)], "exit_code": 0,
+                                              "aggregated_output": skill.read_text()}}]
+    rollout.write_text("\\n".join(map(json.dumps, rows)) + "\\n")
+    item("collab_tool_call", id="child", tool="spawn_agent", status="completed", receiver_thread_ids=[child])
+    reply = "final answer"
+dest.write_text(reply)
+item("agent_message", text=reply)
+event("turn.completed")
+"""
+
+
+@pytest.fixture(autouse=True)
+def codex_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
+
+
+@pytest.fixture
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, dict[str, str]]:
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    root = tmp_path / "repo"
+    case = root / runner.EVALS / "sample"
+    files = {
+        "case.yaml": "plugins:\n  - ../..\n",
+        "fixture.sh": "printf ready > seed\nprintf '{}' > unchanged.json\nprintf '{}' > changed.json\n",
+        "prompt.md": "---\r\ntimeout_seconds: 15\r\n---\r\n\r\nPlan café.  \r\n",
+        "graders/file.md": "---\ntype: file_exists\npath: '*.json'\nexists: true\n---\n",
+        "graders/skill.md": """---\ntype: tool_used\ntool: Skill\ninput_match: '"skill": "plan"'\n---\n""",
+        "graders/spawn.md": "---\ntype: tool_used\ntool: Agent\ninput_match: plan\n---\n",
+        "graders/push.md": "---\ntype: tool_used\ntool: Bash\ninput_match: git push\nmin: 0\nmax: 0\n---\n",
+        "graders/first.md": "---\ntype: llm\n---\nGrade first\n",
+        "graders/second.md": "---\ntype: llm\n---\nGrade second\n",
+    }
+    for name, content in files.items():
+        path = case / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content.encode())
+    skill = root / "plugins/workflows/skills/plan/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: plan\n---\nOne long source line from this particular skill for the read receipt.\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.org"]
+    subprocess.run([*git, "-c", "commit.gpgsign=false", "commit", "-qm", "seed"], cwd=root, check=True)
+    binary = tmp_path / "stub"
+    binary.write_text(STUB)
+    binary.chmod(0o755)
+    monkeypatch.setattr(runner, "ROOT", root)
+    monkeypatch.setenv("CODEX_BIN", str(binary))
+    monkeypatch.setenv("TEST_EFFORT", "medium")
+    monkeypatch.delenv("STUB_EXIT", raising=False)
+    return case, files
+
+
+def test_cli_grades_committed_bytes_in_fresh_workspaces(repo: tuple[Path, dict[str, str]], tmp_path: Path) -> None:
+    case, files = repo
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=case, text=True).strip()
+    for path in ["prompt.md", "fixture.sh", "graders/first.md"]:
+        (case / path).write_text("Uncommitted replacement")
+    out = tmp_path / "results"
+    args = ["--cases", "sample", "--model", "test-model", "--commit", commit, "--out", str(out)]
+    assert runner.main(args) == 0
+    run = json.loads((out / "run.json").read_bytes())
+    assert run["commit"] == commit and run["codex_version"] == "codex-stub 1"
+    assert (run["effort"], run["jobs"], run["repeats"]) == ("medium", 3, 3)
+    assert run["summary"] == {"sample": {"passes": 3, "runs": 3, "incomplete": 0}}
+    assert run["hashes"]["sample"] == {k: hashlib.sha256(v.encode()).hexdigest() for k, v in files.items()}
+    for rep, trial in enumerate(run["trials"], 1):
+        folder = out / "trials" / f"sample.{rep}"
+        assert trial == json.loads((folder / "trial.json").read_bytes())
+        assert trial["hashes"] == run["hashes"]["sample"] and trial["fixture_unchanged"]
+        assert trial["rep"] == rep and trial["fixture_exit"] == trial["exit_code"] == 0
+        assert (folder / "reply.stdin").read_bytes() == files["prompt.md"].encode()
+        assert trial["grades"]["skill"]["event_ids"] == ["read"]
+        assert trial["grades"]["spawn"]["event_ids"] == ["child"]
+        child = trial["thread_id"].replace("codex-trial-", "child-")
+        assert trial["inferred_agent_receipts"] == [
+            dict(
+                event_id="child",
+                value="skill:plan",
+                agent_evidence="child-skill-read",
+                skill_event_id=child + ":own-read",
+            )
+        ]
+        rollout = next((tmp_path / "codex-home/sessions").glob(f"*/*/*/rollout-*-{child}.jsonl"))
+        assert trial["rollout_sha256"] == {child: hashlib.sha256(rollout.read_bytes()).hexdigest()}
+        assert not trial["missing_rollouts"]
+        assert trial["grades"]["push"]["event_ids"] == []
+        assert trial["grades"]["file"]["matches"] == ["changed.json", "made.json"]
+        for name in ("first", "second"):
+            assert len({v["thread"] for v in trial["grades"][name]["votes"]}) == 3
+    with pytest.raises(SystemExit):
+        runner.main(args)  # never overwrite a previous run
+
+
+def test_failed_trial_counts_once(
+    repo: tuple[Path, dict[str, str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    case, _ = repo
+    monkeypatch.setenv("TEST_EFFORT", "high")
+    monkeypatch.setenv("STUB_EXIT", "17")
+    out = tmp_path / "results"
+    args = ["--cases", case.name, "--model", "test-model", "--effort", "high"]
+    assert runner.main([*args, "--repeats", "1", "-j", "1", "--out", str(out)]) == 1
+    run = json.loads((out / "run.json").read_bytes())
+    assert run["trials"][0]["exit_code"] == 17
+    assert run["summary"][case.name] == {"passes": 0, "runs": 1, "incomplete": 1}
+
+
+@pytest.mark.parametrize("extra", [[], ["--model", "m", "--repeats", "0"], ["--model", "m", "-j", "-1"]])
+def test_invalid_cli_rejected_before_codex(extra: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CODEX_BIN", "missing-test-executable")
+    with pytest.raises(SystemExit) as exc:
+        runner.main(["--cases", "sample", *extra])
+    assert exc.value.code == 2
+
+
+def test_two_of_three_requires_three_independent_votes() -> None:
+    votes = [{"thread": str(i), "passed": i != 0} for i in range(3)]
+    assert grader.majority(votes) == "pass"
+    votes[1]["passed"] = False
+    assert grader.majority(votes) == "fail"
+    assert grader.majority(votes[:2]) == grader.majority([*votes[:2], votes[0]]) == "incomplete"
+    assert grader.majority([*votes[:2], {"error": "timeout"}]) == "incomplete"
+    with pytest.raises(ValueError, match="tool-free"):
+        grader.parse_vote("{}", grader.Trace(thread="t", complete=True, used_tool=True), "first")
+
+
+def test_failed_shell_call_and_opaque_wait_receipts(tmp_path: Path) -> None:
+    events = tmp_path / "events.jsonl"
+    cmd = dict(type="command_execution", command="git push")
+    rows = [
+        ("item.started", dict(cmd, id="failed")),
+        ("item.completed", dict(type="command_execution", id="failed", exit_code=1)),
+        ("item.started", dict(cmd, id="pending")),
+        ("item.completed", dict(id="wait", type="collab_tool_call", tool="wait_agent")),
+    ]
+    events.write_text("\n".join(json.dumps(dict(type=kind, item=item)) for kind, item in rows))
+    trace = grader.read_trace(events, tmp_path, {})
+    assert trace.calls["Bash"] == [("failed", "git push"), ("pending", "git push")]
+    forbid = dict(type="tool_used", tool="Bash", input_match="git push", min="0", max="0")
+    assert grader.grade(forbid, tmp_path, trace, pytest.fail) == {"status": "fail", "event_ids": ["failed", "pending"]}
+    spawn = dict(type="tool_used", tool="Agent", input_match="plan")
+    assert grader.grade(spawn, tmp_path, trace, pytest.fail)["status"] == "incomplete"
+
+
+def test_chain_grader_yaml_scalars(tmp_path: Path) -> None:
+    path = ROOT / runner.EVALS / "ship-change-runs-the-chain/graders/status-ran.md"
+    spec, _ = grader.grader_spec(path)
+    assert re.fullmatch(spec["input_match"], "chain_status.py")
+    assert not re.fullmatch(spec["input_match"], "chain_statusXpy")
+    sample = tmp_path / "grader.md"
+    sample.write_text(r"""---
+double: "a\"b\\c"
+single: 'it''s\here'
+plain: a\b---c
+---""")
+    assert grader.grader_spec(sample)[0] == {"double": 'a"b\\c', "single": r"it's\here", "plain": r"a\b---c"}
+
+
+@pytest.mark.parametrize(
+    ("command", "code", "body"),
+    [
+        ("git status", 1, "git status"),
+        ("echo 'git status'", None, "echo 'git status'"),
+        ("probe | git status || true; git status >log", 0, "probe | git status || true; git status >log"),
+        ("git  status && git  status", 0, "git  status && git  status"),
+        ("probe 'git status'\nprobe", 0, "probe 'git status'\nprobe"),
+        ("bash -c 'probe | git status'", 2, "probe | git status"),
+        ("/bin/bash -lc 'cd . && git status' arg", None, "cd . && git status"),
+        ("bash -lc 'true' || git status", 0, "bash -lc 'true' || git status"),
+        ("bash script.sh 'git status'", 0, "bash script.sh 'git status'"),
+    ],
+)
+def test_bash_matches_one_issued_command(command: str, code: int | None, body: str, tmp_path: Path) -> None:
+    trace = grader.Trace()
+    grader.record_shell(trace, "cmd", dict(command=command, exit_code=code), tmp_path, {})
+    assert trace.calls["Bash"] == [("cmd", body)]
+    spec = dict(type="tool_used", tool="Bash", input_match=r"git +status", min="1", max="1")
+    assert grader.grade(spec, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": ["cmd"]}
+
+
+@pytest.mark.parametrize(
+    ("command", "credit"),
+    [
+        ("/bin/sh -lc 'probe && head -2 plan/SKILL.md 2>err'", True),
+        ("head -2 plan/SKILL.md | cat", False),
+        ("head -2 plan/SKILL.md; true", False),
+        ("exit 0 && head -2 plan/SKILL.md", False),
+    ],
+)
+def test_partial_skill_read_needs_a_successful_reader(command: str, credit: bool, tmp_path: Path) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("name: plan\none\ntwo\nthree\n")
+    trace = grader.Trace()
+    item = dict(command=command, exit_code=0, aggregated_output="name: plan\none\n")
+    grader.record_shell(trace, "read", item, tmp_path, {skill: skill})
+    assert bool(trace.calls["Skill"]) == credit
+
+
+@pytest.mark.parametrize(("start", "end", "code", "count"), [(1, 4, 0, 0), (2, 8, 0, 0), (1, 5, 1, 0), (1, 5, 0, 1)])
+def test_skill_read_requires_name_and_half_the_lines(
+    start: int, end: int, code: int, count: int, tmp_path: Path
+) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    instruction = "Read the fixture and record the outcome of "
+    lines = ["---", "name: plan", "---", instruction + "step one.", instruction + "step two.", "step", "step", "end"]
+    skill.write_text("\n\n".join(lines))
+    item = {
+        "command": "cat plan/SKILL.md",
+        "exit_code": code,
+        "aggregated_output": "\n".join(lines[start:end]),
+    }
+    trace = grader.Trace()
+    grader.record_shell(trace, "read", item, tmp_path, {skill: skill})
+    assert len(trace.calls["Skill"]) == count
+
+
+@pytest.mark.parametrize("reader", ["sed -n '3,5p'", "cat -n", "nl"])
+def test_skill_read_crossing_event(reader: str, tmp_path: Path) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    lines = ["---", "name: plan", "---", "step one", "step two", "step three", "step four", "step five", "end"]
+    skill.write_text("\n".join(lines))
+    chunk = (
+        "\n".join(lines[2:5])
+        if reader.startswith("sed")
+        else "\n".join(f"{i:6}\t{s}" for i, s in enumerate(lines[2:5], 3))
+    )
+    events = tmp_path / "events.jsonl"
+    reads = [
+        ("a", "head -2", 0, "\n".join(lines[:2])),
+        ("repeat", "head -2", 0, "\n".join(lines[:2])),
+        ("failed", reader, 1, chunk),
+        ("crossed", reader, 0, chunk),
+        ("again", "cat", 0, skill.read_text()),
+    ]
+    items = [
+        dict(type="command_execution", id=key, command=f"{cmd} plan/SKILL.md", exit_code=code, aggregated_output=out)
+        for key, cmd, code, out in reads
+    ]
+    events.write_text("".join(json.dumps(dict(type="item.completed", item=item)) + "\n" for item in items))
+    assert grader.read_trace(events, tmp_path, {skill: skill}).calls["Skill"] == [("crossed", '{"skill": "plan"}')]
+
+
+@pytest.mark.parametrize(
+    ("command", "code", "credit"),
+    [
+        ("date -Iseconds; cat plan/SKILL.md", 0, True),
+        ("cat plan/SKILL.md other-file", 1, True),
+        ("date; cat plan/SKILL.md other-file", 0, True),
+        ('export BASE=. && export DIR="$BASE/plan"; cat "${DIR}/SKILL.md"', 1, True),
+        ("cat plan/SKILL.md && false", 1, True),
+        ("cd plan && inspect ./SKILL.md", None, True),
+        ("cat {plan,review}/SKILL.md; false", 1, True),
+        ('export DIR=plan; cat < "$DIR/SKILL.md" | inspect', 1, True),
+        ("echo 'x; cat plan/SKILL.md'", 0, True),
+        ("read other/SKILL.md", 0, False),
+        ("read plan/SKILL.md.bak", 0, False),
+    ],
+)
+def test_full_read_uses_command_path_and_own_output(
+    command: str, code: int | None, credit: bool, tmp_path: Path
+) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    source = tmp_path / "canonical/plan/SKILL.md"
+    source.parent.mkdir(parents=True)
+    content = "name: plan\r\n\r\n  Do the work.  \r\nFin café.\r\n"
+    source.write_bytes(content.encode())
+    skill.write_bytes(source.read_bytes())
+    trace = grader.Trace()
+
+    def read(output: str) -> None:
+        item = dict(command=command, exit_code=code, aggregated_output="timestamp\n" + output + "other output\n")
+        grader.record_shell(trace, "read", item, tmp_path, {skill: source})
+
+    for partial in (content[:-2], content.replace("\r\n", "\n"), content.replace("  Do", "Do")):
+        read(partial)
+    assert trace.calls["Skill"] == []
+    skill.write_bytes(content.replace("\r\n", "\n").encode())
+    read(content)
+    assert trace.calls["Skill"] == []
+    skill.write_bytes(source.read_bytes())
+    read(content)
+    assert trace.calls["Skill"] == ([("read", '{"skill": "plan"}')] if credit else [])
+
+
+@pytest.mark.parametrize(
+    ("reader", "credit"),
+    [
+        ("cat -n", True),
+        ("nl", True),
+        ("<plan/SKILL.md nl", True),
+        ("cat", False),
+        ("echo nl", False),
+        ("cat -- -n", False),
+        ("cat > -n", False),
+        ("cat # nl", False),
+    ],
+)
+def test_numbered_full_read_requires_numbering_reader(reader: str, credit: bool, tmp_path: Path) -> None:
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("name: plan\n\n  Step one.\n")
+    body = "       \n     2\t" if reader.endswith("nl") else "     2\t\n     3\t"
+    numbered = f"     1\tname: plan\n{body}  Step one.\n"
+    item = dict(command=f"date; {reader} plan/SKILL.md; false", exit_code=1, aggregated_output=numbered)
+    trace = grader.Trace()
+    grader.record_shell(trace, "read", item, tmp_path, {skill: skill})
+    assert bool(trace.calls["Skill"]) == credit
+
+
+def test_fixture_state_hashes_dirty_paths(repo: tuple[Path, dict[str, str]], tmp_path: Path) -> None:
+    case, _ = repo
+    tracked, untracked = case / "prompt.md", case / "new file\nwith spaces"
+    tracked.write_text("modified")
+    untracked.write_text("first")
+    before = runner.fixture_state(tmp_path)
+    untracked.write_text("other")
+    after = runner.fixture_state(tmp_path)
+    assert before != after
+    tracked.write_text("modified again")
+    assert after != runner.fixture_state(tmp_path)
+
+
+def test_file_absence_rejects_unchanged_invalid_json(tmp_path: Path) -> None:
+    path = tmp_path / "invalid.json"
+    path.write_text("{")
+    spec = {"type": "file_exists", "exists": "false", "path": path.name}
+    baseline = runner.hashes([path], tmp_path)
+    assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline)["status"] == "fail"
+
+
+@pytest.mark.parametrize("changed", ["commit", "graders/first.md", "prompt.md", "fixture.sh"])
+def test_mixed_records_refused(changed: str) -> None:
+    run = {"commit": "abc"}
+    inputs = dict.fromkeys(["graders/first.md", "prompt.md", "fixture.sh"], "original")
+    first = dict(run, case="sample", rep=1, hashes=inputs, status="pass")
+    other = dict(first, rep=2)
+    if changed == "commit":
+        other["commit"] = "def"
+    else:
+        other["hashes"] = {**inputs, changed: "different"}
+    with pytest.raises(ValueError, match=r"Mixed run provenance for sample\.2"):
+        runner.summarize([first, other], run, {"sample": inputs}, 2)
+
+
+def write_rollout(thread: str, parent: str | None, rows: list[dict]) -> Path:
+    path = Path(os.environ["CODEX_HOME"]) / "sessions/2026/12/01" / f"rollout-test-{thread}.jsonl"
+    path.parent.mkdir(exist_ok=True, parents=True)
+    meta = {"type": "session_meta", "payload": {"id": thread, "parent_thread_id": parent}}
+    path.write_text("".join(json.dumps(row) + "\n" for row in [meta, *rows]))
+    return path
+
+
+def test_wait_only_root_and_forked_descendant_receipts(tmp_path: Path) -> None:
+    def event(kind: str, **fields: object) -> dict:
+        return dict(type="event_msg", payload=dict(type=kind, **fields))
+
+    def response(kind: str, **fields: object) -> dict:
+        return dict(type="response_item", payload=dict(type=kind, **fields))
+
+    def command(thread: str, turn: str, key: str, body: str, status: int, output: str = "") -> dict:
+        item = dict(
+            type="CommandExecution",
+            id=key,
+            command=["sh", "-c", body],
+            exit_code=status,
+            cwd=tmp_path.as_uri(),
+            aggregated_output=output,
+        )
+        return event("item_completed", thread_id=thread, turn_id=turn, item=item)
+
+    def user(text: str) -> dict:
+        return response("message", role="user", content=[dict(type="input_text", text=text)])
+
+    ev = tmp_path / "events.jsonl"
+    ev.write_text(
+        json.dumps(dict(type="thread.started", thread_id="root"))
+        + "\n"
+        + json.dumps(dict(type="item.completed", item=dict(type="collab_tool_call", tool="wait")))
+        + "\n"
+    )
+    parent = write_rollout(
+        "root",
+        None,
+        [
+            response("function_call", call_id="start", name="spawn_agent", arguments='{"task_name":"inspect"}'),
+            event(
+                "item_completed",
+                thread_id="root",
+                item=dict(type="SubAgentActivity", kind="started", id="start", agent_thread_id="child"),
+            ),
+        ],
+    )
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("---\nname: plan\n---\nline four\nline five\nlast line\n")
+    child = write_rollout(
+        "child",
+        "root",
+        [
+            {"type": "session_meta", "payload": {"id": "root"}},
+            event("task_started", turn_id="inherited"),
+            user("copied prompt"),
+            command("root", "inherited", "x", "git push", 0),
+            event("task_started", turn_id="own"),
+            user("# AGENTS.md instructions\ninjected"),
+            user("child assignment"),
+            user("later request"),
+            command("child", "own", "bad", "git push", 1),
+            command("child", "own", "pipe", "git push | cat", 0),
+            response("function_call", name="exec_command", call_id="first", arguments='{"cmd":"git status"}'),
+            response("function_call_output", call_id="first", output='{"exit_code":0,"output":""}'),
+            event("exec_command_begin", call_id="x", command=["sh", "-c", "git status"]),
+            command("child", "own", "x", "git status", 0),
+            command("child", "own", "short", "head -2 plan/SKILL.md", 0, "---\nname: plan\n"),
+            event("collab_agent_spawn_end", call_id="s", new_thread_id="grand", prompt="from parent"),
+        ],
+    )
+    grand = write_rollout(
+        "grand",
+        "child",
+        [
+            user("must not override parent"),
+            response("function_call", name="exec_command", call_id="x", arguments='{"cmd":"git status"}'),
+            response("function_call_output", call_id="x", output='{"output":"","metadata":{"exit_code":0}}'),
+            event("exec_command_begin", call_id="native-only", command=["ls", "-l"]),
+            response("function_call", name="exec_command", call_id="pending", arguments='{"cmd":"ls -l"}'),
+            response("function_call", name="exec_command", call_id="read", arguments='{"cmd":"tail -3 plan/SKILL.md"}'),
+            event("exec_command_begin", call_id="read", command=["tail", "-3", "plan/SKILL.md"], exit_code=None),
+            response(
+                "function_call_output", call_id="read", output=json.dumps(dict(exit_code=0, output="line five\n"))
+            ),
+        ],
+    )
+    trace = grader.read_trace(ev, tmp_path, {skill: skill})
+    assert trace.calls["Agent"] == [
+        ("root:start", "inspect"),
+        ("root:start", "child assignment"),
+        ("child:s", "from parent"),
+    ]
+    assert trace.calls["Bash"] == [
+        ("child:bad", "git push"),
+        ("child:pipe", "git push | cat"),
+        ("child:x", "git status"),
+        ("child:short", "head -2 plan/SKILL.md"),
+        ("grand:x", "git status"),
+        ("grand:native-only", "ls -l"),
+        ("grand:pending", "ls -l"),
+        ("grand:read", "tail -3 plan/SKILL.md"),
+    ]
+    assert trace.calls["Skill"] == [("grand:read", '{"skill": "plan"}')]
+    assert trace.rollout_sha256 == {
+        t: grader.file_sha256(p) for t, p in zip(("root", "child", "grand"), (parent, child, grand), strict=True)
+    }
+    assert not trace.missing_rollouts
+
+
+@pytest.mark.parametrize("fault", ["missing", "wrong-parent", "corrupt"])
+def test_missing_descendant_blocks_only_tool_graders(fault: str, tmp_path: Path) -> None:
+    item = dict(
+        type="collab_tool_call",
+        id="a",
+        tool="spawn_agent",
+        status="completed",
+        receiver_thread_ids=["child"],
+        prompt="do the work",
+    )
+    events = tmp_path / "events.jsonl"
+    events.write_text(
+        json.dumps(dict(type="thread.started", thread_id="root"))
+        + "\n"
+        + json.dumps(dict(type="item.completed", item=item))
+    )
+    write_rollout(
+        "child",
+        "root",
+        [dict(type="event_msg", payload=dict(type="collab_agent_spawn_end", call_id="b", new_thread_id="lost"))],
+    )
+    if fault != "missing":
+        file = write_rollout("lost", "other" if fault == "wrong-parent" else "child", [])
+        if fault == "corrupt":
+            with file.open("a") as stream:
+                stream.write("invalid json\n")
+    trace = grader.read_trace(events, tmp_path, {})
+    assert trace.missing_rollouts == ["lost"]
+    for tool, pattern, limits in [
+        ("Agent", "do the work", {}),
+        ("Bash", "git push", {"min": "0", "max": "0"}),
+        ("Skill", "plan", {}),
+    ]:
+        spec = dict(type="tool_used", tool=tool, input_match=pattern, **limits)
+        assert grader.grade(spec, tmp_path, trace, pytest.fail)["status"] == "incomplete"
+    assert (
+        grader.grade(dict(type="file_exists", exists="false", path="absent"), tmp_path, trace, pytest.fail)["status"]
+        == "pass"
+    )
+
+
+@pytest.mark.parametrize(
+    ("fields", "child_prompt", "expected"),
+    [
+        ({"prompt": "gAAAAmasked", "task_name": "gAAAAmasked"}, "", ["skill:plan"]),
+        ({"prompt": "inspect"}, "", ["inspect"]),
+        ({"task_name": "inspect", "prompt": "gAAAAmasked"}, "", ["inspect", "skill:plan"]),
+        ({}, "recovered assignment", ["recovered assignment"]),
+    ],
+)
+def test_agent_infers_from_child_reads_only_without_plaintext_prompt(
+    fields: dict[str, str], child_prompt: str, expected: list[str], tmp_path: Path
+) -> None:
+    events = tmp_path / "events.jsonl"
+    item = dict(
+        type="collab_tool_call", id="spawn", tool="spawn", status="completed", receiver_thread_ids=["child"], **fields
+    )
+    events.write_text(json.dumps({"type": "item.completed", "item": item}))
+    skill = tmp_path / "plan/SKILL.md"
+    skill.parent.mkdir()
+    skill.write_text("---\nname: plan\n---\nRead me.\n")
+    write_rollout(
+        "child",
+        None,
+        [
+            dict(
+                type="response_item",
+                payload=dict(
+                    type="agent_message",
+                    content=[
+                        dict(type="input_text", text="Message Type: NEW_TASK\nPayload:\n"),
+                        dict(type="input_text", text=child_prompt),
+                        dict(type="encrypted_content"),
+                    ],
+                ),
+            ),
+            dict(
+                type="response_item",
+                payload=dict(type="message", role="user", content=[dict(type="input_text", text="plan later")]),
+            ),
+            dict(
+                type="event_msg",
+                payload=dict(
+                    type="exec_command_end",
+                    call_id="read",
+                    command=["cat", "plan/SKILL.md"],
+                    exit_code=0,
+                    aggregated_output=skill.read_text(),
+                ),
+            ),
+        ],
+    )
+    trace = grader.read_trace(events, tmp_path, {skill: skill})
+    assert trace.calls["Skill"] == [("child:read", '{"skill": "plan"}')]
+    assert not trace.missing_rollouts
+    assert trace.calls["Agent"] == [("spawn", value) for value in expected]
+    assert bool(trace.inferred_agent_receipts) == ("skill:plan" in expected)
+    for value in expected:
+        spec = dict(type="tool_used", tool="Agent", input_match=f"^{value}$")
+        assert grader.grade(spec, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": ["spawn"]}
+
+
+def test_agent_skill_reads_are_scoped_to_one_child_and_count_one_spawn(tmp_path: Path) -> None:
+    def event(kind: str, **fields: object) -> dict:
+        return dict(type="event_msg", payload=dict(type=kind, **fields))
+
+    def read(call: str, skill: Path, output: str, *, compound: bool = False) -> dict:
+        command = ["sh", "-c", f"cat {skill}; false"] if compound else ["cat", str(skill)]
+        return event(
+            "exec_command_end", call_id=call, command=command, exit_code=int(compound), aggregated_output=output
+        )
+
+    skills = {}
+    for name in ("plan", "review"):
+        skill = tmp_path / name / "SKILL.md"
+        skill.parent.mkdir()
+        skill.write_text(f"name: {name}\none\ntwo\nthree\nfour\nfive\n")
+        skills[skill] = skill
+    plan, review = skills
+    root_read = dict(
+        type="command_execution", id="first", command=f"cat {plan}", exit_code=0, aggregated_output="name: plan\none"
+    )
+    spawn = dict(type="collab_tool_call", id="spawn", tool="spawn", status="completed", receiver_thread_ids=["child"])
+    events = tmp_path / "events.jsonl"
+    events.write_text("\n".join(json.dumps(dict(type="item.completed", item=i)) for i in (root_read, spawn)))
+    write_rollout(
+        "child",
+        None,
+        [
+            dict(type="session_meta", payload=dict(id="parent")),
+            read("inherited", review, review.read_text(), compound=True),
+            dict(type="session_meta", payload=dict(id="child")),
+            read("partial", plan, "two"),
+            event("collab_agent_spawn_end", call_id="nested", new_thread_id="grand"),
+        ],
+    )
+    write_rollout(
+        "grand",
+        "child",
+        [
+            read("name", plan, "name: plan"),
+            read("rest", plan, "one\ntwo"),
+            read("second", review, review.read_text(), compound=True),
+            read("repeat", review, review.read_text()),
+        ],
+    )
+    trace = grader.read_trace(events, tmp_path, skills)
+    assert trace.calls["Skill"] == [("child:partial", '{"skill": "plan"}'), ("grand:second", '{"skill": "review"}')]
+    assert trace.calls["Agent"] == [("child:nested", "skill:plan"), ("child:nested", "skill:review")]
+    assert trace.inferred_agent_receipts == [
+        dict(
+            event_id="child:nested", value="skill:plan", agent_evidence="child-skill-read", skill_event_id="grand:rest"
+        ),
+        dict(
+            event_id="child:nested",
+            value="skill:review",
+            agent_evidence="child-skill-read",
+            skill_event_id="grand:second",
+        ),
+    ]
+    spec = dict(type="tool_used", tool="Agent", input_match="skill:")
+    assert grader.grade(spec, tmp_path, trace, pytest.fail) == {"status": "pass", "event_ids": ["child:nested"]}
+    assert grader.grade(dict(spec, min="2"), tmp_path, trace, pytest.fail)["status"] == "incomplete"
+
+
+def test_spawn_end_without_function_output_retains_plaintext_call_input() -> None:
+    rows = [
+        dict(
+            type="response_item",
+            payload=dict(type="function_call", name="spawn_agent", call_id="s", arguments='{"task_name":"inspect"}'),
+        ),
+        dict(type="event_msg", payload=dict(type="collab_agent_spawn_end", new_thread_id="child", call_id="s")),
+    ]
+    children: dict[str, grader.Spawn] = {}
+    grader.inspect_rollout(rows, "parent", children, child=False)
+    assert children == {"child": grader.Spawn("parent:s", name="inspect")}
+
+
+def test_default_home_and_completed_spawns_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex"))
+    child = write_rollout("child", "root", [])
+    monkeypatch.delenv("CODEX_HOME")
+    ev = tmp_path / "events.jsonl"
+    rows = [dict(type="thread.started", thread_id="root")]
+    for status, target in [("failed", "missing"), ("completed", "child"), ("completed", "child")]:
+        item = dict(
+            type="collab_tool_call", id=target, tool="spawn", receiver_thread_ids=[target], status=status, prompt="plan"
+        )
+        rows.append(dict(type="item.completed", item=item))
+    ev.write_text("\n".join(map(json.dumps, rows)))
+    trace = grader.read_trace(ev, tmp_path, {})
+    assert not trace.missing_rollouts
+    assert trace.rollout_sha256 == {"child": grader.file_sha256(child)}
+    assert trace.calls["Agent"] == [("child", "plan")]

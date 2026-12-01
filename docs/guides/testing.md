@@ -64,6 +64,51 @@ with the Write tool into a run folder under `./pages`, beside a `record-checked`
 text of SKILL.md and a pattern found there proves nothing; use `tool_used` on `Bash` with `input_match`. An `llm`
 grader sees only the final reply, not the code or the page.
 
+### Codex workflow evals
+
+Use `tools/codex_eval.py` to measure selected workflow cases at a git commit (`HEAD` by default). This makes paid
+Codex calls for the trials and the judges. Give the model name explicitly. The CLI comes from `PATH` or `CODEX_BIN`.
+
+```bash
+python3 tools/codex_eval.py --commit HEAD --cases plan-drafts-the-plan ship-change-runs-the-plan --model "$MODEL"
+```
+
+Each trial builds the committed fixture in a fresh workspace, copies the case's skills into `.agents/skills/` and
+sends the full bytes of `prompt.md`, including frontmatter, to Codex. `CLAUDE_PAGES_DIR` points to the workspace's
+`pages/`. The defaults are `--repeats 3`, `--jobs 3` and `--effort medium`.
+The tool prints the results directory. Use `--out DIR` for a new or empty directory outside the
+repository. The default is a fresh temporary directory.
+
+Each `trials/CASE.REP/trial.json` records the commit, input hashes, CLI version, model, effort, exit codes and
+timings. A required file must be new or have different content since fixture and skill setup. Required JSON
+files must parse. An absence check fails on any matching file. The fixture check compares Git HEAD, status and
+the SHA-256 of dirty files, including untracked files.
+
+Native `claude plugin eval` counts assistant tool calls from subagents. In Claude Code 2.1.333, the bundled
+eval module `chunk-8rb790tg.js` collects their `tool_use` blocks on line 139 and grades `toolCalls` on line 145.
+The Codex grader follows completed spawns through all descendants. On CLI versions that emit only waits, it
+gets the receiver IDs from the parent rollout. It looks under `$CODEX_HOME/sessions` (default `~/.codex/sessions`).
+Parent CLI receipts cite event IDs in `events.jsonl`. Rollout receipts cite `thread_id:event_id`. In `trial.json`,
+`thread_id` identifies the parent, `rollout_sha256` maps each rollout read to its digest, and `missing_rollouts`
+lists unavailable evidence. A missing descendant makes tool graders incomplete. Agent graders match the recorded
+spawn name or prompt, including a prompt recovered from the child's initial task message. A spawn name is a label the agent
+chose, not its instruction, so when the prompt is unavailable each skill that meets the read threshold in that child's own commands supplies a `skill:<name>` value for the spawn.
+Each entry in `trial.json`'s `inferred_agent_receipts` links the spawn event ID to its value and the qualifying
+skill-read event ID, with `agent_evidence` set to `child-skill-read`. Multiple matching skills count as one spawn.
+An encrypted spawn without a qualifying read stays opaque and can leave the Agent grade incomplete.
+
+The Codex adapter mirrors native `tool_used` semantics by matching `input_match` once against each issued Bash
+command from the parent or a descendant, using the whole command text (the inner script for `bash -c` or
+`bash -lc`) regardless of its result. Because Codex has no Skill tool, a skill receipt requires visible content
+from a workspace copy identical to the source, either the complete canonical text from one command naming the file
+or its `name:` line and at least half its non-empty lines across successful reads.
+
+Each semantic criterion gets three independent, tool-free votes on `reply.txt` against its rubric. Two votes pass
+the criterion.
+A missing vote or an unverifiable final reply makes the trial incomplete. `run.json` includes every trial and counts
+passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
+case input hashes, harness hashes and Codex settings. The command exits zero when every trial passes.
+
 ### Summing up the results
 
 `claude plugin eval` writes its results to `plugins/PACK/evals/results/`, which git ignores. `tools/eval_table.py`
