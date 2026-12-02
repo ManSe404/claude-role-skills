@@ -111,7 +111,9 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    only for an ask in another language. On a block, the output opens with the cause, planner command and decision.
    For a block outside a step record, the runner saves the step and reason in `run.json`. Every reply gives publication
    outcomes and repository changes before any due approvals. Next come the step table with each verdict and record
-   path, high findings, and open items.
+   path, high findings, open items and the summary path. At Stop, the workflows hook checks the session's final
+   reply against this run. It asks once for any missing publication line, summary or report path, blocking step
+   or due approval. If the summary is absent, the runner gets an instruction to write it from the verdict.
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends
    the work back; `gates.py` counts consecutive failures in the run folder's `gates.json`, and the third in a row is

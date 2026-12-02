@@ -1,7 +1,7 @@
 {
   "name": "software-engineering",
   "description": "Twenty-one skills for software engineers: codebase-map, impact, bug-hunt, test-gap, dependency-audit, code-audit, security-audit, threat-model, change-review, docs-draft, incident-triage, postmortem, the planning skills feature-spec, ticket-split, estimate and release, and the executors fix, implement, write-tests, write-docs and upgrade-deps, which write a bug's fix, a task ticket, the first tests test-gap named, the documents a step drafted or one dependency upgrade wave on a run's branch in its own worktree and leave the pull request for the person's merge approval. Each counts with its own scripts and writes a step record that the report of its run draws, alone or as a step of a process.",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "author": {
     "name": "Stefan Seman"
   },

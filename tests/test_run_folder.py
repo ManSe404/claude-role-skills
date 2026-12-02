@@ -704,7 +704,11 @@ def test_reply_without_records_has_no_empty_sections(tmp_path: Path) -> None:
     folder = new(tmp_path)
     code, status = cli(tmp_path, "status", str(folder))
     assert code == 0
-    assert status["reply"] == status["handoff"]["publication"] + "\n\n" + status["digest"]["changes"]
+    assert status["reply"].split("\n\n") == [
+        status["handoff"]["publication"],
+        status["digest"]["changes"],
+        f"Summary: `{folder / 'summary.md'}`",
+    ]
     reply = run_cli(tmp_path, "reply", str(folder))
     assert (reply.returncode, reply.stdout) == (0, status["reply"] + "\n")
 
@@ -772,6 +776,7 @@ def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_
             "- Step 02 (swatches): Violet listed twice. Both swatches use key V. (colour-chart.md)",
             "### Open",
             "- Step 02 (swatches): Choose a key.",
+            f"Summary: `{folder / 'summary.md'}`",
         ]
     )
 

@@ -1,5 +1,5 @@
 {
-  "description": "Nudges a request that reads as process work toward /workflows:plan (ADR 0024). It adds one line of context, never blocks, and steps aside when its script is missing.",
+  "description": "Nudges process work toward /workflows:plan (ADR 0024) and checks the final hand-back of a run on Stop (ADR 0029).",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -7,6 +7,17 @@
           {
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/prompt_nudge.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/handback_check.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; true",
             "timeout": 10
           }
         ]

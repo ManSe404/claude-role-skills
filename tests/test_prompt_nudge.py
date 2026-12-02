@@ -136,7 +136,7 @@ def test_serbian_is_matched_in_both_scripts_and_without_diacritics() -> None:
 
 def test_hooks_json_runs_the_script_and_steps_aside_without_it(repo: Path, tmp_path: Path) -> None:
     config = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))
-    assert list(config["hooks"]) == ["UserPromptSubmit"]
+    assert set(config["hooks"]) == {"UserPromptSubmit", "Stop"}
     (entry,) = config["hooks"]["UserPromptSubmit"]
     (hook,) = entry["hooks"]
     assert hook["type"] == "command" and hook["timeout"] <= 30 and "matcher" not in entry

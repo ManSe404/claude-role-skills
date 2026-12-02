@@ -294,7 +294,7 @@ run_folder.py list REPO
 | `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, next and remaining steps, blocks, open items, cost and pending approvals (point, note, step followed and whether due). On a block, the Markdown `reply` opens with the reason, planner command and decision. Every reply gives publication outcomes and repository changes, then any due approval notes. The step table lists the checked records in order with each full verdict and record path, followed by high findings with evidence and locations, then open items. The same data is available in `digest` and `handoff`. |
-| `reply` | print the `reply` field of `status` as plain Markdown with a trailing newline |
+| `reply` | print the `reply` field of `status` as plain Markdown. Its final line gives the path for the run's `summary.md` |
 | `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run, written or not |
 | `list` | the runs of a repository, newest first |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
@@ -400,6 +400,13 @@ report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 Prints `{"md": path, "html": path or null, "summary": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when
 `run.json`, the plan or a record fails its check (`record_check.py`, block cross-references included), with
 `{"ok": false, "problems": [...]}`; `2` when the folder is not a run folder or a file cannot be read.
+
+## Workflow hooks
+
+| Command | Event | Output |
+|---|---|---|
+| `hooks/prompt_nudge.py` | UserPromptSubmit | Suggests the planner for requests that read as process work. |
+| `hooks/handback_check.py` | Stop | Reads the event JSON on stdin. For an incomplete run hand-back, prints a JSON block decision with the missing lines. A complete reply, a correction turn or an error exits 0 silently. |
 
 ## The guard
 
