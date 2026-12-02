@@ -151,6 +151,42 @@ A missing vote or an unverifiable final reply makes the trial incomplete. `run.j
 passes over all repetitions, including incomplete attempts in the denominator. The summary requires matching commit,
 case input hashes, harness hashes and Codex settings. The command exits zero when every trial passes.
 
+### The final measurement
+
+Run Claude on the workflow and use the Codex harness's GPT judge for its final reply. In a comparison on the
+same 48 Codex replies, the native Haiku judge passed 35 and the GPT judge passed 17. Keeping the same reply
+judge makes the two agents' results comparable.
+
+```bash
+python3 tools/claude_eval.py --cases plan-drafts-the-plan ship-change-runs-the-plan \
+  --repeats 3 --out "$RESULTS_DIR" --model sonnet --judge-model gpt-6.2-sol --judge-effort medium --max-cost-usd 10
+```
+
+Set `RESULTS_DIR` to a new or empty directory outside the repository. The tool runs the current checkout.
+It finishes one repetition, including grading and saving evidence, before starting another. A failed or
+incomplete repetition skips the rest of **that case** and the next case starts. Use `--keep-going` to
+attempt all repetitions. Each native invocation has its own cost ceiling (default US$10). Claude trials
+share the owner's five-hour usage limit with other sessions. GPT votes also use the judge account.
+
+Claude receives a private home and `CLAUDE_CONFIG_DIR` under the same cache parent as the Codex harness.
+Only the `claudeAiOauth` entry from the runner's `$CLAUDE_CONFIG_DIR/.credentials.json` (default
+`~/.claude/.credentials.json`) is copied, with mode 600. A macOS keychain-only login is unsupported.
+The judge uses the separate private Codex home described above. Both children receive the environment
+allow-list. A Claude token refresh replaces only the OAuth entry in an unchanged source file. A conflicting
+refresh keeps both credentials and prints the recovery path.
+
+For each `llm` grader, three independent GPT votes use the rubric in its grader file and the exact
+`evidence` string on its native result row, including any elision the native CLI made in a long reply.
+Two votes decide the grade. Each other grader keeps its native
+verdict. A missing reply or an incomplete vote makes the repetition incomplete.
+
+Open `CASE.REP/trial.json` for each grader's native and final verdicts, the votes and reasons, the judged
+reply's SHA-256, and the native cost and duration. Beside it, `result.json` holds the native result,
+`trace.jsonl` the native trace, and `run/` the available workspace run files at their original relative
+paths. The tool removes the kept sandbox after copying this evidence. The top-level `run.json` records
+passes, attempts and skipped repetitions per case, isolation settings and the sum of reported native costs.
+It counts attempts with missing cost separately. Exit zero means every requested repetition passed.
+
 ### Summing up the results
 
 `claude plugin eval` writes its results to `plugins/PACK/evals/results/`, which git ignores. `tools/eval_table.py`
