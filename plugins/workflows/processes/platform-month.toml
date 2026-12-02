@@ -32,7 +32,7 @@ gates = []
 about = "a query log or documents of served tables, to find the tables that gained consumers"
 files = ["**/query_log*", "**/query-log*", "**/querylog*", "**/products/*.md", "**/data-products/*"]
 
-# The order of the platform-month chain. The checks and the bill do not read each other, so they run at once;
+# The order of the steps. The checks and the bill do not read each other, so they run at once;
 # data-product takes the verdict per table from data-quality (facts.tables) and the reads per table from data-cost,
 # and runs once per served table that gained consumers (the planner adds a step for each further table, as a
 # deviation with its reason).

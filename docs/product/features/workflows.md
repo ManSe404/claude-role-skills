@@ -1,7 +1,7 @@
 # Workflows
 
 The home of the process system, its fourteen process templates, `take-over`, which starts the planner with the
-architecture assessment, and six process chains over the skills of the other packs. Install it as
+architecture assessment, and three process chains over the skills of the other packs. Install it as
 `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
@@ -240,21 +240,19 @@ shown and that no step runs before the yes; it has not run yet.
 ## The chains
 
 Each chain is a skill that runs fixed steps, each step reading the previous step's page, and ends in one page that
-says what was found and whether the chain is done.
+says what was found and whether the chain is done. The `ship-change`, `incident-run` and `platform-month` chains were
+removed on 2026-12-02, when their templates entered the catalogue: `/workflows:plan` runs those steps now.
 
 | Workflow | Use it when | It runs, in order |
 |---|---|---|
-| [ship-change](../../../plugins/workflows/skills/ship-change/SKILL.md) | a branch is ready to be checked, fixed and documented; its template now exists | impact, change-review, bug-hunt when a test fails, docs-draft, each on records |
-| [incident-run](../../../plugins/workflows/skills/incident-run/SKILL.md) | an alert fires and the team wants triage, cause, fix and write-up; its template now exists | incident-triage, bug-hunt, change-review, postmortem, each on records |
 | [data-incident](../../../plugins/workflows/skills/data-incident/SKILL.md) | a scheduled load failed; its template now exists | pipeline-incident, source-contract when the source changed, data-quality after the rerun, each on records |
 | [new-solution](../../../plugins/workflows/skills/new-solution/SKILL.md) | a brief spans several areas and must end in one reviewed solution; its template now exists | solution-brief, the specialists it names, solution-blueprint, the reviews, each on records |
-| [platform-month](../../../plugins/workflows/skills/platform-month/SKILL.md) | a month closes on a data platform; its template now exists | data-quality, data-cost, data-product, each on records |
 | [model-build](../../../plugins/workflows/skills/model-build/SKILL.md) | someone asks for a prediction; its template now exists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment, each on records |
 
 A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
 the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
 a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
-as for a process run). A step whose skill writes records, every step of the six chains, has no page:
+as for a process run). A step whose skill writes records, every step of the three chains, has no page:
 `chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
 two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
 `solution-blueprint` joins those records: `join_facts.py` reads the step records in the pages folder's runs, their
@@ -270,9 +268,8 @@ above), not the chains.
 
 Each chain becomes a template as its process is rebuilt, and stays a skill until then
 ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); the `model-build`, `data-incident`,
-`platform-month`, `ship-change`, `incident-run` and `new-solution` chains give way to their templates, which exist, once each
-template's eval passes. The `ship-change`, `incident-run` and `platform-month` templates passed theirs on 2026-12-02, so
-those three chains go next. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
+`new-solution` chains give way to their templates, which exist, once each template's eval passes. The `ship-change`,
+`incident-run` and `platform-month` chains did on 2026-12-02. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
 starts the planner with that template (above). Every step has
 moved from pages to records, and the report renderer draws one report per run. See the [roadmap](../../roadmap.md#phases), its list of what is left for the owner, and the
 [glossary](../glossary.md).
