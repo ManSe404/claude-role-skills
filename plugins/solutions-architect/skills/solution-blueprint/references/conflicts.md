@@ -27,6 +27,20 @@ and the brief, before you call it real or not.
 - When only the client can settle it (a budget, a deadline, whether a rule applies) it is an open question, not a
   recommendation.
 
+## Hard constraints
+
+Use one row per `hard: true` ID. Copy the wording from the brief. If an older framing omitted a hard constraint,
+assign an ID and cite the original source. Title the table `Hard constraints` so the review can find it.
+Its four columns are ID, constraint, status and specialist decision and record or gap.
+
+| Status | Evidence in the row |
+|---|---|
+| `met` | Cite the specialist record and the decision that meets the whole constraint. |
+| `open` | Cite any partial coverage and say what is missing. If no specialist covered it, say so. Carry the gap and its owner into `open`. |
+| `conflict` | Cite the choice that breaks the rule, or both records when specialists disagree. Record the conflict in `findings` and the outstanding choice and owner in `open`. |
+
+Count an unresolved conflict once, even when some parts are covered. A proposed fix does not meet the constraint.
+
 ## Findings
 
 One item of the record's `findings` per real conflict: severity, a title, `where` the record or page it starts from

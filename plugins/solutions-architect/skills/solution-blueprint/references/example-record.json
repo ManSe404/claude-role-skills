@@ -3,7 +3,7 @@
  "run": "2026-11-30-1300-solution-blueprint",
  "step": "01",
  "skill": "solution-blueprint",
- "version": "0.5.3",
+ "version": "0.5.4",
  "started": "2026-11-30T13:00:00+01:00",
  "ended": "2026-11-30T13:42:00+01:00",
  "input": {
@@ -338,7 +338,7 @@
   "[guess] Claim letters will be in Slovene and German. Should the re-chosen model be tested in both? (client, ai-stack)"
  ],
  "verdict": {
-  "text": "The specialists' work cannot be built together as they stand: personal data would leave the EU for East US and West US 2, which the brief rules out, and cloud-design's Kubernetes assumes a team of 12 the brief does not have. Azure in euros is EUR 7,360 against a budget of EUR 6,000 before the USD 2,030 of AI cost is counted, so ai-stack and cloud-design must be redone first.",
+  "text": "The specialists' work cannot be built together as they stand: personal data would leave the EU for East US and West US 2, which the brief rules out, and cloud-design's Kubernetes assumes a team of 12 the brief does not have. Azure in euros is EUR 7,360 against a budget of EUR 6,000 before the USD 2,030 of AI cost is counted, so ai-stack and cloud-design must be redone first. The hard constraint totals are 1 met, 3 open and 3 in conflict.",
   "tone": "bad"
  },
  "section": {
@@ -771,6 +771,60 @@
      ]
     ],
     "title": "Decisions of the specialists"
+   },
+   {
+    "type": "table",
+    "title": "Hard constraints",
+    "columns": [
+     "Constraint ID",
+     "Constraint",
+     "Status",
+     "Specialist decision and record or gap"
+    ],
+    "rows": [
+     [
+      "C1",
+      "Personal data (claim documents, customer contacts, health details after an injury) must stay in the EU. This is not negotiable.",
+      "conflict",
+      "ai-stack-2026-11-04.json places the model and vector index in East US. cloud-design-2026-11-07.json places backups containing personal data in West US 2. Both breach the EU rule."
+     ],
+     [
+      "C2",
+      "A handler reviews every draft before anything goes to a customer.",
+      "met",
+      "ai-pattern-2026-11-03.json chooses retrieval and a drafted summary with handler review of every draft before it goes to the customer."
+     ],
+     [
+      "C3",
+      "Every AI draft and the handler's decision on it must be kept for seven years for the auditors.",
+      "open",
+      "No specialist specifies a store, retention policy or cost for keeping both the draft and the decision for seven years."
+     ],
+     [
+      "C4",
+      "Budget: EUR 6,000 a month in total for the running cost, everything included.",
+      "conflict",
+      "The Azure costs in cloud-design-2026-11-07.json and data-platform-2026-11-05.json already total EUR 7,360 per month. The USD 2,030 for AI is separate."
+     ],
+     [
+      "C5",
+      "Team: 5 engineers. There is no platform team and none is planned.",
+      "conflict",
+      "arch-style-2026-11-05.json chooses one container on the app platform for the team in the brief. cloud-design-2026-11-07.json chooses Kubernetes with two node pools and assumes 12 engineers."
+     ],
+     [
+      "C6",
+      "Handlers sign in with the insurer's existing single sign-on.",
+      "open",
+      "cloud-design-2026-11-07.json cites identity as a reason to choose Azure. No specialist designs handler sign-in with the existing provider."
+     ],
+     [
+      "C7",
+      "Live before 1 April 2027.",
+      "open",
+      "No specialist provides a delivery plan for this date. ai-stack-2026-11-04.json leaves EU model availability before go-live open."
+     ]
+    ]
    },
    {
     "type": "callout",

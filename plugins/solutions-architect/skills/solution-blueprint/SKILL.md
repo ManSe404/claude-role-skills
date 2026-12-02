@@ -26,7 +26,7 @@ records to read.
 ## Steps
 
 1. Read [references/conflicts.md](references/conflicts.md): how to read each conflict type, what makes it real
-   and how to recommend a side.
+   and how to recommend a side. Use its Hard constraints rules for every binding requirement.
 2. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/join_facts.py" FOLDER`: in a process the run folder, so only this
    run's records are joined; alone the pages folder, whose runs it reads. Add `--expect a,b` only when no
    `solution-brief` record or page says who had to run.
@@ -58,8 +58,8 @@ records to read.
     every problem, then rerun the join on the same inputs with `--review-blueprint RECORD.json`. Read each original
     requirement against just the saved verdict and open items. Can a reader recover who or what it covers, its limits,
     and the decision or outstanding question? Compare the verdict with the findings, including reasons for dismissed
-    conflicts. If the decisions fit, the verdict must say which decisions and why. Correct omissions,
-    repeat both checks and add the record with `run_folder.py add RUN_FOLDER RECORD.json`.
+    conflicts. If the decisions fit, the verdict must say which decisions and why. Check the totals against the rows.
+    Correct omissions, repeat both checks and add the record with `run_folder.py add RUN_FOLDER RECORD.json`.
 12. In a process, answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the verdict and
     what to do first, three to six sentences from the record). Close with
     `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict, what to do first,
@@ -77,10 +77,10 @@ Section template: `map`. `section` holds what only the join shows: `title` "Solu
 project, brief, selected areas and records joined, `stats` (records joined, conflicts real, conflicts not real,
 currencies) and titled `blocks` in this order: Records joined (table: record or page, skill, date, has facts), What is
 missing (kv), Assumed for this join (list), The whole solution (one `nested` block), Decisions of the specialists
-(table: decision, chosen, record, requirements covered), Cost (a price callout, a table with one row per cloud or
-variant and currency, with dates, sources and what it leaves out, a text on the budget, and a table of the lines
-behind each row), Not covered (list), What to do first (ordered list). The rest goes in the record's own fields, never
-in a block:
+(table: decision, chosen, record, requirements covered), Hard constraints (one row per hard constraint ID with its
+exact wording, status and evidence or gap), Cost (a price callout, a table with one row per cloud or variant and
+currency, with dates, sources and what it leaves out, a text on the budget, and a table of the lines behind each row),
+Not covered (list), What to do first (ordered list). The rest goes in the record's own fields, never in a block:
 
 - `findings`: one per conflict, high first, each with `where` the record or page it starts from
   (`{"document": "<file>"}`), `evidence` saying which step says what with the numbers, `fix` the side recommended and
@@ -90,7 +90,8 @@ in a block:
 - `verdict.text` starts with the conflict check's result and reason. Name the choices compared and the fact that
   makes them fit or conflict. For each real conflict, give the recommended resolution or the choice still needed.
   Follow with a compact clause per fully met requirement giving its scope and the specialist choice that meets it.
-  Use as many clauses as needed. These clauses supply the runner's blueprint verdict;
+  Use as many clauses as needed. These clauses supply the runner's blueprint verdict. Count each hard constraint ID once
+  and give all three totals in the verdict, including zero (met, open and in conflict);
 - `open` carries a separate item for every requirement a decision cannot demonstrably meet in full. Name the
   requirement, any part covered, the missing evidence or choice, and who can supply it. Include other open questions
   from the join with their owners;

@@ -352,7 +352,7 @@ def test_a_step_record_stands_in_for_a_page(tmp_path: Path) -> None:
 def test_join_preserves_all_client_requirements_even_without_a_specialist_decision(tmp_path: Path) -> None:
     run = "rehearsal-rooms"
     requirements = [
-        {"text": "Print tactile labels for each room.", "source": "room brief, line 4"},
+        {"id": "C1", "hard": True, "text": "Print tactile labels for each room.", "source": "room brief, line 4"},
         {"text": "Show the rehearsal schedule while disconnected.", "source": "room brief, line 8"},
     ]
     brief = write_record(tmp_path, run, "solution-brief", "2031-05-14", facts={"requirements": requirements})
@@ -395,6 +395,7 @@ def test_blueprint_review_compares_the_brief_with_only_the_saved_reply_fields(tm
     assert review == {
         "brief": f"{run}/{brief.name}",
         "requirements": [{**r, "page": f"{run}/{brief.name}", "skill": "solution-brief"} for r in requirements],
+        "constraint_review": {"counts": {"met": 0, "open": 0, "conflict": 0}, "problems": []},
         "conflict_findings": [finding],
         "verdict": verdict,
         "open": ["Choose a label."],
@@ -406,6 +407,40 @@ def test_blueprint_review_compares_the_brief_with_only_the_saved_reply_fields(tm
     saved["open"] = [kiln_question]
     record.write_text(json.dumps(saved))
     assert join(tmp_path, "--review-blueprint", str(record))["open"] == [kiln_question]
+
+
+def test_example_blueprint_accounts_for_each_hard_constraint(tmp_path: Path) -> None:
+    skills = JOIN.parents[2]
+    brief_path = skills / "solution-brief/references/example-record.json"
+    blueprint_path = skills / "solution-blueprint/references/example-record.json"
+    brief = json.loads(brief_path.read_text())
+    blueprint = json.loads(blueprint_path.read_text())
+    constraints = [r for r in brief["facts"]["requirements"] if r.get("hard")]
+    rows = next(b for b in blueprint["section"]["blocks"] if b["title"] == "Hard constraints")["rows"]
+    assert all(r["source"] for r in constraints)
+    assert len({r["id"] for r in constraints}) == len(constraints)
+    assert sorted(row[:2] for row in rows) == sorted([r["id"], r["text"]] for r in constraints)
+    reviewed = join(brief_path, "--review-blueprint", str(blueprint_path))
+    assert reviewed["constraint_review"] == {"counts": {"met": 1, "open": 3, "conflict": 3}, "problems": []}
+    assert "1 met, 3 open and 3 in conflict" in reviewed["verdict"]
+
+    # The verdict stays correct even when the saved table loses, alters or repeats a constraint.
+    missing = rows.pop(0)[0]
+    changed = rows[0][0]
+    rows[0][1] = "Only some cases require this."
+    duplicate = rows[-1][0]
+    rows.append(rows[-1])
+    damaged = tmp_path / "01-solution-blueprint.json"
+    damaged.write_text(json.dumps(blueprint))
+    result = subprocess.run(
+        [sys.executable, str(JOIN), str(brief_path), "--review-blueprint", str(damaged)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    problems = json.loads(result.stdout)["constraint_review"]["problems"]
+    assert {p.split(":")[0] for p in problems} == {missing, changed, duplicate}
 
 
 def test_a_record_and_a_page_of_one_skill_the_newer_wins_and_the_record_on_the_same_day(tmp_path: Path) -> None:

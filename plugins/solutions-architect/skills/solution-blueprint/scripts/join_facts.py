@@ -10,8 +10,8 @@ whose step records alone are read, so a process joins its own run and nothing el
 dated the day it ended, named <run-id>/<file>. When a skill has both, the newer wins by its day, and on the same day
 the record. A blueprint, page or record, is never an input.
 The output has the pages read, the facts merged with their source page, the costs per currency, and the conflicts.
-After record_check.py, --review-blueprint RECORD prints the source requirements and conflict findings beside
-the saved verdict and open items so the author can check coverage before adding the record.
+After record_check.py, --review-blueprint RECORD checks the brief's hard constraints against the saved rows and
+counts each outcome. It prints the source requirements, conflict findings, verdict and open items for review.
 
 A conflict is a place to read, not a verdict: the script shows where two pages say different things and
 Claude reads them and decides what is real. Costs are never added across currencies and never converted.
@@ -739,6 +739,37 @@ def join(paths: list[Path], today: dt.date, stale_days: int, expect: list[str] |
     }
 
 
+def review_constraints(requirements: list[Json], section: Json) -> Json:
+    """Compare IDs and exact wording. The author checks the cited specialist decisions and their meaning."""
+    counts = dict.fromkeys(("met", "open", "conflict"), 0)
+    wording: dict[str, str] = {}
+    problems: list[str] = []
+    for block in _dicts(section.get("blocks")):
+        if block.get("type") != "table" or block.get("title") != "Hard constraints":
+            continue
+        for row in block.get("rows", []):
+            if not isinstance(row, list) or len(row) != 4 or not all(isinstance(s, str) and s.strip() for s in row):
+                problems.append(f"Expected ID, constraint, status and evidence in row {row!r}.")
+                continue
+            identifier, quote, status, _ = row
+            if identifier in wording:
+                problems.append(f"{identifier}: duplicate constraint row.")
+                continue
+            wording[identifier] = quote
+            if status in counts:
+                counts[status] += 1
+            else:
+                problems.append(f"{identifier}: unknown constraint status {status!r}.")
+    for requirement in requirements:
+        if requirement.get("hard") is True:
+            identifier = _str(requirement.get("id"))
+            if identifier not in wording:
+                problems.append(f"{identifier}: missing constraint row for {requirement.get('text')!r}.")
+            elif wording[identifier] != requirement.get("text"):
+                problems.append(f"{identifier}: constraint wording differs from the brief.")
+    return {"counts": counts, "problems": problems}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Join the facts of specialist pages and list their conflicts.")
     parser.add_argument("paths", nargs="+", type=Path, help="pages, step records, folders of pages, or one run folder")
@@ -746,7 +777,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stale-days", type=int, default=STALE_COST_DAYS, help="a cost older than this is stale")
     parser.add_argument("--expect", help="comma-separated skills that must have run")
     parser.add_argument(
-        "--review-blueprint", type=Path, help="compare the joined brief with this blueprint's reply fields"
+        "--review-blueprint",
+        type=Path,
+        help="check constraint rows and show the brief beside the verdict and open items",
     )
     args = parser.parse_args(argv)
     try:
@@ -760,14 +793,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     expect = [s.strip() for s in args.expect.split(",") if s.strip()] if args.expect else None
     result = join(args.paths, today, args.stale_days, expect)
+    exit_code = 0
     if args.review_blueprint:
         try:
             record = json.loads(args.review_blueprint.read_text(encoding="utf-8"))
             if not _is_record(record) or record["skill"] != OWN_SKILL:
                 raise ValueError("expected a solution-blueprint step record")
+            coverage = review_constraints(result["merged"]["requirements"], record["section"])
+            exit_code = 1 if coverage["problems"] else 0
             result = {
                 "brief": result["pages"]["brief_page"],
                 "requirements": result["merged"]["requirements"],
+                "constraint_review": coverage,
                 "conflict_findings": record["findings"],
                 "verdict": record["verdict"]["text"],
                 "open": record["open"],
@@ -777,7 +814,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     json.dump(result, sys.stdout, indent=1, ensure_ascii=False)
     print()
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

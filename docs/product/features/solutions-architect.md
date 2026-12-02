@@ -14,12 +14,16 @@ architecture-level run and returns the record and `summary.md`. A requested repo
 The brief gives the Markdown path first. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
 which areas the brief needs (AI, data, software, cloud), and `process_check.py plan --record` drafts the specialist
 steps from them. The brief records each stated requirement with its source and names the selected areas and
-specialists in its verdict. The blueprint verdict explains which choices fit or conflict and why, then names the
-decision that meets each fully covered requirement. Each outstanding requirement gets its own open item with its
+specialists in its verdict. Each hard constraint has a stable ID, its exact wording and source in `facts.requirements`,
+marked `hard: true`. The blueprint gives each ID one Hard constraints row with the specialist decision and record or
+the gap, and totals the met, open and conflicting rows in its verdict.
+The blueprint verdict explains which choices fit or conflict and why, then names the decision that meets each
+fully covered requirement. Each outstanding requirement gets its own open item with its
 scope, the missing evidence or decision and its owner. For placement rules the blueprint checks each chosen region
 and identifies any unknown location. Before adding the record, the author uses `join_facts.py --review-blueprint`
 with the original inputs and saved record to compare the brief and the conflict findings with the verdict and open
-items the runner can use. The reviews check the joined design.
+items the runner can use. The review also checks each hard constraint ID and its wording against the saved table.
+The reviews check the joined design.
 
 ## More
 

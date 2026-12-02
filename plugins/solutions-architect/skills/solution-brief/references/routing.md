@@ -49,6 +49,8 @@ specialists would otherwise each make differently. Use the same wording in every
 
 ## Writing `facts`
 
+- For a hard constraint in `requirements`, keep its ID and exact words in every call it constrains.
+  For example, `{"id":"C1","hard":true,"text":"Every export must include its edition number.","source":"brief.md line 8"}`.
 - `regions` and `data` (with `rule`) carry where data may go.
 - `budget`: `{"monthly": 6000, "currency": "EUR", "source": "docs/briefs/x.md"}`. Leave it out if the brief
   states none, and list it as unknown.
