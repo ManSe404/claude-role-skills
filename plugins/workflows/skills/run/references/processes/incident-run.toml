@@ -22,7 +22,7 @@
 name = "incident-run"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Run an incident from the alert to its write-up: triage it from the logs, trace the first error to its root cause, write the fix the person accepts on the run's own branch until the repository's checks pass, review it against that cause, push it and open its pull request on the person's merge approval, and write the postmortem once the fix is merged and the incident resolved. Nothing runs against production; the postmortem goes into the repository on the person's yes. Ends in one report."
 inputs = ["alert"]
 changes_code = true

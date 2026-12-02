@@ -22,7 +22,7 @@
 name = "document-repo"
 family = "documentation"
 level = "architecture"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Document a whole repository: map its code, draw it in C4 with the Mermaid diagrams it keeps, draft its whole docs set by the layout and its templates, wait for the person to accept the drafts and the moves, then write them on the run's own branch with the old documents moved and every link checked, run the repository's checks, and after the person's merge approval push the branch and open the pull request. Ends in one report."
 inputs = ["docs-request"]
 changes_code = true

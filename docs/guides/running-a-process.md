@@ -15,8 +15,8 @@ the commands and their flags are in [reference/cli.md](../reference/cli.md#the-p
 The planner sets the level, picks the template, drafts the plan, checks it and shows it to you with its cost: the
 steps in order, which run together, the steps it dropped and why, the gates and the approvals. It makes the run folder,
 `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`, outside the repository. Nothing has run yet. Which template answers which
-task is in [The templates](#the-templates) below; while every template is a draft, the planner proposes the one its
-rule matches and your yes starts it by name.
+task is in [The templates](#the-templates) below; when its rule matches a template in the catalogue, the planner
+takes it, and when it matches a draft, the planner proposes it and your yes starts it by name.
 
 ## 2. Approve
 
@@ -216,8 +216,8 @@ Fourteen templates, in `plugins/workflows/processes/`. Every run first stops for
 where else it stops and what you decide there. A step marked "when" runs only when the repository (or, for
 `new-solution`, the brief's framing) has what it names; the plan says which steps it dropped and why. The executors
 change files only on `run/<run-id>` in the run's worktree; after your merge yes the runner pushes that branch and
-opens the pull request, and merging stays yours. Every template is a draft until its eval passes
-([roadmap](../roadmap.md#the-process-templates)).
+opens the pull request, and merging stays yours. A template is a draft until its eval passes three runs out of three;
+seven are in the catalogue ([roadmap](../roadmap.md#the-process-templates)).
 
 | Template | Ask it, for example | Steps | Where it stops for you | Ends in |
 |---|---|---|---|---|

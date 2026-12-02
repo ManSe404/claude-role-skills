@@ -22,7 +22,7 @@
 name = "ship-change"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Take one change (a pull request, a branch or a patch) to mergeable: find what it reaches, review it against that, trace a failing test to its root cause, and draft the changelog and the documents it touches. The review's verdict is the gate; the fix and the documents wait for the person's yes, and the merge is the person's. When the repository releases by tags, the next release is prepared once the person has merged. Ends in one report."
 inputs = ["diff"]
 changes_code = false
