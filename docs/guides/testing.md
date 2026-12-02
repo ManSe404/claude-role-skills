@@ -71,7 +71,7 @@ Writing a case, from [CLAUDE.md](../../CLAUDE.md): in the eval sandbox shell com
 `page-made` checks the page's JSON, not its HTML, and for a skill on records `record-made` checks the record it wrote
 with the Write tool into a run folder under `./pages`, beside a `record-checked` grader for `record_check.py`
 ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)). A grader never reads `target: trace`, because the trace holds the
-text of SKILL.md and a pattern found there proves nothing; use `tool_used` on `Bash` with `input_match`. An `llm`
+text of SKILL.md and a pattern found there proves nothing; use `tool_used` on `Bash` with `input_match`. The native eval matches `input_match` against the tool call as JSON, where a quote is `\"`, so an optional quote after a script path is written `(?:\\?["'])?`, which also matches the raw command the Codex harness reads. An `llm`
 grader sees only the final reply, not the code or the page.
 
 ### Codex workflow evals

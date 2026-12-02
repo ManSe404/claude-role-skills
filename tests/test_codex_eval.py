@@ -1412,3 +1412,19 @@ def test_a_judge_that_timed_out_is_asked_again_once(monkeypatch: pytest.MonkeyPa
     assert codex.vote("outcome", "rubric", "reply") == {"error": "Timed out after 240s", "attempts": 2}
     replies[:] = [{"error": "bad schema"}, {"thread": "t", "passed": True, "reason": "unused"}]
     assert codex.vote("outcome", "rubric", "reply") == {"error": "bad schema"}
+
+
+def test_optional_quotes_in_grader_patterns_also_match_the_json_escaped_form() -> None:
+    # The native eval matches input_match against the tool call as JSON, where a quote after a script path is \".
+    raw = 'python3 "/x/scripts/process_check.py" check-plan "$F/records/00-plan.json"'
+    escaped = json.dumps({"command": raw})
+    for case in ("bugfix-runs-the-plan", "deliver-feature-runs-the-plan"):
+        spec, _ = grader.grader_spec(ROOT / runner.EVALS / case / "graders" / "plan-checked.md")
+        pattern = re.compile(spec["input_match"])
+        assert pattern.search(raw) and pattern.search(escaped) and pattern.search(raw.replace('"', ""))
+    stale = [
+        path.relative_to(ROOT).as_posix()
+        for path in sorted(ROOT.glob("plugins/*/evals/*/graders/*.md"))
+        if re.search(r"""(?<!\\\?)\["']\]\?""", grader.grader_spec(path)[0].get("input_match", ""))
+    ]
+    assert not stale, f"an optional quote without the escaped form: {stale}"
