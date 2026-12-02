@@ -24,7 +24,7 @@
 name = "dependency-upgrade"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Upgrade the repository's dependencies one wave at a time: audit them for reached vulnerabilities, outdated and abandoned packages and licences, wait for the person to name the wave to make, change the manifests and relock with the repository's own tool on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. Ends in one report."
 inputs = ["dependencies"]
 changes_code = true

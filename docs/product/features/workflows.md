@@ -199,7 +199,8 @@ Each template has one eval case in `evals/`, `<template>-runs-the-plan` (`run-ca
 architecture assessment): its fixture drafts the plan from the template on a fixture and approves it, with the yes at
 a scope point given in advance, and the case grades what the runner did and found. A template enters the catalogue
 when its case passes three runs out of three ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)):
-`architecture-assessment` did on 2026-11-30; the other thirteen have not run.
+`architecture-assessment` did on 2026-11-30, and `bugfix`, `ship-change`, `incident-run`, `platform-month`,
+`dependency-upgrade` and `document-repo` on 2026-12-02; the other seven have not passed three of three yet.
 
 The planner picks between the fourteen by its rules: `process_check.py list --input <kind> --level <level>` gives the
 template that answers that kind at that level (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and
@@ -209,9 +210,9 @@ dependency upgrade) at task) and what to do
 with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). One template is in the
-catalogue (`architecture-assessment`) and thirteen are drafts, so until three are in it every choice by rule is a
-proposal the person confirms.
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Seven templates are in
+the catalogue and seven are drafts, so the rule takes a template in the catalogue alone and proposes a draft for the
+person to confirm.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
@@ -222,7 +223,7 @@ it is fixed, and a step record is refused while the plan waits.
 What waits: every step of the fourteen templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
-proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and only `architecture-assessment` has passed its eval, so the catalogue holds one template and the planner's rules propose rather than choose until it holds three ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
+proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and seven templates have not passed their evals, so for them the planner's rules propose rather than choose ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
 [ADR 0017](../../adr/0017-gates-approvals-and-evals.md)).
 
 ## Take-over
@@ -270,7 +271,8 @@ above), not the chains.
 Each chain becomes a template as its process is rebuilt, and stays a skill until then
 ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); the `model-build`, `data-incident`,
 `platform-month`, `ship-change`, `incident-run` and `new-solution` chains give way to their templates, which exist, once each
-template's eval passes. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
+template's eval passes. The `ship-change`, `incident-run` and `platform-month` templates passed theirs on 2026-12-02, so
+those three chains go next. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
 starts the planner with that template (above). Every step has
 moved from pages to records, and the report renderer draws one report per run. See the [roadmap](../../roadmap.md#phases), its list of what is left for the owner, and the
 [glossary](../glossary.md).

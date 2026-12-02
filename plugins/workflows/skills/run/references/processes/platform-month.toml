@@ -16,7 +16,7 @@
 name = "platform-month"
 family = "assessment"
 level = "architecture"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Close a month on a data platform: sum up its checks with a verdict per table, break down its spend and find what to cut, and write the consumer guide of a served table that gained consumers, each step on the records before it. Read-only; ends in one report that says what to stop, what to fix and who decides."
 inputs = ["period"]
 changes_code = false

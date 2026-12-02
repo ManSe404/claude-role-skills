@@ -34,6 +34,11 @@ NAMES = [
     "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
     "ship-change",
 ]  # fmt: skip
+# The templates whose eval passed three runs out of three (ADR 0017).
+CATALOGUE = [
+    "architecture-assessment", "bugfix", "dependency-upgrade", "document-repo", "incident-run", "platform-month",
+    "ship-change",
+]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
 NEW_SOLUTION = tomllib.loads((PROCESSES / "new-solution.toml").read_text(encoding="utf-8"))
@@ -336,7 +341,7 @@ def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merg
         ("merge", "change-review"),
     ]
     assert "work.publish" in BUGFIX["approvals"][2]["note"], "the runner publishes with the fix record's commands"
-    assert BUGFIX["report"]["base"] == "execution" and BUGFIX["status"] == "draft"
+    assert BUGFIX["report"]["base"] == "execution" and BUGFIX["status"] == "catalogue"
     assert problems(BUGFIX, "bugfix.toml") == []
 
 
@@ -442,7 +447,7 @@ def test_the_dependency_upgrade_template_makes_one_wave_of_the_audit_on_its_bran
         "task",
         ["dependencies"],
     )
-    assert DEPENDENCY_UPGRADE["changes_code"] is True and DEPENDENCY_UPGRADE["status"] == "draft"
+    assert DEPENDENCY_UPGRADE["changes_code"] is True and DEPENDENCY_UPGRADE["status"] == "catalogue"
     assert DEPENDENCY_UPGRADE["gates"] == [
         {"name": "the repository's checks", "after": "upgrade-deps", "check": "gates"},
         {"name": "review verdict", "after": "change-review", "check": "change-review"},
@@ -473,7 +478,7 @@ def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its
         "architecture",
         ["docs-request"],
     )
-    assert DOCUMENT_REPO["changes_code"] is True and DOCUMENT_REPO["status"] == "draft"
+    assert DOCUMENT_REPO["changes_code"] is True and DOCUMENT_REPO["status"] == "catalogue"
     assert DOCUMENT_REPO["gates"] == [{"name": "the repository's checks", "after": "write-docs", "check": "gates"}]
     assert [(a["point"], a.get("after")) for a in DOCUMENT_REPO["approvals"]] == [
         ("plan", None),
@@ -636,7 +641,8 @@ def test_the_schema_refuses_an_unknown_field_and_a_bad_toml_file(tmp_path: Path)
 def test_list_applies_the_rule_of_input_and_level() -> None:
     code, out = cli("list")
     assert code == 0 and [p["name"] for p in out["processes"]] == NAMES
-    assert out["start_by_name"] is True and out["catalogue_size"] == 1  # architecture-assessment
+    assert out["start_by_name"] is False and out["catalogue_size"] == len(CATALOGUE)
+    assert [p["name"] for p in out["processes"] if p["status"] == "catalogue"] == CATALOGUE
     assert out["processes"][0]["steps"][-1] == "threat-model (when exposed)"
     assert "choice" not in out  # without an input and a level there is nothing to choose
     assert cli("list", "--input", "repository", "--level", "architecture")[1]["matched"] == ["architecture-assessment"]
@@ -665,28 +671,28 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
 # what the rule then gives. The kind and the level are the model's reading of the task (plan, steps 3 and 4); the
 # template is the script's.
 RULE_EXAMPLES = [
-    ("assess this repo's architecture", "repository", "architecture", ["architecture-assessment"], "name"),
+    ("assess this repo's architecture", "repository", "architecture", ["architecture-assessment"], "rule"),
     (
         "preuzimamo ovaj repo od drugog tima, proceni ga",
         "repository",
         "architecture",
         ["architecture-assessment"],
-        "name",
+        "rule",
     ),
     ("do we need a model for churn", "table", "feature", ["model-build"], "name"),
     ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"], "name"),
-    ("review this pull request before I merge it", "diff", "task", ["ship-change"], "name"),
-    ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"], "name"),
-    ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "name"),
-    ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"], "name"),
-    ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"], "name"),
+    ("review this pull request before I merge it", "diff", "task", ["ship-change"], "rule"),
+    ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"], "rule"),
+    ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "rule"),
+    ("prod is down, the payment API returns 500", "alert", "task", ["incident-run"], "rule"),
+    ("stigao je alarm za bazu, pozabavi se time", "alert", "task", ["incident-run"], "rule"),
     # a trace from production during an incident is an alert; one that reproduces outside production is a bug fix
-    ("here is the stack trace from the nightly job in production", "alert", "task", ["incident-run"], "name"),
-    ("evo stack trace-a iz produkcije, šta je problem", "alert", "task", ["incident-run"], "name"),
-    ("the import crashes on my machine with this traceback, fix it", "stack-trace", "task", ["bugfix"], "name"),
-    ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"], "name"),
-    ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"], "name"),
-    ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"], "name"),
+    ("here is the stack trace from the nightly job in production", "alert", "task", ["incident-run"], "rule"),
+    ("evo stack trace-a iz produkcije, šta je problem", "alert", "task", ["incident-run"], "rule"),
+    ("the import crashes on my machine with this traceback, fix it", "stack-trace", "task", ["bugfix"], "rule"),
+    ("this test fails with a KeyError since yesterday, fix it", "stack-trace", "task", ["bugfix"], "rule"),
+    ("evo stack trace-a koji dobijam lokalno, popravi grešku", "stack-trace", "task", ["bugfix"], "rule"),
+    ("test_importer pada od jutros, popravi", "stack-trace", "task", ["bugfix"], "rule"),
     # accepted findings of a cloud review, carried out in the infrastructure code: cloud-fix
     (
         "the cloud review is done, fix the SSH rule and the single-zone database",
@@ -728,21 +734,21 @@ RULE_EXAMPLES = [
     # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
     ("add a log line when the import starts", "request", "task", [], "person"),
     # the whole docs set describes the whole system (ADR 0020: architecture); one document is a task
-    ("document this repository", "docs-request", "architecture", ["document-repo"], "name"),
-    ("dokumentuj repo", "docs-request", "architecture", ["document-repo"], "name"),
+    ("document this repository", "docs-request", "architecture", ["document-repo"], "rule"),
+    ("dokumentuj repo", "docs-request", "architecture", ["document-repo"], "rule"),
     (
         "bring the docs of this repo back in line with the code",
         "docs-request",
         "architecture",
         ["document-repo"],
-        "name",
+        "rule",
     ),
-    ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "name"),
+    ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "rule"),
     ("update the README's Run section", "docs-request", "task", [], "person"),
     # a dependency upgrade: one wave of the audit's plan, one pull request in one deployable (ADR 0020: task)
-    ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"], "name"),
-    ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"], "name"),
-    ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"], "name"),
+    ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"], "rule"),
+    ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"], "rule"),
+    ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"], "rule"),
     # a major upgrade that changes the API the service offers is a feature: no template answers it, so two proposals
     ("upgrade to the next major of the web framework, which changes our API", "dependencies", "feature", [], "person"),
 ]
@@ -781,7 +787,9 @@ def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choo
     """ADR 0017: a draft runs only when the person starts it by name; ADR 0015: the planner chooses once three
     processes are in the catalogue."""
     for name in NAMES:
-        text = (PROCESSES / f"{name}.toml").read_text(encoding="utf-8")
+        text = (
+            (PROCESSES / f"{name}.toml").read_text(encoding="utf-8").replace('status = "catalogue"', 'status = "draft"')
+        )
         if name in ("architecture-assessment", "incident-run", "ship-change"):
             text = text.replace('status = "draft"', 'status = "catalogue"')
         (tmp_path / f"{name}.toml").write_text(text, encoding="utf-8")
