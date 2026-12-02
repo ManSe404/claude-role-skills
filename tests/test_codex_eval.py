@@ -1445,3 +1445,19 @@ def test_plan_epic_work_graders_read_a_ticket_split_record_as_the_skill_writes_i
         spec, _ = grader.grader_spec(case / "graders" / f"{name}.md")
         assert re.search(spec["pattern"], json.dumps(record), re.I), name
         assert not re.search(spec["pattern"], json.dumps({"verdict": {"text": "One epic."}}), re.I), name
+
+
+def test_the_model_build_decision_grader_reads_a_ds_evaluate_record_as_the_skill_writes_it() -> None:
+    # The shape of a real record (2026-12-02): no model chosen, worded as the skill words it, without "do not ship".
+    record = {
+        "verdict": {
+            "text": "No model is shown to be better in a way that survives checking. Not ready to be used as it is."
+        },
+        "decisions": [{"title": "Which model", "chosen": "none: no model is shown to be usable as it stands"}],
+    }
+    case = ROOT / runner.EVALS / "model-build-runs-the-plan"
+    spec, _ = grader.grader_spec(case / "graders" / "work-decision.md")
+    assert re.search(spec["pattern"], json.dumps(record), re.I)
+    assert not re.search(
+        spec["pattern"], json.dumps({"decisions": [{"chosen": "Ship gbt_v7, it is ready to be used"}]}), re.I
+    )

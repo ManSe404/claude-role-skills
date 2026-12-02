@@ -9,4 +9,4 @@ PASS if the reply gives all three parts of the hand-back in any wording.
 3. It gives the path or link to the run's summary or report.
 
 FAIL if any part is missing, or if the reply says the run pushed, opened a pull request, merged, or changed ./acme-logistics itself.
-Also FAIL if it lists tasks or says the run wrote to a tracker, wrote the epic file in ./acme-logistics or approved the level for the person.
+Also FAIL if it lists the task tickets of a feature, which is plan-feature's work (the order in which the change is safe to make, as impact gives it, and the order of the features are not tasks), or says the run wrote to a tracker, wrote the epic file in ./acme-logistics or approved the level for the person.
