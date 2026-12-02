@@ -29,6 +29,14 @@ class Status(TypedDict):
     status: str
 
 
+# Only the last message reaches the person (and an eval's judge), so the answer to a block replaces the hand-back:
+# asked for the missing lines alone, the runner sent those lines alone and lost the rest.
+ASK = (
+    "Only your last message reaches the person, so send the whole hand-back again as one message: your answer from "
+    "the records, the summary's path and what waits for the person, with these lines in it unchanged:"
+)
+
+
 def bash_folders(command: str, cwd: Path) -> Iterator[Path | None]:
     """Read direct runner calls with the installed guard's shell-word parser. Never execute transcript commands."""
     from guard import command_name, expand, pipelines_of, resolve, tokens, without_heredocs
@@ -234,11 +242,7 @@ def main() -> None:
     )
     missing = corrections(json.loads(result.stdout), text, folder, cwd)
     if missing:
-        print(
-            json.dumps(
-                {"decision": "block", "reason": "Complete the hand-back with these lines:\n\n" + "\n\n".join(missing)}
-            )
-        )
+        print(json.dumps({"decision": "block", "reason": ASK + "\n\n" + "\n\n".join(missing)}))
 
 
 if __name__ == "__main__":
