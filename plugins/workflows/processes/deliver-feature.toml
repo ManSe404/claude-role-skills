@@ -22,7 +22,7 @@
 name = "deliver-feature"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Build one task of an approved feature: write the change its ticket asks for, with a test for each acceptance criterion, on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. The planner starts one run per task ticket of the feature's plan, in its order. Ends in one report."
 inputs = ["work-item"]
 changes_code = true

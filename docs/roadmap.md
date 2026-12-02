@@ -60,10 +60,10 @@ in [adr/](adr/).
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
 where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](adr/0017-gates-approvals-and-evals.md)). Seven are in the catalogue: `architecture-assessment` since
-2026-11-30, and `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade` and `document-repo`
-since 2026-12-02. With more than three there, the planner's rule takes a template in the catalogue alone; the other
-seven are drafts, which the planner proposes and the person's yes starts by name.
+[ADR 0017](adr/0017-gates-approvals-and-evals.md)). Nine are in the catalogue: `architecture-assessment` since
+2026-11-30, and `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade`, `document-repo`,
+`cloud-fix` and `deliver-feature` since 2026-12-02. With more than three there, the planner's rule takes a template in
+the catalogue alone; the other five are drafts, which the planner proposes and the person's yes starts by name.
 
 | Template | Family | Level | Input | Changes code | Eval case | Status |
 |---|---|---|---|---|---|---|
@@ -77,9 +77,9 @@ seven are drafts, which the planner proposes and the person's yes starts by name
 | `ship-change` | execution | task | diff | no (the change is the person's branch) | `ship-change-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `bugfix` | execution | task | stack-trace | yes, through fix | `bugfix-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `incident-run` | execution | task | alert | yes, through fix | `incident-run-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
-| `deliver-feature` | execution | task | work-item | yes, through implement | `deliver-feature-runs-the-plan` | draft |
+| `deliver-feature` | execution | task | work-item | yes, through implement | `deliver-feature-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `dependency-upgrade` | execution | task | dependencies | yes, through upgrade-deps | `dependency-upgrade-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
-| `cloud-fix` | execution | task | infra-findings | yes (infrastructure code), through iac-change | `cloud-fix-runs-the-plan` | draft |
+| `cloud-fix` | execution | task | infra-findings | yes (infrastructure code), through iac-change | `cloud-fix-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `data-incident` | execution | task | run-records | no (the team runs the workaround and the rerun) | `data-incident-runs-the-plan` | draft |
 
 `write-tests` is an executor that no template runs: `ship-change` writes into no branch and `bugfix` stays the
@@ -216,7 +216,7 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
 
 ### Phase 4: more processes, then the planner's choice
 
-Partial: fourteen templates exist and the planner picks between them by its rules; seven are in the catalogue, so
+Partial: fourteen templates exist and the planner picks between them by its rules; nine are in the catalogue, so
 the rule takes one of them alone, and a draft is still the person's choice. Each template's steps, gates and approvals are in its TOML
 file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is done:
 it starts the planner with `architecture-assessment` and, after the report, offers the onboarding guide (which the
@@ -281,10 +281,11 @@ takes; none needs code first.
    `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
    reply), and for `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade` and
    `document-repo` (2026-12-02, each case three of three, run bare by `tools/claude_eval.py` and graded by its graders
-   and a GPT judge). `cloud-fix`, `data-incident`, `deliver-feature`, `model-build`, `new-solution`, `plan-epic` and
-   `plan-feature` wait. The first run also settled phase 2, item 4. The condition `exposed` widened after that run, so
+   and a GPT judge), and for `cloud-fix` and `deliver-feature` (2026-12-02, rerun at `398fa43` with the hand-back
+   check). `data-incident`, `model-build`, `new-solution`, `plan-epic` and `plan-feature` wait. The first run also settled phase 2, item 4. The condition `exposed` widened after that run, so
    on `acme-index` the plan now keeps `security-audit` and `threat-model`: on 2026-12-02 `plan-drafts-the-plan` and
-   `take-over-starts-the-plan` passed three of three with it, and `run-carries-out-the-plan` two of three. The executors' own cases run per pack the same way (`plugins/software-engineering`,
+   `take-over-starts-the-plan` passed three of three with it, and `run-carries-out-the-plan` two of three, then zero of one at `398fa43`, where the
+   hand-back check asked for the missing line alone and got it alone (fixed in #96). The executors' own cases run per pack the same way (`plugins/software-engineering`,
    `plugins/cloud-architect`), as [guides/testing.md](guides/testing.md#evals) shows.
 2. **The architecture-assessment pilot on a work repository.** Done 2026-11-30: piloted on a work repository, read
    only, from the work account (phase 2). Its report and findings stay with the owner, outside this repository.

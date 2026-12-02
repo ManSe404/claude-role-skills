@@ -201,7 +201,8 @@ architecture assessment): its fixture drafts the plan from the template on a fix
 a scope point given in advance, and the case grades what the runner did and found. A template enters the catalogue
 when its case passes three runs out of three ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)):
 `architecture-assessment` did on 2026-11-30, and `bugfix`, `ship-change`, `incident-run`, `platform-month`,
-`dependency-upgrade` and `document-repo` on 2026-12-02; the other seven have not passed three of three yet.
+`dependency-upgrade`, `document-repo`, `cloud-fix` and `deliver-feature` on 2026-12-02; the other five have not passed
+three of three yet.
 
 The planner picks between the fourteen by its rules: `process_check.py list --input <kind> --level <level>` gives the
 template that answers that kind at that level (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and
@@ -211,8 +212,8 @@ dependency upgrade) at task) and what to do
 with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Seven templates are in
-the catalogue and seven are drafts, so the rule takes a template in the catalogue alone and proposes a draft for the
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Nine templates are in
+the catalogue and five are drafts, so the rule takes a template in the catalogue alone and proposes a draft for the
 person to confirm.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
@@ -224,7 +225,7 @@ it is fixed, and a step record is refused while the plan waits.
 What waits: every step of the fourteen templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
-proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and seven templates have not passed their evals, so for them the planner's rules propose rather than choose ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
+proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and five templates have not passed their evals, so for them the planner's rules propose rather than choose ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
 [ADR 0017](../../adr/0017-gates-approvals-and-evals.md)).
 
 ## Take-over

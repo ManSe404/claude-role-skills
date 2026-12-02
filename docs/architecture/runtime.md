@@ -85,7 +85,7 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    chooses ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
    [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). A template is a draft until its eval passes
    ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)): the rules' pick of a draft is a proposal, and the person's yes
-   on the plan starts it by name. The catalogue holds seven, more than the three ADR 0015 asks for, so the rules choose
+   on the plan starts it by name. The catalogue holds nine, more than the three ADR 0015 asks for, so the rules choose
    a template that is in it.
 3. **Run folder.** The planner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
    (`run_folder.py new`) and adds the plan as step 00, status `needs-approval`; a new plan may replace it until the
