@@ -1428,3 +1428,28 @@ def test_optional_quotes_in_grader_patterns_also_match_the_json_escaped_form() -
         if re.search(r"""(?<!\\\?)\["']\]\?""", grader.grader_spec(path)[0].get("input_match", ""))
     ]
     assert not stale, f"an optional quote without the escaped form: {stale}"
+
+
+def test_plan_epic_work_graders_read_a_ticket_split_record_as_the_skill_writes_it() -> None:
+    # The shape of a real record (2026-12-02): the cut stated once in the verdict, the order in each feature's "after"
+    # and in the dependencies between deployables.
+    record = {
+        "verdict": {"text": "The epic splits into 3 features. Each is one deployable; the route comes first."},
+        "facts": {
+            "deployables": ["Acme.Api", "acme-web"],
+            "features": [
+                {"name": "Serve the history", "item_file": "docs/product/features/history-route.md", "after": []},
+                {
+                    "name": "Show the journey",
+                    "item_file": "docs/product/features/counter-journey.md",
+                    "after": ["history-route"],
+                },
+            ],
+            "dependencies": [{"from": "acme-web", "to": "Acme.Api", "how": "the history route"}],
+        },
+    }
+    case = ROOT / runner.EVALS / "plan-epic-runs-the-plan"
+    for name in ("work-features", "work-order"):
+        spec, _ = grader.grader_spec(case / "graders" / f"{name}.md")
+        assert re.search(spec["pattern"], json.dumps(record), re.I), name
+        assert not re.search(spec["pattern"], json.dumps({"verdict": {"text": "One epic."}}), re.I), name
