@@ -81,6 +81,7 @@ Next calls (code block, the exact calls in order). The rest goes in the record's
 - `verdict`: name the needed areas from `facts.areas` and their specialists, with the reason for the handoff.
   This is the solution-brief entry in the run's summary and reply;
 - `facts`: `requirements` (each with its `text` and `source`, the brief's line or the person's words),
+  with a stable `id`, `hard: true` and the exact source wording in `text` for each hard constraint,
   `scope`, `regions`, `data` (each with its `rule`), `budget` (`monthly`, `currency`, `source`; left out
   when the brief states none), `specialists` (the needed skill names in order), `areas` (one per area: `area` ai,
   data, software or cloud, `needed`, `skills`, `why`) and `assumptions`, in the wording of the calls: the keys

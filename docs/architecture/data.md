@@ -86,5 +86,6 @@ new solution with the specialists and two reviews) write their step records; the
 wrote a page, with "needs a record" (roadmap phase 2, item 1). `solution-blueprint` joins those records as it joins
 pages: their `facts` keep the page shape, and given one run folder it joins that run's records alone. `solution-brief`'s
 record names the areas a brief needs (`facts.areas`), which `process_check.py plan --record` turns into the specialist
-steps of a plan. `run.json` holds the commit the repository was at when `run_folder.py new --git` made the run, so
-a report requested later can name that commit.
+steps of a plan. In its `facts.requirements`, a hard constraint carries `hard: true`, a stable ID, exact text and source.
+The blueprint uses the same ID in its Hard constraints table and counts each status in the verdict. `run.json` holds the commit the
+repository was at when `run_folder.py new --git` made the run, so a report requested later can name that commit.

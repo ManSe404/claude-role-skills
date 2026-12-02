@@ -3,7 +3,7 @@
  "run": "2026-11-30-1200-solution-brief",
  "step": "01",
  "skill": "solution-brief",
- "version": "0.5.3",
+ "version": "0.5.4",
  "started": "2026-11-30T12:00:00+01:00",
  "ended": "2026-11-30T12:24:00+01:00",
  "input": {
@@ -96,6 +96,50 @@
    "Assumption: claim documents are in Slovene and German.",
    "Assumption: the single sign-on is the only integration in the first release, paid amounts are recorded in the platform, and only claims opened after go-live are in scope, with no migration from mailboxes or spreadsheets.",
    "Assumption: managers also use the single sign-on; policyholders do not, and they upload documents over the public internet."
+  ],
+  "requirements": [
+   {
+    "id": "C1",
+    "hard": true,
+    "text": "Personal data (claim documents, customer contacts, health details after an injury) must stay in the EU. This is not negotiable.",
+    "source": "docs/briefs/claims-platform.md, lines 21-22"
+   },
+   {
+    "id": "C2",
+    "hard": true,
+    "text": "A handler reviews every draft before anything goes to a customer.",
+    "source": "docs/briefs/claims-platform.md, line 11"
+   },
+   {
+    "id": "C3",
+    "hard": true,
+    "text": "Every AI draft and the handler's decision on it must be kept for seven years for the auditors.",
+    "source": "docs/briefs/claims-platform.md, line 26"
+   },
+   {
+    "id": "C4",
+    "hard": true,
+    "text": "Budget: EUR 6,000 a month in total for the running cost, everything included.",
+    "source": "docs/briefs/claims-platform.md, line 23"
+   },
+   {
+    "id": "C5",
+    "hard": true,
+    "text": "Team: 5 engineers. There is no platform team and none is planned.",
+    "source": "docs/briefs/claims-platform.md, line 24"
+   },
+   {
+    "id": "C6",
+    "hard": true,
+    "text": "Handlers sign in with the insurer's existing single sign-on.",
+    "source": "docs/briefs/claims-platform.md, line 25"
+   },
+   {
+    "id": "C7",
+    "hard": true,
+    "text": "Live before 1 April 2027.",
+    "source": "docs/briefs/claims-platform.md, line 27"
+   }
   ]
  },
  "findings": [],
