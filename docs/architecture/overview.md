@@ -33,9 +33,9 @@ The process system keeps that context and adds three things around it, all built
   [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run`, the workflow script `run-plan`
   and fourteen templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`,
   `incident-run`, `new-solution`, `plan-feature`, `plan-epic`, `bugfix`, `deliver-feature`, `dependency-upgrade`,
-  `document-repo` and `cloud-fix`, the planner picking between them by its rules; nine are in the catalogue since their
-  evals passed, `architecture-assessment` (2026-11-30), `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade`, `document-repo`, `cloud-fix` and `deliver-feature` (2026-12-02), and the other five are
-  drafts until theirs pass.
+  `document-repo` and `cloud-fix`, the planner picking between them by its rules; ten are in the catalogue since their
+  evals passed, `architecture-assessment` (2026-11-30), `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade`, `document-repo`, `cloud-fix`, `deliver-feature` and `new-solution` (2026-12-02), and the other four
+  are drafts until theirs pass.
 - **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
   repository; the process renders one report from the records
   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).

@@ -37,7 +37,7 @@ NAMES = [
 # The templates whose eval passed three runs out of three (ADR 0017).
 CATALOGUE = [
     "architecture-assessment", "bugfix", "cloud-fix", "deliver-feature", "dependency-upgrade", "document-repo",
-    "incident-run", "platform-month", "ship-change",
+    "incident-run", "new-solution", "platform-month", "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
@@ -709,13 +709,13 @@ RULE_EXAMPLES = [
     # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
     ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
     ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
-    ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"], "name"),
+    ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"], "rule"),
     (
         "here is the client brief: an assistant over our documents, reporting and hosting",
         "brief",
         "architecture",
         ["new-solution"],
-        "name",
+        "rule",
     ),
     # a small brief at the feature level (one capability): no template answers it, so two proposals
     ("brief: one internal booking page for one team", "brief", "feature", [], "person"),

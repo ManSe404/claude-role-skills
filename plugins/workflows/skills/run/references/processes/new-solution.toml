@@ -13,7 +13,7 @@
 name = "new-solution"
 family = "decision-and-plan"
 level = "architecture"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
 summary = "Take a client brief across AI, data, software and cloud to one reviewed design: frame it once with the shared facts, let the specialists of the areas it names decide each area, join their decisions into one solution with its conflicts and what to do first, and review the design and its threats. Changes nothing; ends in one report."
 inputs = ["brief"]
 changes_code = false
