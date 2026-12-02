@@ -67,7 +67,10 @@ def event(cwd: Path, *rows: dict, **fields: object) -> str:
 def reason(stdout: str) -> str:
     data = json.loads(stdout)
     assert data["decision"] == "block"
-    return data["reason"].split("\n\n", 1)[1]
+    ask, lines = data["reason"].split("\n\n", 1)
+    # The answer to the block becomes the last message, the only one the person reads: it must be the whole hand-back.
+    assert ask.startswith("Only your last message reaches the person, so send the whole hand-back again")
+    return lines
 
 
 def source_reply(folder: Path) -> str:
