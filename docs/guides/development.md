@@ -55,7 +55,7 @@ chain's `example.json` and looking at them (headless Chrome `--screenshot` does)
 ```bash
 d="$(mktemp -d)" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$d/"
 python3 shared/report.py "$d/2026-11-29-1015-architecture-assessment" --html yes            # report.md and report.html
-python3 shared/render_page.py plugins/workflows/skills/new-solution/references/example.json -o "$d/page.html"
+python3 shared/render_page.py plugins/workflows/skills/model-build/references/example.json -o "$d/page.html"
 ```
 
 ## Changing a template of the repository standard

@@ -58,5 +58,5 @@ The guard runs on every tool call during the turn that invoked the skill. The da
 mode, which lets a change through only in the run's worktree. The steps in words are in
 [architecture/runtime.md](../architecture/runtime.md#a-skill-run-today). Every skill of the ten role packs runs this
 way ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)); in a process the runner
-makes the run folder, and the step only writes and adds its record. The three chains left still end in a page, drawn by
+makes the run folder, and the step only writes and adds its record. The two chains left still end in a page, drawn by
 `render_page.py` into the pages folder ([flow-workflow-chain.md](flow-workflow-chain.md)).

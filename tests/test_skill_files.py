@@ -92,7 +92,6 @@ def test_every_pack_has_its_skills() -> None:
         "solutions-architect/solution-brief",
         "workflows/data-incident",
         "workflows/model-build",
-        "workflows/new-solution",
         "workflows/plan",
         "workflows/run",
         "workflows/take-over",
