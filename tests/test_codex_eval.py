@@ -371,7 +371,7 @@ def test_failed_shell_call_and_opaque_wait_receipts(tmp_path: Path) -> None:
 
 
 def test_chain_grader_yaml_scalars(tmp_path: Path) -> None:
-    path = ROOT / runner.EVALS / "ship-change-runs-the-chain/graders/status-ran.md"
+    path = ROOT / runner.EVALS / "data-incident-runs-the-chain/graders/status-ran.md"
     spec, _ = grader.grader_spec(path)
     assert re.fullmatch(spec["input_match"], "chain_status.py")
     assert not re.fullmatch(spec["input_match"], "chain_statusXpy")
@@ -879,15 +879,12 @@ WORK_RECORDS = {
 
 CHAIN_RECORDS = {
     "data-incident": ("acme-pipeline", "pipeline-incident source-contract"),
-    "incident-run": ("acme-orders", "incident-triage bug-hunt"),
     "model-build": ("acme-churn", "ds-frame ds-explore ds-dataset ds-evaluate"),
     "new-solution": (
         "acme-solution",
         "solution-brief solution-blueprint ai-pattern data-platform arch-style ai-stack cloud-design "
         "ai-review data-review arch-review cloud-review",
     ),
-    "platform-month": ("acme-pipeline", "data-quality data-cost data-product"),
-    "ship-change": ("acme-orders", "impact"),
 }
 
 
