@@ -71,6 +71,17 @@ What it does not do:
   `post` it returns the tool output with the values removed and a note to Claude not to recover them.
 - **Failing open.** On an error of its own it exits 1: Claude Code shows the error and nothing is blocked.
 
+## Checking the run's hand-back
+
+The workflows Stop hook reads the current session's JSONL transcript. It takes the last folder named by a Bash
+call to `run_folder.py status`, `close` or `reply`, or by the run skill's arguments. When a shell argument is
+unresolved, the matching tool result can supply the folder. The hook reads text blocks from
+the last main assistant message. The only subprocess is the installed runner's `run_folder.py status`, with a
+five-second timeout. Its Markdown `reply` supplies the correction. The hook checks publication terms, a path to
+an existing summary or report in this folder, and any blocked step or due approval. A missing `summary.md` also
+prompts the runner to write it with the Write tool. Transcript commands are read as data. Missing evidence and
+errors let the session stop, as does a second Stop with `stop_hook_active` set. [ADR 0029](../adr/0029-the-hand-back-is-checked-at-stop.md)
+
 ## Paths
 
 A page and its note read the same on any machine: no field holds a path that exists only on the machine that ran the

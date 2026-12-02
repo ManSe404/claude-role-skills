@@ -3,7 +3,7 @@
   "run": "2026-11-29-1200-ds-evaluate",
   "step": "01",
   "skill": "ds-evaluate",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "started": "2026-11-29T12:00:00+01:00",
   "ended": "2026-11-29T12:26:00+01:00",
   "input": {

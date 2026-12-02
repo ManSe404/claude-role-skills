@@ -51,7 +51,7 @@ same process started in the same minute gets -2 after it, a third -3.
   step is in, so it is due), the open items and the cost totals, each record checked again. The Markdown reply renders
   the digest (step verdicts and paths, high findings, open items, due approval notes and changes) and the handoff
   (publication and, on a block, the return to the planner). Both are also available as structured fields.
-- reply: prints the reply field from status as plain Markdown.
+- reply: prints the reply field from status as plain Markdown, ending with the path for the run's summary.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added. It prints the
   handoff and the reply as the closed run has them, written or not.
@@ -685,7 +685,7 @@ def _handoff(
     return result
 
 
-def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
+def _reply(folder: Path, digest: dict[str, Any], handoff: dict[str, str]) -> str:
     """Render the checked facts once so each runner can pass on the same complete account."""
     rows = []
     findings = []
@@ -720,6 +720,7 @@ def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
     for heading, bullets in (("High findings", findings), ("Open", items)):
         if bullets:
             paragraphs.append(f"### {heading}\n\n" + "\n".join(bullets))
+    paragraphs.append(f"Summary: `{folder.resolve() / 'summary.md'}`")
     return "\n\n".join(paragraphs)
 
 
@@ -791,7 +792,7 @@ def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]
         "waiting": waiting,
         "handoff": handoff,
         "digest": digest,
-        "reply": _reply(digest, handoff),
+        "reply": _reply(folder, digest, handoff),
         "approvals": approvals,
         "open": [{"file": f, "item": item} for f, _, d in good for item in d["open"]],
         "cost": cost,
