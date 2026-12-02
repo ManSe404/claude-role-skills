@@ -3,7 +3,7 @@
  "run": "2026-11-30-0940-error-analysis",
  "step": "01",
  "skill": "error-analysis",
- "version": "0.5.8",
+ "version": "0.5.9",
  "started": "2026-11-30T09:40:00+01:00",
  "ended": "2026-11-30T10:18:00+01:00",
  "input": {

@@ -36,8 +36,8 @@ NAMES = [
 ]  # fmt: skip
 # The templates whose eval passed three runs out of three (ADR 0017).
 CATALOGUE = [
-    "architecture-assessment", "bugfix", "dependency-upgrade", "document-repo", "incident-run", "platform-month",
-    "ship-change",
+    "architecture-assessment", "bugfix", "cloud-fix", "deliver-feature", "dependency-upgrade", "document-repo",
+    "incident-run", "platform-month", "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
@@ -372,7 +372,7 @@ def test_the_cloud_fix_template_changes_infrastructure_code_and_reviews_it_again
         ("merge", "cloud-review-again"),
     ]
     assert "work.publish" in CLOUD_FIX["approvals"][2]["note"] and "applying" in CLOUD_FIX["approvals"][2]["note"]
-    assert CLOUD_FIX["report"]["base"] == "execution" and CLOUD_FIX["status"] == "draft"
+    assert CLOUD_FIX["report"]["base"] == "execution" and CLOUD_FIX["status"] == "catalogue"
     assert problems(CLOUD_FIX, "cloud-fix.toml") == []
 
 
@@ -428,7 +428,7 @@ def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
     assert "plan-feature" in DELIVER_FEATURE["phases"]["assess"]["none"]
     not_covered = " ".join(DELIVER_FEATURE["report"]["sections"][0]["not_covered"])
     assert "deliver-feature run of its own" in not_covered
-    assert DELIVER_FEATURE["report"]["base"] == "execution" and DELIVER_FEATURE["status"] == "draft"
+    assert DELIVER_FEATURE["report"]["base"] == "execution" and DELIVER_FEATURE["status"] == "catalogue"
     assert problems(DELIVER_FEATURE, "deliver-feature.toml") == []
 
 
@@ -699,9 +699,9 @@ RULE_EXAMPLES = [
         "infra-findings",
         "task",
         ["cloud-fix"],
-        "name",
+        "rule",
     ),
-    ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"], "name"),
+    ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"], "rule"),
     # findings across several deployments are an epic (ADR 0020): no template answers it, so two proposals
     ("fix the review's findings in the Terraform estate and the Bicep reports", "infra-findings", "epic", [], "person"),
     # a fix that needs a new field in an API is a feature (ADR 0020): no template answers it, so two proposals
@@ -720,9 +720,9 @@ RULE_EXAMPLES = [
     # a small brief at the feature level (one capability): no template answers it, so two proposals
     ("brief: one internal booking page for one team", "brief", "feature", [], "person"),
     # a task ticket of an approved feature: one deliver-feature run per ticket, in the order of the feature's plan
-    ("implement ticket 42", "work-item", "task", ["deliver-feature"], "name"),
-    ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"], "name"),
-    ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"], "name"),
+    ("implement ticket 42", "work-item", "task", ["deliver-feature"], "rule"),
+    ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"], "rule"),
+    ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"], "rule"),
     # new work for a repository: a feature (one capability or a new contract) or an epic (several, or deployables)
     ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "name"),
     ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "name"),
