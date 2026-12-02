@@ -18,6 +18,7 @@ template; a run of it goes from a plan the person approves to one report.
 | [run-plan](../../../plugins/workflows/workflows/run-plan.js) | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan <run folder>`, for long runs with parallel steps: one agent per step, a parallel group at once, `run_folder.py status` after each group, the gates, a stop at every approval point (run it again after the person's yes; recorded steps are skipped), the tracker writer after a yes at the level point, the push and the pull request after a yes at the merge point, with the address in the executor's record, `report.py` at the end; it never plans or approves, and Claude starts it only when the person names it (otherwise the run skill) | `plugins/workflows/workflows/` |
 | Mission | way 3: `mission_from_plan.py write <run folder>` (in the `run` skill) turns the approved plan into a Mission Control mission, `mission.toml` in the run folder, whose criteria (each step's record, each approval the person gives during the run, each gate command, each verdict gate, the report) Mission Control runs outside the session once the run has ended (for a plan that changes code, in a clone the run's branch is fetched into after the start), with a run branch only for a plan with an executor step, so "done" is decided there; for unattended runs | `shared/mission_from_plan.py` |
 | Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
+| Hand-back check | At Stop, asks once for missing publication outcomes, a summary or report path, or the blocked step or due approval. If the summary is missing, asks the runner to write it from the verdict. [ADR 0029](../../adr/0029-the-hand-back-is-checked-at-stop.md) | `plugins/workflows/hooks/handback_check.py` |
 
 On completion and at every stop, the runner answers the ask from the records in two to four sentences, including its
 recommendation and the answer to each item of a due approval note. It ends the message with the entire Markdown output
@@ -26,8 +27,8 @@ On a block, the output opens with the reason, the planner command and the decisi
 follow-up run that waits for the person's yes. Every reply reports whether the runner pushed, opened a pull request
 (with its URL) or merged, including any outstanding merge approval and marking outcomes the records cannot establish
 as `unverified`. Repository changes and any due approval notes follow. The table then gives each recorded step's skill,
-status, full verdict and record path. High findings follow with their evidence and location. Open items come last and
-name their step. The report keeps the same summary.
+status, full verdict and record path. High findings follow with their evidence and location. Open items name their step. The final line
+gives the summary path. The report keeps the same summary.
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,

@@ -25,7 +25,7 @@ You do not set these; the skills depend on them.
 | Variable | What it is | Where it is used |
 |---|---|---|
 | `CLAUDE_SKILL_DIR` | the folder of the skill Claude is running | every `SKILL.md` runs its scripts as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`. It does not expand in hook commands, so the `hooks:` block cannot use it |
-| `CLAUDE_PLUGIN_ROOT` | the folder of the installed plugin | the first place the `hooks:` command of every `SKILL.md` looks for `skills/SKILL/scripts/guard.py`; both plugin hooks find their scripts here |
+| `CLAUDE_PLUGIN_ROOT` | the folder of the installed plugin | the first place the `hooks:` command of every `SKILL.md` looks for `skills/SKILL/scripts/guard.py`; the plugin hooks find their scripts here |
 | `CLAUDE_PROJECT_DIR` | the project Claude Code was started in | the second place the hook looks, `$CLAUDE_PROJECT_DIR/.claude/skills/SKILL/scripts/guard.py`, for skills copied into a project |
 | `HOME` | the user's home folder | the third place the hook looks, `$HOME/.claude`; the default of `CLAUDE_PAGES_DIR` in `shared/guard.py`; the defaults of `CLAUDE_PROCESS_DIR` and `CLAUDE_WORKTREES_DIR` (`Path.home()`) |
 | `TMPDIR` | the temp folder | `temp_roots()` in `shared/guard.py`: writes there, in the system temp folder, `/tmp` and `/var/tmp` pass the guard. The guard keeps its per-session state in `claude-role-skills-guard/` under the system temp folder and drops a session's file after two days |
@@ -46,7 +46,7 @@ when it finds no guard is in [architecture/crosscutting.md](../architecture/cros
 | `.claude/process.toml` | the target repository | `extends` and the fields where one repository departs from its profile | `shared/profile.py` |
 | `processes/<name>.toml` | `plugins/workflows/`, and `references/processes/` in the `plan` and `run` skills | one process template each, checked against `shared/process-schema.json` | `shared/process_check.py` |
 | `hooks/hooks.json` | `plugins/software-engineering/` | the Stop hook that refreshes a marked documentation overview using the installed write-docs generator | Claude Code |
-| `hooks/hooks.json` | `plugins/workflows/` | the pack's `UserPromptSubmit` hook, run through a shell with `${CLAUDE_PLUGIN_ROOT}`; it steps aside when its script is missing | Claude Code |
+| `hooks/hooks.json` | `plugins/workflows/` | the `UserPromptSubmit` nudge and the `Stop` hand-back check. Each shell command finds its script under `${CLAUDE_PLUGIN_ROOT}` and exits silently when it is missing | Claude Code |
 
 Every field, its values and its default are in [guides/setup.md](../guides/setup.md#writing-a-profile); the fields are
 fixed by [ADR 0018](../adr/0018-the-repository-profile.md) and checked against `shared/profile-schema.json`, which

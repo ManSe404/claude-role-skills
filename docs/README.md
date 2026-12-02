@@ -41,7 +41,7 @@ this order:
 | 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, a workflow chain, and a run of the process system from the plan to the report, with the ADRs | current | 2026-11-30 |
 | 19c | [architecture/data.md](architecture/data.md) | what the skills read, what they write and where it lives, the page JSON and the step record | current | 2026-11-30 |
 | 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-30 |
-| 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard hook, paths, errors, untrusted text | current | 2026-11-30 |
+| 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard and hand-back hooks, paths, errors, untrusted text | current | 2026-12-02 |
 | 20a | [architecture/risks.md](architecture/risks.md) | what could make it fail or hard to change, what holds each risk, and the debt | current | 2026-11-30 |
 | 21 | [design/page-design.md](design/page-design.md) | the look of every page and what the reader can do on it, and the layout of the report of a run | current | 2026-11-30 |
 | 22 | [reference/codebase.md](reference/codebase.md) | what is where in the repository | current | 2026-11-30 |
@@ -98,6 +98,7 @@ edited once accepted; a new one supersedes it.
 | 51 | [0026 Records name their schema version, and a change taken back says so](adr/0026-record-schema-version-and-rollback.md) | accepted; amends the field list of 0012 | 2026-11-29 |
 | 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
 | 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
+| 54 | [0029 The hand-back is checked at Stop](adr/0029-the-hand-back-is-checked-at-stop.md) | accepted | 2026-12-02 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.
