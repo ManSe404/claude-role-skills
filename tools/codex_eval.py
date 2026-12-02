@@ -18,7 +18,7 @@ import tempfile
 import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -74,7 +74,7 @@ def write_refreshed_auth(source: Path, updated: bytes, original: bytes, initial:
         unchanged = source.read_bytes() == original
         now = source.stat()
         if not unchanged or not os.path.samestat(initial, now) or initial.st_ctime_ns != now.st_ctime_ns:
-            raise ValueError("source auth.json changed during the run")
+            raise ValueError(f"source {source.name} changed during the run")
         staged.replace(target)
     except BaseException:
         staged.unlink()
@@ -155,10 +155,19 @@ class Case:
 
 
 def execute(
-    cmd: list[str], work: Path, data: bytes, stdout: Path, stderr: Path, timeout: int, env: dict[str, str]
+    cmd: list[str],
+    work: Path,
+    data: bytes,
+    stdout: Path,
+    stderr: Path,
+    timeout: int,
+    env: dict[str, str],
+    *,
+    set_pages_dir: bool = True,
 ) -> tuple[int | None, str]:
     """Stream output to disk and stop the process group on timeout."""
-    env = dict(env, CLAUDE_PAGES_DIR=str(work / "pages"))
+    if set_pages_dir:
+        env = dict(env, CLAUDE_PAGES_DIR=str(work / "pages"))
     with stdout.open("wb") as out, stderr.open("wb") as err:
         try:
             with subprocess.Popen(
@@ -169,6 +178,10 @@ def execute(
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
                     return proc.wait(), f"Timed out after {timeout}s"
+                except BaseException:
+                    with suppress(ProcessLookupError):
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    raise
                 return proc.returncode, "" if proc.returncode == 0 else f"{Path(cmd[0]).name} exited {proc.returncode}"
         except OSError as exc:
             return None, str(exc)
