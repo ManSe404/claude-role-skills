@@ -640,7 +640,7 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
         ]
     )
     assert status["reply"].startswith(
-        f"{status['handoff']['publication']}\n\n{status['digest']['changes']}\n\n"
+        f"{status['handoff']['publication']}\n\n{status['digest']['changes']}\n\n{status['digest']['files']}\n\n"
         f"### Waiting for your approval\n\n- scope: {approvals[1]['note']}\n\n| Step |"
     )
     assert approvals[2]["note"] not in status["reply"]
@@ -704,9 +704,19 @@ def test_reply_without_records_has_no_empty_sections(tmp_path: Path) -> None:
     folder = new(tmp_path)
     code, status = cli(tmp_path, "status", str(folder))
     assert code == 0
-    assert status["reply"] == status["handoff"]["publication"] + "\n\n" + status["digest"]["changes"]
+    assert status["reply"] == "\n\n".join(
+        [status["handoff"]["publication"], status["digest"]["changes"], status["digest"]["files"]]
+    )
+    assert (
+        status["digest"]["files"]
+        == f"Summary and report: `report.py` writes `summary.md` and `report.md` into the run folder, `{folder}`."
+    )
     reply = run_cli(tmp_path, "reply", str(folder))
     assert (reply.returncode, reply.stdout) == (0, status["reply"] + "\n")
+    for name in ("summary.md", "report.md"):
+        (folder / name).write_text("# Run\n", encoding="utf-8")
+    files = cli(tmp_path, "status", str(folder))[1]["digest"]["files"]
+    assert files == f"Summary and report: `{folder / 'summary.md'}`, `{folder / 'report.md'}`."
 
 
 def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_path: Path) -> None:
@@ -758,11 +768,14 @@ def test_digest_and_reply_attribute_results_and_high_findings_to_their_step(tmp_
         ],
         "approvals": [],
         "changes": "No step recorded a change to the repository. The run wrote only to its run folder.",
+        "files": "Summary and report: `report.py` writes `summary.md` and `report.md` into the run folder, "
+        f"`{folder}`.",
     }
     assert status["reply"] == "\n\n".join(
         [
             status["handoff"]["publication"],
             status["digest"]["changes"],
+            status["digest"]["files"],
             "| Step | Skill | Status | Verdict | Record |\n"
             "| --- | --- | --- | --- | --- |\n"
             r"| 01 | inventory | done | Five pigments \| listed. Three trays checked. | records/01-inventory.json |"

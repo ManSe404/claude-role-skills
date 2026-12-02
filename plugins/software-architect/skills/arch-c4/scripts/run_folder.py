@@ -49,8 +49,9 @@ same process started in the same minute gets -2 after it, a third -3.
 - status: from the records, the last record, the next step it proposes, the plan's steps not yet recorded, the records
   still blocked or waiting for approval, the plan's pending approvals (each with the step it follows and whether that
   step is in, so it is due), the open items and the cost totals, each record checked again. The Markdown reply renders
-  the digest (step verdicts and paths, high findings, open items, due approval notes and changes) and the handoff
-  (publication and, on a block, the return to the planner). Both are also available as structured fields.
+  the digest (step verdicts and paths, high findings, open items, due approval notes, changes, and the paths of the
+  summary and the report that exist, else the run folder) and the handoff (publication and, on a block, the return to
+  the planner). Both are also available as structured fields.
 - reply: prints the reply field from status as plain Markdown.
 - close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
   closed done or cancelled takes no more records; one closed blocked reopens when a record is added. It prints the
@@ -96,6 +97,7 @@ RECORDS = "records"
 LEVELS = ("architecture", "epic", "feature", "task")
 FINAL = ("done", "blocked", "cancelled")
 CLOSED = ("done", "cancelled")
+REPORT_FILES = ("summary.md", "report.md", "report.html")  # what report.py writes into the run folder
 WAITING = ("blocked", "needs-approval")
 RUN_STATUS = {"done": "running", "blocked": "blocked", "needs-approval": "needs-approval"}
 POINTS = ("plan", "level", "scope", "merge")
@@ -642,6 +644,14 @@ def _digest(good: list[tuple[str, str, Json]], approvals: list[dict[str, Any]], 
     }
 
 
+def _files(folder: Path) -> str:
+    """Where the person reads the run: the summary and the report that exist, else the run folder itself."""
+    written = [f"`{folder / name}`" for name in REPORT_FILES if (folder / name).is_file()]
+    if written:
+        return f"Summary and report: {', '.join(written)}."
+    return f"Summary and report: `report.py` writes `summary.md` and `report.md` into the run folder, `{folder}`."
+
+
 def _handoff(
     folder: Path, run: Json, good: list[tuple[str, str, Json]], waiting: list[str], names: set[str], complete: bool
 ) -> dict[str, str]:
@@ -709,7 +719,7 @@ def _reply(digest: dict[str, Any], handoff: dict[str, str]) -> str:
     paragraphs = []
     if "blocker" in handoff:
         paragraphs.extend([f"Blocked: {handoff['blocker']}", f"Next: `{handoff['next']}`", handoff["decision"]])
-    paragraphs.extend([handoff["publication"], digest["changes"]])
+    paragraphs.extend([handoff["publication"], digest["changes"], digest["files"]])
     approvals = [f"- {a['point']}: {a['note']}" for a in digest["approvals"] if a["due"]]
     if approvals:
         paragraphs.append("### Waiting for your approval\n\n" + "\n".join(approvals))
@@ -770,7 +780,7 @@ def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]
     names = {name for name in registered if isinstance(name, str)} if isinstance(registered, list) else set()
     complete = not problems and names <= {name for name, _, _ in good}
     approvals = pending_approvals(plan, done_steps)
-    digest = _digest(good, approvals, complete)
+    digest = {**_digest(good, approvals, complete), "files": _files(folder)}
     handoff = _handoff(folder, run, good, waiting, names, complete)
     return {
         "ok": not problems,

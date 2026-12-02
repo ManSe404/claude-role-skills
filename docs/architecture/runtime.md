@@ -111,7 +111,8 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    each item of a due approval note. They end the message with the command's entire output unchanged, translating
    only for an ask in another language. On a block, the output opens with the cause, planner command and decision.
    For a block outside a step record, the runner saves the step and reason in `run.json`. Every reply gives publication
-   outcomes and repository changes before any due approvals. Next come the step table with each verdict and record
+   outcomes, repository changes and the paths of the summary and the report (or the run folder, before `report.py`
+   writes them) before any due approvals. When `reply` cannot run, the runner writes those three lines itself. Next come the step table with each verdict and record
    path, high findings, and open items.
 5. **Gates.** After an executor step changes the run's branch, the gates run: `gates.py run` with the profile's
    commands (by default `make lint`, `make typecheck`, `make test`), then `change-review`'s verdict. A red gate sends

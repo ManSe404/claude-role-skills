@@ -19,8 +19,7 @@ to the last step (ADRs 0022, 0023). It never plans: whatever the plan does not c
 same plan also runs as the workflow script `/workflows:run-plan <folder>` (long runs with parallel steps) or under a
 Mission Control mission (unattended runs): `docs/guides/running-a-process.md` in claude-role-skills.
 
-Input: a run folder whose plan is approved (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`). Default: the newest run of
-the current repository, from `run_folder.py list <repo>`.
+Input: an approved run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`); default: the newest, `run_folder.py list <repo>`.
 
 ## Steps
 
@@ -92,9 +91,10 @@ the current repository, from `run_folder.py list <repo>`.
 ## Output
 
 In the two to four sentences before the paste, give report paths and the note line, "Needs a record" with page paths,
-and steps not run and why. Paste the whole output of `run_folder.py reply <folder>` unchanged and end the message there.
-Give `report.py --summary` the same text. Use the saved status if reading fails. A push, pull request or merge with
-no record is “unverified”. No own page (ADR 0022).
+and steps not run and why. Paste the whole output of `run_folder.py reply <folder>` unchanged and end the message there;
+when it cannot run, end with its three lines in your words: what waits for the person, `Pushed: no. Pull request opened:
+no. Merged: no.` or what was published, and the summary's path. Give `report.py --summary` the same text. Use the saved
+status if reading fails. A push, pull request or merge with no record is “unverified”. No own page (ADR 0022).
 
 ## Reads
 
