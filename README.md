@@ -32,7 +32,7 @@ what is open and what only the owner can do: the [roadmap](docs/roadmap.md).
 | [solutions-architect](docs/product/features/solutions-architect.md) | solutions architects, who join the specialists' work | solution-brief, solution-blueprint |
 | [data-analyst](docs/product/features/data-analyst.md) | data analysts | metric-spec, number-moved, number-reconcile, report-review |
 | [data-scientist](docs/product/features/data-scientist.md) | data scientists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment |
-| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above: the planner, the runner and fourteen process templates, picked by the planner's rules, take-over, which starts the planner with the architecture assessment, and three fixed chains that stay until their templates' evals pass | plan, run, take-over, data-incident, new-solution, model-build |
+| [workflows](docs/product/features/workflows.md) | teams running a process over the skills above: the planner, the runner and fourteen process templates, picked by the planner's rules, take-over, which starts the planner with the architecture assessment, and two fixed chains that stay until their templates' evals pass | plan, run, take-over, data-incident, model-build |
 
 Every pack and tool with its status, and where each lives in the code: the
 [feature catalogue](docs/product/features/README.md). What comes next: [docs/roadmap.md](docs/roadmap.md).

@@ -1048,7 +1048,6 @@
   "llm-eval": "decision",
   "metric-spec": "decision",
   "model-build": "chain",
-  "new-solution": "chain",
   "number-moved": "report",
   "number-reconcile": "report",
   "pipeline-incident": "incident",

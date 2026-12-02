@@ -119,7 +119,7 @@
   {"id": "ship-change-whole-run", "prompt": "Branch feat/currency is ready. Check what it reaches, review it, fix whatever fails and write the changelog, then tell me whether it can merge.", "expect": ["plan"]},
   {"id": "incident-whole-run", "prompt": "The production import has been down since 06:00. Run the whole incident: triage it, find the root cause, review the fix and write the incident report with its actions.", "expect": ["plan"]},
   {"id": "data-incident-chain", "prompt": "The nightly load failed last night. Trace it, check the contract with the supplier if they changed the file, and verify the tables after the rerun.", "expect": ["data-incident"]},
-  {"id": "new-solution-chain", "prompt": "Here is the client brief for a claims platform. Take it all the way: frame it, run every specialist it needs across AI, data, software and cloud, join their work and review it.", "expect": ["new-solution"]},
+  {"id": "new-solution-whole-run", "prompt": "Here is the client brief for a claims platform. Take it all the way: frame it, run every specialist it needs across AI, data, software and cloud, join their work and review it.", "expect": ["plan"]},
   {"id": "platform-month-whole-run", "prompt": "October has closed on our data platform. Do the monthly review: the checks, the spend and the served tables that got new consumers, and tell me what to stop and who decides.", "expect": ["plan"]},
   {"id": "model-build-chain", "prompt": "Marketing wants a churn model. Frame it, explore and check the data, evaluate the candidates against the baseline and read the A/B test, then tell me ship or not.", "expect": ["model-build"]},
   {"id": "sr-popravi-bug", "prompt": "popravi bug", "expect": ["plan"]},

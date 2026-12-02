@@ -880,11 +880,6 @@ WORK_RECORDS = {
 CHAIN_RECORDS = {
     "data-incident": ("acme-pipeline", "pipeline-incident source-contract"),
     "model-build": ("acme-churn", "ds-frame ds-explore ds-dataset ds-evaluate"),
-    "new-solution": (
-        "acme-solution",
-        "solution-brief solution-blueprint ai-pattern data-platform arch-style ai-stack cloud-design "
-        "ai-review data-review arch-review cloud-review",
-    ),
 }
 
 
