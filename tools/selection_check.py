@@ -19,7 +19,8 @@ skill was expected, because one turn cannot show what it would have done next.
 
 Real calls, real money: the run stops when --budget is reached. Results go to --out, by default a new folder per run
 under ${CLAUDE_PAGES_DIR:-~/claude-pages}/claude-role-skills/selection/, outside the working tree; nothing in the
-repository changes.
+repository changes. Each case runs in its own temporary folder, for which Claude Code makes an empty folder under
+${CLAUDE_CONFIG_DIR:-~/.claude}/projects/; it is removed after the case, and one that holds anything stays.
 """
 
 from __future__ import annotations
@@ -27,11 +28,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -136,6 +140,19 @@ def foreign_packs(loaded: list[dict[str, str]], plugins: list[Path]) -> list[str
     )
 
 
+def session_folder(cwd: Path, env: Mapping[str, str]) -> Path:
+    """The folder Claude Code makes for sessions started in `cwd`: the real path with every other character a dash."""
+    config = Path(env.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    return config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(cwd.resolve()))
+
+
+def remove_if_empty(folder: Path) -> None:
+    """Remove a session folder and its `memory/`. `rmdir` refuses a folder that holds anything, so nothing is lost."""
+    for path in (folder / "memory", folder):
+        with suppress(OSError):
+            path.rmdir()
+
+
 def run_case(
     case: dict[str, Any], run: int, plugins: list[Path], model: str | None, ours: set[str], all_tools: bool
 ) -> Outcome:
@@ -155,6 +172,8 @@ def run_case(
         except subprocess.TimeoutExpired:
             outcome.error = f"timed out after {TIMEOUT_SECONDS}s"
             return outcome
+        finally:
+            remove_if_empty(session_folder(Path(empty), os.environ))
     found = parse_stream(done.stdout.splitlines())
     outcome.picked, outcome.cost, outcome.model = found["picked"], found["cost"], found["model"]
     outcome.picked_full = found["picked_full"]

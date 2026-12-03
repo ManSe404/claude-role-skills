@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import ROOT, load
 
 check = load(ROOT / "tools" / "selection_check.py")
@@ -177,3 +179,45 @@ def test_results_go_to_the_pages_folder_by_default(tmp_path: Path) -> None:
         "2026-11-29-0905"
     )
     assert not out.is_relative_to(ROOT), "never the working tree"
+
+
+def test_the_session_folder_is_named_as_claude_code_names_it(tmp_path: Path) -> None:
+    cwd = tmp_path / "selection-a_b.c"
+    folder = check.session_folder(cwd, {"CLAUDE_CONFIG_DIR": str(tmp_path / "config")})
+    assert folder.parent == tmp_path / "config" / "projects"
+    assert folder.name.startswith("-") and folder.name.endswith("-selection-a-b-c")
+    assert check.session_folder(cwd, {}).parent == Path.home() / ".claude" / "projects"
+
+
+def run_one_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, leaves: str | None, times_out: bool) -> Path:
+    """Run one case with a stand-in for `claude` that makes the session folder; return that folder."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
+    made: list[Path] = []
+
+    def claude(command: list[str], cwd: str, **_: Any) -> subprocess.CompletedProcess[str]:
+        made.append(check.session_folder(Path(cwd), {"CLAUDE_CONFIG_DIR": str(tmp_path / "config")}))
+        (made[0] / "memory").mkdir(parents=True)
+        if leaves:
+            (made[0] / leaves).write_text("kept", encoding="utf-8")
+        if times_out:
+            raise subprocess.TimeoutExpired(command, 1)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(check.subprocess, "run", claude)
+    check.run_case({"id": "x", "prompt": "p", "expect": []}, 1, [], None, OURS, False)
+    return made[0]
+
+
+@pytest.mark.parametrize("times_out", [False, True])
+def test_the_empty_session_folder_is_removed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, times_out: bool) -> None:
+    folder = run_one_case(tmp_path, monkeypatch, None, times_out)
+    assert not folder.exists()
+    assert folder.parent.is_dir(), "only the case's own folder goes"
+
+
+@pytest.mark.parametrize("leaves", ["session.jsonl", "memory/MEMORY.md"])
+def test_a_session_folder_that_holds_anything_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, leaves: str
+) -> None:
+    folder = run_one_case(tmp_path, monkeypatch, leaves, False)
+    assert (folder / leaves).read_text("utf-8") == "kept"
