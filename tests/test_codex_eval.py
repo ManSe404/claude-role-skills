@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -803,7 +804,10 @@ WORK_RECORDS = {
         "04-ticket-split": (
             "features order",
             {
-                "facts": {"features": [{"name": "History API"}, {"name": "Web page", "after": ["history-api"]}]},
+                "facts": {
+                    "features": [{"name": "History API"}, {"name": "Web page", "after": ["history-api"]}],
+                    "split_check": {"ok": True, "mode": "epic", "features": 2},
+                },
                 "decisions": [{"chosen": "The web page depends on the API history contract"}],
             },
             {
@@ -1429,6 +1433,7 @@ def test_plan_epic_work_graders_read_a_ticket_split_record_as_the_skill_writes_i
         "verdict": {"text": "The epic splits into 3 features. Each is one deployable; the route comes first."},
         "facts": {
             "deployables": ["Acme.Api", "acme-web"],
+            "split_check": {"ok": True, "mode": "epic", "problems": 0, "warnings": 0, "features": 3, "tasks": 0},
             "features": [
                 {"name": "Serve the history", "item_file": "docs/product/features/history-route.md", "after": []},
                 {
@@ -1461,3 +1466,28 @@ def test_the_model_build_decision_grader_reads_a_ds_evaluate_record_as_the_skill
     assert not re.search(
         spec["pattern"], json.dumps({"decisions": [{"chosen": "Ship gbt_v7, it is ready to be used"}]}), re.I
     )
+
+
+def test_the_plan_epic_features_grader_reads_split_check_and_no_prose() -> None:
+    spec, _ = grader.grader_spec(ROOT / runner.EVALS / "plan-epic-runs-the-plan" / "graders" / "work-features.md")
+    good = {"ok": True, "mode": "epic", "problems": 0, "warnings": 1, "features": 5, "tasks": 0, "overlaps": 0}
+    checks = [
+        (good, True),
+        (dict(reversed(good.items())), True),
+        ({**good, "features": 12}, True),
+        ({**good, "ok": False, "problems": 1}, False),
+        ({**good, "features": 1}, False),
+        ({**good, "mode": "feature"}, False),
+    ]
+    records = [json.dumps({"facts": {"split_check": check}}, indent=1) for check, _ in checks]
+    records.append(json.dumps({"verdict": {"text": "Each feature stays in one deployable."}}))
+    expected = [passes for _, passes in checks] + [False]
+    assert [bool(re.search(spec["pattern"], record, re.I)) for record in records] == expected
+    if node := shutil.which("node"):  # the native eval matches with JavaScript
+        script = (
+            "const [p, rs] = JSON.parse(require('fs').readFileSync(0)); "
+            "console.log(JSON.stringify(rs.map(r => new RegExp(p, 'i').test(r))))"
+        )
+        data = json.dumps([spec["pattern"], records])
+        out = subprocess.run([node, "-e", script], input=data, text=True, capture_output=True, timeout=10, check=True)
+        assert json.loads(out.stdout) == expected

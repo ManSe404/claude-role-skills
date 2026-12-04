@@ -375,9 +375,9 @@ function trackerPrompt(prep, step, approval) {
 function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
   const missing = needsRecord.map(m => `step ${m.step}, ${m.skill}: ${m.page}`)
   return [
-    `Every step of run ${prep.run} has run. Finish it as the run skill does (its steps 9 to 11).`,
+    `Finish run ${prep.run} as the run skill does (its steps 9 to 11).`,
     `1. Read the plan and step records in ${prep.folder}/records/.`,
-    `2. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the steps that still need one. Close before the report, so its header says done.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
+    `2. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the missing steps. On refusal, report the problems and return closed: false.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
     `3. ${recordSummary(prep)} In the short answer name steps not run and why.${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
     `4. Hand that same summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
     'Answer with the paths of report.md and report.html (empty when none), the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',

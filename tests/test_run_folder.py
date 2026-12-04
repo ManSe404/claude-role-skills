@@ -47,6 +47,10 @@ def plan(run_id: str, **changes: Any) -> dict[str, Any]:
     return data
 
 
+def steps_for(*skills: str) -> list[dict[str, Any]]:
+    return [{"step": f"{n:02}", "skill": skill, "reads": []} for n, skill in enumerate(skills, 1)]
+
+
 def record(run_id: str, step: str, skill: str, **changes: Any) -> dict[str, Any]:
     """The example code-audit record, moved to another run, step and skill."""
     data = copy.deepcopy(AUDIT)
@@ -133,14 +137,14 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
     ]
     assert out["cost"] == run["cost"] and out["estimate"] == PLAN["estimate"]
 
-    code, out = cli(pages, "close", str(folder), "--status", "done")
-    assert (code, out["status"]) == (0, "done"), out
-    run = assert_run_json_valid(folder)
-    assert run["status"] == "done" and "ended" in run
-    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "third.json", record(run_id, "03", "test-gap"))))
-    assert (code, out["problems"]) == (1, ["run: closed as done; it takes no more records"])
     code, out = cli(pages, "close", str(folder), "--status", "cancelled")
-    assert (code, out["problems"]) == (1, ["run: already closed as done"])
+    assert (code, out["status"]) == (0, "cancelled"), out
+    run = assert_run_json_valid(folder)
+    assert run["status"] == "cancelled" and "ended" in run
+    code, out = cli(pages, "add", str(folder), str(write(tmp_path / "third.json", record(run_id, "03", "test-gap"))))
+    assert (code, out["problems"]) == (1, ["run: closed as cancelled; it takes no more records"])
+    code, out = cli(pages, "close", str(folder), "--status", "cancelled")
+    assert (code, out["problems"]) == (1, ["run: already closed as cancelled"])
     assert sorted(p.name for p in folder.rglob("*")) == [
         "00-plan.json",
         "01-codebase-map.json",
@@ -148,6 +152,75 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
         "records",
         "run.json",
     ]  # nothing else written, no temporary file left
+
+
+def test_close_done_requires_every_planned_record_even_before_run_json_catches_up(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    wanted = plan(folder.name, steps=steps_for("inventory", "review"))
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", wanted)))[0] == 0
+    before = (folder / "run.json").read_bytes()
+
+    def refused(*labels: str) -> None:
+        code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+        assert code == 1 and out["ok"] is False and "writes" not in out
+        assert out["problems"][-1] == (
+            f"run: unfinished steps: {', '.join(labels)}. Run them, close as blocked with --reason,"
+            " or take the plan back to the planner."
+        )
+        assert (folder / "run.json").read_bytes() == before
+
+    refused("01 inventory (no valid record)", "02 review (no valid record)")
+    records = folder / "records"
+    write(records / "01-inventory.json", record(folder.name, "01", "inventory"))
+    refused("02 review (no valid record)")
+    wrong = write(records / "02-other.json", record(folder.name, "02", "other"))
+    refused("02 review (no valid record)")
+    wrong.unlink()
+    write(records / "02-review.json", record(folder.name, "02", "review", status="invalid"))
+    refused("02 review (no valid record)")
+    write(records / "02-review.json", record(folder.name, "02", "review"))
+    # The file tool wrote the records. A read-only shell returns the final run.json for that tool to save (#79).
+    folder.chmod(0o555)
+    try:
+        code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+    finally:
+        folder.chmod(0o755)
+    assert code == 1 and out["written"] is False and json.loads(out["writes"][0]["content"])["status"] == "done"
+    code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+    assert code == 0 and out["status"] == assert_run_json_valid(folder)["status"] == "done"
+
+
+@pytest.mark.parametrize("status", ["blocked", "needs-approval"])
+def test_close_done_uses_the_latest_attempt_of_a_planned_skill(tmp_path: Path, status: str) -> None:
+    folder = new(tmp_path)
+    wanted = plan(folder.name, steps=steps_for("inventory", "review"))
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", wanted)))[0] == 0
+    for step, skill, result in [("01", "inventory", status), ("02", "review", "done")]:
+        source = write(tmp_path / "step.json", record(folder.name, step, skill, status=result))
+        assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+    assert code == 1 and f"01 inventory ({status})" in out["problems"][0]
+    source = write(tmp_path / "retry.json", record(folder.name, "03", "inventory"))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+
+
+def test_close_done_refuses_a_run_whose_plan_is_gone(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    wanted = plan(folder.name, steps=steps_for("inventory"))
+    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", wanted)))[0] == 0
+    (folder / "records" / "00-plan.json").unlink()
+    code, out = cli(tmp_path, "close", str(folder), "--status", "done")
+    assert code == 1 and any("00-plan.json" in problem for problem in out["problems"]), out
+    assert json.loads((folder / "run.json").read_text())["status"] != "done"
+    assert cli(tmp_path, "close", str(folder), "--status", "cancelled")[0] == 0
+
+
+def test_close_done_without_a_plan(tmp_path: Path) -> None:
+    folder = new(tmp_path)
+    source = write(tmp_path / "step.json", record(folder.name, "01", "inventory", status="needs-approval"))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
+    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
 
 
 def test_new_records_the_commit_of_the_working_copy_it_is_given(tmp_path: Path) -> None:
@@ -338,7 +411,8 @@ def test_cost_writes_what_the_runner_measured_into_the_record_and_the_totals(tmp
     """A subagent cannot see its own usage, so its record says 0 tokens; the runner sets them after the step."""
     folder = new(tmp_path)
     run_id = folder.name
-    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(run_id))))[0] == 0
+    source = write(tmp_path / "plan.json", plan(run_id, steps=PLAN["steps"][:1]))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
     zero = record(run_id, "01", "codebase-map", cost={"tokens": 0, "money": 0, "minutes": 14.5})
     assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "zero.json", zero)))[0] == 0
 
@@ -389,7 +463,7 @@ def test_publication_handoff_before_and_after_approval_and_a_publication_receipt
     unknown = "Pushed: unverified. Pull request opened: unverified. Merged: unverified."
     assert publication() == unknown
     approvals = [*PLAN["approvals"], {"point": "merge", "status": "pending"}]
-    source = write(tmp_path / "plan.json", plan(folder.name, approvals=approvals))
+    source = write(tmp_path / "plan.json", plan(folder.name, steps=steps_for("fix"), approvals=approvals))
     assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
     branch = f"run/{folder.name}"
     commands = [f"git push origin {branch}", f"gh pr create --head {branch}"]
@@ -500,7 +574,8 @@ def test_published_writes_the_pull_requests_address_into_the_executors_record(tm
     executor's record (work.pull_request), and the report shows it instead of the one still waiting."""
     folder = new(tmp_path)
     run_id = folder.name
-    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "plan.json", plan(run_id))))[0] == 0
+    source = write(tmp_path / "plan.json", plan(run_id, steps=steps_for("fix", "code-audit")))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
     assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "fix.json", executor_record(run_id))))[0] == 0
     audit = record(run_id, "02", "code-audit")
     assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "audit.json", audit)))[0] == 0
@@ -613,9 +688,9 @@ def test_approve_at_a_later_point_and_its_refusals(tmp_path: Path) -> None:
     assert (code, out["status"]) == (0, "running")
     saved = json.loads((folder / "records" / "00-plan.json").read_text(encoding="utf-8"))
     assert saved["approvals"][1]["note"] == "After 05. Approved by the lead."
-    assert cli(tmp_path, "close", str(folder), "--status", "done")[0] == 0
+    assert cli(tmp_path, "close", str(folder), "--status", "cancelled")[0] == 0
     code, out = cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "level")
-    assert code == 1 and out["problems"] == ["run: closed as done; nothing to approve"]
+    assert code == 1 and out["problems"] == ["run: closed as cancelled; nothing to approve"]
 
 
 def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Path) -> None:
@@ -626,7 +701,8 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
         {"point": "scope", "status": "pending", "note": "After step 01 (01-codebase-map.json). The person accepts."},
         {"point": "merge", "status": "pending", "note": "After step 02 (02-code-audit.json). The merge is theirs."},
     ]
-    assert cli(tmp_path, "add", str(folder), str(write(tmp_path / "p.json", plan(run_id, approvals=approvals))))[0] == 0
+    source = write(tmp_path / "p.json", plan(run_id, steps=PLAN["steps"][:2], approvals=approvals))
+    assert cli(tmp_path, "add", str(folder), str(source))[0] == 0
     assert (
         cli(tmp_path, "add", str(folder), str(write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))))[0] == 0
     )

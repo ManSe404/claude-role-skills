@@ -75,7 +75,9 @@ python3 run_folder.py list REPO                                            # the
 `--git` the repository's working copy, whose commit (`git rev-parse HEAD`, with a timeout) goes into `run.json` as
 `commit`, so the report's header names it; when git cannot say, `new` warns and records none. `status` checks every record again and reports the
 last one, the next step it proposes, the plan's steps not yet recorded, the records still blocked or waiting for
-approval, the open items and the cost totals. A run closed `blocked` reopens when a record is added. `cost` writes
+approval, the open items and the cost totals. With a plan, `close --status done` needs a valid record on disk for
+each planned step number and skill, a `done` latest attempt and no pending approval. A run closed `blocked`
+reopens when a record is added. `cost` writes
 what a step spent into its record, as the runner measured it (the Agent tool gives each subagent's usage with its
 answer, while the subagent cannot see it): `--tokens` replaces the record's tokens, `--money` and `--minutes` theirs
 only when given; it checks the record again, sums `run.json`'s totals again and refuses a closed run or the plan.

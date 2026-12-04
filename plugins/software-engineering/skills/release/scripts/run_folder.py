@@ -52,9 +52,9 @@ same process started in the same minute gets -2 after it, a third -3.
   the digest (step verdicts and paths, high findings, open items, due approval notes and changes) and the handoff
   (publication and, on a block, the return to the planner). Both are also available as structured fields.
 - reply: prints the reply field from status as plain Markdown, ending with the path for the run's summary.
-- close: sets the run's final status and end time; done is refused while an approval of the plan is pending. A run
-  closed done or cancelled takes no more records; one closed blocked reopens when a record is added. It prints the
-  handoff and the reply as the closed run has them, written or not.
+- close: sets the run's final status and end time. A planned run needs a valid record for each step, a done result
+  on the latest attempt and no pending approval to close done. A run closed done or cancelled takes no more records;
+  one closed blocked reopens when a record is added. It prints the handoff and the reply of the closed run.
 - list: the runs of a repository, newest first.
 
 add, cost, published, approve and close print written true. When the file system refuses a write (a shell that may not
@@ -769,7 +769,8 @@ def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]
     problems += currency_problems
     registered = run.get("records")
     names = {name for name in registered if isinstance(name, str)} if isinstance(registered, list) else set()
-    complete = not problems and names <= {name for name, _, _ in good}
+    valid_names = {name for name, _, _ in good}
+    complete = not problems and names <= valid_names
     approvals = pending_approvals(plan, done_steps)
     digest = _digest(good, approvals, complete)
     handoff = _handoff(folder, run, good, waiting, names, complete)
@@ -788,7 +789,7 @@ def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]
         if last
         else None,
         "next": {**last[2]["next"], "from": last[0]} if last and "next" in last[2] else None,
-        "remaining": [s for s in plan["steps"] if s["step"] not in done_steps] if plan else [],
+        "remaining": [s for s in plan["steps"] if f"{s['step']}-{s['skill']}.json" not in valid_names] if plan else [],
         "waiting": waiting,
         "handoff": handoff,
         "digest": digest,
@@ -801,6 +802,33 @@ def run_status(folder: Path, check: Check, saved: Json = None) -> dict[str, Any]
     }
 
 
+def _check_done(run: Json, state: dict[str, Any]) -> None:
+    """Refuse done while an approved step has no finished record. A run of one skill has no plan and nothing to miss."""
+    plans = [name for name in run.get("records", []) if name.startswith("00-")]
+    if not any(r["file"].startswith("00-") for r in state["records"]):
+        if plans:
+            raise Refused([f"run: {', '.join(plans)} is in run.json but not in {RECORDS}/; put the plan back first"])
+        return
+    problems = list(state["problems"])
+    if points := [a["point"] for a in state["approvals"]]:
+        problems.append(
+            f"run: the {', '.join(points)} approval waits for the person; approve it first, or leave the run open"
+        )
+    unfinished = [f"{s['step']} {s['skill']} (no valid record)" for s in state["remaining"]]
+    unfinished.extend(
+        f"{r['step']} {r['skill']} ({r['status']})"
+        for r in state["records"]
+        if r["kind"] == "record" and r["file"] in state["waiting"]
+    )
+    if unfinished:
+        problems.append(
+            f"run: unfinished steps: {', '.join(sorted(unfinished))}. Run them, close as blocked with --reason,"
+            " or take the plan back to the planner."
+        )
+    if problems:
+        raise Refused(problems)
+
+
 def close_run(
     folder: Path, status: str, now: datetime.datetime, check: Check, reason: str | None = None
 ) -> dict[str, Any]:
@@ -808,13 +836,6 @@ def close_run(
     run = read_run(folder, check)
     if run["status"] in CLOSED:
         raise Refused([f"run: already closed as {run['status']}"])
-    plan_file = next((p for p in record_files(folder) if p.name.startswith("00-")), None)
-    if status == "done" and plan_file is not None:
-        points = [a["point"] for a in pending_approvals(_earlier(plan_file), set())]
-        if points:
-            raise Refused(
-                [f"run: the {', '.join(points)} approval waits for the person; approve it first, or leave the run open"]
-            )
     run["status"] = status
     if reason is not None:
         if status != "blocked" or not reason.strip():
@@ -826,6 +847,9 @@ def close_run(
     problems, _ = check(run, "run", RUN_FILE)
     if problems:
         raise Refused([f"{RUN_FILE}: {p}" for p in problems])
+    state = run_status(folder, check, run)
+    if status == "done":
+        _check_done(run, state)
     path = folder / RUN_FILE
     result: dict[str, Any] = {
         "ok": True,
@@ -836,7 +860,6 @@ def close_run(
     }
     unwritten: Writes = []
     _save(path, _dump(run), unwritten)
-    state = run_status(folder, check, run if unwritten else None)  # the reply of the closed run, written or not
     return _saved({**result, "handoff": state["handoff"], "reply": state["reply"]}, unwritten)
 
 
