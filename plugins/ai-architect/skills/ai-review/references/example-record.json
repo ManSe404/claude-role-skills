@@ -3,7 +3,7 @@
   "run": "2026-11-29-1300-ai-review",
   "step": "01",
   "skill": "ai-review",
-  "version": "0.5.12",
+  "version": "0.5.13",
   "started": "2026-11-29T13:00:00+01:00",
   "ended": "2026-11-29T13:28:00+01:00",
   "input": {
