@@ -134,7 +134,7 @@ A whole run folder with a plan, a record and `run.json` is under `tests/data/run
 | `verdict` | `text` and `tone` (ok, warn, bad, info), as on a page |
 | `section` | the data of this skill's part of the report, below |
 | `work` | what an executor changed: `branch` (always `run/<run-id>`), `commit`, `files`, `tests` [{`command`, `result`: pass, fail, error; `summary`}], `pull_request` (its address, once opened), `publish` (the pull request it wrote and left for the runner, below) and `rolled_back` when the change was taken back (below); analysis skills leave it out |
-| `status` | `done`, `blocked` (say why in `verdict` and `open`) or `needs-approval` |
+| `status` | `done`, `blocked` (say why in `verdict` and `open`) or `needs-approval`. An executor whose change is committed with its gates passing is `done`: the push and the pull request wait for the plan's merge approval, not for the step, and a step left at `needs-approval` keeps the run from closing |
 | `next` | the step this one proposes: `skill` and `why`; the planner decides whether it runs |
 | `cost` | `tokens`, `money`, `minutes`; `currency` is USD when left out |
 
