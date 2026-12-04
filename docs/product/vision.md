@@ -43,8 +43,8 @@ A process system built on the role skills. The role packs stay; they become the 
   produces the plans and documents of the level below. Code changes only at the task level, on a branch, and the work
   ends in a pull request.
 - **A planner composes the process.** It sets the level by written rules, picks one of fourteen templates by the kind
-  of input and the level, records every deviation with its reason, and proposes the plan for approval; while every
-  template is a draft, the person's yes starts it by name. Something unplanned goes back to the planner, which drafts
+  of input and the level, records every deviation with its reason, and proposes the plan for approval. For a draft
+  template, the person's yes starts it by name. Something unplanned goes back to the planner, which drafts
   a new plan; inserting a step into a running plan is not built.
   ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md))
 - **Skills write records, processes write reports.** A step does its job and writes a *step record*: JSON against
@@ -150,21 +150,20 @@ Results are not kept in this file. Each check says where and how it is measured.
   built fixture, with and without the plugin ([guides/testing.md](../guides/testing.md#evals)).
 - **Claude picks the right skill.** `tools/selection_check.py` loads every pack and checks which skill fires for
   each prompt ([guides/testing.md](../guides/testing.md#selection-check)).
-- **A process does what its template says.** A process enters the catalogue only after its eval on a fixture,
+- **The runner follows the approved plan up to completion or a block.** A process enters the catalogue only after its eval on a fixture,
   passed in three runs out of three. Every template has its case (`plugins/workflows/evals/<template>-runs-the-plan`,
-  and `run-carries-out-the-plan` for the architecture assessment); thirteen have passed, so they
-  are in the catalogue, and `plan-epic` is still a draft.
+  and `run-carries-out-the-plan` for the architecture assessment). All fourteen have passed across different commits.
+  The cases accept a recorded block when the executor cannot create its worktree in the sandbox.
 - **Records and reports keep their shape.** `record_check.py` refuses a record, a plan or a `run.json` that does not
   match the schema, `run_folder.py add` refuses to add one, and `report.py` refuses to render a run with one.
 - **The planner picks the right process.** The planner's rules are tested on English and Serbian tasks
-  (`tests/test_process_check.py`), and the selection check holds cases whose expected skill is the planner; which
-  template a model picks by itself is measured once three templates are in the catalogue; thirteen are now, and no eval
-  measures that choice yet.
+  (`tests/test_process_check.py`), and the selection check holds cases whose expected skill is the planner. No eval yet measures
+  the model's unaided choice among the fourteen catalogue templates.
 
 Open:
 
-- No process eval has run yet; the architecture assessment was piloted on a fixture and a personal repository, and one
-  `bugfix` run has changed a personal repository (the owner's steps are at the end of the [roadmap](../roadmap.md)).
+- The sandbox evals did not exercise executor code changes. The architecture assessment was piloted on a fixture and
+  on personal and work repositories. A separate `bugfix` run changed a personal repository (the owner's steps are at the end of the [roadmap](../roadmap.md)).
 - What counts as "beats plain Claude" (which runs, how many per case, what difference is enough) is not defined.
 - No measure of real use (findings confirmed, time saved) is defined.
 

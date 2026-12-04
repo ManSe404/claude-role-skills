@@ -4,10 +4,9 @@ claude-role-skills is a process system built on Claude Code skills by role: a pl
 at one level) from the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to
 0026).
 
-It is built: fifty-nine skills in ten role packs, six of them executors, write records; the planner, the
-runner, the run folder, the gates, the report renderer and fourteen process templates exist, every template a draft
-until its eval passes. What is still open, and what only the owner can do, ends the [roadmap](roadmap.md). Read in
-this order:
+Fifty-nine skills in ten role packs write records, including six executors. The planner, the runner, the run folder,
+the gates and the report renderer support all fourteen catalogue templates. A new template stays a draft until its
+eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next steps. Read in this order:
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|

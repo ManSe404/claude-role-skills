@@ -2,7 +2,7 @@
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
 the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; built, with
-fourteen templates, thirteen in the catalogue, and what is still open in `docs/roadmap.md`). Every pack shares one
+all fourteen templates in the catalogue, and what is still open in `docs/roadmap.md`). Every pack shares one
 version (ADR 0027), moved by `python3 tools/bump_version.py`. The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the

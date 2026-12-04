@@ -17,8 +17,9 @@ in a worktree of their own, and never push. The `workflows` pack holds the proce
 for your yes; the runner (`/workflows:run`, the workflow script `/workflows:run-plan`, or a Mission Control mission)
 carries it out, each step in its own subagent, with gates and approvals, and ends in one report; after your merge
 approval it pushes the run's branch and opens the pull request. A template is a draft, started by name on your yes, until its
-eval has passed three runs out of three; thirteen have, every one but `plan-epic`, so they are in the catalogue and the
-planner's rules choose them; one `bugfix` run has changed a real repository. What is built,
+eval passes three runs out of three. All fourteen templates are in the catalogue and the planner's rules choose them.
+Their fixture evals passed on different commits. No executor step changed code in the eval sandbox. A separate
+`bugfix` run changed a real repository. What is built,
 what is open and what only the owner can do: the [roadmap](docs/roadmap.md).
 
 | Pack | For | Skills |

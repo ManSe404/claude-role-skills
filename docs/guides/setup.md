@@ -59,9 +59,9 @@ code works on its own branch in a worktree and stops for your merge approval bef
 request. The fourteen templates, and where each stops for you, are in
 [running-a-process.md](running-a-process.md#the-templates). With the `workflows` plugin installed, a plain request
 that reads as such work (a bug, a review, documentation, an incident, a brief, a dependency upgrade) gets a nudge
-toward the planner; small edits stay with Claude. The planner picks the process by the kind of input and the
-level; every process is a draft until its eval passes, so it proposes the one its rules point to and your yes starts
-it, or you name the process in the task.
+toward the planner; small edits stay with Claude. All fourteen templates are in the catalogue. The planner chooses
+a unique match by input kind and level, or you can name a process in the task. If a future draft matches, the
+planner proposes it and your yes starts it by name.
 
 ## Where the records and reports go
 
