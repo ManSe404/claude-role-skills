@@ -93,8 +93,6 @@ Pages themselves go outside the repository, to `${CLAUDE_PAGES_DIR:-$HOME/claude
 
 - `render_page.py` checks the whole page JSON before it draws anything and prints each problem with its JSON path;
   the skill fixes the JSON and runs it again. `--site` writes nothing when any page of the set is invalid.
-- `chain_status.py` checks each step's page with the `render_page.py` beside it, so a page that would not render is
-  reported, not trusted; it exits 2 when the pages folder does not exist.
 - `tools/sync_shared.py --check` exits 1 and lists every copy that is missing or out of date;
   `tools/skills_reference.py --check` exits 1 when `docs/reference/skills.md` differs from what it would write.
 

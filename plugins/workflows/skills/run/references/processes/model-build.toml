@@ -44,7 +44,7 @@ files = [
   "**/*experiment*.csv", "**/*experiment*.jsonl", "**/*ab_test*.csv", "**/*ab-test*.csv",
 ]
 
-# The order of the model-build chain. ds-dataset takes ds-explore's columns to check for leakage; ds-evaluate takes
+# The order of the steps. ds-dataset takes ds-explore's columns to check for leakage; ds-evaluate takes
 # the baseline and the costs ds-frame named, not the audit, so the two run at once; ds-experiment takes the model
 # ds-evaluate chose, the smallest effect worth having from ds-frame and whether the data can be trusted from ds-dataset.
 [phases.assess]

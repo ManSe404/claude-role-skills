@@ -34,8 +34,7 @@ copies into their own CLAUDE.md.
 
 ## Limits on agents
 
-A skill run alone runs inside one turn of the person's session, and a chain calls its steps in order in the same
-session. A process run starts each step in its own subagent with a clean context
+A skill run alone runs inside one turn of the person's session. A process run starts each step in its own subagent with a clean context
 ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)); after a red gate at most three rounds of fixes, then
 the step is `blocked` and the run goes back to the planner; a change of scope waits for the person's approval ([ADR 0017](../adr/0017-gates-approvals-and-evals.md),
 [ADR 0015](../adr/0015-the-planner-starts-from-templates.md)).

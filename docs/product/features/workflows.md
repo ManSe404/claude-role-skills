@@ -1,7 +1,7 @@
 # Workflows
 
-The home of the process system, its fourteen process templates, `take-over`, which starts the planner with the
-architecture assessment, and two process chains over the skills of the other packs. Install it as
+The home of the process system, its fourteen process templates, and `take-over`, which starts the planner with the
+architecture assessment, over the skills of the other packs. Install it as
 `workflows@claude-role-skills`; the skills are called as `/workflows:<skill>`. Installing the pack
 installs every other pack.
 
@@ -236,41 +236,14 @@ proposes a new run instead; one `bugfix` run has changed a real repository, no o
 It is a wrapper skill: it writes no page and no record of its own. Until the architecture assessment passed its eval
 it was a chain of five steps (codebase-map, code-audit, dependency-audit, test-gap, docs-draft) that ended in a chain
 page. Its eval case, `take-over-starts-the-plan`, checks that it starts the planner, that the plan is drafted and
-shown and that no step runs before the yes; it has not run yet.
-
-## The chains
-
-Each chain is a skill that runs fixed steps, each step reading the previous step's page, and ends in one page that
-says what was found and whether the chain is done. The `ship-change`, `incident-run`, `platform-month` and `new-solution`
-chains were removed on 2026-12-02, when their templates entered the catalogue: `/workflows:plan` runs those steps now.
-
-| Workflow | Use it when | It runs, in order |
-|---|---|---|
-| [data-incident](../../../plugins/workflows/skills/data-incident/SKILL.md) | a scheduled load failed; its template now exists | pipeline-incident, source-contract when the source changed, data-quality after the rerun, each on records |
-| [model-build](../../../plugins/workflows/skills/model-build/SKILL.md) | someone asks for a prediction; its template now exists | ds-frame, ds-explore, ds-dataset, ds-evaluate, ds-experiment, each on records |
-
-A workflow is a recipe, not a new kind of skill: each step is one of the skills above, run with the Skill tool, and
-the next step reads the previous step's page JSON, never its prose. `chain_status.py` says which steps already have
-a page from today, so a chain resumes where it stopped (with `--run` it reads a run folder's step records instead,
-as for a process run). A step whose skill writes records, every step of the two chains, has no page:
-`chain_status.py` takes the newest record of that skill from the pages folder's runs in its place (the newer of the
-two when an old page is still there), and the chain reads that record, its open items from the record's own `open`.
-`solution-blueprint` joins those records: `join_facts.py` reads the step records in the pages folder's runs, their
-`facts` with the record's decisions and open items, and older pages beside them. The chain ends
-in one page and note: each step's
-verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill.
-Installing the pack installs every other pack. The plan behind it, with two other ways to run the same chains, is the
-[workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) (kept at
-commit `b1f3804`); those two ways now carry out the process system's plans (the workflow script and the mission
-above), not the chains.
+shown and that no step runs before the yes.
 
 ## Where this is going
 
-Each chain becomes a template as its process is rebuilt, and stays a skill until then
-([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)); the `model-build` and `data-incident` chains give
-way to their templates, which exist, once each template's eval passes. The `ship-change`, `incident-run`,
-`platform-month` and `new-solution` chains did on 2026-12-02. `take-over` went first: since the architecture assessment's eval passed, it is a wrapper that
-starts the planner with that template (above). Every step has
+The pack had seven fixed chains, skills that ran their steps in order and ended in a page of their own. Each gave way to
+its template when the template's eval passed ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)):
+`take-over` became the wrapper above, and `ship-change`, `incident-run`, `platform-month`, `new-solution`,
+`data-incident` and `model-build` are now runs of `/workflows:plan`. Every step has
 moved from pages to records, and the report renderer draws one report per run. See the [roadmap](../../roadmap.md#phases), its list of what is left for the owner, and the
 [glossary](../glossary.md).
 
@@ -278,5 +251,5 @@ moved from pages to records, and the report renderer draws one report per run. S
 
 - Each skill's scripts, shared copies and guard: [reference/skills.md](../../reference/skills.md#workflows).
 - How to carry out a plan in each of the three ways: [guides/running-a-process.md](../../guides/running-a-process.md).
-- The [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md), with
-  the two other ways to run the same chains.
+- The [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) the pack
+  was built from, kept at commit `b1f3804`.

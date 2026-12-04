@@ -6,7 +6,7 @@ fourteen templates, thirteen in the catalogue, and what is still open in `docs/r
 version (ADR 0027), moved by `python3 tools/bump_version.py`. The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the
-process templates, `take-over` and the chains over all the others).
+process templates and `take-over`, over all the others).
 `docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
 planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
 written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
@@ -22,7 +22,7 @@ written before each pack was built are no longer in the repository; they are rea
   `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
   `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, the tables, folders and schedules a worker polls, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
-`chain_status.py`, `doc_check.py`, `docs_page.py` (the tracked documentation overview, drawn by `render_page.py`, ADR 0028),
+`doc_check.py`, `docs_page.py` (the tracked documentation overview, drawn by `render_page.py`, ADR 0028),
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the

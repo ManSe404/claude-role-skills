@@ -41,10 +41,8 @@ mkdir -p /path/to/your-project/.claude/skills
 cp -r plugins/*/skills/* /path/to/your-project/.claude/skills/
 ```
 
-This copies every skill of every pack, the workflow skills included. A workflow runs its steps by their bare names
-with the Skill tool, so a copied workflow finds the copied skills beside it; copy a workflow only together with the
-skills it chains (each `SKILL.md` names them): a step it cannot find shows on its page as not run, and the chain is
-not done.
+This copies every skill of every pack, the planner and the runner included. They find the copied skills beside them, so
+copy them together with the skills of the templates you mean to run.
 
 A skill copied this way still finds its guard (the hook looks under `$CLAUDE_PROJECT_DIR/.claude`), unless your
 organization locks hooks to plugins; see [architecture/crosscutting.md](../architecture/crosscutting.md). The process
@@ -69,8 +67,7 @@ it, or you name the process in the task.
 
 Outside your repository, to `$CLAUDE_PAGES_DIR/<repo>/`, or `~/claude-pages/<repo>/` when the variable is not set.
 Each run keeps its records and `summary.md` in `<repo>/runs/<run-id>/`. A standalone skill returns their paths and
-renders a report only if you ask for one. A process produces its report at the end. A chain's page sits next to its
-JSON, so a later run can compare. `render_page.py --index` lists the pages and runs and links reports where available.
+renders a report only if you ask for one. A process produces its report at the end. `render_page.py --index` lists the pages and runs and links reports where available.
 
 `CLAUDE_PAGES_DIR` moves the pages folder; `CLAUDE_PROCESS_DIR` holds your named repository profiles
 ([below](#the-repository-profile)); `CLAUDE_WORKTREES_DIR` holds the git worktree of each run that changes code. Set

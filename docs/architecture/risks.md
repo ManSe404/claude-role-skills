@@ -20,8 +20,7 @@ fix is tracked. Each row is checked against the code or a document; a guess says
 
 ## Technical debt
 
-- Seven skills write no `facts` yet, so `chain_status.py` shows none of their open questions when a workflow runs them
-  ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2); several decision and review pages hold
-  less than their archetype recommends, which those skills' records close (phase 2, item 1).
+- The renderer keeps the page archetypes, `chain` among them, though no skill draws a page of its own any more: they
+  hold for the pages people already have and for the report templates that start from them.
 - The version of a pack is set in both `plugin.json` and `marketplace.json`; Claude Code reads `plugin.json` when both
   are set and recommends one place ([guides/release.md](../guides/release.md#open)).

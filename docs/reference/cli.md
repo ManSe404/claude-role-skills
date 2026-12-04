@@ -65,29 +65,6 @@ render_page.py --index FOLDER                # FOLDER/index.html, listing every 
 
 Exit `1` when the page is invalid, with each problem and its JSON path.
 
-### chain_status.py
-
-Where a chain of skills stands: each step's newest page in a pages folder, with its date, verdict, findings and open
-items, each page checked with the `render_page.py` beside it; or, with `--run`, each step's record in a run folder.
-With `--folder`, a step whose skill writes records instead of a page (`codebase-map`, `arch-c4`, `code-audit`,
-`dependency-audit`, `test-gap`, `data-review`, `cloud-review`, `ai-review`, the five `ds-` skills, the data-engineer and data-analyst packs, `ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model`, `data-map`) is read from its newest record in the
-folder's `runs/*/records/`, listed as the step's `record`, its open items from the record's `open`; when an old page of
-that skill is still there, the newer of the two wins, and on the same day the record.
-
-```text
-chain_status.py --folder FOLDER --steps STEPS [--since YYYY-MM-DD]
-chain_status.py --run RUN [--steps STEPS] [--since YYYY-MM-DD]
-```
-
-| Flag | What it does |
-|---|---|
-| `--folder FOLDER` | the pages folder of one repository or project; this or `--run` |
-| `--run RUN` | a run folder: read its step records instead of pages |
-| `--steps STEPS` | the skills of the chain, in order, comma-separated; with `--run` it defaults to the plan's |
-| `--since SINCE` | a page or record dated before this day is stale and counts as missing |
-
-Exit `2` when the folder does not exist.
-
 ### record_check.py
 
 Checks a step record, a run's plan or a `run.json` against `record-schema.json`, plus the cross-checks the schema

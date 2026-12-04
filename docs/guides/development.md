@@ -35,7 +35,7 @@ every push to `main` and every pull request. `claude plugin validate` and the ev
 
 ## Changing a shared file
 
-`shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`, `chain_status.py`,
+`shared/` is the single source of `render_page.py`, `page-format.md`, `fonts/`, `guard.py`,
 `record_check.py`, `run_folder.py`, `report.py` and `report-templates.json`, `process_check.py`, `mission_from_plan.py`, the shared scripts, `shared/cloud/` and `shared/templates/`; the process
 templates' single source is `plugins/workflows/processes/`. Edit the file there, then write the copies:
 
@@ -49,13 +49,12 @@ a test holds the line, so a new shared script carries it too. A skill gets a cop
 the table of names is `SHARED` in `tools/sync_shared.py`. The copies are left out of mypy (`exclude` in
 `pyproject.toml`), since `shared/` is checked once: add a new shared script's name there as well.
 
-A change to `render_page.py` or `guard.py` reaches every skill. Check a change to the page by rendering a report and a
-chain's `example.json` and looking at them (headless Chrome `--screenshot` does):
+A change to `render_page.py` or `guard.py` reaches every skill. Check a change to the page by rendering a report
+and looking at it (headless Chrome `--screenshot` does):
 
 ```bash
 d="$(mktemp -d)" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$d/"
 python3 shared/report.py "$d/2026-11-29-1015-architecture-assessment" --html yes            # report.md and report.html
-python3 shared/render_page.py plugins/workflows/skills/model-build/references/example.json -o "$d/page.html"
 ```
 
 ## Changing a template of the repository standard
@@ -130,7 +129,6 @@ python3 tools/sync_shared.py
 CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment --git <fixture>
 python3 shared/run_folder.py approve <scratch-folder>/acme-index/runs/<run-id> --by person   # once a plan is added
 python3 shared/run_folder.py status tests/data/runs/2026-11-29-1015-architecture-assessment
-python3 shared/chain_status.py --run tests/data/runs/2026-11-29-1015-architecture-assessment
 ```
 
 `<fixture>` is a fixture built with `python3 fixtures/build_fixture.py acme-index <folder>`; with `--git` the run records
@@ -214,8 +212,7 @@ case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 
    shared version of every pack with `python3 tools/bump_version.py patch` (or `minor` for a new skill; a test checks
    the packs agree); [release.md](release.md) says when it moves and how it reaches people.
 4. Produce `references/example-record.json` by running the skill on a fixture, check it by hand, and render it as a
-   run of one step (`tests/test_report.py` does it for every skill on records). A chain has `references/example.json`,
-   a page, instead.
+   run of one step (`tests/test_report.py` does it for every skill on records).
 5. Add an eval case under `plugins/PACK/evals/` (a test checks every skill has one).
 6. Update the documents the change makes wrong, in the same commit:
    - the pack's page in [product/features/](../product/features/) (what the skill writes, in words), and the

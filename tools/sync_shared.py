@@ -58,7 +58,6 @@ SHARED = {
     "measure.py": {"shared/measure.py": "scripts/measure.py"},
     "model_stats.py": {"shared/model_stats.py": "scripts/model_stats.py"},
     "guard.py": {"shared/guard.py": "scripts/guard.py"},
-    "chain_status.py": {"shared/chain_status.py": "scripts/chain_status.py"},
     "record_check.py": RECORD_FILES,
     # The run folder's script checks every record it adds with record_check.py, so the checker and its schemas travel
     # with it. The marker is the script's path, which no other script's reference contains.

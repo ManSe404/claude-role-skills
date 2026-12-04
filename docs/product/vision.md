@@ -15,8 +15,8 @@ How we know, from the repository:
   Its skills read like processes ("reproduce, isolate, diagnose, fix"), but each is one prose file: there is no
   hand-over to a next step, no record a later step can read and no rule that says when the work is done.
 - **The role skills were steps, not processes.** Before the process system each of the fifty skills ended in its own
-  page. The seven chains in `workflows` run analyses in order and end in a chain page, but none of them changes code,
-  and none has a documented eval command ([guides/testing.md](../guides/testing.md#open)).
+  page. The seven chains in `workflows` ran analyses in order and ended in a chain page, but none of them changed code,
+  and none had a documented eval command ([guides/testing.md](../guides/testing.md#open)).
 - **The guard stops unattended work.** While a skill runs, its hook asks before every change to files, git or
   packages; in a headless run (`claude -p`) nobody can answer, so "ask" means "no"
   ([ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md)). A process that is meant to fix and test on
@@ -51,8 +51,7 @@ A process system built on the role skills. The role packs stay; they become the 
   one schema, in a run folder outside the repository, with what it read, what it found, what it changed and what
   should come next. A process ends in one report that a script renders from the records, with a short summary by the
   model: Markdown, and HTML at the architecture and epic level. Every skill of the ten role packs writes a record,
-  run in a process or alone; only the two chains left still end in a chain page, until their templates' evals pass
-  (`take-over` now starts the planner with the architecture assessment).
+  run in a process or alone. The fixed chains that ended in a page of their own are gone, replaced by their templates.
   ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md),
   [ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
   [ADR 0014](../adr/0014-reports-are-rendered-from-records.md))
@@ -89,7 +88,7 @@ cannot pass, and ends in one report; at the task level it also ends in a pull re
 | Processes compose skills; skills write records, processes write reports | Each skill writing its own page: a run of several skills ends in several pages and no standard report | [ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md), [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) |
 | Steps that count with scripts and hand over a record | Prose-only skills, such as a generic `engineering` plugin: each describes a procedure inside one file, with no hand-over and no rule for done, and leaves the facts to Claude's reading | [ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md), [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed) |
 | Two axes, family and level, with one skeleton | Four families by kind of work (analysis, development, architecture, documentation): architecture is a height of work, not a kind, and planning happens at every height | [ADR 0011](../adr/0011-two-axes-family-and-level.md) |
-| A planner that starts from templates and records deviations | Free orchestration, where the model composes any chain: every run differs and nothing can be measured. Fixed chains only, as in today's `workflows`: too rigid for a task that does not fit, and they only analyse | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md) |
+| A planner that starts from templates and records deviations | Free orchestration, where the model composes any chain: every run differs and nothing can be measured. Fixed chains only, as `workflows` had before: too rigid for a task that does not fit, and they only analyse | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md) |
 | Step records as JSON against one schema, in a run folder outside the repository | Markdown with front matter (hard to check), records in the run's branch, in the agent's memory or in a notes vault | [ADR 0012](../adr/0012-step-records-in-a-run-folder.md) |
 | New executor skills, without the guard, that change only the run's branch | A guard that knows the approved plan (one more complex hook), or a process that writes code itself (no standard in the work) | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md), [ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md) |
 | Reports rendered by a script from records, with a model summary | The model writing the whole report from a template: the shape and the numbers can drift | [ADR 0014](../adr/0014-reports-are-rendered-from-records.md) |

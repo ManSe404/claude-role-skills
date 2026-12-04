@@ -27,7 +27,7 @@ Everything Claude reads goes into the model's context through the person's Claud
 
 | Data | Where | Written by | Kept |
 |---|---|---|---|
-| Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare and a chain can resume |
+| Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare |
 | Folder index | `index.html` in the folder `--index` is given, the pages folder: its pages and its runs | `render_page.py --index` | rewritten on every run |
 | Script output | Claude's scratchpad | the skill's scripts | the session's |
 | Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, `summary.md`, `report.md` and optionally `report.html` (a process report, or a requested standalone report), and `mission.toml` when the run has a Mission Control mission | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`), the planner (`records/00-plan.json`, drafted by `process_check.py plan`), the standalone skill (Write saves `summary.md`), `shared/report.py` (the report and any summary supplied by the runner), `shared/mission_from_plan.py write` (`mission.toml`, never written over) | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |

@@ -1,6 +1,6 @@
 # Runtime: the flows that matter
 
-How a skill runs today, how a workflow chains skills, and how a run of the process system goes. The parts are in
+How a skill runs today, and how a run of the process system goes. The parts are in
 [building-blocks.md](building-blocks.md); the words are in the [glossary](../product/glossary.md).
 
 ## A skill run, today
@@ -39,28 +39,9 @@ document a step drafts (`arch-c4`'s Mermaid diagrams, the ADR drafts of `ai-patt
 and reaches the repository only after the person's yes: run alone, the skill writes it then; in a process,
 `write-docs` writes it on the run's branch
 ([shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records)). An executor skill works the same
-way but changes the run's branch in its worktree ([below](#a-run-of-the-process-system)). Only the two chains still
-end in a page: Claude writes the page JSON in `$CLAUDE_PAGES_DIR/REPO/` with its `archetype`, `render_page.py --check`
-validates it, and `render_page.py` draws it
+way but changes the run's branch in its worktree ([below](#a-run-of-the-process-system)). No skill draws
+a page of its own any more. The renderer still checks and draws a page JSON that declares its `archetype`
 ([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
-
-## A workflow chain, today
-
-See [the workflow chain diagram](../diagrams/flow-workflow-chain.md).
-
-A workflow is a skill whose steps call other skills with the Skill tool, in order. `chain_status.py` lists which steps
-already have a valid page from today, so a chain resumes where it stopped; each step is an ordinary skill run, and the
-next step reads the previous step's page JSON, never its prose. The chain ends in one note and page with each step's
-verdict, what was found, what is still open, and whether the chain is done by the rule written in the skill. A step
-whose skill writes records has no page: `chain_status.py` reads its newest record in the pages folder's runs instead,
-the newer of the two when an old page is still there. A step's open items come from its page's `facts.open` or its
-record's `open`, so a page skill that writes no `facts` adds its open high findings but none of its open questions ([roadmap.md](../roadmap.md#phase-2-pilot-architecture-assessment), item 2). The
-`workflows` pack depends on every other pack, so installing it installs them.
-
-These chains are the first of the three ways the earlier plan weighed (one workflow skill per process, in one
-session). The process system replaces them with templates the planner composes from. `take-over` was the first to go:
-its template, `architecture-assessment`, passed its eval, so the skill now only starts the planner with that template
-and offers the onboarding guide as a `docs-draft` run after the report.
 
 ## A run of the process system
 
@@ -160,9 +141,9 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
 
 | Today | In the process system |
 |---|---|
-| Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` draws the report of a run. Every skill of the ten role packs has moved; the two chains left still draw a chain page ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
+| Each skill writes a page (`render_page.py` in every skill) | Each skill writes a step record; `render_page.py` draws the report of a run. Every skill has moved ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)) |
 | Page JSON with `facts` and an archetype | The step record schema grows from it; the six archetypes become report templates: the family bases start from them and each skill's chapter takes its archetype's order (`shared/report-templates.json`, built) ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)) |
-| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner; `chain_status.py --run`) |
-| Seven fixed chains in `workflows` (two since `take-over` starts the planner and the `ship-change`, `incident-run`, `platform-month` and `new-solution` templates entered the catalogue) | Process templates, the planner and the runner in `workflows` (built, with fourteen templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run, the new solution, plan a feature, plan an epic, the bug fix, deliver a feature, the dependency upgrade, document a repository and the cloud fix; the chains stay until each template's eval passes) |
+| `chain_status.py` finds each step's newest page | Run status from the run folder's records (`run_folder.py status`, used by the planner and the runner); the script is gone with the last chain |
+| Seven fixed chains in `workflows` (none left: `take-over` starts the planner, and the other six went as their templates entered the catalogue) | Process templates, the planner and the runner in `workflows` (built, with fourteen templates, the architecture assessment, the model build, the data incident, the platform month, ship a change, the incident run, the new solution, plan a feature, plan an epic, the bug fix, deliver a feature, the dependency upgrade, document a repository and the cloud fix) |
 | The guard on every skill | The guard on analysis skills asks; an executor skill's guard asks nothing and holds it to the run's worktree instead, refusing every change outside it and any push ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
 | Plans per pack in `docs/roadmap/` | One file per epic or feature in `docs/product/features/`, one line per item in `docs/roadmap.md`; the old plans are readable at commit [`b1f3804`](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap) |

@@ -15,8 +15,7 @@ records ([flow-skill-run.md](flow-skill-run.md)), the six executor skills write 
 in the bug fix and the incident run, `implement` a task ticket in deliver a feature, `upgrade-deps` one upgrade wave in
 the dependency upgrade, `write-docs` the documents a step drafted in document a repository, plan a feature and plan an
 epic, `iac-change` infrastructure code in the cloud fix, and `write-tests` the first tests of a test-gap record, run
-alone), and the `workflows` pack also runs fixed chains
-([flow-workflow-chain.md](flow-workflow-chain.md)). The words are defined in the
+alone). The words are defined in the
 [glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
 
 ### Levels and families

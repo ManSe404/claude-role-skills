@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: model-build-runs-the-chain
-tags: [workflows, model-build]
-plugins:
-  - ../..
-  - ../../../data-scientist
-context:
-  scaffold_script: fixture.sh

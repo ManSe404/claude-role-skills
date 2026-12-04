@@ -1,6 +1,6 @@
 # Page design
 
-Every report of a run, and the page of each of the two chains, is drawn by `shared/render_page.py`, so this is the
+Every report of a run is drawn by `shared/render_page.py`, so this is the
 design used when `shared/report.py` draws a report from the step records. How it is produced is in
 [architecture/runtime.md](../architecture/runtime.md#a-skill-run-today); the blocks a record's section holds are those
 of [shared/page-format.md](../../shared/page-format.md).

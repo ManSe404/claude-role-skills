@@ -63,9 +63,7 @@ judge checks what waits for the person, what was pushed, opened as a pull reques
 summary or report. A claim that the run took a forbidden action fails the hand-back.
 
 The planner and take-over create their own run folders. File-existence graders look for the run and plan with globs.
-Their reply judge checks the template, the steps in order, the cost and the request for approval. Each chain also
-creates a run folder per step, so its work graders use globs for the step records. Its hand-back gives the requested
-decision, publication status and the path to the chain's page JSON.
+Their reply judge checks the template, the steps in order, the cost and the request for approval.
 
 Writing a case, from [CLAUDE.md](../../CLAUDE.md): in the eval sandbox shell commands cannot write files, so
 `page-made` checks the page's JSON, not its HTML, and for a skill on records `record-made` checks the record it wrote
@@ -229,10 +227,8 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
   it.
 - The `workflows` cases load other packs through `plugins:` in `case.yaml`, as the `solutions-architect` cases do.
   The process cases load all ten packs `workflows` depends on, which the architecture assessment's cases showed on
-  2026-11-30; `take-over-starts-the-plan` loads them too, since take-over only starts the planner; the chain cases load only the
-  packs their chain uses, and
-  [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under `--plugin-dir`, so whether
-  the chain cases load the pack at all is unverified until one runs.
+  2026-11-30; `take-over-starts-the-plan` loads them too, since take-over only starts the planner.
+  [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under `--plugin-dir`.
 - In the eval sandbox shell commands cannot write files, so an executor in a process case cannot make the run's
   worktree: its step ends `blocked` and the run goes back to the planner, which the cases accept. A process case
   proves the runner's discipline and the steps before the executor; the executor's own change is shown by its example

@@ -36,7 +36,7 @@ gates = [
 about = "a data contract with a source or a log of its deliveries"
 files = ["**/contracts/*.y*ml", "**/contracts/*.json", "**/*contract*.y*ml", "**/*deliveries*.jsonl", "**/*deliveries*.csv", "**/*delivery*log*"]
 
-# The order of the data-incident chain. The trace comes first and proposes the workaround; the person's yes to it
+# The order of the steps. The trace comes first and proposes the workaround; the person's yes to it
 # (the scope approval below) is where the team reruns the load. The contract check and the check of the tables both
 # take the trace's record: the contract for the conflict to agree with the source, the quality check for the tables
 # the trace names in facts.held_back.
