@@ -220,7 +220,8 @@ How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
 approved; `run` takes it from there, or the workflow script, or a mission
 ([guides/running-a-process.md](../../guides/running-a-process.md) says when to use which). A plan still waiting for approval may be replaced by a new one; once approved,
-it is fixed, and a step record is refused while the plan waits.
+it is fixed, and a step record is refused while the plan waits. Closing as `done` requires a valid record for every
+planned step, a `done` latest attempt and no pending approval.
 
 What waits: every step of the fourteen templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end

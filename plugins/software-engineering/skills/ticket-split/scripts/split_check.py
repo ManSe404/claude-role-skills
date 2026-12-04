@@ -25,8 +25,9 @@ calls a tracker. The mode comes from the item the plan's item file describes (it
 
 JSON on stdout: `ok`, `mode`, `problems`, `warnings`, `order` (the keys, parents first), `tasks` (each with what it
 touches, its deployables and contract surfaces; in the epic mode, empty), `features` (the same for each feature, with
-its item file; in the feature mode, empty) and `overlaps`. Exit 0 when nothing is wrong, 1 on a problem, 2 on a usage
-error or an unreadable file. Read-only, standard library only.
+its item file; in the feature mode, empty), `overlaps` and `summary` (`ok`, `mode` and how many problems, warnings,
+features, tasks and overlaps: what the record keeps as `facts.split_check`). Exit 0 when nothing is wrong, 1 on a
+problem, 2 on a usage error or an unreadable file. Read-only, standard library only.
 """
 
 from __future__ import annotations
@@ -166,6 +167,12 @@ def epic_items(
     return problems, features
 
 
+def _with_summary(result: dict[str, Any]) -> dict[str, Any]:
+    """Add the short result the record keeps as facts.split_check: the verdict and how many of each, no lists."""
+    counts = {key: len(result[key]) for key in ("problems", "warnings", "features", "tasks", "overlaps")}
+    return {**result, "summary": {"ok": result["ok"], "mode": result["mode"], **counts}}
+
+
 def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
     tracker = sibling("tracker")
     boundary = sibling("boundary")
@@ -180,7 +187,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
     warnings: list[str] = []
     if plan is None:
         out = {"plan": str(plan_path), "ok": False, "mode": None, "problems": problems, "warnings": []}
-        return {**out, "order": [], "tasks": [], "features": [], "overlaps": []}
+        return _with_summary({**out, "order": [], "tasks": [], "features": [], "overlaps": []})
     mode = mode_of(plan)
     problems += tracker.body_problems(plan)
     problems += item_draft_problems(tracker, draft, plan) if draft else tracker.item_file_problems(plan, repo.resolve())
@@ -241,17 +248,19 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
         warnings.append(
             f"{' and '.join(overlap['tasks'])} both touch {overlap['path']}: build them one after the other"
         )
-    return {
-        "plan": str(plan_path),
-        "ok": not problems,
-        "mode": mode,
-        "problems": problems,
-        "warnings": warnings,
-        "order": [i.key for i in plan.items],
-        "tasks": tasks,
-        "features": features,
-        "overlaps": overlaps,
-    }
+    return _with_summary(
+        {
+            "plan": str(plan_path),
+            "ok": not problems,
+            "mode": mode,
+            "problems": problems,
+            "warnings": warnings,
+            "order": [i.key for i in plan.items],
+            "tasks": tasks,
+            "features": features,
+            "overlaps": overlaps,
+        }
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

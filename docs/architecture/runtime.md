@@ -103,7 +103,8 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    step, a gate failed three times or anything the plan does not cover goes back to the planner, which proposes a new
    run (inserting a step into a running plan is not built). A step after an executor reads the change as the range
    `<base>...run/<run-id>` in the worktree. A step whose skill writes a page instead is stopped with "needs a record"
-   and listed in the run's `summary.md`
+   and listed in the run's `summary.md`. Before the report, `close --status done` checks the plan against the records
+   on disk. It names every missing step and any latest attempt still blocked or waiting for approval
    ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md),
    [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
    `run_folder.py reply <folder>` prints the Markdown that `status` renders from its `digest` and `handoff`.

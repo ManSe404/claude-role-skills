@@ -81,8 +81,8 @@ the current repository, from `run_folder.py list <repo>`.
 9. On every exit, answer the ask from the records in two to four sentences (the recommendation; at an approval stop, each item of its note).
    Then paste the output of `run_folder.py reply <folder>` unchanged, first line to last, and write nothing after it.
    Translate only for an ask in another language (Serbian in Latin script). A Stop hook checks publication, the summary or report path, and any blocked step or due approval.
-10. Close: `run_folder.py close <folder> --status done` only when every step has its record and no approval waits;
-    otherwise leave the run open and name what it waits for. Close before the report, so its header says `done`.
+10. Before the report, run `run_folder.py close <folder> --status done` only when every step has its record and no
+    approval waits. Otherwise, or if close refuses, leave the run open and report why.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
     "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary - <<'END_OF_SUMMARY'`, the summary, `END_OF_SUMMARY`.
     It keeps `summary.md` and writes `report.md` (and `report.html` at the architecture and epic level) in the

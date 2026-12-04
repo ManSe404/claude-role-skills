@@ -295,7 +295,7 @@ run_folder.py list REPO
 | `approve` | the person's yes at an approval point of the plan (`--point`, default `plan`): the first pending approval there becomes `approved` with the time and `--by` in its note; the plan point also sets the plan `done` and the run `approved`, another point the run `running` |
 | `status` | the last record, next and remaining steps, blocks, open items, cost and pending approvals (point, note, step followed and whether due). On a block, the Markdown `reply` opens with the reason, planner command and decision. Every reply gives publication outcomes and repository changes, then any due approval notes. The step table lists the checked records in order with each full verdict and record path, followed by high findings with evidence and locations, then open items. The same data is available in `digest` and `handoff`. |
 | `reply` | print the `reply` field of `status` as plain Markdown. Its final line gives the path for the run's `summary.md` |
-| `close` | set the final status and end time; `done` is refused while an approval of the plan is pending; a run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run, written or not |
+| `close` | set the final status and end time. With a plan, `done` requires a valid record for each planned step number and skill, a `done` latest attempt and no pending plan approval. A run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run, written or not |
 | `list` | the runs of a repository, newest first |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
 | `PROCESS` | the process template, or the skill for a run of one skill |

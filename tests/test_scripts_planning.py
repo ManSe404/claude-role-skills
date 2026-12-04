@@ -292,6 +292,8 @@ def test_split_check_passes_on_tracker_s_checks_and_warns_on_shared_files(tmp_pa
     assert code == 0, out
     assert out["overlaps"] == [{"path": "api/src/shop_api/app.py", "tasks": ["one", "two"]}]
     assert any("one and two both touch" in w for w in out["warnings"])
+    counts = {key: len(out[key]) for key in ("problems", "warnings", "features", "tasks", "overlaps")}
+    assert out["summary"] == {"ok": True, "mode": "feature", **counts} and counts["tasks"] == 2
 
 
 # The epic mode: an epic's split names its features, each in one deployable with its own item file, and no tasks.

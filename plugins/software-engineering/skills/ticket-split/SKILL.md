@@ -91,8 +91,8 @@ its Plan filled). In the epic mode: Features instead of Tasks, and The epic file
   a contract before the features that read it, naming the contract. Say whether the plan can go to the tracker after approval.
 - `facts`: `scope`, `item_file`, `mode`, `tasks` [{`key`, `title`, `touches`, `after`}] or, in the epic mode,
   `features` [{`name`, `status`, `tracker`, `item_file`, `after`}] (the epic level of a report reads them) and
-  `dependencies` [{`from`, `to`, `how`}] between their deployables, `work_items` (`work-items.json` in the run
-  folder) and the counts of `split_check.py`;
+  `dependencies` [{`from`, `to`, `how`}] between their deployables. `work_items` names the run's `work-items.json`.
+  In both modes, copy the `summary` split_check.py printed, unchanged, into `facts.split_check`.
 - `next`: `estimate`; in the epic mode `plan-feature` for each feature; `feature-spec` when the file must change first;
 - the header (`schema`, `version`, `started`, `ended`), `status` and `cost` as record-format.md says for a skill on
   records.
