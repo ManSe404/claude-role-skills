@@ -33,8 +33,7 @@ The process system keeps that context and adds three things around it, all built
   [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). Built: `plan`, `run`, the workflow script `run-plan`
   and fourteen templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`, `ship-change`,
   `incident-run`, `new-solution`, `plan-feature`, `plan-epic`, `bugfix`, `deliver-feature`, `dependency-upgrade`,
-  `document-repo` and `cloud-fix`, the planner picking between them by its rules; every template but `plan-epic`
-  is in the catalogue since its eval passed, and `plan-epic` is a draft until its own does.
+  `document-repo` and `cloud-fix`, all in the catalogue. The planner's rules choose the template by input and level.
 - **Step records instead of pages.** Each step writes a record against one schema into a run folder outside the
   repository; the process renders one report from the records
   ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0014](../adr/0014-reports-are-rendered-from-records.md)).
@@ -94,7 +93,8 @@ How to run each is in [guides/testing.md](../guides/testing.md).
 
 ## Open
 
-- The process system is built, and none of its templates has passed its eval: the step record has its schema and check (`shared/record-schema.json`,
+- The template evals cover the runner on fixtures. Executor changes still need live runs beyond the recorded
+  `bugfix` run. The step record has its schema and check (`shared/record-schema.json`,
   `shared/record_check.py`), the run folder its script (`shared/run_folder.py`), the report its renderer and
   templates (`shared/report.py`, `shared/report-templates.json`), and the planner and the runner (`plan`, `run` in
   `workflows`) carry fourteen templates, `architecture-assessment`, `model-build`, `data-incident`, `platform-month`,

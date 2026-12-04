@@ -20,7 +20,7 @@
 name = "plan-epic"
 family = "decision-and-plan"
 level = "epic"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-04 (ADR 0017)
 summary = "Plan one epic from a request or an epic-level work item: find what it touches across the deployables, write its epic file with the criteria and their tests, and cut it into features, each one capability or one new contract in one deployable, with the work-item plan of the epic and its features. The person approves the scope after the spec and the features after the cut; the epic file then reaches the run's own branch, whose pull request waits for the merge approval, and each feature is planned in a plan-feature run of its own. Changes no code but the epic file; ends in one report."
 inputs = ["request", "work-item"]
 changes_code = true

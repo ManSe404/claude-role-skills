@@ -50,8 +50,8 @@ folder, the runner, the gate script and the report renderer, with fourteen templ
 `model-build`, `data-incident`, `platform-month`, `ship-change`, `incident-run`, `new-solution`, `plan-feature`,
 `plan-epic`, `bugfix`, `deliver-feature`, `dependency-upgrade`, `document-repo` and `cloud-fix`, whose steps all write
 records (a step that writes a page instead is stopped with "needs a record"), and the executor skills `fix`,
-`implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`. One template, `architecture-assessment`, has passed
-its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md](../roadmap.md#what-is-left-for-the-owner)).
+`implement`, `write-tests`, `write-docs`, `upgrade-deps` and `iac-change`. All fourteen templates passed their
+fixture evals. A separate `bugfix` run changed a real repository ([roadmap.md](../roadmap.md#what-is-left-for-the-owner)).
 
 1. **Entry.** The person types `/workflows:plan <task>`, or a `UserPromptSubmit` hook in the `workflows` pack nudges
    Claude to propose it when a request in a git repository reads as work for a process
@@ -66,8 +66,7 @@ its eval, and one run has changed a real repository, a `bugfix` run ([roadmap.md
    chooses ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
    [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md)). A template is a draft until its eval passes
    ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)): the rules' pick of a draft is a proposal, and the person's yes
-   on the plan starts it by name. The catalogue holds thirteen, more than the three ADR 0015 asks for, so the rules choose
-   a template that is in it.
+   on the plan starts it by name. All fourteen templates are in the catalogue, so the planner chooses a unique match.
 3. **Run folder.** The planner opens `$CLAUDE_PAGES_DIR/<repo>/runs/<YYYY-MM-DD-HHMM>-<process>/` with `run.json`
    (`run_folder.py new`) and adds the plan as step 00, status `needs-approval`; a new plan may replace it until the
    person approves. The person's yes is `run_folder.py approve`: the plan becomes `done` and the run `approved`, and

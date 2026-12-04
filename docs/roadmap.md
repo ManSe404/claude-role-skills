@@ -60,17 +60,16 @@ in [adr/](adr/).
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
 where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](adr/0017-gates-approvals-and-evals.md)). Thirteen are in the catalogue, with the date each
-eval passed in the table. With more than three there, the planner's rule takes a template in the catalogue alone;
-`plan-epic` is a draft, which the planner proposes and the person's yes starts by name.
+[ADR 0017](adr/0017-gates-approvals-and-evals.md)). All fourteen templates are in the catalogue. The table records when each
+case passed. The qualifying runs spanned different commits. No executor step changed code in the eval sandbox.
 
-| Template | Family | Level | Input | Changes code | Eval case | Status |
+| Template | Family | Level | Input | Planned repository change | Eval case | Status |
 |---|---|---|---|---|---|---|
 | `architecture-assessment` | assessment | architecture | repository | no | `run-carries-out-the-plan` | catalogue: eval three of three on 2026-11-30; piloted on a fixture, a personal repository and a work repository |
 | `platform-month` | assessment | architecture | period | no | `platform-month-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `model-build` | assessment (research) | feature | table | no | `model-build-runs-the-plan` | catalogue: eval three of three on 2026-12-03 |
 | `new-solution` | decision and plan | architecture | brief | no | `new-solution-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
-| `plan-epic` | decision and plan | epic | request, work-item | the epic file, through write-docs | `plan-epic-runs-the-plan` | draft |
+| `plan-epic` | decision and plan | epic | request, work-item | the epic file, through write-docs | `plan-epic-runs-the-plan` | catalogue: eval three of three on 2026-12-04 (Claude Sonnet, `9ba4fa6`) |
 | `plan-feature` | decision and plan | feature | request, work-item | the feature file, through write-docs | `plan-feature-runs-the-plan` | catalogue: eval three of three on 2026-12-03 |
 | `document-repo` | documentation | architecture | docs-request | the docs set, through write-docs | `document-repo-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
 | `ship-change` | execution | task | diff | no (the change is the person's branch) | `ship-change-runs-the-plan` | catalogue: eval three of three on 2026-12-02 |
@@ -213,8 +212,7 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
 
 ### Phase 4: more processes, then the planner's choice
 
-Partial: fourteen templates exist and the planner picks between them by its rules; thirteen are in the catalogue, so
-the rule takes one of them alone, and a draft is still the person's choice. Each template's steps, gates and approvals are in its TOML
+The planner's rules choose among all fourteen catalogue templates. Each template's steps, gates and approvals are in its TOML
 file and in [product/features/workflows.md](product/features/workflows.md#the-process-system). `take-over` is done:
 it starts the planner with `architecture-assessment` and, after the report, offers the onboarding guide (which the
 template does not write) as a `docs-draft` run of its own; it writes no page or record of its own.
@@ -263,11 +261,11 @@ Everything below needs a person, money, a machine or an account that no build st
 takes; none needs code first.
 
 1. **Run the evals of the templates, three of three each** ([ADR 0017](adr/0017-gates-approvals-and-evals.md)). Each
-   template has its case in `plugins/workflows/evals/` (the table above). The cases load other packs, so the tool is
+   template has its case in `plugins/workflows/evals/` (the table above). All fourteen have qualified. The cases load other packs, so the tool is
    pointed at the repository root with the eval folder of `workflows`: pointed at `plugins/`, it takes
    `plugins/workflows/` for a plugin's `workflows/` component folder and refuses the eval folder. `--case <name>` runs
-   one template's case. A run carries out a whole plan, each step in its own agent, so it costs about what the plan's
-   estimate says, a few dollars a step; `--max-cost-usd` caps the spend:
+   one template's case. The runner starts an agent for each step it reaches. Use the plan's estimate to budget for
+   the run and `--max-cost-usd` to cap the spend:
 
    ```bash
    claude plugin eval . --eval-dir plugins/workflows/evals --scaffold --allow-tools Bash Write --runs 3 --ablation none
@@ -276,12 +274,12 @@ takes; none needs code first.
    A template whose case passes three runs out of three moves from `status = "draft"` to `status = "catalogue"` in its
    TOML file, in a pull request that names the results (kept outside the repository). Done for
    `architecture-assessment` (2026-11-30, `run-carries-out-the-plan` three of three, after one fix to the runner's
-   reply), and for `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade` and
+   reply), for `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade` and
    `document-repo` (2026-12-02, each case three of three, run bare by `tools/claude_eval.py` and graded by its graders
-   and a GPT judge), and for `cloud-fix`, `deliver-feature` and `new-solution` (2026-12-02, rerun at `398fa43` with
-   the hand-back check), and for `data-incident`, `model-build` and `plan-feature` (2026-12-03, at `d081624`).
-   `plan-epic` waits. The first run also settled phase 2, item 4. The condition `exposed` widened after that run, so
-   on `acme-index` the plan now keeps `security-audit` and `threat-model`: on 2026-12-02 `plan-drafts-the-plan` and
+   and a GPT judge), for `cloud-fix`, `deliver-feature` and `new-solution` (2026-12-02, rerun at `398fa43` with
+   the hand-back check), for `data-incident`, `model-build` and `plan-feature` (2026-12-03, at `d081624`),
+   and for `plan-epic` (2026-12-04, Claude Sonnet at `9ba4fa6`). The first architecture assessment run also settled phase 2, item 4.
+   The condition `exposed` widened after that run, so on `acme-index` the plan now keeps `security-audit` and `threat-model`: on 2026-12-02 `plan-drafts-the-plan` and
    `take-over-starts-the-plan` passed three of three with it, and `run-carries-out-the-plan` two of three, then at `398fa43` zero of one,
    where the hand-back check asked for the missing line alone and got it alone (fixed in #96), and one of two, where
    the judge took the steps the planner left out for steps the runner dropped (fixed in #102). The executors' own cases run per pack the same way (`plugins/software-engineering`,

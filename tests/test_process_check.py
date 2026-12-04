@@ -37,7 +37,8 @@ NAMES = [
 # The templates whose eval passed three runs out of three (ADR 0017).
 CATALOGUE = [
     "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "dependency-upgrade",
-    "document-repo", "incident-run", "model-build", "new-solution", "plan-feature", "platform-month", "ship-change",
+    "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
+    "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
@@ -72,7 +73,7 @@ def plan_args(repo: Path, *extra: str) -> list[str]:
     return [
         "plan", "architecture-assessment", str(repo), "--run", RUN, "--ask", "Assess it before we own it.",
         "--level-rule", "It reads the whole system (ADR 0020: architecture).", "--chosen-by", "name",
-        "--why", "Started by name while the catalogue holds fewer than three processes (ADR 0015).", *extra,
+        "--why", "The person named architecture-assessment.", *extra,
     ]  # fmt: skip
 
 
@@ -494,7 +495,7 @@ def test_the_document_repo_plan_numbers_its_steps_and_ends_at_the_merge(tmp_path
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "README.md": "# App\n"})
     args = ["plan", "document-repo", str(repo), "--run", "2026-11-30-1100-document-repo", "--ask", "dokumentuj repo"]
     args += ["--level-rule", "The docs set describes the whole system (ADR 0020: architecture).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (docs-request, architecture) points to document-repo, a draft.")
+    code, out = cli(*args, "--why", "The person named document-repo.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
@@ -728,9 +729,9 @@ RULE_EXAMPLES = [
     ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "rule"),
     ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"], "rule"),
     ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"], "rule"),
-    ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"], "name"),
-    ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"], "name"),
-    ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "name"),
+    ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"], "rule"),
+    ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"], "rule"),
+    ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "rule"),
     # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
     ("add a log line when the import starts", "request", "task", [], "person"),
     # the whole docs set describes the whole system (ADR 0020: architecture); one document is a task
@@ -1135,7 +1136,7 @@ def test_the_ship_change_plan_runs_bug_hunt_only_on_a_failing_test(
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1000-ship-change", "--ask", "pregledaj ovaj PR"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft started by name.")
+    code, out = cli(*args, "--why", "The person named ship-change.")
     assert code == 0, out
     plan = out["plan"]
     skills = [s["skill"] for s in plan["steps"]]
@@ -1168,7 +1169,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1100-ship-change", "--ask", "ship the totals PR"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (diff, task) points to ship-change, a draft.", "-o", str(tmp_path / "p"))
+    code, out = cli(*args, "--why", "The person named ship-change.", "-o", str(tmp_path / "p"))
     assert code == 0, out
     plan = out["plan"]
     skills = [s["skill"] for s in plan["steps"]]
@@ -1196,7 +1197,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
 def feature_plan(repo: Path, name: str = "plan-feature") -> tuple[int, Any]:
     args = ["plan", name, str(repo), "--run", f"2026-11-30-1200-{name}", "--ask", "finance needs day totals"]
     args += ["--level-rule", "One capability a user sees, a new route (ADR 0020: feature).", "--chosen-by", "name"]
-    return cli(*args, "--why", f"The rule (request, {name.split('-')[1]}) points to {name}, a draft.")
+    return cli(*args, "--why", f"The person named {name}.")
 
 
 @pytest.mark.parametrize(
@@ -1261,7 +1262,7 @@ def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_pos
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n"})
     args = ["plan", "incident-run", str(repo), "--run", "2026-11-30-1000-incident-run", "--ask", "prod is down"]
     args += ["--level-rule", "The fix is one pull request in one service (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (alert, task) points to incident-run, a draft started by name.")
+    code, out = cli(*args, "--why", "The person named incident-run.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"]) for s in plan["steps"]] == [
@@ -1284,7 +1285,7 @@ def test_the_bugfix_plan_gates_the_fix_and_ends_at_the_merge(tmp_path: Path) -> 
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "tests/test_app.py": "def test(): pass\n"})
     args = ["plan", "bugfix", str(repo), "--run", "2026-11-30-1000-bugfix", "--ask", "test_app pada, popravi"]
     args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
-    code, out = cli(*args, "--why", "The rule (stack-trace, task) points to bugfix, a draft started by name.")
+    code, out = cli(*args, "--why", "The person named bugfix.")
     assert code == 0, out
     plan = out["plan"]
     assert [(s["step"], s["skill"], s["phase"], s["reads"]) for s in plan["steps"]] == [

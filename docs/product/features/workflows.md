@@ -199,8 +199,9 @@ step on a verdict: when the pattern ruled every model out, its record says there
 Each template has one eval case in `evals/`, `<template>-runs-the-plan` (`run-carries-out-the-plan` for the
 architecture assessment): its fixture drafts the plan from the template on a fixture and approves it, with the yes at
 a scope point given in advance, and the case grades what the runner did and found. A template enters the catalogue
-when its case passes three runs out of three ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)):
-every template but `plan-epic` has ([the table](../../roadmap.md#the-process-templates) gives the dates).
+when its case passes three runs out of three ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). All fourteen
+qualified across different commits. No executor step changed code in the sandbox. The
+[roadmap](../../roadmap.md#the-process-templates) gives the dates.
 
 The planner picks between the fourteen by its rules: `process_check.py list --input <kind> --level <level>` gives the
 template that answers that kind at that level (`repository`, `period`, `brief` and `docs-request` at architecture, `request` and
@@ -210,9 +211,7 @@ dependency upgrade) at task) and what to do
 with it, `choice`: `rule` takes a template in the
 catalogue once three are there, `name` proposes a draft that the person's yes starts by name
 ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). Thirteen templates
-are in the catalogue, so the rule takes one of them alone; `plan-epic` is a draft, which it proposes for the person to
-confirm.
+two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). For an epic-level request or work item, the rule now chooses `plan-epic`.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
@@ -224,8 +223,7 @@ planned step, a `done` latest attempt and no pending approval.
 What waits: every step of the fourteen templates writes a record and adds it to the run; a step whose skill writes a
 page instead is stopped with "needs a record" and listed in `summary.md`, and the report `report.py` renders at the end
 holds the plan and the steps that wrote records; a step cannot yet be inserted into a running plan, so the planner
-proposes a new run instead; one `bugfix` run has changed a real repository, no other template has; and `plan-epic` has not passed its eval, so for an epic the planner's rules propose rather than choose ([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](../../adr/0017-gates-approvals-and-evals.md)).
+proposes a new run instead. Only `bugfix` has changed a real repository.
 
 ## Take-over
 

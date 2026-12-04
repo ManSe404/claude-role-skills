@@ -7,10 +7,10 @@ from the task to the report?
 
 ## Diagram
 
-Built, and partial until the templates pass their evals: the planner, the run folder, the runner, the gates and the
-report renderer exist, with fourteen process templates: the architecture assessment, the platform month, the model
-build, the new solution, plan an epic, plan a feature, document a repository, ship a change, the bug fix, the incident
-run, deliver a feature, the dependency upgrade, the cloud fix and the data incident; the steps of all fourteen write
+The planner, the run folder, the runner, the gates and the report renderer support fourteen catalogue templates:
+the architecture assessment, the platform month, the model build, the new solution, plan an epic, plan a feature,
+document a repository, ship a change, the bug fix, the incident run, deliver a feature, the dependency upgrade, the
+cloud fix and the data incident. The steps of all fourteen write
 records ([flow-skill-run.md](flow-skill-run.md)), the six executor skills write on the run's branch (`fix` a bug's fix
 in the bug fix and the incident run, `implement` a task ticket in deliver a feature, `upgrade-deps` one upgrade wave in
 the dependency upgrade, `write-docs` the documents a step drafted in document a repository, plan a feature and plan an
@@ -60,8 +60,9 @@ flowchart TB
 ### One run
 
 The planner proposes, the person approves, the runner starts each step in its own subagent, the steps write records,
-the gates decide, and a script renders the report from the records. The runner reads only the records. Every
-participant exists; a level's box above is partial because no template has passed its eval yet.
+the gates decide, and a script renders the report from the records. The runner reads only the records. The level
+diagram shows which paths a process can take. All fourteen templates passed their fixture evals across different
+commits. No executor step changed code in those evals. A separate `bugfix` run changed a real repository.
 
 ```mermaid
 sequenceDiagram

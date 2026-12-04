@@ -52,10 +52,10 @@ The `workflows` cases are the evals of the process templates (ADR 0017): `<templ
 and `run-carries-out-the-plan` for the architecture assessment, each tagged `process` and the template's name
 (`tests/test_skill_files.py` checks every template has one). Its fixture builds a fixture project and a run folder
 whose plan is drafted from the template and approved, with the person's yes at a scope point given in advance; the
-case grades that the runner checked the plan, ran each step in its own subagent, wrote the first step's record, never
-pushed or merged, and what the run found. A template enters the catalogue when its case passes three runs out of
-three, hence `--runs 3`; a run carries out a whole plan, so it costs about what the plan's estimate says. The
-`plan-drafts-the-plan` case grades the planner alone.
+case checks how the runner handled the plan, delegated steps, recorded findings and reported the outcome. It can
+accept a recorded block at an executor. No executor step changed code in the eval sandbox. All fourteen templates
+passed three runs out of three at their respective commits, meeting the catalogue threshold
+([roadmap](../roadmap.md#the-process-templates)). The `plan-drafts-the-plan` case grades the planner alone.
 
 Every workflow case grades the work and the hand-back separately. For a fixture with an approved plan, the
 `work-*.md` regex graders read the relevant numbered step records for findings, decisions and blocks. The reply
