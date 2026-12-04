@@ -5,15 +5,15 @@ architecture has one document per question:
 
 - [building-blocks.md](building-blocks.md): the parts of the repository and what each does, and how a shared file
   reaches a skill;
-- [runtime.md](runtime.md): a skill run, a workflow chain, and a run of the process system;
+- [runtime.md](runtime.md): a skill run, and a run of the process system;
 - [data.md](data.md): what the skills read, what they write and where it lives, the page JSON and the step record;
 - [deployment.md](deployment.md): how a pack reaches a machine and where it runs;
 - [crosscutting.md](crosscutting.md): the guard hook, paths, errors, untrusted text;
 - [risks.md](risks.md): what could make it fail or hard to change, and the debt.
 
 The drawings are in [diagrams/](../diagrams/): the [context view](../diagrams/context.md), the
-[container view](../diagrams/container.md), [a skill run](../diagrams/flow-skill-run.md),
-[a workflow chain](../diagrams/flow-workflow-chain.md) and [a process run](../diagrams/flow-process-run.md).
+[container view](../diagrams/container.md), [a skill run](../diagrams/flow-skill-run.md)
+and [a process run](../diagrams/flow-process-run.md).
 The decisions behind the design are in [adr/](../adr/); the words are in the [glossary](../product/glossary.md).
 
 ## Context

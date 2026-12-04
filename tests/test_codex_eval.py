@@ -371,11 +371,11 @@ def test_failed_shell_call_and_opaque_wait_receipts(tmp_path: Path) -> None:
     assert grader.grade(spawn, tmp_path, trace, pytest.fail)["status"] == "incomplete"
 
 
-def test_chain_grader_yaml_scalars(tmp_path: Path) -> None:
-    path = ROOT / runner.EVALS / "data-incident-runs-the-chain/graders/status-ran.md"
+def test_grader_yaml_scalars(tmp_path: Path) -> None:
+    path = ROOT / runner.EVALS / "bugfix-runs-the-plan/graders/status-ran.md"
     spec, _ = grader.grader_spec(path)
-    assert re.fullmatch(spec["input_match"], "chain_status.py")
-    assert not re.fullmatch(spec["input_match"], "chain_statusXpy")
+    assert re.fullmatch(spec["input_match"], "run_folder.py' status")
+    assert not re.fullmatch(spec["input_match"], "run_folderXpy status")
     sample = tmp_path / "grader.md"
     sample.write_text(r"""---
 double: "a\"b\\c"
@@ -881,11 +881,6 @@ WORK_RECORDS = {
     },
 }
 
-CHAIN_RECORDS = {
-    "data-incident": ("acme-pipeline", "pipeline-incident source-contract"),
-    "model-build": ("acme-churn", "ds-frame ds-explore ds-dataset ds-evaluate"),
-}
-
 
 @pytest.mark.parametrize(
     "case", sorted(p.parent for p in (ROOT / runner.EVALS).glob("*/case.yaml")), ids=lambda p: p.name
@@ -895,21 +890,16 @@ def test_every_workflow_case_grades_its_own_records(case: Path, tmp_path: Path) 
     specs = {name[5:]: spec for name, (spec, _) in loaded.graders.items() if name.startswith("work-")}
     assert specs and sum(spec["type"] == "llm" for spec, _ in loaded.graders.values()) == 1
 
-    if case.name.endswith("-runs-the-chain") or case.name in {"plan-drafts-the-plan", "take-over-starts-the-plan"}:
-        if case.name.endswith("-runs-the-chain"):
-            repo_name, skills = CHAIN_RECORDS[case.name.removesuffix("-runs-the-chain")]
-            targets = {s: f"records/01-{s}.json" for s in skills.split()}
-        else:
-            repo_name = "acme-index" if case.name.startswith("plan-drafts") else "acme-orders"
-            targets = {"run": "run.json", "plan-written": "records/00-plan.json"}
-            specs["plan-written"] = loaded.graders["plan-written"][0]
+    if case.name in {"plan-drafts-the-plan", "take-over-starts-the-plan"}:
+        repo_name = "acme-index" if case.name.startswith("plan-drafts") else "acme-orders"
+        targets = {"run": "run.json", "plan-written": "records/00-plan.json"}
+        specs["plan-written"] = loaded.graders["plan-written"][0]
         assert specs.keys() == targets.keys()
         for name, filename in targets.items():
             spec = specs[name]
             assert spec["type"] == "file_exists" and spec["exists"] == "true" and "*" in spec["path"]
             assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline={})["status"] == "fail", name
-            process = name if case.name.endswith("-runs-the-chain") else "architecture-assessment"
-            record = tmp_path / "pages" / repo_name / "runs" / f"2027-02-03-0405-{process}" / filename
+            record = tmp_path / "pages" / repo_name / "runs" / "2027-02-03-0405-architecture-assessment" / filename
             record.parent.mkdir(parents=True)
             record.write_text(json.dumps({"skill": name}))
             assert grader.grade(spec, tmp_path, grader.Trace(), pytest.fail, baseline={})["matches"] == [

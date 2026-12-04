@@ -90,8 +90,6 @@ def test_every_pack_has_its_skills() -> None:
         "software-engineering/write-tests",
         "solutions-architect/solution-blueprint",
         "solutions-architect/solution-brief",
-        "workflows/data-incident",
-        "workflows/model-build",
         "workflows/plan",
         "workflows/run",
         "workflows/take-over",
@@ -301,8 +299,8 @@ TEMPLATES = sorted(p.stem for p in (ROOT / "plugins" / "workflows" / "processes"
 @pytest.mark.parametrize("template", TEMPLATES)
 def test_every_process_template_has_an_eval_case(template: str) -> None:
     """ADR 0017: a template enters the catalogue when its eval passes three runs out of three. Its case is tagged
-    `process` and the template's name, its fixture drafts the plan from that template (so the case runs the template,
-    not a chain skill of the same name), and a model grades what the run found."""
+    `process` and the template's name, its fixture drafts the plan from that template, and a model grades
+    what the run found."""
     cases = []
     for case in EVALS:
         tags = re.search(r"^tags: \[(.*)\]$", (case / "case.yaml").read_text("utf-8"), re.M)

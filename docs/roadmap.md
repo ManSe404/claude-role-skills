@@ -49,7 +49,7 @@ this page or on the open lines named in its item.
 | [data-engineer](product/features/data-engineer.md) | built; every skill writes a step record | [data-engineer.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-engineer.md) |
 | [data-analyst](product/features/data-analyst.md) | built; every skill writes a step record; no process template uses it yet | [data-analyst.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-analyst.md) |
 | [data-scientist](product/features/data-scientist.md) | built; every skill writes a step record | [data-scientist.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/data-scientist.md) |
-| [workflows](product/features/workflows.md) | built: the planner `plan`, the runner `run` and the workflow script `run-plan`, fourteen process templates (below), the prompt nudge, `take-over`, which starts the planner with `architecture-assessment`, and two chains (`data-incident`, `model-build`), which still end in a chain page and stay until their templates' evals pass; the `ship-change`, `incident-run`, `platform-month` and `new-solution` chains were removed on 2026-12-02, when their templates entered the catalogue | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
+| [workflows](product/features/workflows.md) | built: the planner `plan`, the runner `run` and the workflow script `run-plan`, fourteen process templates (below), the prompt nudge, `take-over`, which starts the planner with `architecture-assessment`; the fixed chains are gone, the last two on 2026-12-04, each replaced by its template | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
 [architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
@@ -106,12 +106,11 @@ Done. Every item is built and tested offline.
    is in `tests/data/runs/`. Every file names its schema version, `record/1`; a record's `work.rolled_back` says a
    change was taken back, `work.publish` holds the pull request an executor leaves for the runner and
    `work.pull_request` its address once opened ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). Every
-   skill of the ten role packs, the planner and the runner write records; only the two workflow chains still end in a
-   chain page ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+   skill of the ten role packs, the planner and the runner write records ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`, with the commit of `--git`),
    checks and adds each record (`add`), writes a step's measured cost (`cost`) and the address of the pull request the
    runner opened (`published`), records the person's yes at an approval point (`approve`), says where a run stands
-   (`status`), closes it (`close`) and lists a repository's runs (`list`); `chain_status.py --run` reads a run folder
+   (`status`), closes it (`close`) and lists a repository's runs (`list`)
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
    `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
@@ -192,14 +191,13 @@ clients, a test that names a file's methods but not its class, and the NuGet gra
    its record as `code` blocks checked by `doc_check.py` until the person's yes. Open: the cloud condition of
    `architecture-assessment` finds CloudFormation and ARM templates by file name only, while `cloud_inventory.py`
    reads any JSON or YAML template; `metric-spec` has no `decision` block.
-2. **`facts` on the pages a workflow reads.** Done: every step a chain reads writes a step record, whose open items
-   `chain_status.py` takes from the record's `open`.
+2. **`facts` on the pages a workflow reads.** Done: every step writes a step record, whose open items the run's
+   status and report take from the record's `open`.
 3. **What the skills need for workflows, the rest.** Partial: with records, `Reads` names the records a step takes and
-   the run folder replaces `render_page.py --latest`; the cost line runs before every chain. Missing: one fixture per
+   the run folder replaces `render_page.py --latest`. Missing: one fixture per
    process with a problem only the whole process finds; the template eval cases reuse the single-skill fixtures.
 4. **The `workflows` evals load their pack.** Done for the process cases: the architecture assessment's cases ran on
-   2026-11-30 with `workflows` and all ten packs it depends on loaded, from the repository root (below). The chain
-   cases, which load only the packs of their chain, have not run.
+   2026-11-30 with `workflows` and all ten packs it depends on loaded, from the repository root (below).
 
 ### Phase 3: the pilot in Mission Control
 
