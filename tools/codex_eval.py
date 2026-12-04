@@ -22,6 +22,7 @@ from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import BinaryIO
 
 from codex_eval_grade import (
     VOTE_PROMPT,
@@ -154,6 +155,20 @@ class Case:
         return cls(path, hashes(files, path), prompt, int(timeout[1]) if timeout else 3600, graders, skills)
 
 
+@contextmanager
+def child_output(dest: BinaryIO, pipe: bool) -> Iterator[BinaryIO]:
+    """Pass only a pipe into an OS sandbox. Keep the seekable evidence file on the host."""
+    if not pipe:
+        yield dest
+        return
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb", buffering=0) as reader, ThreadPoolExecutor(max_workers=1) as pool:
+        copied = pool.submit(shutil.copyfileobj, reader, dest)
+        with os.fdopen(write_fd, "wb") as writer:
+            yield writer
+        copied.result()
+
+
 def execute(
     cmd: list[str],
     work: Path,
@@ -164,14 +179,26 @@ def execute(
     env: dict[str, str],
     *,
     set_pages_dir: bool = True,
+    pipe_output: bool = False,
 ) -> tuple[int | None, str]:
     """Stream output to disk and stop the process group on timeout."""
     if set_pages_dir:
         env = dict(env, CLAUDE_PAGES_DIR=str(work / "pages"))
-    with stdout.open("wb") as out, stderr.open("wb") as err:
+    with (
+        stdout.open("wb") as stdout_file,
+        stderr.open("wb") as stderr_file,
+        child_output(stdout_file, pipe_output) as out,
+        child_output(stderr_file, pipe_output) as err,
+    ):
         try:
             with subprocess.Popen(
-                cmd, cwd=work, env=env, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True
+                cmd,
+                cwd=work,
+                env=env,
+                stdin=subprocess.PIPE,
+                stdout=out,
+                stderr=err,
+                start_new_session=True,
             ) as proc:
                 try:
                     proc.communicate(data, timeout=timeout)
@@ -402,6 +429,22 @@ def positive(value: str) -> int:
     return number
 
 
+def export_commit(repo: Path, root: Path, revision: str, env: dict[str, str]) -> str:
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}"],
+        cwd=repo,
+        env=env,
+        text=True,
+        timeout=30,
+    ).strip()
+    archive = root / "source.tar"
+    subprocess.run(["git", "archive", "-o", archive, commit], cwd=repo, env=env, check=True, timeout=120)
+    with tarfile.open(archive) as tree:
+        tree.extractall(root, filter="data")
+    archive.unlink()
+    return commit
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", default="HEAD")
@@ -420,17 +463,7 @@ def main(argv: list[str] | None = None) -> int:
     start = time.monotonic()
     with isolated_environment() as env, tempfile.TemporaryDirectory(prefix="codex-source-") as tmp:
         root = Path(tmp).resolve()
-        commit = subprocess.check_output(
-            ["git", "rev-parse", "--verify", "--end-of-options", f"{args.commit}^{{commit}}"],
-            cwd=ROOT,
-            env=env,
-            text=True,
-            timeout=30,
-        ).strip()
-        archive = root / "source.tar"
-        subprocess.run(["git", "archive", "-o", archive, commit], cwd=ROOT, env=env, check=True, timeout=120)
-        with tarfile.open(archive) as tree:
-            tree.extractall(root, filter="data")
+        commit = export_commit(ROOT, root, args.commit, env)
         available = {p.parent.name: p.parent for p in (root / EVALS).glob("*/case.yaml")}
         if unknown := set(args.cases) - available.keys():
             parser.error(f"unknown cases at {commit}: {', '.join(sorted(unknown))}")

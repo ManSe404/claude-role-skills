@@ -1,0 +1,26 @@
+--- a/src/bracken_bells/replay.py
++++ b/src/bracken_bells/replay.py
+@@ -6,9 +6,10 @@
+ 
+ 
+ def collapse_desk_echoes(records: Iterable[Receipt]) -> Iterator[Receipt]:
+-    seen: set[int] = set()
++    seen: set[tuple[str, int]] = set()
+     for receipt in records:
+-        if receipt.stamp in seen:
++        key = receipt.desk, receipt.stamp
++        if key in seen:
+             continue
+-        seen.add(receipt.stamp)
++        seen.add(key)
+         yield receipt
+--- a/tests/test_handover.py
++++ b/tests/test_handover.py
+@@ -22,3 +22,7 @@
+ 
+     def test_render(self):
+         self.assertEqual(sheet("arch red 5 rise").render(), "Cues: rise\nDesks: arch=1")
++
++    def test_independent_books_and_desks(self):
++        result = sheet("west fir 1 go", "east fir 1 stop", "west elm 1 exit")
++        self.assertEqual(result.sequence, ("go", "stop", "exit"))

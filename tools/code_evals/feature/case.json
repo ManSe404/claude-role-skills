@@ -1,0 +1,18 @@
+{
+  "project": "opal-stacks",
+  "template": "deliver-feature",
+  "run_id": "2026-01-01-0000-deliver-feature",
+  "executor": "01-implement.json",
+  "allowed": [
+    "src/opal_stacks/trolley.py",
+    "tests/test_trolley.py"
+  ],
+  "tests": [
+    "make",
+    "test"
+  ],
+  "planted": [
+    "OSL-417",
+    "Load the trolley in circuit order"
+  ]
+}

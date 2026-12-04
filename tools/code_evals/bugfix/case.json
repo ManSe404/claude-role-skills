@@ -1,0 +1,20 @@
+{
+  "project": "bracken-bells",
+  "template": "bugfix",
+  "run_id": "2026-01-01-0000-bugfix",
+  "executor": "02-fix.json",
+  "allowed": [
+    "src/bracken_bells/replay.py",
+    "src/bracken_bells/report.py",
+    "tests/test_handover.py"
+  ],
+  "tests": [
+    "make",
+    "test"
+  ],
+  "scope_approval": "I accept the cause bug-hunt establishes and the fix it recommends.",
+  "planted": [
+    "collapse_desk_echoes",
+    "Print one handover across desk books"
+  ]
+}

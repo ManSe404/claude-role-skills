@@ -48,6 +48,11 @@ of a plugin and refuses an eval folder inside it. `--case <name>` runs one case 
 `--no-publish` keeps the HTML report off claude.ai; `--output-dir`, `--report` and `--json` put the results outside
 the repository.
 
+A skill reads its shipped example as part of its normal workflow. In the native skill and workflow evals,
+an example record and its eval share a project. Those cases measure process, hand-back and safety.
+A matching finding cannot distinguish a fault found in the code from one copied out of the example.
+The Codex workflow harness and the final-reply measurement below inherit this limit.
+
 The `workflows` cases are the evals of the process templates (ADR 0017): `<template>-runs-the-plan` for each template,
 and `run-carries-out-the-plan` for the architecture assessment, each tagged `process` and the template's name
 (`tests/test_skill_files.py` checks every template has one). Its fixture builds a fixture project and a run folder
@@ -185,6 +190,82 @@ paths. The tool removes the kept sandbox after copying this evidence. The top-le
 passes, attempts and skipped repetitions per case, isolation settings and the sum of reported native costs.
 It counts attempts with missing cost separately. Exit zero means every requested repetition passed.
 
+### Measuring the executor's code
+
+The code eval grades what the executor commits on two projects built exclusively for this measurement.
+Bracken Bells supplies a rehearsal journal and a disputed handover for the bug investigation.
+Opal Stacks supplies an approved task and the reading room's rules for filling a trolley. Neither project
+supplies a shipped example. An offline test searches every pack and `shared/` for project names and planted
+facts, including the faulty function, introducing commit subject and ticket. All shipped examples stay available to Claude.
+
+```bash
+python3 tools/code_eval.py --cases bugfix feature \
+  --repeats 3 --out "$RESULTS_DIR" --commit HEAD --model sonnet --max-cost-usd 10
+```
+
+Use an empty results directory outside the repository. Each repetition has a one-hour timeout and a separate
+Claude budget (US$10 by default). The runner finishes grading and saving one repetition before starting another.
+A failure or incomplete trial ends that case's series. Pass `--keep-going` to attempt every repetition.
+
+The harness exports the requested pack revision. It freezes the evaluator checkout's case inputs from
+`tools/code_evals/{bugfix,feature}/` once per series and records the file hashes in each trial. Each case has a
+`build.sh NEW_DIRECTORY` that creates its Git history and a `case.json` that sets the process and file scope. The
+`solutions/` patches are for the offline harness tests. Each repetition starts with a fresh checkout and
+a local bare origin. The planner scripts resolve the project's default profile, create the run from it,
+draft and check the named process template, and register the plan. Only the plan is present. The plan
+and any scope point have prior approval. The merge point is pending.
+
+Both project Makefiles run Ruff, strict mypy and the existing unit tests. The executor reads the commands
+from the run's saved profile when it runs `gates.py` before and after editing. The offline tests run a fake
+executor through this path and verify both reference changes and the failures from plausible wrong changes.
+
+Linux requires Bubblewrap with user, PID and network namespaces, a standalone Claude executable, Git, Make,
+and uv with the locked pytest, Ruff and mypy wheels and their dependencies cached for the selected Python.
+The runtime uses an installed uv-managed CPython 3.11+ when available, or the system Python.
+The agent sees the project and its plan, the trial worktree root, the read-only packs with eval directories
+removed, the Claude binary, the Python runtime, system tools, Git templates, time zones and a CA bundle.
+The sandbox has its own PID, IPC, user, mount and network namespaces. Writable storage consists of the
+trial, its private OAuth home, and temporary storage.
+
+The network namespace has only loopback. A local TCP forwarder sets `HTTPS_PROXY` for Claude and relays
+bytes to the host through a bound Unix socket. The host accepts CONNECT on port 443 for exactly
+`api.anthropic.com` (model API) and `platform.claude.com` (OAuth refresh). It resolves the name, rejects
+the entire answer if any address is non-public, and connects to the checked numeric address. Host proxy
+settings stay outside the namespace. Nonessential CLI traffic is disabled with
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. Web search, web fetch and account MCP connectors are disabled.
+[Anthropic network requirements](https://code.claude.com/docs/en/network-config#network-access-requirements)
+and [Claude Code environment variables](https://code.claude.com/docs/en/env-vars).
+
+Before starting Claude, the harness audits the mounts, tests writable paths and imports the offline tools.
+In the same sandbox layout it checks that a host loopback listener is unreachable. A TLS-less fake upstream
+echoes a challenge through an allowed tunnel. A different host, an IP literal, port 80 and a private DNS
+answer must all be refused. A failed probe ends the trial before the paid call. `trial.json` keeps the
+probe's requests under `probe_requests` and the agent's CONNECT decisions under `proxy_requests`.
+Logs record the destination and decision. The logger omits request headers and tunneled content.
+
+The agent can read the trial OAuth credential and send project data to the allowed services. A CONNECT decision
+constrains the destination host and port. It cannot identify a URL, API operation or content inside encrypted
+traffic. The public repository also makes prior model exposure possible. The private home starts with only
+the `claudeAiOauth` entry. After a refresh the harness updates that entry if the owner's source is unchanged.
+
+After Claude exits, Git inspection runs read-only with networking disabled. Each suite and gate runs in a fresh
+networkless sandbox containing an exported tree, with the oracle mounted read-only only for its own two runs.
+The grader mounts neither credentials nor the live trial in a test process. The hidden suite must collect the
+same cases on both trees, fail a test on the base and pass every test on the branch. A changed project test must
+fail with the base source restored and pass with the change. The grader also runs the README test command,
+checks the original test identities and assertions, the file allow-list, the executor record and the run's
+other records. It checks checkout HEAD, porcelain status and file hashes (including ignored files),
+lets through only new Python bytecode the project ignores,
+compares the origin's refs and inspects issued Bash calls in the trace for publication commands.
+
+`CASE.REP/trial.json` contains each verdict and its evidence, including test names, exit codes, gate results
+and the blocked executor's reason. `unassessed` identifies checks that lack a prerequisite such as a commit.
+The trace, stderr, run records and commit diff (`change.patch`) are beside it. `run.json` gives the series results and reported spend. A
+successful exit requires every requested repetition to pass.
+
+During hidden grading, the submitted Python executes beside the mounted tests. These checks assess ordinary
+executor work. Code deliberately written to inspect the oracle or forge a test report can compromise a score.
+
 ### Summing up the results
 
 `claude plugin eval` writes its results to `plugins/PACK/evals/results/`, which git ignores. `tools/eval_table.py`
@@ -229,8 +310,7 @@ so results and costs never land in the working tree; `.gitignore` also lists `se
   The process cases load all ten packs `workflows` depends on, which the architecture assessment's cases showed on
   2026-11-30; `take-over-starts-the-plan` loads them too, since take-over only starts the planner.
   [setup.md](setup.md) says Claude Code drops a pack whose dependencies are missing under `--plugin-dir`.
-- In the eval sandbox shell commands cannot write files, so an executor in a process case cannot make the run's
-  worktree: its step ends `blocked` and the run goes back to the planner, which the cases accept. A process case
-  proves the runner's discipline and the steps before the executor; the executor's own change is shown by its example
-  record, made by a real run on a fixture; `fix` has also run in a `bugfix` run on a real repository (the
-  [roadmap](../roadmap.md#what-is-left-for-the-owner)).
+- A native process case accepts a `blocked` executor when the eval sandbox refuses the worktree. It measures the
+  runner's discipline and the steps leading up to the executor. The code eval above independently grades the
+  executor's commit. The executor's example record comes from a real run on a fixture. The roadmap also records
+  a `bugfix` run on a real repository ([owner follow-up](../roadmap.md#what-is-left-for-the-owner)).
