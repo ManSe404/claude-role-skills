@@ -413,7 +413,8 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
    `work_item_ref` for the item the ask or the plan names, in the profile's `language.docs`.
 7. **`work`.** `branch` (`run/<run-id>`, which the check holds), `commit` (the last), `files` (`git diff --name-only
    BASE..HEAD`), `tests` (every test it ran: the one that shows the problem, on the base and on the change, then each
-   gate round as `gates.py` printed it), `publish`, and `rolled_back` when step 5 took the change back.
+   gate round as `gates.py` printed it; `command` is copied as it was run, its environment variables included, so it
+   runs again from the worktree, and where it ran and what it showed go into `summary`, never into `command`), `publish`, and `rolled_back` when step 5 took the change back.
 8. **The section is the pull request's description** (ADR 0022): section template `report`, the blocks a reviewer
    reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). A requested report for a standalone
    task renders that description in Markdown.
