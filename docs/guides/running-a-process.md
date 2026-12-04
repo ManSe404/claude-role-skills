@@ -217,7 +217,7 @@ where else it stops and what you decide there. A step marked "when" runs only wh
 `new-solution`, the brief's framing) has what it names; the plan says which steps it dropped and why. The executors
 change files only on `run/<run-id>` in the run's worktree; after your merge yes the runner pushes that branch and
 opens the pull request, and merging stays yours. A template is a draft until its eval passes three runs out of three;
-ten are in the catalogue ([roadmap](../roadmap.md#the-process-templates)).
+all but `plan-epic` are in the catalogue ([roadmap](../roadmap.md#the-process-templates)).
 
 | Template | Ask it, for example | Steps | Where it stops for you | Ends in |
 |---|---|---|---|---|

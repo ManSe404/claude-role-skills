@@ -17,7 +17,7 @@
 name = "data-incident"
 family = "execution"
 level = "task"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-03 (ADR 0017)
 summary = "Take a failed load of a data platform from its run records to a checked rerun: trace the root cause with the workaround and two fixes, wait for the person's yes and the team's rerun, check the source's contract when the repository holds one, and check the held-back tables after the rerun. Changes nothing itself; ends in one report."
 inputs = ["run-records"]
 changes_code = false

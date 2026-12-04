@@ -153,13 +153,13 @@ Results are not kept in this file. Each check says where and how it is measured.
   each prompt ([guides/testing.md](../guides/testing.md#selection-check)).
 - **A process does what its template says.** A process enters the catalogue only after its eval on a fixture,
   passed in three runs out of three. Every template has its case (`plugins/workflows/evals/<template>-runs-the-plan`,
-  and `run-carries-out-the-plan` for the architecture assessment); ten have passed, `architecture-assessment` (2026-11-30), `bugfix`, `ship-change`, `incident-run`, `platform-month`, `dependency-upgrade`, `document-repo`, `cloud-fix`, `deliver-feature` and `new-solution`
-  (2026-12-02), so they are in the catalogue; the other four are drafts.
+  and `run-carries-out-the-plan` for the architecture assessment); thirteen have passed, so they
+  are in the catalogue, and `plan-epic` is still a draft.
 - **Records and reports keep their shape.** `record_check.py` refuses a record, a plan or a `run.json` that does not
   match the schema, `run_folder.py add` refuses to add one, and `report.py` refuses to render a run with one.
 - **The planner picks the right process.** The planner's rules are tested on English and Serbian tasks
   (`tests/test_process_check.py`), and the selection check holds cases whose expected skill is the planner; which
-  template a model picks by itself is measured once three templates are in the catalogue; ten are now, and no eval
+  template a model picks by itself is measured once three templates are in the catalogue; thirteen are now, and no eval
   measures that choice yet.
 
 Open:

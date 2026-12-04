@@ -19,7 +19,7 @@
 name = "plan-feature"
 family = "decision-and-plan"
 level = "feature"
-status = "draft"  # started by name until its eval passes three runs out of three (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-03 (ADR 0017)
 summary = "Plan one feature from a request or a feature-level work item: find what it touches, write its feature file with the contract and each criterion's test, cut it into tasks of one pull request each with their tickets and the work-item plan, and give each task a range of days. The person approves the scope after the spec and the plan of tasks after the estimate; only then does the plan reach the tracker, when the profile allows writing, and the feature file the run's own branch, whose pull request waits for the merge approval. Changes no code but the feature file; ends in one report."
 inputs = ["request", "work-item"]
 changes_code = true

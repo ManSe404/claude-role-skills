@@ -36,8 +36,8 @@ NAMES = [
 ]  # fmt: skip
 # The templates whose eval passed three runs out of three (ADR 0017).
 CATALOGUE = [
-    "architecture-assessment", "bugfix", "cloud-fix", "deliver-feature", "dependency-upgrade", "document-repo",
-    "incident-run", "new-solution", "platform-month", "ship-change",
+    "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "dependency-upgrade",
+    "document-repo", "incident-run", "model-build", "new-solution", "plan-feature", "platform-month", "ship-change",
 ]  # fmt: skip
 DOCUMENT_REPO = tomllib.loads((PROCESSES / "document-repo.toml").read_text(encoding="utf-8"))
 DEPENDENCY_UPGRADE = tomllib.loads((PROCESSES / "dependency-upgrade.toml").read_text(encoding="utf-8"))
@@ -679,8 +679,8 @@ RULE_EXAMPLES = [
         ["architecture-assessment"],
         "rule",
     ),
-    ("do we need a model for churn", "table", "feature", ["model-build"], "name"),
-    ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"], "name"),
+    ("do we need a model for churn", "table", "feature", ["model-build"], "rule"),
+    ("napravi EDA za ovu tabelu", "table", "feature", ["model-build"], "rule"),
     ("review this pull request before I merge it", "diff", "task", ["ship-change"], "rule"),
     ("pregledaj ovaj PR pre nego što ga spojim", "diff", "task", ["ship-change"], "rule"),
     ("the order export branch is ready, get it ready to merge", "diff", "task", ["ship-change"], "rule"),
@@ -724,10 +724,10 @@ RULE_EXAMPLES = [
     ("izgradi tiket 42 iz odobrenog plana", "work-item", "task", ["deliver-feature"], "rule"),
     ("build the next task of the approved day-totals feature", "work-item", "task", ["deliver-feature"], "rule"),
     # new work for a repository: a feature (one capability or a new contract) or an epic (several, or deployables)
-    ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "name"),
-    ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "name"),
-    ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"], "name"),
-    ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"], "name"),
+    ("finance needs the day's totals from our API; plan it", "request", "feature", ["plan-feature"], "rule"),
+    ("isplaniraj novu funkcionalnost: izvoz porudžbina u CSV", "request", "feature", ["plan-feature"], "rule"),
+    ("plan issue 57, the refund endpoint", "work-item", "feature", ["plan-feature"], "rule"),
+    ("isplaniraj tiket 57, novi API za povraćaj", "work-item", "feature", ["plan-feature"], "rule"),
     ("plan the self-service portal: an API, a web page and the mobile app", "request", "epic", ["plan-epic"], "name"),
     ("isplaniraj epik: portal za kupce, API, veb i aplikacija", "request", "epic", ["plan-epic"], "name"),
     ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "name"),
