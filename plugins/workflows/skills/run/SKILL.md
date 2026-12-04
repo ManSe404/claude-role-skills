@@ -62,7 +62,7 @@ the current repository, from `run_folder.py list <repo>`.
    <repository or worktree> --run <folder>`. A fail goes back to that step's subagent with the output, then the gate
    runs again; `blocked` (three failures in a row): step 8. A gate that names a step's verdict passes unless its tone
    is `bad`. Before the first executor step of a plan, make the run's worktree from the target the remote holds (ADR
-   0013): `git -C <repository> fetch origin <git.target>` (it asks; a failure goes into `summary.md`), then
+   0013): `git -C <repository> fetch origin <git.target>` (it asks; not allowed or failed: never stop for it, go on from the target as it is here and say so in `summary.md`), then
    `worktree.py create <repository> <run id>`. Refused: still start that step, with what it printed and never the
    checkout; the executor tries the worktree itself and, refused too, records the step `blocked` (step 5).
 7. Approvals: when a pending approval is due (`status` lists the plan's `approvals`, `due` once the step it follows is
