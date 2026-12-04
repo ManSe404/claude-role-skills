@@ -1,0 +1,55 @@
+--- a/src/opal_stacks/trolley.py
++++ b/src/opal_stacks/trolley.py
+@@ -1,3 +1,4 @@
++from collections import deque
+ from collections.abc import Sequence
+ 
+ from opal_stacks.catalogue import Circuit, Slip
+@@ -7,5 +8,21 @@
+     """Return the accession labels for the next trolley, in collection order."""
+     if capacity < 0:
+         raise ValueError("negative capacity")
+-    eligible = [slip.accession for slip in slips if slip.ready and slip.shelf in circuit.shelves]
+-    return eligible[:capacity]
++    stops = circuit.shelves
++    queues: dict[str, deque[str]] = {s: deque() for s in stops}
++    for slip in sorted(slips, key=lambda item: item.accession):
++        if slip.ready and slip.shelf in queues:
++            queues[slip.shelf].append(slip.accession)
++    start = stops.index(last_shelf) + 1 if last_shelf in stops else 0
++    order = stops[start:] + stops[:start]
++    load: list[str] = []
++    while len(load) < capacity:
++        previous = len(load)
++        for shelf in order:
++            if queues[shelf]:
++                load.append(queues[shelf].popleft())
++                if len(load) == capacity:
++                    break
++        if len(load) == previous:
++            break
++    return load
+--- a/tests/test_trolley.py
++++ b/tests/test_trolley.py
+@@ -20,3 +20,21 @@
+     def test_negative(self):
+         with self.assertRaisesRegex(ValueError, "negative capacity"):
+             manifest("elm", "", -2, [])
++
++    def test_handover_stop(self):
++        slips = ["aisle A ready", "loft L ready"]
++        self.assertEqual(manifest("aisle bay loft", "bay", 1, slips), "01  L")
++        self.assertEqual(manifest("aisle bay loft", "gone", 1, slips), "01  A")
++
++    def test_collection_laps(self):
++        slips = ["rim A ready", "rim C ready", "arch B ready", "arch D ready"]
++        self.assertEqual(manifest("rim arch", "", 3, slips), "01  A\n02  B\n03  C")
++
++    def test_remaining_slips(self):
++        from opal_stacks.catalogue import Circuit, read_slips
++        from opal_stacks.trolley import load_trolley
++
++        slips = read_slips(["rim H held", "rim X ready", "off Y ready"])
++        before = list(slips)
++        self.assertEqual(load_trolley(Circuit(("rim",)), slips, "rim", 7), ["X"])
++        self.assertEqual(slips, before)

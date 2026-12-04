@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -62,6 +62,8 @@ def claude_environment() -> Iterator[dict[str, str]]:
             yield dict(env, CLAUDE_CONFIG_DIR=str(local.parent))
         finally:
             try:
+                if not unlinked_file(local):
+                    raise ValueError("temporary credential missing or linked")
                 updated = oauth_entry(local.read_bytes())
                 if updated != oauth:
                     merged = dict(json.loads(original), claudeAiOauth=updated)
@@ -297,11 +299,18 @@ def run_cases(args: argparse.Namespace, cases: list[ce.Case], out: Path, env: di
         total_cost_usd=0.0,
         unreported_costs=0,
     )
+    return serial_cases(args, cases, out, run, lambda case, rep: trial(case, rep, run, judge, env, out))
+
+
+def serial_cases(
+    args: argparse.Namespace, cases: list[ce.Case], out: Path, run: Row, attempt: Callable[[ce.Case, int], Row]
+) -> int:
     try:
         (out / "run.json").touch(exist_ok=False)
     except FileExistsError:
         raise SystemExit(f"Output directory already has a run: {out}") from None
     ce.save(out / "run.json", run)
+    counts = run["summary"]
     print(out, flush=True)
     for case in cases:
         name = case.path.name
@@ -311,7 +320,7 @@ def run_cases(args: argparse.Namespace, cases: list[ce.Case], out: Path, env: di
             if stopped:
                 status = "not run"
             else:
-                row = trial(case, rep, run, judge, env, out)
+                row = attempt(case, rep)
                 status = row["status"]
                 count["passes"] += status == "pass"
                 count["incomplete"] += status == "incomplete"
@@ -329,7 +338,7 @@ def run_cases(args: argparse.Namespace, cases: list[ce.Case], out: Path, env: di
     print(f"{'Case':<{width}}  Passes  Runs  Not run")
     for name, count in counts.items():
         print(f"{name:<{width}}  {count['passes']:>6}  {count['runs']:>4}  {count['not_run']:>7}")
-    print(f"Reported native cost: ${run['total_cost_usd']:.4f} ({run['unreported_costs']} unreported)")
+    print(f"Reported cost: ${run['total_cost_usd']:.4f} ({run['unreported_costs']} unreported)")
     return int(any(count["passes"] != args.repeats for count in counts.values()))
 
 

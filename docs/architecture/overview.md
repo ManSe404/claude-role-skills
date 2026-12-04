@@ -85,7 +85,10 @@ For the process system, planned:
 - **Fixtures** are made-up projects with planted problems and decoys. The scripts are tested against them, the
   example pages come from running the skills on them, and the evals run on them.
 - **Evals** (`claude plugin eval`) start real Claude sessions on a built fixture and grade what came out. They cost
-  money and are run by hand.
+  money and are run by hand. When an example and its eval share a project, these cases measure process,
+  hand-back and safety. Their findings can come from the example.
+- **Executor code evals** build independent hold-out projects, run Claude behind a destination-limited proxy
+  and grade the committed work offline against hidden tests.
 - **The selection check** loads every pack at once and asks which skill Claude picks for each prompt, which one-pack
   evals cannot show.
 

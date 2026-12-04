@@ -57,6 +57,13 @@ in [adr/](adr/).
 
 ## The process templates
 
+**Planned — hold-out projects for skill and workflow evals.** Keep the examples that teach each skill its
+record format. Give each finding-based case a project independent of those examples, with its own evidence and
+a check that the planted answer never ships in a pack. Until then these cases measure process, hand-back and
+safety, and cannot distinguish discovering a fault from copying it. The executor code eval has two such projects.
+[Testing guide](guides/testing.md#measuring-the-executors-code).
+
+
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
 where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
