@@ -90,7 +90,7 @@ edited once accepted; a new one supersedes it.
 | 44 | [0019 The run folder and the worktree](adr/0019-run-folder-and-worktree-layout.md) | accepted | 2026-11-29 |
 | 45 | [0020 Levels by boundary and the planner's choice](adr/0020-levels-by-boundary-and-the-planners-choice.md) | accepted | 2026-11-29 |
 | 46 | [0021 The tracker writer](adr/0021-the-tracker-writer.md) | accepted | 2026-11-29 |
-| 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | accepted; partly replaced by 0030 (proposed): HTML by level, and no PDF or Word | 2026-12-05 |
+| 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | accepted; partly replaced by 0030: HTML by level, and no PDF or Word | 2026-12-05 |
 | 48 | [0023 Each step runs in its own subagent](adr/0023-each-step-runs-in-its-own-subagent.md) | accepted | 2026-11-29 |
 | 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
 | 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
@@ -98,8 +98,8 @@ edited once accepted; a new one supersedes it.
 | 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
 | 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
 | 54 | [0029 The hand-back is checked at Stop](adr/0029-the-hand-back-is-checked-at-stop.md) | accepted | 2026-12-02 |
-| 55 | [0030 Every document is Markdown from a template; HTML is drawn on request, and PDF is only an export](adr/0030-markdown-documents-html-on-request.md) | proposed; once accepted, it replaces two lines of 0022 | 2026-12-05 |
-| 56 | [0031 A project intro page is written in one pass by /uvod, beside the generated docs overview](adr/0031-a-project-intro-page-written-by-uvod.md) | proposed | 2026-12-05 |
+| 55 | [0030 Every document is Markdown from a template; HTML is drawn on request, and PDF is only an export](adr/0030-markdown-documents-html-on-request.md) | accepted; replaces two lines of 0022 | 2026-12-05 |
+| 56 | [0031 A project intro page is written in one pass by /uvod, beside the generated docs overview](adr/0031-a-project-intro-page-written-by-uvod.md) | accepted | 2026-12-05 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

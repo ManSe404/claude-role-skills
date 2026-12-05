@@ -82,10 +82,10 @@ them by path; the record schema `record/1`; the values of `--html`; the `report.
 
 ## Decisions
 
-- [ADR 0030](../../adr/0030-markdown-documents-html-on-request.md) (draft, proposed): every document is Markdown from
+- [ADR 0030](../../adr/0030-markdown-documents-html-on-request.md) (accepted): every document is Markdown from
   a template; run reports are Markdown with HTML on request; PDF is only an export. It replaces, in ADR 0022,
   "Markdown always; HTML by level" and "PDF and Word are not made".
-- [ADR 0031](../../adr/0031-a-project-intro-page-written-by-uvod.md) (draft, proposed): the project intro is written
+- [ADR 0031](../../adr/0031-a-project-intro-page-written-by-uvod.md) (accepted): the project intro is written
   in one pass by `/uvod`, in Serbian, private in the pages folder, beside `docs/index.html` and not instead of it;
   a record only as a document-repo step.
 - Chosen by Stefan at the scope approval on 2026-12-05, the options recommended in the draft, where they were open:
@@ -122,9 +122,9 @@ them by path; the record schema `record/1`; the values of `--html`; the `report.
 
 ## Status
 
-planned, 2026-12-05: Stefan approved the scope with the recommended options on 2026-12-05. Split into four features in
-the order of the Plan, each planned in a plan-feature run of its own once this plan is approved; ADR 0030 and ADR 0031
-are written with this file, before the first feature.
+planned, 2026-12-05: Stefan approved the scope with the recommended options and then the level, the four features in
+the order of the Plan, on 2026-12-05. Each feature waits for a plan-feature run of its own, markdown-reports first;
+ADR 0030 and ADR 0031, accepted, are written with this file, before the first feature.
 
 ## Open
 

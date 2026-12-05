@@ -1,11 +1,11 @@
 # 0030. Every document is Markdown from a template; HTML is drawn on request, and PDF is only an export
 
-Date: 2026-12-05, proposed in a plan-epic run from Stefan's request of the same day; Stefan decides.
+Date: 2026-12-05, decided by Stefan.
 
 ## Status
 
-Proposed. Once accepted, it replaces, in [0022](0022-one-runner-and-one-report-per-run.md), "Markdown always; HTML by
-level" and "PDF and Word are not made".
+Accepted. Replaces, in [0022](0022-one-runner-and-one-report-per-run.md), "Markdown always; HTML by level" and "PDF
+and Word are not made".
 
 ## Context
 

@@ -1,10 +1,10 @@
 # 0031. A project intro page is written in one pass by /uvod, beside the generated docs overview
 
-Date: 2026-12-05, proposed in a plan-epic run from Stefan's request of the same day; Stefan decides.
+Date: 2026-12-05, decided by Stefan.
 
 ## Status
 
-Proposed.
+Accepted
 
 ## Context
 
