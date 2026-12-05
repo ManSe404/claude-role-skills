@@ -30,6 +30,7 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 | 13a | [guides/onboarding.md](guides/onboarding.md) | the first hour on the repository, in order, for a person or an agent | current | 2026-11-30 |
 | 13b | [guides/running-a-process.md](guides/running-a-process.md) | how to plan, approve and carry out a process run in each of the three ways (the `run` skill, the workflow script, a Mission Control mission), when to use which, and what each of the fourteen templates asks and where it stops | current | 2026-11-30 |
 | 14 | [roadmap.md](roadmap.md) | the status of each pack, the process templates with their status, the phases of the process system, what is left for the owner, the open decisions | current | 2026-11-30 |
+| 14a | [product/features/project-intro-from-markdown.md](product/features/project-intro-from-markdown.md) | the planned epic: one intro page per project drawn from its Markdown documents by `/uvod`, seven more document templates with their checks, run reports in Markdown with HTML on request; its criteria, its four features and its decisions | planned | 2026-12-05 |
 | 15 | [architecture/overview.md](architecture/overview.md) | the context, goals and constraints, how it is checked, what is open, and where each part of the architecture is described | current | 2026-11-30 |
 | 15a | [diagrams/flow-process-run.md](diagrams/flow-process-run.md) | levels × families, and one run from the plan to the report | current | 2026-11-30 |
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-30 |
@@ -89,7 +90,7 @@ edited once accepted; a new one supersedes it.
 | 44 | [0019 The run folder and the worktree](adr/0019-run-folder-and-worktree-layout.md) | accepted | 2026-11-29 |
 | 45 | [0020 Levels by boundary and the planner's choice](adr/0020-levels-by-boundary-and-the-planners-choice.md) | accepted | 2026-11-29 |
 | 46 | [0021 The tracker writer](adr/0021-the-tracker-writer.md) | accepted | 2026-11-29 |
-| 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | accepted | 2026-11-29 |
+| 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | accepted; partly replaced by 0030 (proposed): HTML by level, and no PDF or Word | 2026-12-05 |
 | 48 | [0023 Each step runs in its own subagent](adr/0023-each-step-runs-in-its-own-subagent.md) | accepted | 2026-11-29 |
 | 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
 | 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
@@ -97,6 +98,8 @@ edited once accepted; a new one supersedes it.
 | 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
 | 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
 | 54 | [0029 The hand-back is checked at Stop](adr/0029-the-hand-back-is-checked-at-stop.md) | accepted | 2026-12-02 |
+| 55 | [0030 Every document is Markdown from a template; HTML is drawn on request, and PDF is only an export](adr/0030-markdown-documents-html-on-request.md) | proposed; once accepted, it replaces two lines of 0022 | 2026-12-05 |
+| 56 | [0031 A project intro page is written in one pass by /uvod, beside the generated docs overview](adr/0031-a-project-intro-page-written-by-uvod.md) | proposed | 2026-12-05 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.

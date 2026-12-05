@@ -11,6 +11,7 @@ holds one line per item and links to its file, so several people can plan at onc
 Each pack also had a plan written before it was built. Those plans have left the repository and stay readable at
 commit `b1f3804`, linked below.
 
+- **Planned, epic:** [A newcomer opens one intro page of a project, drawn from its Markdown documents](product/features/project-intro-from-markdown.md): run reports in Markdown with HTML on request, seven more document templates with their checks, `/uvod` writing a Serbian project intro, and document-repo ending with it, as four features in that order, decided in [ADR 0030](adr/0030-markdown-documents-html-on-request.md) and [ADR 0031](adr/0031-a-project-intro-page-written-by-uvod.md) (proposed); tracker: not written yet; open: the lines in the file's Open section.
 - The [generated documentation overview](adr/0028-one-generated-overview-page-of-the-docs.md) is in the personal service template (ManSe404/fastapi, its ADR 0008): every Makefile fetches the generator at a pinned commit, CI runs `make docs-check`, and a service made from the template keeps the page. ExpertGroup repositories: open.
 
 ## Goal
