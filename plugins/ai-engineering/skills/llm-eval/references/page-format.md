@@ -159,7 +159,7 @@ Each block may have a `title`.
 | `decision` | `factors`: [string], `options`: [{`label`, `status`: chosen, viable, eliminated; `eliminated_by`; `why`; `cells`: [{`rating`: pass, weak, fail; `text`}]}] |
 | `architecture` | `zones`, `components`, `links`, `flows`, `variants`, `reach`, see below |
 | `model` | `areas`, `tables`, `relations`, see below |
-| `nested` | `boxes`, `levels`, `links`, `flows`, `reach`, see below |
+| `nested` | `boxes`, `levels`, `links`, `flows`, `reach`, `layout`, see below |
 | `chart` | `kind`: bar, line, waterfall, heatmap; `categories` and `series`, or `items`, or `rows`, `columns` and `values`, see below |
 | `legend` | `items`: [{`label`, `tone`: ok, warn, bad, info (optional; none is a plain chip), `text`}], a legend of states |
 | `details` | `items`: [{`summary`, `text`, `items`: [[label, value]], `tone`}], each item opens on a click |
@@ -299,6 +299,10 @@ Boxes inside boxes: C4 levels, or a cloud subscription down to a subnet.
 - Write links between the most specific boxes. At a level where an end is hidden inside a closed
   box, the link moves out to that box, and links that end up joining the same two boxes become one.
 - A flow's `variants` are the levels it plays at; every step must be visible at those levels.
+- `"layout": "down"` is for a drawing inside a document's text, such as `docs/index.html`: rows from top to bottom that
+  fit the page's text column, links led around the boxes, and each link's whole label in a numbered list under the
+  drawing. Labels that all start with a step number ("1. asks") keep theirs. One view with everything open, so no
+  `levels`, `flows` or `reach`.
 - It behaves like `architecture`: click a box for its card, step a flow, switch the level, and
   `reach` works the same. `#variant=<level>`, `#component=<id>` and `#flow=<id>&step=1` open a state.
 

@@ -236,7 +236,7 @@ def mermaid(code: str) -> Block:
         boxes[key]["note"] = status
         if status in {"partial", "broken"}:
             boxes[key]["flag"] = "warn" if status == "partial" else "bad"
-    return {"type": "nested", "boxes": list(boxes.values()), "links": links}
+    return {"type": "nested", "layout": "down", "boxes": list(boxes.values()), "links": links}
 
 
 def diagrams(docs: Path) -> Iterator[Block]:
@@ -302,9 +302,11 @@ def page_model(repo: Path) -> Block:
 
     index = Path("README.md")
     readme = source(docs, docs / index)
-    title = heading(readme, repo.resolve().name)
+    name = heading((repo / "README.md").read_text(encoding="utf-8") if (repo / "README.md").is_file() else "", "")
+    name = name or repo.resolve().name  # the folder last: a run's worktree is called after the run
+    title = heading(readme, name)
     if title.casefold() in {"docs", "documentation", "dokumentacija"}:
-        title = repo.resolve().name
+        title = name
     numbered = [
         block
         for block in item_blocks(readme, index)

@@ -1088,6 +1088,9 @@
     "title": {
      "type": "string"
     },
+    "layout": {
+     "const": "down"
+    },
     "boxes": {
      "type": "array",
      "items": {

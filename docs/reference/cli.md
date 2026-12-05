@@ -36,7 +36,7 @@ One command per verb; CI calls the same targets ([guides/development.md](../guid
 
 | Command | Result |
 |---|---|
-| `docs_page.py REPO` | Writes `REPO/docs/index.html` and prints JSON with `path` and `changed`. Identical content keeps its modification time. |
+| `docs_page.py REPO` | Writes `REPO/docs/index.html` and prints JSON with `path` and `changed`. Identical content keeps its modification time. The page is named after the heading of `docs/README.md`, or of `README.md` when that one only says "Documentation". |
 | `docs_page.py REPO --check` | Prints JSON with `ok` and `reason`. A missing or stale page exits 1. |
 | `docs_page.py --hook` | Reads the Stop event's JSON from stdin, finds the Git root from `cwd`, and refreshes an existing marked page. Silent, exit 0. |
 

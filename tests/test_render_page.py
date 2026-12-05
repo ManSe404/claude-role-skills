@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -669,6 +670,113 @@ def test_without_levels_everything_is_open_in_one_view() -> None:
     html = render.render(with_blocks(block))
     assert '<button type="button" data-set-variant' not in html
     assert {"ctrl", "repo", "db"} <= set(re.findall(r'data-k="([^"]+)"', html))
+
+
+def down_block() -> dict[str, Any]:
+    """A chain, a fan, a link back over two rows and one into a box inside a box."""
+    boxes = [{"id": f"s{n}", "label": f"Service number {n}", "tech": "Python, queue worker and API"} for n in range(6)]
+    return {
+        "type": "nested",
+        "layout": "down",
+        "boxes": [
+            *boxes,
+            {"id": "zone", "label": "Zone"},
+            *({"id": f"in{n}", "label": f"Inner {n}", "parent": "zone", "kind": "store"} for n in range(4)),
+            {"id": "file", "label": ".configuration/marketplace-listing.json", "note": "planned", "flag": "warn"},
+        ],
+        "links": [
+            *({"from": f"s{n}", "to": f"s{n + 1}", "label": f"hands the whole batch over, step {n}"} for n in range(5)),
+            *({"from": "s0", "to": f"in{n}", "label": "reads"} for n in range(4)),
+            {"from": "s5", "to": "s0", "label": "reports back, HTTP"},
+            {"from": "in0", "to": "in3"},
+            {"from": "file", "to": "zone", "label": "lists <everything>"},
+            {"from": "s0", "to": "s1", "label": "asks again"},
+        ],
+    }
+
+
+def down_drawing(block: dict[str, Any]) -> tuple[str, dict[str, tuple[float, ...]], list[list[tuple[float, float]]]]:
+    html = render.render(with_blocks(block))
+    svg = svg_of(html.replace("arch-svg nested down", "arch-svg nested"), "_")
+    plates = re.findall(
+        r'data-k="([^"]+)"[^>]*><title>[^<]*</title><(?:rect|path) class="plate" data-x="([\d.]+)" '
+        r'data-y="([\d.]+)" data-w="([\d.]+)" data-h="([\d.]+)"',
+        svg,
+    )
+    routes = [
+        [(float(x), float(y)) for x, y in re.findall(r"([\d.]+),([\d.]+)", d)]
+        for d in re.findall(r'<path class="link[^"]*" d="([^"]+)"', svg)
+    ]
+    return html, {key: tuple(map(float, rest)) for key, *rest in plates}, routes
+
+
+def test_a_drawing_down_the_page_fits_the_text_and_leads_links_around_boxes() -> None:
+    block = down_block()
+    assert render.validate(with_blocks(block)) == []
+    html, rect, routes = down_drawing(block)
+    size = re.search(r'arch-svg nested down"[^>]*viewBox="0 0 (\d+) (\d+)"', html)
+    assert size and int(size[1]) <= render.DOWN_WIDTH and '<div class="arch-stage fit">' in html
+    assert len(rect) == len(block["boxes"])
+    for n in range(4):
+        x, y, w, h = rect[f"in{n}"]
+        px, py, pw, ph = rect["zone"]
+        assert px < x and py < y and x + w < px + pw and y + h < py + ph
+    closed = [r for key, r in rect.items() if key != "zone"]
+    for i, (ax, ay, aw, ah) in enumerate(closed):
+        assert all(ax + aw < bx or bx + bw < ax or ay + ah < by or by + bh < ay for bx, by, bw, bh in closed[i + 1 :])
+    assert len(routes) == len(block["links"]) - 1  # two links between the same boxes are one line
+    for route in routes:
+        for (x1, y1), (x2, y2) in pairwise(route):
+            for t in range(1, 20):
+                px, py = x1 + (x2 - x1) * t / 20, y1 + (y2 - y1) * t / 20
+                assert not any(x < px < x + w and y < py < y + h for x, y, w, h in closed)
+    assert html == render.render(with_blocks(down_block()))
+
+
+def test_a_drawing_down_the_page_keeps_every_word() -> None:
+    html, _, _ = down_drawing(down_block())
+    for text in (
+        "marketplace-listing.json",
+        "Python, queue worker and",
+        "SERVICE · PLANNED",
+        "lists &lt;everything&gt;",
+    ):
+        assert text in html
+    listed = re.findall(
+        r'<li><span class="n">(\d+)</span><span class="who">([^<]*)</span><span class="what">([^<]*)', html
+    )
+    assert [int(n) for n, _, _ in listed] == list(range(1, len(listed) + 1)) and len(listed) == 12
+    assert {what for _, who, what in listed if who == "Service number 0 → Service number 1"} == {
+        "hands the whole batch over, step 0",
+        "asks again",
+    }
+    badges = re.findall(r'class="link-label badge".*?<text[^>]*>([^<]*)</text>', html)
+    assert sorted(n for badge in badges for n in badge.split(", ")) == sorted(n for n, _, _ in listed)
+
+
+def steps_listed(html: str) -> list[tuple[str, str]]:
+    return re.findall(r'<li><span class="n">(\d+)</span>.*?class="what">([^<]*)', html)
+
+
+def test_numbered_steps_keep_their_numbers() -> None:
+    block = down_block()
+    block["links"] = [
+        {"from": "s0", "to": "s1", "label": "2. answers"},
+        {"from": "s1", "to": "s2", "label": "1. asks"},
+    ]
+    html, _, _ = down_drawing(block)
+    assert steps_listed(html) == [("1", "asks"), ("2", "answers")]
+    block["links"][1]["label"] = "asks"
+    html, _, _ = down_drawing(block)
+    assert steps_listed(html) == [("1", "2. answers"), ("2", "asks")]
+
+
+def test_a_drawing_down_the_page_has_one_view() -> None:
+    block = {**nested_block(), "layout": "down"}
+    errors = render.validate(with_blocks(block))
+    assert {e.split(": ")[0].rsplit(".", 1)[1] for e in errors} == {"levels", "flows"}
+    block = {**down_block(), "layout": "across"}
+    assert any(".layout: must be down" in e for e in render.validate(with_blocks(block)))
 
 
 def test_nested_references_are_checked() -> None:

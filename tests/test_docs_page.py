@@ -134,6 +134,14 @@ def test_mermaid_drawings_and_source_fallback_in_order(tmp_path: Path) -> None:
     assert GEN.mermaid(partial) == {"type": "code", "code": partial}
 
 
+def test_the_page_is_named_after_the_project_not_its_folder(tmp_path: Path) -> None:
+    put(tmp_path, "README.md", "# Documentation\n")
+    folder = tmp_path.resolve().name
+    assert GEN.page_model(tmp_path)["title"] == folder
+    (tmp_path / "README.md").write_text("# Loom\n\nA worktree is called after its run.\n", encoding="utf-8")
+    assert GEN.page_model(tmp_path)["title"] == "Loom"
+
+
 def test_cli_installed_copy_and_freshness(tmp_path: Path) -> None:
     put(tmp_path, "README.md", "# Loom\n\nSpinning thread.\n")
     page = tmp_path / "docs/index.html"
