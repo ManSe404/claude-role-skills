@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime
+import heapq
 import html
 import json
 import math
@@ -459,6 +460,12 @@ def _validate_nested(block: Json, path: str, errs: list[str]) -> None:
                 errs.append(f"{lpath}.{key}: unknown box id {link.get(key)!r}")
     if errs and any(e.startswith(path) for e in errs):
         return  # the rest needs a sound tree
+    if "layout" in block:
+        if block["layout"] != "down":
+            errs.append(f"{path}.layout: must be down, or left out")
+        for key in ("levels", "flows", "reach"):
+            if block.get(key):
+                errs.append(f"{path}.{key}: not with layout down, which draws one view with everything open")
     views = _nest_views(block)
     flow_ids: set[str] = set()
     for i, flow in enumerate(_list(block, "flows", path, errs, required=False)):
@@ -1733,9 +1740,9 @@ def _arch_card(comp: Json, block: Json, names: dict[str, str], every: list[str],
     return f'<article class="arch-card plate" data-k="{_esc(comp["id"])}">{"".join(body)}</article>'
 
 
-def _architecture(block: Json, draw: Any = None, cards_from: Json | None = None) -> str:
+def _architecture(block: Json, draw: Any = None, cards_from: Json | None = None, under: str | None = None) -> str:
     """`draw` replaces the diagram and `cards_from` the block the cards are written from: the nested block
-    shares everything else, because a level of it is a variant."""
+    shares everything else, because a level of it is a variant. `under` follows a drawing that fits the column."""
     draw = draw or _arch_svg
     every = _variant_ids(block)
     labels = {v["id"]: v["label"] for v in block.get("variants", [])} or {"_": ""}
@@ -1881,7 +1888,7 @@ def _architecture(block: Json, draw: Any = None, cards_from: Json | None = None)
     )
     return (
         f'<div class="arch" data-default="{_esc(every[0])}">{controls_html}'
-        f'<div class="arch-stage">{stage}</div>'
+        f'<div class="arch-stage{" fit" if under is not None else ""}">{stage}</div>{under or ""}'
         f'<div class="arch-caption" aria-live="polite"></div><div class="legend">{"".join(legend)}</div>'
         + (f'<div class="arch-vnotes">{notes}</div>' if notes else "")
         + f"{cards_html}{flows_html}{trust_html}{reach_html}</div>"
@@ -1902,6 +1909,14 @@ def _nest_views(block: Json) -> list[tuple[str, set[str]]]:
     if block.get("levels"):
         return [(level["id"], set(level["open"])) for level in block["levels"]]
     return [("_", {b["parent"] for b in block["boxes"] if b.get("parent")})]
+
+
+def _arrow_heads() -> str:
+    return "".join(
+        f'<marker id="arch-arrow-{kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
+        f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-{kind}"/></marker>'
+        for kind in ("base", "red", "in", "out", "hot")
+    )
 
 
 def _nest_visible(block: Json, opened: set[str]) -> set[str]:
@@ -1948,6 +1963,7 @@ def _nest_links(block: Json, visible: set[str]) -> list[Json]:
         names = list(dict.fromkeys(item["label"] for item in group if item.get("label")))
         if names:
             lifted["label"] = names[0] + (f" +{len(names) - 1}" if len(names) > 1 else "")
+            lifted["labels"] = names
         if any(item.get("trust") == "untrusted" for item in group):
             lifted["trust"] = "untrusted"
         flags = {item.get("flag") for item in group}
@@ -2146,12 +2162,7 @@ def _nest_svg(
         f'style="width:100%;max-width:{width:.0f}px;min-width:{min(width, max(width * 0.72, 720)):.0f}px" '
         'xmlns="http://www.w3.org/2000/svg"><defs>'
     ]
-    for kind in ("base", "red", "in", "out", "hot"):
-        parts.append(
-            f'<marker id="arch-arrow-{kind}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
-            f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-{kind}"/></marker>'
-        )
-    parts.append("</defs>")
+    parts.append(_arrow_heads() + "</defs>")
 
     def opening(key: str, comp: Json, extra: list[str]) -> str:
         kind = comp.get("kind", "service")
@@ -2258,6 +2269,363 @@ def _nest_svg(
     return "".join(parts)
 
 
+DOWN_STEP = 12  # boxes and links stand on one grid, so a link can be routed around every box
+DOWN_WIDTH = 1200  # the drawing fits the page's text column at its natural size
+DOWN_BOX = 240  # a closed box's width
+DOWN_GAP_X = 48  # between boxes of a row: room for links to pass
+DOWN_ROWS = 4  # more rows than this fold, where the width allows
+DOWN_GAP_Y = 72  # between rows, where the links turn
+DOWN_PAD = 24
+DOWN_HEAD = 48  # an open box's title
+DOWN_MARGIN = 48
+DOWN_BEND, DOWN_CROSS, DOWN_SHARE, DOWN_TITLE = 5, 4, 14, 8  # what a link pays on top of its length, in steps
+
+Rect = tuple[int, int, int, int]
+Point = tuple[int, int]
+DOWN_MOVES: tuple[Point, ...] = ((0, -1), (1, 0), (0, 1), (-1, 0))  # up, right, down, left
+
+
+def _down_lines(comp: Json) -> tuple[list[str], list[str]]:
+    """The label and the technology, wrapped. A long path breaks after a slash instead of losing its end."""
+    words = [re.sub(r"^(.{1,24}/)(?=[^/])", r"\1 ", w) if len(w) > 25 else w for w in comp["label"].split()]
+    return _wrap(" ".join(words), 25, 2), _wrap(comp["tech"], 29, 3) if comp.get("tech") else []
+
+
+def _down_snap(value: float, step: int = DOWN_STEP) -> int:
+    return math.ceil(value / step) * step
+
+
+def _down_layout(comps: dict[str, Json], links: list[Json]) -> tuple[dict[str, Rect], int, int]:
+    """Rows from top to bottom in the order of the links. A group that fits beside itself stays one row."""
+    children: dict[str | None, list[str]] = {}
+    for key, comp in comps.items():
+        children.setdefault(comp.get("parent"), []).append(key)
+    sizes: dict[str, tuple[int, int]] = {}
+    offsets: dict[str, Point] = {}
+
+    def inside(key: str, group: set[str]) -> str | None:
+        at: str | None = key
+        while at is not None and at not in group:
+            at = comps[at].get("parent")
+        return at
+
+    def taken(row: list[str]) -> int:
+        return sum(sizes[k][0] for k in row) + DOWN_GAP_X * (len(row) - 1)
+
+    def rows_of(kids: list[str], avail: int, top: bool) -> list[list[str]]:
+        group = set(kids)
+        pairs = dict.fromkeys((inside(link["from"], group), inside(link["to"], group)) for link in links)
+        edges = [{"from": a, "to": b} for a, b in pairs if a and b and a != b]
+        layer, back = _layers(kids, edges)
+        ranks: list[list[str]] = [[] for _ in range(max(layer.values()) + 1)]
+        for key in kids:
+            ranks[layer[key]].append(key)
+        _order(ranks, edges, back)
+        flat = [key for rank in ranks for key in rank]
+        if not top and taken(flat) <= avail:
+            return [flat]
+        while len(ranks) > DOWN_ROWS:  # a long chain folds: neighbours that fit beside each other share a row
+            wide = [taken([*a, *b]) for a, b in pairwise(ranks)]
+            k = min(range(len(wide)), key=wide.__getitem__)
+            if wide[k] > avail:
+                break
+            ranks[k : k + 2] = [[*ranks[k], *ranks[k + 1]]]
+        rows: list[list[str]] = []
+        for rank in ranks:
+            row: list[str] = []
+            for key in rank:
+                if row and taken([*row, key]) > avail:
+                    rows.append(row)
+                    row = []
+                row.append(key)
+            rows.append(row)
+        return rows
+
+    def place(kids: list[str], avail: int, top: bool = False) -> tuple[int, int]:
+        for key in kids:
+            measure(key, avail)
+        rows = rows_of(kids, avail, top)
+        widths = [taken(row) for row in rows]
+        y = 0
+        for row, wide in zip(rows, widths, strict=True):
+            x = (max(widths) - wide) // 2 // DOWN_STEP * DOWN_STEP
+            high = max(sizes[k][1] for k in row)
+            for key in row:
+                offsets[key] = (x, y + (high - sizes[key][1]) // 2 // DOWN_STEP * DOWN_STEP)
+                x += sizes[key][0] + DOWN_GAP_X
+            y += high + DOWN_GAP_Y
+        return max(widths), y - DOWN_GAP_Y
+
+    def measure(key: str, avail: int) -> None:
+        if kids := children.get(key):
+            w, h = place(kids, avail - 2 * DOWN_PAD)
+            sizes[key] = (w + 2 * DOWN_PAD, _down_snap(h + DOWN_HEAD + DOWN_PAD, 2 * DOWN_STEP))
+        else:
+            label, tech = _down_lines(comps[key])
+            # Twice the step, so the points of the hexagon fall on the grid.
+            sizes[key] = (DOWN_BOX, _down_snap(34 + 19 * len(label) + 16 * len(tech), 2 * DOWN_STEP))
+
+    pos: dict[str, Rect] = {}
+
+    def settle(kids: list[str], ox: int, oy: int) -> None:
+        for key in kids:
+            x, y = ox + offsets[key][0], oy + offsets[key][1]
+            pos[key] = (x, y, *sizes[key])
+            settle(children.get(key, []), x + DOWN_PAD, y + DOWN_HEAD)
+
+    roots = children[None]
+    total_w, total_h = place(roots, DOWN_WIDTH - 2 * DOWN_MARGIN, top=True)
+    settle(roots, DOWN_MARGIN, DOWN_MARGIN)
+    return pos, total_w + 2 * DOWN_MARGIN, total_h + 2 * DOWN_MARGIN
+
+
+def _down_ports(rect: Rect, frame: bool) -> list[tuple[Point, int]]:
+    """Where a link may touch a box, in grid points, with the way out of it. A hexagon's sides are its two points."""
+    left, top, w, h = (v // DOWN_STEP for v in rect)
+    right, bottom = left + w, top + h
+    tops = range(left + 2, right - 1)
+    sides = range(top + 1, bottom) if frame else [top + h // 2]
+    return [
+        *(((x, top), 0) for x in tops),
+        *(((x, bottom), 2) for x in tops),
+        *(((right, y), 1) for y in sides),
+        *(((left, y), 3) for y in sides),
+    ]
+
+
+class _DownRoutes:
+    """The shortest way between two boxes that passes through no closed box, with few bends and crossings."""
+
+    def __init__(self, pos: dict[str, Rect], frames: dict[str, int], width: int, height: int) -> None:
+        self.pos, self.frames = pos, frames
+        self.columns, self.rows = width // DOWN_STEP, height // DOWN_STEP
+        self.solid: set[Point] = set()
+        self.titles: set[Point] = set()
+        self.borders: set[tuple[Point, bool]] = set()  # a link may cross a frame's border, not run along it
+        for key, rect in pos.items():
+            left, top, w, h = (v // DOWN_STEP for v in rect)
+            if key in frames:
+                title_w = min(w, frames[key] // DOWN_STEP + 2)
+                self.titles |= {(x, y) for x in range(left, left + title_w) for y in range(top, top + 4)}
+                self.borders |= {((x, y), True) for x in (left, left + w) for y in range(top, top + h + 1)}
+                self.borders |= {((x, y), False) for y in (top, top + h) for x in range(left, left + w + 1)}
+            else:
+                self.solid |= {(x, y) for x in range(left, left + w + 1) for y in range(top, top + h + 1)}
+        self.used: dict[tuple[Point, bool], int] = {}  # (point, whether the link runs up and down there)
+        self.taken: dict[Point, int] = {}  # ports
+
+    def mark(self, path: list[Point], by: int) -> None:
+        for end in (path[0], path[-1]):
+            self.taken[end] = self.taken.get(end, 0) + by
+        for a, b in pairwise(path):
+            for point in (a, b):
+                key = (point, a[0] == b[0])
+                self.used[key] = self.used.get(key, 0) + by
+
+    def extra(self, point: Point, upright: bool) -> int:
+        shared, crossed = self.used.get((point, upright), 0), self.used.get((point, not upright), 0)
+        return (
+            (DOWN_SHARE if shared > 0 else 0)
+            + (DOWN_CROSS if crossed > 0 else 0)
+            + (DOWN_TITLE if point in self.titles or (point, upright) in self.borders else 0)
+        )
+
+    def ends(self, key: str) -> dict[tuple[Point, int], tuple[int, Point]]:
+        """(first point outside the box, way out) -> (what that port costs, the port)."""
+        rect = self.pos[key]
+        middle = (rect[0] + rect[2] / 2) / DOWN_STEP
+        found = {}
+        for port, way in _down_ports(rect, key in self.frames):
+            outside = (port[0] + DOWN_MOVES[way][0], port[1] + DOWN_MOVES[way][1])
+            if outside not in self.solid:
+                cost = int(abs(port[0] - middle) / 3) + 20 * self.taken.get(port, 0)
+                found[(outside, way)] = (cost + self.extra(outside, way % 2 == 0), port)
+        return found
+
+    def find(self, a: str, b: str) -> list[Point]:
+        """Dijkstra over (point, direction) with the distance still to go as its estimate. Ends on both borders."""
+        starts = self.ends(a)
+        near: dict[Point, list[tuple[int, int, Point]]] = {}
+        for (point, way), (cost, port) in self.ends(b).items():
+            near.setdefault(point, []).append(((way + 2) % 4, cost, port))
+        xs, ys = [p[0] for p in near], [p[1] for p in near]
+        left, right, top, bottom = min(xs), max(xs), min(ys), max(ys)
+
+        def ahead(p: Point) -> int:
+            return max(left - p[0], p[0] - right, 0) + max(top - p[1], p[1] - bottom, 0)
+
+        best = {state: cost for state, (cost, _) in starts.items()}
+        came: dict[tuple[Point, int], tuple[Point, int]] = {}
+        # (estimate, cost so far, point, direction, the port it ends in or () while it is on the way)
+        queue: list[tuple[int, int, Point, int, Point | tuple[()]]] = [
+            (cost + ahead(state[0]), cost, *state, ()) for state, cost in best.items()
+        ]
+        heapq.heapify(queue)
+        while queue:
+            _, cost, point, way, end = heapq.heappop(queue)
+            state = (point, way)
+            if end:
+                path = [end, point]
+                while state in came:
+                    state = came[state]
+                    path.append(state[0])
+                return [starts[state][1], *reversed(path)]
+            if cost > best[state]:
+                continue
+            for last, more, port in near.get(point, []):
+                if (last - way) % 4 != 2:
+                    total = cost + more + (DOWN_BEND if last != way else 0)
+                    heapq.heappush(queue, (total, total, point, way, port))
+            for turn in (way, (way + 1) % 4, (way + 3) % 4):
+                then = (point[0] + DOWN_MOVES[turn][0], point[1] + DOWN_MOVES[turn][1])
+                if then in self.solid or not (0 < then[0] < self.columns and 0 < then[1] < self.rows):
+                    continue
+                total = cost + 1 + (DOWN_BEND if turn != way else 0) + self.extra(then, turn % 2 == 0)
+                if total < best.get((then, turn), total + 1):
+                    best[(then, turn)], came[(then, turn)] = total, state
+                    heapq.heappush(queue, (total + ahead(then), total, then, turn, ()))
+        raise ValueError(f"no way from {a} to {b}")  # boxes never touch, so a way around always exists
+
+
+def _down_path(path: list[Point]) -> str:
+    """The route as an SVG path with rounded corners."""
+    at = [(x * DOWN_STEP, y * DOWN_STEP) for x, y in path]
+    corners = [b for a, b, c in zip(at, at[1:], at[2:], strict=False) if (a[0] == b[0]) != (b[0] == c[0])]
+    out, previous = [f"M{at[0][0]},{at[0][1]}"], at[0]
+    for k, (x, y) in enumerate(corners):
+        after = corners[k + 1] if k + 1 < len(corners) else at[-1]
+
+        def toward(p: Point, x: int = x, y: int = y) -> str:
+            return f"{x + 6 * ((p[0] > x) - (p[0] < x))},{y + 6 * ((p[1] > y) - (p[1] < y))}"
+
+        out.append(f"L{toward(previous)} Q{x},{y} {toward(after)}")
+        previous = (x, y)
+    return " ".join([*out, f"L{at[-1][0]},{at[-1][1]}"])
+
+
+def _down_numbers(links: list[Json]) -> list[list[tuple[str, str]]]:
+    """(number, label) per label of each link: the document's own step numbers when every label has one."""
+    named = [link.get("labels", []) for link in links]
+    own = [re.fullmatch(r"(\d+)[.)]\s+(.+)", text) for texts in named for text in texts]
+    if own and all(own) and len({m[1] for m in own if m}) == len(own):
+        found = iter([(m[1], m[2]) for m in own if m])
+    else:
+        found = iter([(str(n), text) for n, text in enumerate((t for texts in named for t in texts), 1)])
+    return [[next(found) for _ in texts] for texts in named]
+
+
+def _down_badges(paths: list[list[Point]], numbers: list[list[tuple[str, str]]]) -> list[Point | None]:
+    """A free point on each link for its number: as near the middle as it goes, away from the others."""
+    crowd: dict[Point, int] = {}
+    for path in paths:
+        for point in set(path):
+            crowd[point] = crowd.get(point, 0) + 1
+    placed: list[Point] = []
+    result: list[Point | None] = []
+    for path, named in zip(paths, numbers, strict=True):
+        if not named:
+            result.append(None)
+            continue
+        inner = path[1:-2] or path[1:-1] or path
+
+        def rank(k: int, path: list[Point] = inner) -> tuple[int, int, int]:
+            p = path[k]
+            close = sum(abs(p[0] - q[0]) < 3 and abs(p[1] - q[1]) < 2 for q in placed)
+            return close, crowd[p], abs(2 * k - len(path) + 1)
+
+        spot = inner[min(range(len(inner)), key=rank)]
+        placed.append(spot)
+        result.append(spot)
+    return result
+
+
+def _nest_down(block: Json) -> tuple[str, str]:
+    """The drawing with everything open, and the numbered list of what its links say."""
+    comps = {c["id"]: c for c in block["components"]}
+    links = block.get("links", [])
+    pos, width, height = _down_layout(comps, links)
+    frames = {key: 28 + 9 * len(comps[key]["label"]) for key in {c["parent"] for c in comps.values() if "parent" in c}}
+    routes = _DownRoutes(pos, frames, width, height)
+    paths: list[list[Point]] = [[] for _ in links]
+    order = sorted(range(len(links)), key=lambda k: len(routes.find(links[k]["from"], links[k]["to"])))
+    for again in (False, True):  # the second time round each link sees all the others
+        for k in order:
+            if again:
+                routes.mark(paths[k], -1)
+            paths[k] = routes.find(links[k]["from"], links[k]["to"])
+            routes.mark(paths[k], 1)
+    numbers = _down_numbers(links)
+    parts = [
+        '<svg class="arch-svg nested down" data-variant="_" role="img" '
+        f'aria-label="{_esc(block.get("title", "Architecture"))}" viewBox="0 0 {width} {height}" '
+        f'style="width:100%;max-width:{width}px;min-width:{min(width, 720)}px" '
+        f'xmlns="http://www.w3.org/2000/svg"><defs>{_arrow_heads()}</defs>'
+    ]
+    nest = {key: _down_depth(comps, key) for key in comps}
+    parts += [_down_box(comps[key], pos[key], True) for key in sorted(frames, key=lambda k: (nest[k], k))]
+    badges = []
+    for link, path, named, spot in zip(links, paths, numbers, _down_badges(paths, numbers), strict=True):
+        risk = " untrusted" if link.get("trust") == "untrusted" else ""
+        flag = f" f-{link['flag']}" if link.get("flag") else ""
+        attrs = f'data-a="{_esc(link["from"])}" data-b="{_esc(link["to"])}" data-v="_" data-path=""'
+        parts.append(f'<path class="link{risk}{flag}" d="{_down_path(path)}" {attrs}/>')
+        if spot:
+            text = ", ".join(n for n, _ in named)
+            half = 5 + 3.6 * len(text)
+            x, y = min(max(spot[0] * DOWN_STEP, half + 4), width - half - 4), spot[1] * DOWN_STEP
+            badges.append(
+                f'<g class="link-label badge" {attrs}><title>{_esc("; ".join(t for _, t in named))}</title>'
+                f'<rect x="{x - half:.1f}" y="{y - 9}" width="{2 * half:.1f}" height="18" rx="9"/>'
+                f'<text x="{x:.1f}" y="{y + 4}" text-anchor="middle">{text}</text></g>'
+            )
+    parts += [_down_box(comp, pos[key], False) for key, comp in comps.items() if key not in frames]
+    items = "".join(
+        f'<li><span class="n">{number}</span><span class="who">{_esc(comps[link["from"]]["label"])} → '
+        f'{_esc(comps[link["to"]]["label"])}</span><span class="what">{_esc(text)}</span></li>'
+        for number, text, link in sorted(
+            ((n, t, link) for link, named in zip(links, numbers, strict=True) for n, t in named),
+            key=lambda row: int(row[0]),
+        )
+    )
+    return "".join([*parts, *badges, "</svg>"]), f'<ol class="link-list">{items}</ol>' if items else ""
+
+
+def _down_depth(comps: dict[str, Json], key: str) -> int:
+    parent = comps[key].get("parent")
+    return 0 if parent is None else 1 + _down_depth(comps, parent)
+
+
+def _down_box(comp: Json, rect: Rect, frame: bool) -> str:
+    x, y, w, h = rect
+    kind = comp.get("kind", "service")
+    classes = ["comp", f"k-{kind}", *(["open-box"] if frame else []), *(["se"] if comp.get("side_effect") else [])]
+    if comp.get("flag"):
+        classes.append(f"f-{comp['flag']}")
+    caption = KINDS[kind] + (" · acts" if comp.get("side_effect") else "")
+    if comp.get("note") and len(comp["note"]) <= 10:  # a status word, such as planned
+        caption += f" · {comp['note']}"
+    label, tech = ([comp["label"]], []) if frame else _down_lines(comp)
+    plate = (
+        f'<rect class="plate" data-x="{x}" data-y="{y}" data-w="{w}" data-h="{h}" x="{x}" y="{y}" width="{w}" '
+        f'height="{h}" rx="12"/>'
+        if frame
+        else _hex_plate(x, y, w, h)
+    )
+    left, top = x + (14 if frame else 20), y + (18 if frame else (h - 34 - 19 * len(label) - 16 * len(tech)) / 2 + 22)
+    lines = [f'<text class="ck" x="{left}" y="{top:.1f}">{_esc(caption.upper())}</text>']
+    for n, text in enumerate(label):
+        lines.append(f'<text class="cl" x="{left}" y="{top + 19 * (n + 1):.1f}">{_esc(text)}</text>')
+    for n, text in enumerate(tech):
+        lines.append(f'<text class="ct" x="{left}" y="{top + 19 * len(label) + 16 * (n + 1):.1f}">{_esc(text)}</text>')
+    if comp.get("flag"):
+        lines.append(f'<circle class="flag" cx="{x + w - _hex_cut(h) - 5:.1f}" cy="{y + 14}" r="4.5"/>')
+    return (
+        f'<g class="{" ".join(classes)}" data-k="{_esc(comp["id"])}" data-label="{_esc(comp["label"])}" data-v="_" '
+        f'data-taint="" data-risk="" tabindex="0" role="button" aria-pressed="false"><title>{_esc(comp["label"])}'
+        f"</title>{plate}{''.join(lines)}</g>"
+    )
+
+
 def _nest_along(rect: tuple[float, float, float, float], side: str) -> float:
     """Where the other end sits along a side, so links leave a box without crossing each other."""
     x, y, w, h = rect
@@ -2266,6 +2634,9 @@ def _nest_along(rect: tuple[float, float, float, float], side: str) -> float:
 
 def _nested(block: Json) -> str:
     arch, cards = _nest_as_architecture(block)
+    if block.get("layout") == "down":
+        drawing, under = _nest_down(arch)
+        return _architecture(arch, draw=lambda *_: drawing, cards_from=cards, under=under)
     return _architecture(arch, draw=_nest_svg, cards_from=cards)
 
 
@@ -3520,6 +3891,7 @@ color:var(--accent-2)}
 .js .arch-vlabel,.js svg.arch-svg:not(.on){display:none}
 .arch-stage{width:min(1820px,calc(100vw - 48px));margin-left:calc(50% - min(910px,50vw - 24px));overflow-x:auto;
 border:1px solid var(--plate-border);border-radius:12px;background:var(--plate)}
+.arch-stage.fit{width:100%;margin-left:0}
 svg.arch-svg{display:block;height:auto;font-family:var(--mono)}
 svg.arch-svg.nested{margin:0 auto}
 .zone-bg{fill:rgba(242,182,50,.03);stroke:var(--line);stroke-width:1}
@@ -3551,6 +3923,15 @@ svg.arch-svg.nested{margin:0 auto}
 .link-label{font-size:11px;fill:var(--ink-2);paint-order:stroke;stroke:#1d160c;stroke-width:5px;stroke-linejoin:round;
 transition:opacity .18s}
 .link-label.untrusted{fill:var(--red)}
+.badge{font-size:11.5px;font-weight:700}.badge rect{fill:var(--ground);stroke:var(--accent);stroke-width:1.1}
+.badge text{fill:var(--accent-2);stroke:none}.badge.in rect{fill:var(--accent)}.badge.in text{fill:var(--ground)}
+.badge.out rect{fill:var(--down);stroke:var(--down)}.badge.out text{fill:var(--ground)}
+ol.link-list{list-style:none;margin-top:16px;columns:2 420px;column-gap:40px;font-size:14.5px;line-height:1.45}
+ol.link-list li{position:relative;padding:5px 0 5px 34px;break-inside:avoid}
+ol.link-list .n{position:absolute;left:0;top:7px;min-width:22px;text-align:center;border:1px solid var(--accent);
+border-radius:9px;font:700 11.5px/17px var(--mono);color:var(--accent-2)}
+ol.link-list .who{display:block;font:600 12px/1.5 var(--mono);color:var(--accent-2)}
+ol.link-list .what{color:var(--ink-2)}
 .arch .comp.gone{opacity:.07;pointer-events:none}.arch .link.gone,.arch .link-label.gone{display:none}
 .arch.focus .comp:not(.sel):not(.near):not(.hot):not(.gone){opacity:.3}
 .arch.focus .link:not(.in):not(.out):not(.hot):not(.done),
