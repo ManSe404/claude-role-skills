@@ -13,8 +13,8 @@ For data scientists. The skills decide before modelling whether a rule, a score 
 Every skill of the pack writes a step record, not a page ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
 what the table above lists is its section, with the problems in `findings`, the choices (the rung, the model, the
 call) in `decisions` and what is still open in `open`. In a process the skill adds its record to the run. Run alone, it
-hands back the record and `summary.md`. A requested report is Markdown at the feature level, the level of the
-decision this research feeds for a prediction one team acts on
+hands back the record and `summary.md`. A requested report is Markdown, with HTML on request. The research feeds a feature-level
+decision for a prediction one team acts on
 ([ADR 0011](../../adr/0011-two-axes-family-and-level.md), [ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md);
 [record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). The five are the steps of the
 `model-build` process template ([workflows.md](workflows.md#the-process-system)).

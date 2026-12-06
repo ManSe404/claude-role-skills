@@ -11,8 +11,7 @@
 # Level: task. A failed load is fixed by one pull request in one deployable, the loader or its SQL, with no new
 # contract (ADR 0020): the workaround reruns what exists. When the fix needs the source's contract changed (a new
 # contract, feature) or another team's system, a higher level matches, no template answers it, and the planner
-# proposes two (ADR 0020). At the task level the report is Markdown only, unless the person asks for the page
-# (ADR 0022).
+# proposes two (ADR 0020).
 
 name = "data-incident"
 family = "execution"

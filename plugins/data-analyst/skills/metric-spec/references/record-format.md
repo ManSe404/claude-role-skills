@@ -32,7 +32,8 @@ $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
   records/00-plan.json     the plan
   records/NN-<skill>.json  one record per step, numbered in the order the steps ran
   summary.md               the verdict and recommendation
-  report.md, report.html   the rendered report (on request for a skill run alone, HTML by level or request)
+  report.md                the rendered report (on request for a skill run alone)
+  report.html              optional page, rendered only on request
   gates.json               consecutive failures per gate command, kept by gates.py --run (three in a row: blocked)
   work-items.json          the work-item plan ticket-split wrote, the input of tracker.py, its state file beside it
 ```
@@ -194,14 +195,14 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] 
 ```
 
 It checks `run.json`, the plan and every record (exit 1 with the problems when one fails), then writes `report.md`
-always and `report.html` with `--html yes`, or with `auto` (the default) when the run's level is `architecture` or
-`epic`, both into the run folder. It prints `{"md", "html", "summary", "lang", "note"}`: the paths (`html` null when no
-page was written, `summary` null without one), the language and one line with a link to the report, for the person's
-notes. `--summary FILE` is the summary and the recommendation the model wrote, in plain paragraphs with the inline
+at every level. Offer the HTML page and use `report.py RUN_FOLDER --html yes` only when the person asks for it.
+Both `--html auto` (the default) and `--html no` write Markdown alone (ADR 0031). The JSON output gives the `md`,
+`html` and `summary` paths, the report language (`lang`) and a `note` with the report link. The `html` path is null
+unless a page was rendered. The `summary` path is null when the report has no summary. `--summary FILE` is the summary and the recommendation the model wrote, in plain paragraphs with the inline
 marks of `page-format.md`; `--summary -` reads it from standard input (`<<'END_OF_SUMMARY'`), which a subagent uses,
 because Claude Code refuses it the Write tool for a report file. Either way the script keeps the text as
-`RUN_FOLDER/summary.md`. Without it the report says the summary is not written yet. The same records give the same
-report, byte for byte.
+`RUN_FOLDER/summary.md`. A later render uses that saved summary by default. If none exists, the report says so.
+The same records and summary give the same report, byte for byte.
 
 The report is in the language of the profile in `run.json`, `language.reports` (`docs` follows `language.docs`), or of
 `--lang`; English when neither says. English and Serbian (Latin script) exist. Every word the report writes itself is
@@ -332,7 +333,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
 
    `<repo>` is the repository's name and `REPO` its folder; a skill that reads no repository (a brief) leaves
    `--git` out. Write saves the summary directly, so it is ready at hand-back or for a later report request.
-   A requested report is Markdown at every level, with HTML at architecture or epic level or with `--html yes`.
+   A requested report is Markdown at every level. Offer the HTML page and add `--html yes` only if requested.
    A skill that ended in a note (`page-format.md`) gives the Markdown path first when reporting.
    When a repository change needs approval (the diagrams of `arch-c4`, the first tests of `test-gap`, the ADR
    drafts of the deciding skills), a process step records the pending approval in `open`. A skill run alone

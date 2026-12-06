@@ -43,7 +43,7 @@ flowchart LR
   ext_claude_code -->|"picks by description, loads the body and hooks, runs scripts"| svc_skill
   svc_skill -->|"writes pages and notes, files"| st_pages
   svc_skill -->|"skills on records write their step record, JSON"| st_runs
-  svc_skill -->|"plan and run write the plan and the summary, JSON and Markdown"| st_runs
+  svc_skill -->|"plan and run write the plan, summary, Markdown report and any requested HTML"| st_runs
   ext_claude_code -->|"runs on Stop or on a prompt, python3"| svc_hooks
   svc_hooks -->|"workflows Stop reads status and checks the summary"| st_runs
   ext_claude_code -->|"runs in the background, one agent per step"| job_run_plan

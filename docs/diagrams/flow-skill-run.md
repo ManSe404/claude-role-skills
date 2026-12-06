@@ -42,7 +42,7 @@ sequenceDiagram
     CC->>RF: close FOLDER --status done
     opt person requested a report
       CC->>RP: FOLDER --summary FOLDER/summary.md
-      RP->>P: report.md, and report.html by level or request
+      RP->>P: report.md, plus report.html only on request
     end
     CC-->>U: verdict, first action, record and summary paths, and any requested report path
   else process step

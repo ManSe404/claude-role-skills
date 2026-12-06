@@ -85,14 +85,14 @@ the current repository, from `run_folder.py list <repo>`.
     approval waits. Otherwise, or if close refuses, leave the run open and report why.
 11. Report, with the summary on standard input and never a file tool (a subagent is refused one): `python3
     "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary - <<'END_OF_SUMMARY'`, the summary, `END_OF_SUMMARY`.
-    It keeps `summary.md` and writes `report.md` (and `report.html` at the architecture and epic level) in the
-    profile's `language.reports`; a record that fails its check stops it. A step needing a record is missing from the
-    report, so the summary names it. Then `worktree.py remove <repository> <run id>`; the branch stays (ADR 0019).
+    It keeps `summary.md` and writes `report.md` in the profile's `language.reports`. Only when the person asks for
+    the HTML page, use `report.py RUN_FOLDER --html yes`. A record that fails its check stops the report. Name any
+    missing records in the summary. Then `worktree.py remove <repository> <run id>`; the branch stays (ADR 0019).
 
 ## Output
 
-In the two to four sentences before the paste, give report paths and the note line, "Needs a record" with page paths,
-and steps not run and why. Paste the whole output of `run_folder.py reply <folder>` unchanged and end the message there.
+Before the paste, give the Markdown path and the note line. Offer the page or link it if requested. List “Needs a record”
+with page paths and skipped steps with reasons. Paste `run_folder.py reply <folder>` unchanged and end there.
 Give `report.py --summary` the same text. Use the saved status if reading fails. A push, pull request or merge with
 no record is “unverified”. No own page (ADR 0022).
 

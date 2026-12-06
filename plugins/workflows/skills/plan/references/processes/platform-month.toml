@@ -10,8 +10,7 @@
 # the whole platform, every table's checks and the whole bill, as the architecture assessment reads the whole system
 # (the planner's rule "the work reads the whole system"); and its cuts need the yes of several owners, the tables'
 # and the clusters', which is more than one team (ADR 0011). It is not an epic: an epic is several features of work
-# to plan, and the month plans none and changes nothing. A platform is also a whole whose report has a page beside
-# the Markdown (ADR 0022).
+# to plan, and the month plans none and changes nothing.
 
 name = "platform-month"
 family = "assessment"

@@ -77,7 +77,8 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
 - A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
-  the report is rendered from the records (ADRs 0010, 0012, 0014, 0022). The planner (`plan`) and the runner (`run`)
+  the report is rendered from the records as `report.md` (ADRs 0010, 0012, 0014, 0022, 0031).
+  Offer the HTML page and render it only on request with `report.py RUN_FOLDER --html yes`. The planner (`plan`) and the runner (`run`)
   write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A wrapper
   skill (a line `Wrapper skill:` after the job, as `take-over`) starts another skill and writes neither a page nor a
   record. A new block type or field goes into `render_page.py`, `page-format.md` and `page-schema.json`.

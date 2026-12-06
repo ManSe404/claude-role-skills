@@ -35,6 +35,9 @@ planner drafts the plan again; on a no, it cancels the run.
 Way 3 does not carry the steps out itself: it decides "done" once way 1 or way 2 has done the work, in this session, a
 later one or a session left running on its own.
 
+The runner hands back `report.md` at every level and offers an HTML page. Ask for the page then or later,
+or run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --html yes`. It uses the saved summary.
+
 ### Way 1: the run skill
 
 `/workflows:run <run folder>` (or the planner starts it after your yes). The runner starts each step in its own
@@ -62,6 +65,7 @@ and can answer at once. Its context stays small, because it reads only the recor
 progress. It does what the runner does, with the steps of a parallel group running at the same time. Its description
 tells Claude to start it only when you ask for it by name: a session that may not call the Workflow tool carries out
 the plan with the run skill instead, because a script it cannot start leaves it running the steps by hand.
+When you request the page up front, the workflow accepts `{"folder": "<run folder>", "html": "yes"}`.
 
 1. one agent reads where the run stands (`run_folder.py status`) and checks the plan against its template
    (`process_check.py check-plan`); for a plan with an executor step another makes the run's worktree
@@ -115,7 +119,7 @@ Ask the `run` skill to write it (in this repository, `python3 shared/mission_fro
 | a criterion per approval during the run | after the step it follows (the scope of `bugfix` or `data-incident`, the level of `plan-feature`, the merge): your yes is recorded in the plan (`check --approval POINT --after NN`); only `run_folder.py approve` with your yes passes it, so the mission is not done while the run waits for you |
 | a criterion per gate command | the gate's command (the profile's commands for a gate on them), run as it is on the commit |
 | a criterion per verdict gate | the step's verdict is not bad (`check --verdict NN`) |
-| a criterion for the report | `report.md` exists, and `report.html` at the architecture and epic level |
+| a criterion for the report | `report.md` exists and is nonempty at every level |
 | `protect` | repository paths you name with `--protect`; never the records, which live outside the repository |
 
 Then, once the run has ended and with Mission Control running on your machine (checks run only while it is up),
@@ -221,7 +225,7 @@ All fourteen templates are in the catalogue ([roadmap](../roadmap.md#the-process
 
 | Template | Ask it, for example | Steps | Where it stops for you | Ends in |
 |---|---|---|---|---|
-| `architecture-assessment` | "assess this repository before we take it over", "preuzimamo ovaj repo, proceni ga" | codebase-map, arch-c4, code-audit with dependency-audit, test-gap; data-review, cloud-review and ai-review when the repository has data, cloud or AI code; security-audit and threat-model when it takes outside input (a route, a queue, a job table, a drop folder, a schedule, a published port) | the plan only | a read-only report, HTML beside the Markdown |
+| `architecture-assessment` | "assess this repository before we take it over", "preuzimamo ovaj repo, proceni ga" | codebase-map, arch-c4, code-audit with dependency-audit, test-gap; data-review, cloud-review and ai-review when the repository has data, cloud or AI code; security-audit and threat-model when it takes outside input (a route, a queue, a job table, a drop folder, a schedule, a published port) | the plan only | a read-only Markdown report |
 | `platform-month` | "October has closed on the data platform: do the monthly review" | data-quality with data-cost, then data-product when a served table gained consumers | the plan only | a read-only report: what to stop, what to fix, who decides |
 | `model-build` | "do we need a model for churn", "napravi EDA za ovu tabelu" | ds-frame, ds-explore, then ds-dataset and ds-evaluate when there is a split or predictions, ds-experiment when there is an experiment | the plan only | a read-only report with the call: ship, do not ship or inconclusive |
 | `new-solution` | "here is the client brief for a claims platform" | solution-brief; ai-pattern, data-platform and arch-style for the areas the brief needs; ai-stack after ai-pattern (a "nothing to pick" record when no model is needed); cloud-design; solution-blueprint; arch-review with threat-model | after solution-brief: you confirm the framing and its areas | a report with the joined design, its conflicts and its ADR drafts, which reach the repository only on your yes |

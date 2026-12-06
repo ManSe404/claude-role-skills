@@ -28,8 +28,8 @@ records/00-plan.json, the person approved.
     the person, and no session can carry the steps past a point only the person passes (ADR 0017); one per distinct
     gate command (a gate on the profile's commands gives one per command of run.json's profile, make lint, make
     typecheck and make test by default, run as they are in Mission Control's export of the commit); one per gate on
-    a step's verdict (check --verdict: it passes unless the tone is bad); and one for the report, "report.md exists,
-    and report.html at the architecture and epic level" (ADR 0022). One mission holds the whole plan: a run that
+    a step's verdict (check --verdict: it passes unless the tone is bad); and one for a nonempty report.md at every
+    level (ADR 0031). One mission holds the whole plan: a run that
     stops at an approval stays one mission, whose approval criterion fails until the person's yes, rather than two
     missions with a frozen file each.
   The commands name this script, record_check.py and the run folder by their absolute paths on this machine, because
@@ -76,7 +76,6 @@ RUN_FILE = "run.json"
 RECORDS = "records"
 MISSION_FILE = "mission.toml"
 DEFAULT_GATES = ("make lint", "make typecheck", "make test")  # as gates.py, when the profile gives none
-HTML_LEVELS = ("architecture", "epic")  # report.py --html auto (ADR 0022)
 STEP_TIMEOUT = 120
 GATE_TIMEOUT = 900  # gates.py's default per command
 REPORT_TIMEOUT = 30
@@ -248,12 +247,11 @@ def criteria(folder: Path, run: Json, plan: Json, script: Path) -> list[dict[str
                 "timeout_seconds": GATE_TIMEOUT,
             }
         )
-    files = ["report.md", *(["report.html"] if run.get("level") in HTML_LEVELS else [])]
     out.append(
         {
             "id": "report",
-            "text": f"The run's report exists: {' and '.join(files)}",
-            "command": " && ".join(f"test -s {shlex.quote(str(folder / f))}" for f in files),
+            "text": "The run's report.md exists and is nonempty",
+            "command": f"test -s {shlex.quote(str(folder / 'report.md'))}",
             "timeout_seconds": REPORT_TIMEOUT,
         }
     )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the report of a run from its records: report.md always, report.html at the architecture and epic level.
+"""Render report.md from the run's records. Add report.html only with --html yes.
 
 Usage:
     python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
@@ -7,9 +7,8 @@ Usage:
 RUN_FOLDER is a run folder (ADR 0019): run.json, records/00-plan.json and records/NN-<skill>.json, and gates.json when
 the gates ran. Every file is checked with record_check.py beside this script, with render_page.py beside it too, so
 the blocks of every record's section have their cross-references checked here, at report time. Then one report model
-is built and drawn twice by render_page.py: as Markdown (report.md) and, with --html yes, or --html auto (the default)
-when the run's level is architecture or epic, as one self-contained HTML page (report.html), both in the run folder
-(ADRs 0014, 0022).
+is built and drawn by render_page.py as report.md and, only with --html yes, as a self-contained report.html.
+Both --html auto (the default) and --html no write Markdown alone at every level (ADR 0031).
 
 The sections come from report-templates.json beside this script: the base of the plan's family (assessment, decision
 and plan, execution, documentation), the sections of the run's level that fit the family, each naming the record
@@ -26,13 +25,14 @@ The model writes only the summary and the recommendation: --summary FILE is that
 --summary - reads it from standard input. This script keeps the text as summary.md in the run folder (unless FILE is
 that file already), before it checks the records, so a refused run keeps it for the next try: the runner hands the
 text over through a shell command and never needs a file tool, which Claude Code refuses to a subagent writing a report
-file. Without it the report says the summary is not written yet. Every number comes from a record, and the same
+file. Without --summary the report uses the saved summary.md, if present. Every number comes from a record, and the same
 records give the same report, byte for byte: nothing in it depends on the clock or on where the run folder lies.
 
 JSON on stdout: {"md": path, "html": path or null, "summary": path or null, "lang": the language, "note": one line
-with the link, for the person's notes}. Exit 1 with {"ok": false, "problems": [...]} when a file of the run fails its
-check; exit 2 when the folder is not a run folder or a file cannot be read. Writes only summary.md, report.md and
-report.html in the run folder. Standard library only.
+with the link, for the person's notes}. The HTML path is null unless --html yes was given.
+Exit 1 with {"ok": false, "problems": [...]} when a file of the run fails its check. Exit 2 when the folder is not a run
+folder or a file cannot be read. Writes summary.md, report.md and the requested HTML page in the run folder.
+Standard library only.
 
 Single source: shared/report.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -62,7 +62,6 @@ RECORDS = "records"
 GATES_FILE = "gates.json"
 MARKDOWN, HTML, SUMMARY = "report.md", "report.html", "summary.md"
 RECORD_FILE = re.compile(r"^(?P<step>\d{2})-(?P<skill>[a-z0-9]+(?:-[a-z0-9]+)*)\.json$")
-HTML_LEVELS = ("architecture", "epic")
 LANGUAGES = ("en", "sr")
 DEFAULT_LANGUAGE = "en"
 FOLLOW_DOCS = "docs"
@@ -1194,11 +1193,6 @@ def without_anchors(value: Json) -> Json:
     return value
 
 
-def wants_html(mode: str, level: str | None) -> bool:
-    """--html yes always, no never, auto (the default) at the architecture and epic level (ADR 0022)."""
-    return mode == "yes" or (mode == "auto" and level in HTML_LEVELS)
-
-
 def keep_summary(folder: Path, summary: str | None) -> Path | None:
     """The summary as FOLDER/summary.md, so the run folder holds the text its report was drawn with, however it came;
     left alone when it holds that text already (--summary FOLDER/summary.md). Nothing for an empty summary."""
@@ -1213,8 +1207,14 @@ def keep_summary(folder: Path, summary: str | None) -> Path | None:
 
 
 def render_run(folder: Path, html: str = "auto", summary: str | None = None, lang: str | None = None) -> dict[str, Any]:
-    """Keep the summary, check the run, build its report and write report.md (and report.html); what main prints."""
-    kept = keep_summary(folder, summary)
+    """Write report.md and any requested HTML page, returning their paths and the line for the person's notes."""
+    saved = folder / SUMMARY
+    kept: Path | None
+    if summary is None and saved.is_file():
+        summary = saved.read_text(encoding="utf-8")
+        kept = saved
+    else:
+        kept = keep_summary(folder, summary)
     renderer = _beside("render_page.py")
     tpl = templates()
     run = Run(folder, renderer)
@@ -1227,7 +1227,7 @@ def render_run(folder: Path, html: str = "auto", summary: str | None = None, lan
     words = report.w.renderer()
     markdown = folder / MARKDOWN
     _write(markdown, renderer.render_markdown(without_anchors(page), words=words))
-    page_path = folder / HTML if wants_html(html, run.level) else None
+    page_path = folder / HTML if html == "yes" else None
     if page_path is not None:
         _write(page_path, renderer.render(page, lang=chosen, words=words))
     w, data = report.w, run.data
@@ -1262,12 +1262,12 @@ def main(argv: list[str] | None = None) -> int:
         "--html",
         choices=("auto", "yes", "no"),
         default="auto",
-        help="the HTML page: auto (the default) at the architecture and epic level, yes always, no never",
+        help="yes adds report.html; auto (default) and no write only report.md at every level",
     )
     parser.add_argument(
         "--summary",
         metavar="FILE",
-        help="the summary and recommendation the model wrote; - reads it from standard input; kept as summary.md",
+        help="save the summary from FILE or standard input (-); defaults to the run's saved summary.md",
     )
     parser.add_argument(
         "--lang", choices=LANGUAGES, help="the report's language (default: the profile's language.reports, else en)"

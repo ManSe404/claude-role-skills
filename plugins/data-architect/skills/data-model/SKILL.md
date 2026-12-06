@@ -60,8 +60,8 @@ number and the records to read.
     the record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the
     verdict, what to do first, and the record and summary paths. Only if the person asks for a report, run
     `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
-    Link the main fact (`report.html#table=<id>`) in the HTML report. Ask whether to write the DDL into the
-    repository; on the person's own yes, write its text there unchanged.
+    Offer the HTML page. Only if requested, add `--html yes` and link the main fact (`report.html#table=<id>`).
+    Ask whether to write the DDL into the repository; on the person's own yes, write its text there unchanged.
 
 ## Output
 
