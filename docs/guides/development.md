@@ -59,8 +59,9 @@ python3 shared/report.py "$d/2026-11-29-1015-architecture-assessment" --html yes
 
 ## Changing a template of the repository standard
 
-`shared/templates/` holds one Markdown file per kind of document the standard fixes: `adr`, `item` (an epic or
-feature file), `task-ticket`, `postmortem` and `diagram-context`, `diagram-container`, `diagram-flow`. A skill that
+`shared/templates/` holds one Markdown file per notebook source and per other templated kind of document.
+A notebook template uses `{english|srpski}` outside headings and code fences for field names, enum values
+and table labels. A skill that
 names `doc_check.py` gets the checker and every template. The headings of a template are the sections of the
 document, in order; a heading may end in attributes in braces: `{sr: Kontekst}` for the Serbian heading,
 `{optional}` for a section a document may leave out, `{title}` for the free-text title. `{{...}}` is a placeholder

@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Writes the documents a step drafted into the run's worktree at their place in the layout, moves old ones with git mv, checks templates and links, commits, and leaves the pull request for the merge approval.
+description: Writes accepted drafts and document fates on the run branch, builds the project notebook, checks headers, headings and links, and commits.
 when_to_use: Use when drafted documents (docs-draft, postmortem, feature-spec, an ADR draft) are accepted and must be written on the run's branch. Drafting goes to docs-draft first.
 argument-hint: "[the records that hold the drafts, or a run folder and step]"
 hooks:
@@ -13,25 +13,24 @@ hooks:
 
 # Write docs
 
-The job: put the documents another step drafted and the person accepted into the repository, unchanged, at their
-places in the layout, old ones moved and every link working, committed on the run's branch with the checks passing;
-the pull request description is in its step record (ADRs 0013, 0017, 0022).
+The job: apply accepted documentation changes on the run branch, check them, commit them, and write
+the pull request description in the step record (ADRs 0013, 0017, 0022).
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
 `run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
-Input: the records that hold the drafts: `docs-draft` (its The draft blocks and, for a docs set, its Moves),
+Input: the records that hold the drafts: `docs-draft` (The draft and, for a docs set, the Document fate table),
 `postmortem` (The document), `feature-spec` (The item file) or `ticket-split` (The feature file, The epic file, with
-the Plan filled), `arch-c4` (the Mermaid diagrams) and the deciding skills' ADR drafts (`decisions[].adr`). Without a
+the Plan filled), `arch-c4` (the component and flow evidence) and the deciding skills' ADR drafts (`decisions[].adr`). Without a
 record, stop and propose `docs-draft`. In a process the runner also gives a run folder, a step number, the records to
 read and the worktree; the plan's approvals name what the person accepted.
 
 ## Steps
 
-1. The documents: every `code` block with a `where` that is a document (Markdown or a diagram file, never source
-   code) in the records you read, `code` its whole text. When two records hold the same `where`, the later step's
-   wins (ticket-split's item file, with its Plan, over feature-spec's). Moves come from docs-draft's Moves table.
-   Stop `blocked` when a document waits for a yes the plan or the ask does not give.
+1. Select the approved document `code` blocks by `where`. For a docs set skip arch-c4's Mermaid blocks:
+   `docs_page.py` generates the diagrams. When drafts share a path, use the last accepted version
+   (such as ticket-split's completed item file). Read the accepted Document fate rows from the scope decision.
+   An older Moves table authorizes only the moves the person accepted. Stop `blocked` for missing approval.
 2. The places: each `where` checked against [references/repo-layout.md](references/repo-layout.md) and kept as it
    is. A place outside the layout, or an accepted ADR already at that path (ADRs are never edited), is a finding and
    is not written; an ADR draft whose number is taken gets the next free number, its links with it.
@@ -46,16 +45,16 @@ read and the worktree; the plan's approvals name what the person accepted.
    RUN_FOLDER/run.json`, without `--run`. Exit 3 or 4: `blocked`, proposing what is missing as a separate pull
    request (ADR 0017); a gate that fails on the unchanged base: `blocked` with nothing changed. Then the links as
    they stand: `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_links.py" WORKTREE`, so a link broken before is not yours.
-6. The moves first: `git -C WORKTREE mv OLD NEW` for each, then `doc_links.py WORKTREE --moved OLD=NEW ...` lists
-   every link that still points at an old place, with the new relative link; fix each, changing nothing else.
-7. Write each document at WORKTREE/`where`, unchanged. When the run folder holds `work-items.json` and its state file
-   (`tracker.py apply` ran after the level approval) and the item file is among them, fill in its tracker links:
+6. Follow the accepted fate table in repo-layout.md. Apply each move with `git -C WORKTREE mv -- OLD NEW`.
+   Write approved new, replacement and merge drafts at WORKTREE/`where`. Verify merged content in every named
+   destination, then `git -C WORKTREE rm -- OLD` only for accepted merge and remove rows. Leave accepted ADRs intact.
+7. Fix inbound and moved documents' relative links. `doc_links.py WORKTREE --moved OLD=NEW` finds old targets.
+   If the accepted item file has a tracker state file from the level approval, fill in its tracker links:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" links RUN_FOLDER/work-items.json --repo WORKTREE` (no call).
-8. The doc gates: every file of a template, `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" FILE --template NAME`
-   (`adr`, `item`, `postmortem`, `diagram-context`, `diagram-container`, `diagram-flow`), then `doc_links.py WORKTREE
-   FILE ...` on every file written or fixed: a broken relative link or anchor, or a path of one machine, fails it. Fix only what a check names
-   (a link or a required heading) and say so in `decisions`; a fix that would change the meaning is `blocked`, back to the step that drafted it.
-   If WORKTREE/docs/index.html is marked as generated by docs_page.py, or a docs set has none and the person did not leave it out, write it with `python3 "${CLAUDE_SKILL_DIR}/scripts/docs_page.py" WORKTREE`.
+8. Run the doc gates in [references/doc-gates.md](references/doc-gates.md). Check templated drafts with
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" FILE --template NAME --lang LANG`.
+   For the docs set build the index and generated Mermaid with `python3 "${CLAUDE_SKILL_DIR}/scripts/docs_page.py" WORKTREE`,
+   then run `docs_page.py check WORKTREE` and `doc_links.py WORKTREE`. A notebook error fails the gate like a broken link.
 9. Commit in the profile's convention (`git.commit`; `conventional`: `docs: <what>`), the body naming the records it
    came from and the profile's `work_item_ref` for the item the ask or the plan names.
 10. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`, then the doc
@@ -63,8 +62,8 @@ read and the worktree; the plan's approvals name what the person accepted.
     `blocked` (three failures in a row, ADRs 0015, 0017) ends it: `git -C WORKTREE revert --no-commit BASE..HEAD`
     and one commit, `work.rolled_back` (`at`, `why`, that commit), status `blocked`, the gate's last lines in `open`.
 11. The work: `git -C WORKTREE rev-parse --short HEAD`, `git -C WORKTREE diff --name-status BASE..HEAD`, and every
-    check with its result: the links before, each doc_check, the links after, each gate round. The pull request,
-    written and not opened: the title (the commit's subject), the body (Documents, Moves, Checks, Work item) and two
+    check with its result, including notebook warnings. The pull request,
+    written and not opened: the title (the commit's subject), the body (Documents, Document fate, Checks, Work item) and two
     commands, `git push -u origin run/<run-id>` and `gh pr create --base <git.target> --head run/<run-id> --title
     "<title>" --body-file -`.
 12. Write the record (Output) as `RUN_FOLDER/records/NN-write-docs.json`, with the records you read in
@@ -85,8 +84,8 @@ One step record and no page of its own (ADRs 0012, 0022); its section is the pul
 
 Section template: `report`. `section` holds the pull request: `title` "Documents", an `intro` naming the branch, its
 base and the records the documents came from, `stats` (documents written, moved, links fixed, checks run, gate rounds)
-and titled `blocks` in this order: Documents (table: file, kind, from which record, template), Moves (table: from, to,
-links fixed; only when something moved), Checks (table: check, on the base, on the branch), Work item (text). The
+and titled `blocks` in this order: Documents (file, kind, source record, template), Document fate (applied moves,
+replacements, merges and removals with destinations), Checks (check, on the base, on the branch), Work item (text). The
 documents themselves stay in the records they came from. The rest goes in the record's own fields:
 
 - `work`: `branch`, `commit`, `files`, `tests` (step 11), `publish` and, when step 10 took it back, `rolled_back`;
@@ -108,7 +107,7 @@ Write it in the language of the request, Serbian in Latin script; the commit and
 
 ## Writes
 
-- documents, moves and commits on `run/<run-id>` in the run's worktree, nothing in the person's working copy; the
+- accepted documents, moves, removals, generated notebook and commits on `run/<run-id>` in the run's worktree; the
   record in the run folder (`gates.json` only through `gates.py`) and, run alone, its `summary.md` and any requested report
 
 ## Never
