@@ -1,0 +1,368 @@
+{
+  "files": {
+    "project": "README.md",
+    "vision": "product/vision.md",
+    "component": "architecture/components/*.md",
+    "runtime": "architecture/runtime.md",
+    "privacy": "architecture/personal-data.md",
+    "risks": "architecture/risks.md",
+    "small_decision": "adr/DEC-[0-9]*.md",
+    "decision": "adr/[0-9][0-9][0-9][0-9]-*.md",
+    "layout": "diagrams/layout.md"
+  },
+  "ids": {
+    "outcome": "OUT",
+    "problem": "PR",
+    "goal": "QG",
+    "constraint": "CON",
+    "question": "OQ",
+    "category": "PD",
+    "decision": "ADR",
+    "small_decision": "DEC"
+  },
+  "enums": {
+    "goal_status": {
+      "met": "ispunjeno",
+      "violated": "krši",
+      "not measured": "nije mereno"
+    },
+    "solution_status": {
+      "confirmed": "potvrđeno",
+      "testing": "u testu",
+      "planned": "planirano"
+    },
+    "problem_kind": {
+      "problem": "problem",
+      "opportunity": "prilika"
+    },
+    "component_status": {
+      "ok": "radi",
+      "partial": "delimično",
+      "down": "ne radi",
+      "risk": "rizik",
+      "unchecked": "nije provereno"
+    },
+    "component_kind": {
+      "user": "korisnik",
+      "service": "servis",
+      "store": "skladište",
+      "queue": "red",
+      "system": "spoljni sistem",
+      "ops": "operacije"
+    },
+    "evidence": {
+      "document": "dokument",
+      "code": "kod",
+      "live": "uživo"
+    },
+    "retention_status": {
+      "within": "u roku",
+      "violates": "krši",
+      "check": "proveriti"
+    },
+    "step_status": {
+      "ok": "radi",
+      "risk": "rizik",
+      "proposal": "predlog"
+    },
+    "disagreement_kind": {
+      "changes a decision": "menja odluku",
+      "lags the code": "kasni za kodom",
+      "lags a decision": "kasni za odlukom"
+    },
+    "decision_status": {
+      "draft": "nacrt",
+      "proposed": "predložen",
+      "accepted": "prihvaćen",
+      "superseded": "zamenjen",
+      "rejected": "odbačen"
+    },
+    "level": {
+      "program": "program",
+      "system": "sistem",
+      "component": "komponenta"
+    },
+    "grade": {
+      "y": "y",
+      "p": "p",
+      "n": "n"
+    }
+  },
+  "records": {
+    "project": {
+      "required": ["project", "prefix", "valid_as_of"],
+      "fields": {
+        "project": ["projekat", "text"],
+        "prefix": ["prefiks", "prefix"],
+        "valid_as_of": ["vazi", "date"],
+        "version": ["verzija", "scalar"],
+        "owner": ["vlasnik", "text"],
+        "sources": ["izvori", "texts"],
+        "not_checked": ["nije_provereno", "texts"]
+      }
+    },
+    "vision": {
+      "required": [],
+      "fields": {
+        "version": ["verzija", "scalar"],
+        "date": ["datum", "date"],
+        "outcome": ["ishod", "outcome"],
+        "problems": ["problemi", "*problem"],
+        "quality_goals": ["ciljevi_kvaliteta", "*goal"],
+        "constraints": ["ogranicenja", "*constraint"],
+        "non_goals": ["ne_ciljevi", "*text"],
+        "open_questions": ["otvorena_pitanja", "*question"],
+        "solutions": ["resenja", "*solution"]
+      }
+    },
+    "outcome": {
+      "required": ["id", "text"],
+      "fields": {
+        "id": ["id", "text"],
+        "text": ["tekst", "text"],
+        "metric": ["metrika", "text"],
+        "baseline": ["polazno", "scalar"],
+        "today": ["danas", "scalar"],
+        "target": ["cilj", "scalar"],
+        "unit": ["jedinica", "text"],
+        "due": ["rok", "text"]
+      }
+    },
+    "problem": {
+      "required": ["id", "kind", "text"],
+      "fields": {
+        "id": ["id", "text"],
+        "kind": ["vrsta", "problem_kind"],
+        "text": ["tekst", "text"],
+        "evidence": ["dokaz", "text"]
+      }
+    },
+    "goal": {
+      "required": ["id", "name", "status"],
+      "fields": {
+        "id": ["id", "text"],
+        "name": ["naziv", "text"],
+        "target": ["cilj", "scalar"],
+        "scenario": ["scenario", "text"],
+        "today": ["danas", "scalar"],
+        "status": ["stanje", "goal_status"]
+      }
+    },
+    "constraint": {
+      "required": ["id", "text"],
+      "fields": {
+        "id": ["id", "text"],
+        "text": ["tekst", "text"]
+      }
+    },
+    "question": {
+      "required": ["id", "text"],
+      "fields": {
+        "id": ["id", "text"],
+        "text": ["tekst", "text"],
+        "owner": ["ko", "text"],
+        "due": ["rok", "date"]
+      }
+    },
+    "solution": {
+      "required": ["problem", "name", "status"],
+      "fields": {
+        "problem": ["problem", "text"],
+        "name": ["naziv", "text"],
+        "status": ["stanje", "solution_status"],
+        "assumption": ["pretpostavka", "text"],
+        "components": ["komponente", "*text"],
+        "decisions": ["odluke", "*text"]
+      }
+    },
+    "component": {
+      "required": ["id", "name", "kind", "zone", "status"],
+      "fields": {
+        "id": ["id", "text"],
+        "name": ["naziv", "text"],
+        "description": ["opis", "text"],
+        "kind": ["vrsta", "component_kind"],
+        "zone": ["zona", "text"],
+        "status": ["stanje", "component_status"],
+        "evidence": ["dokaz", "evidence"],
+        "checked": ["provereno", "date"],
+        "repo": ["repo", "text"],
+        "goals": ["ciljevi", "*text"],
+        "decisions": ["odluke", "*text"],
+        "links": ["veze", "*link"],
+        "personal_data": ["licni_podaci", "*holding"],
+        "open": ["otvoreno", "*text"]
+      }
+    },
+    "link": {
+      "required": ["to", "what"],
+      "fields": {
+        "to": ["ka", "text"],
+        "what": ["sta", "text"],
+        "status": ["stanje", "component_status"]
+      }
+    },
+    "holding": {
+      "required": ["data", "retention", "status"],
+      "fields": {
+        "data": ["podatak", "text"],
+        "retention": ["rok", "scalar"],
+        "status": ["stanje", "retention_status"]
+      }
+    },
+    "runtime": {
+      "required": ["flows"],
+      "fields": {
+        "flows": ["tokovi", "*flow"]
+      }
+    },
+    "flow": {
+      "required": ["name", "steps"],
+      "fields": {
+        "name": ["naziv", "text"],
+        "total": ["zbir", "scalar"],
+        "steps": ["koraci", "*step"]
+      }
+    },
+    "step": {
+      "required": ["text", "components"],
+      "fields": {
+        "text": ["tekst", "text"],
+        "ref": ["ref", "texts"],
+        "status": ["stanje", "step_status"],
+        "components": ["komponente", "*text"]
+      }
+    },
+    "privacy": {
+      "required": ["data"],
+      "fields": {
+        "data": ["podaci", "*category"]
+      }
+    },
+    "category": {
+      "required": ["id", "name"],
+      "fields": {
+        "id": ["id", "text"],
+        "name": ["naziv", "text"],
+        "category": ["kategorija", "text"],
+        "purpose": ["svrha", "text"],
+        "subjects": ["lica", "texts"],
+        "recipients": ["primaoci", "texts"],
+        "retention_target": ["rok_cilj", "scalar"],
+        "protection": ["zastita", "texts"],
+        "source": ["izvor", "text"]
+      }
+    },
+    "risks": {
+      "required": ["disagreements"],
+      "fields": {
+        "disagreements": ["neslaganja", "*disagreement"]
+      }
+    },
+    "disagreement": {
+      "required": ["what", "a", "b", "kind", "action"],
+      "fields": {
+        "what": ["sta", "text"],
+        "a": ["a", "text"],
+        "b": ["b", "text"],
+        "kind": ["vrsta", "disagreement_kind"],
+        "action": ["akcija", "text"]
+      }
+    },
+    "decision": {
+      "required": ["id", "title", "status"],
+      "fields": {
+        "id": ["id", "text"],
+        "title": ["naslov", "text"],
+        "status": ["status", "decision_status"],
+        "date": ["date", "date"],
+        "due": ["rok", "date"],
+        "level": ["nivo", "level"],
+        "repo": ["repo", "text"],
+        "drivers": ["drajveri", "*text"],
+        "components": ["komponente", "*text"],
+        "implements": ["realizuje", "texts"],
+        "supersedes": ["zamenjuje", "texts"],
+        "decision_makers": ["decision-makers", "*text"],
+        "consulted": ["consulted", "*text"],
+        "informed": ["informed", "*text"],
+        "impact": ["uticaj", "impact"],
+        "options": ["opcije", "*option"]
+      }
+    },
+    "small_decision": {
+      "required": ["id", "title", "status"],
+      "fields": {
+        "id": ["id", "text"],
+        "title": ["naslov", "text"],
+        "status": ["status", "decision_status"],
+        "date": ["date", "date"],
+        "components": ["komponente", "*text"]
+      }
+    },
+    "impact": {
+      "required": [],
+      "fields": {
+        "removes": ["uklanja", "*remove"],
+        "adds": ["dodaje", "*add"],
+        "new_components": ["nove_komponente", "*new_component"]
+      }
+    },
+    "remove": {
+      "required": ["from", "to"],
+      "fields": {
+        "from": ["od", "text"],
+        "to": ["ka", "text"]
+      }
+    },
+    "add": {
+      "required": ["from", "to", "what"],
+      "fields": {
+        "from": ["od", "text"],
+        "to": ["ka", "text"],
+        "what": ["sta", "text"]
+      }
+    },
+    "new_component": {
+      "required": ["id", "name", "kind", "zone"],
+      "fields": {
+        "id": ["id", "text"],
+        "name": ["naziv", "text"],
+        "kind": ["vrsta", "component_kind"],
+        "zone": ["zona", "text"]
+      }
+    },
+    "option": {
+      "required": ["name", "scores"],
+      "fields": {
+        "name": ["naziv", "text"],
+        "scores": ["ocene", "@score"],
+        "verdict": ["ocena", "text"]
+      }
+    },
+    "layout": {
+      "required": [],
+      "fields": {
+        "zones": ["zone", "@position"],
+        "nodes": ["cvorovi", "@position"],
+        "links": ["veze", "@point"]
+      }
+    },
+    "point": {
+      "required": ["x", "y"],
+      "fields": {
+        "x": ["x", "int"],
+        "y": ["y", "int"]
+      }
+    },
+    "position": {
+      "required": ["x", "y"],
+      "fields": {
+        "x": ["x", "int"],
+        "y": ["y", "int"],
+        "w": ["w", "positive"],
+        "h": ["h", "positive"]
+      }
+    }
+  }
+}

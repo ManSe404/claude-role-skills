@@ -18,7 +18,7 @@ make install
 
 ```bash
 make docs        # regenerate docs/index.html from the documentation
-make lint        # ruff format/check, shared-file sync, skills reference and documentation overview checks
+make lint        # ruff format/check, shared-file sync, skills reference and project notebook checks
 make typecheck   # mypy, strict
 make test        # pytest
 claude plugin validate .

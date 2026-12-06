@@ -15,20 +15,19 @@ C4-as-code conventions. The kinds that have a template in `templates/` start fro
 README.md              what it is and who it is for, run in five minutes, link to docs/README.md
 CLAUDE.md / AGENTS.md  rules for agents working in the repository
 docs/
-  index.html           the generated overview in repositories that adopt it (ADR 0028)
+  index.html           the generated offline project notebook (ADRs 0028 and 0030)
   README.md            the index: reading order (numbered), each document with status and last checked date
   product/             WHY and WHAT: vision.md, users-and-problems.md, glossary.md,
                        features/README.md (the feature catalogue), features/<feature>.md
   roadmap.md           goals and phases with status, linking to product/features
   design/              product and UX design only: screens, flows, design system, mock-ups (visuals/);
                        never software architecture
-  architecture/        HOW it is built: overview.md (context, goals, constraints), building-blocks.md,
+  architecture/        HOW it is built: overview.md (context, goals, constraints), components/<id>.md,
                        runtime.md (the flows that matter), data.md, deployment.md, crosscutting.md
-                       (security, observability, errors), risks.md
+                       (security, observability, errors), personal-data.md, risks.md
   diagrams/            diagrams as code in Mermaid: context.md, container.md, flow-<flow>.md (conventions below)
-  adr/                 NNNN-short-title.md, Nygard (Status, Context, Decision, Consequences), immutable once
-                       accepted; a new ADR supersedes an old one
-  reference/           what exists, checkable against the code: codebase.md, services/<name>.md, api.md,
+  adr/                 NNNN-short-title.md with a MADR header, or DEC-n.md for a local decision; accepted ADRs stay immutable
+  reference/           what exists, checkable against the code: codebase.md, api.md,
                        configuration.md, data-model.md, cli.md; model-card.md and dataset.md where a model
                        is trained; ai.md where a language model is used
   guides/              how to: setup.md, development.md, testing.md, release.md, onboarding.md
@@ -53,6 +52,22 @@ docs/
 | Diagram | `docs/diagrams/context.md`, `container.md`, `flow-<flow>.md` (templates `diagram-*`) |
 | AI solution | `docs/reference/ai.md`: models and versions, prompts without their text, tools and permissions, agent limits, evals and thresholds, what data goes to which provider |
 | Docs set | the whole layout |
+
+## Project notebook
+
+The header of `docs/README.md` names the project, its id prefix and the date of the facts.
+`product/vision.md` holds the outcome, problems, goals and constraints. Each component has one file in
+`architecture/components/`, including its outgoing links and runbook. It takes the place of separate
+building-block and service descriptions. `architecture/runtime.md` defines flows, `architecture/personal-data.md`
+lists data categories (an empty list when none is kept), and `architecture/risks.md` records disagreements.
+ADRs can score options against the drivers and describe proposed changes to components and links. A
+`DEC-n.md` sentence records a decision local to one component.
+
+Build with `docs_page.py REPO` and validate with `docs_page.py check REPO`. The bilingual field table ships as
+`notebook-schema.json` beside the generator. Component files drive the context and container diagrams and one
+Mermaid file per flow. The generator owns files with its generated first line. A hand-authored file keeps its
+contents. Optional positions in `diagrams/layout.md` affect only the notebook drawing. Repositories can keep
+reading their existing vision, architecture, ADR text and diagrams while migrating.
 
 ## Rules
 

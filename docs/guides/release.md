@@ -22,7 +22,7 @@ one the person has, so a change merged without a version bump does not reach any
    stale.
 5. **Update the documents the change makes wrong:** the pack's page in [product/features/](../product/features/), the
    [feature catalogue](../product/features/README.md) when a skill or a status changes, and the
-   [roadmap](../roadmap.md) when an item is built. Run `make docs` after the edits so the overview carries the new version.
+   [roadmap](../roadmap.md) when an item is built. Run `make docs` after the edits so the notebook carries the new version.
 6. **Check.** `make check` and `claude plugin validate .` locally; CI runs `make lint`, `make typecheck` and
    `make test` on the pull request (the job `checks`), and on the public repository it is a required check.
 7. **Merge** with a squash once CI is green. `main` accepts no direct push.

@@ -10,7 +10,7 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 
 | # | Document | What it answers | Status | Last checked |
 |---|---|---|---|---|
-| 0 | [Documentation overview](index.html) | the reading order, features, architecture diagrams, decisions, code map, roadmap and guides on one generated page | current | 2026-12-01 |
+| 0 | [Project notebook](index.html) | why the project exists, its architecture, decisions and source documents | current | 2026-12-05 |
 | 1 | [product/vision.md](product/vision.md) | the problem the process system solves and how, why this way, for whom, what it is not, how we know it works | current | 2026-11-30 |
 | 1a | [product/glossary.md](product/glossary.md) | the words: family, level, process, step, record, run, gate, planner, report | current | 2026-11-30 |
 | 1b | [product/users-and-problems.md](product/users-and-problems.md) | who uses the skills and the process system, by role, and the problems that bring them | current | 2026-11-30 |
@@ -97,6 +97,8 @@ edited once accepted; a new one supersedes it.
 | 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
 | 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
 | 54 | [0029 The hand-back is checked at Stop](adr/0029-the-hand-back-is-checked-at-stop.md) | accepted | 2026-12-02 |
+| 55 | [0030 The project notebook](adr/0030-the-project-notebook.md) | accepted | 2026-12-05 |
+| 56 | [reference/notebook.md](reference/notebook.md) | the bilingual headers, ids, layout and checks | current | 2026-12-05 |
 
 Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
 repository; nothing else in those records changed.
