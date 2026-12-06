@@ -40,7 +40,8 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   `plugins/workflows/processes/`), of `mission_from_plan.py` (a run's approved plan as a Mission Control mission,
   and the checks its criteria run; marked by `scripts/mission_from_plan.py` and copied with the record files), and of
   `shared/cloud/`, one file per cloud provider, and `shared/templates/`, the templates
-  of the repository standard (ADR, epic or feature file, task ticket, postmortem, diagrams) that `doc_check.py` checks. Edit them
+  of the repository standard (notebook sources, legacy ADR, epic or feature file, task ticket, postmortem, diagrams).
+  `doc_check.py` checks their headings and `docs_page.py check` validates the assembled notebook. Edit templates
   there, then run `python3 tools/sync_shared.py`; a skill gets a copy when its SKILL.md names the file.
   Never edit the copies under a skill. A cloud provider is `shared/cloud/<provider>.md` and `.json`:
   nothing provider-specific goes in a SKILL.md or in the core of a script.

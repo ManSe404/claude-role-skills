@@ -10,7 +10,8 @@ Single source: shared/doc_check.py and shared/templates/; never edit a copy unde
 A template is Markdown. Its headings are the sections a document of that kind has, in order; a heading may carry
 attributes at its end in braces: `{sr: Kontekst}` gives the heading in another language, `{optional}` lets the
 document leave the section out, `{title}` marks the free-text title (the one level-1 heading). `{{...}}` is a
-placeholder and `<!-- guide: ... -->` is guidance; neither may remain in a finished document.
+placeholder and `<!-- guide: ... -->` is guidance; neither may remain in a finished document. In template text
+outside fences, `{english|srpski}` selects a field name, enum value or table label for the skeleton.
 
 What the check reports:
 - problems (exit 1): a missing heading, headings out of order, a second title, a placeholder or a guide comment
@@ -40,6 +41,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 ATTRS = re.compile(r"\s+\{((?:title|optional|[a-z]{2}:\s*[^{};]+)(?:;\s*(?:title|optional|[a-z]{2}:\s*[^{};]+))*)\}$")
 FENCE = re.compile(r"^\s*(```|~~~)\s*([\w-]*)")
 PLACEHOLDER = re.compile(r"\{\{[^{}]*\}\}")
+BILINGUAL = re.compile(r"(?<!\{)\{([^{}|]+)\|([^{}|]+)\}(?!\})")
 GUIDE = re.compile(r"<!--\s*guide:")
 C4 = re.compile(r"^\s*C4(Context|Container|Component|Dynamic|Deployment)\b")
 ARROW = re.compile(r"<?(?:-{2,}|={2,}|-\.+-?)(?:>|x|o)?")
@@ -138,13 +140,15 @@ def load_template(name: str, folder: Path) -> tuple[str, list[Heading]]:
 
 
 def skeleton(text: str, lang: str) -> str:
-    """The template with every heading in one language and its attributes removed."""
+    """Print the template's headings and bilingual text in the selected language."""
     out: list[str] = []
     for _, line, fence in outside_fences(text.splitlines()):
         parsed = parse_heading_line(line) if fence is None else None
         if parsed:
             level, en, others, _, _ = parsed
             out.append(f"{'#' * level} {others.get(lang, en)}")
+        elif fence is None:
+            out.append(BILINGUAL.sub(r"\2" if lang == "sr" else r"\1", line))
         else:
             out.append(line)
     return "\n".join(out) + "\n"
@@ -157,8 +161,11 @@ def normalise(text: str) -> str:
 
 
 def document_headings(lines: list[tuple[int, str, str | None]]) -> list[tuple[int, int, str]]:
-    """(line number, level, text) for every heading outside a fence."""
+    """(line number, level, text) outside fences and the opening YAML header."""
     result = []
+    if lines and lines[0][1] == "---":
+        end = next((n for n, line, _ in lines[1:] if line == "---"), 0)
+        lines = lines[end:]
     for number, line, fence in lines:
         if fence is None:
             match = HEADING.match(line)
@@ -305,8 +312,11 @@ def check(path: Path, name: str, lang: str | None, folder: Path) -> dict[str, An
     lines = outside_fences(path.read_text(encoding="utf-8").splitlines())
     found = document_headings(lines)
 
-    def score(candidate: str) -> tuple[int, bool]:
-        return match_headings(found, expected, candidate, None), candidate == "en"
+    def score(candidate: str) -> tuple[int, bool, bool]:
+        # A one-sentence DEC has only its free title. A translated skeleton title can break the tie.
+        titles = {normalise(h.texts.get(candidate, h.texts["en"])) for h in expected if h.title}
+        title_matches = any(level == 1 and normalise(text) in titles for _, level, text in found)
+        return match_headings(found, expected, candidate, None), title_matches, candidate == "en"
 
     chosen = lang or max(LANGS, key=score)
     report = Report()
@@ -331,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--template", help="the template the document follows")
     parser.add_argument("--skeleton", metavar="NAME", help="print the template NAME as a skeleton to fill")
     parser.add_argument("--list", action="store_true", help="list the templates and their headings")
-    parser.add_argument("--lang", choices=LANGS, help="heading language (default: detected; en for --skeleton)")
+    parser.add_argument("--lang", choices=LANGS, help="document language (default: detected; en for --skeleton)")
     parser.add_argument("--templates", type=Path, help="a templates folder other than the one beside the script")
     args = parser.parse_args(argv)
     try:

@@ -94,7 +94,7 @@ doc_check.py --list
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--template TEMPLATE` | | the template the document follows: `adr`, `item`, `task-ticket`, `postmortem`, `diagram-context`, `diagram-container`, `diagram-flow` |
+| `--template TEMPLATE` | | the template name from `--list`, including the [notebook templates](notebook.md#who-writes-the-notebook) |
 | `--skeleton NAME` | | print the template as a skeleton to fill |
 | `--list` | | the templates and their headings, as JSON |
 | `--lang {en,sr}` | detected; `en` for `--skeleton` | the language of the headings |

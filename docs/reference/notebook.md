@@ -20,13 +20,28 @@ written with its parent: `SVK-ADR-0004/D1`.
 | decision | `ADR`, `DEC` | `adr/` |
 | component | its file name | `architecture/components/<id>.md` |
 
+## Who writes the notebook
+
+In `document-repo`, `codebase-map` supplies entry points, execution environments and traced requests.
+`arch-c4` supplies component boxes, outgoing links and flows. `docs-draft` uses both records and the repository
+to fill the `project`, `vision`, `component`, `runtime`, `personal-data`, `risks`, `madr` and `dec` skeletons
+in the profile's `language.docs`. Code evidence carries the commit date. Unknown targets and policy become
+open questions with an owner. Accepted ADRs keep their original text.
+
+The drafter checks headings with `doc_check.py` and runs `docs_page.py check` against a scratch copy containing
+the existing docs and the proposed changes. Scope approval covers the drafts, warnings, generated files and
+a table of every existing Markdown file with its fate, destination and reason. Building-block and service
+descriptions merge into component files. After approval, `write-docs` applies the accepted rows, fixes links
+and builds the index and Mermaid from the headers. It runs the notebook and link checks before committing.
+[Document fate at scope approval](../../shared/repo-layout.md#document-fate-at-scope-approval)
+
 ## The files
 
 | File | Header fields, English / Serbian | Sections below the header |
 |---|---|---|
 | `docs/README.md` | `project`/`projekat`, `prefix`/`prefiks`, `valid_as_of`/`vazi`, `version`/`verzija`, `owner`/`vlasnik`, `sources`/`izvori`, `not_checked`/`nije_provereno` | the reading order (a numbered table) |
 | `docs/product/vision.md` | `version`, `date`, `outcome`, `problems`, `quality_goals`, `constraints`, `non_goals`, `open_questions`, `solutions` / `verzija`, `datum`, `ishod`, `problemi`, `ciljevi_kvaliteta`, `ogranicenja`, `ne_ciljevi`, `otvorena_pitanja`, `resenja` | Context / Kontekst, Stakeholders / Zainteresovane strane |
-| `docs/architecture/components/<id>.md` | `id`, `name`/`naziv`, `description`/`opis`, `kind`/`vrsta`, `zone`/`zona`, `status`/`stanje`, `evidence`/`dokaz`, `checked`/`provereno`, `repo`, `goals`/`ciljevi`, `decisions`/`odluke`, `links`/`veze`, `personal_data`/`licni_podaci`, `open`/`otvoreno` | What it does / Šta radi, Where it runs / Gde radi, Workflow, Code / Kod, Runbook |
+| `docs/architecture/components/<id>.md` | `id`, `name`/`naziv`, `description`/`opis`, `kind`/`vrsta`, `zone`/`zona`, `status`/`stanje`, `evidence`/`dokaz`, `checked`/`provereno`, `repo`, `goals`/`ciljevi`, `decisions`/`odluke`, `links`/`veze`, `personal_data`/`licni_podaci`, `open`/`otvoreno` | What it does / Šta radi, Where it runs / Gde radi, Workflow / Tok rada, Code / Kod, Runbook / Operativno uputstvo |
 | `docs/architecture/runtime.md` | `flows`/`tokovi` | a note |
 | `docs/architecture/personal-data.md` | `data`/`podaci` (an empty list when none is kept) | a note; one line saying none is kept |
 | `docs/architecture/risks.md` | `disagreements`/`neslaganja` | the risks |

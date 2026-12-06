@@ -45,11 +45,11 @@ docs/
 | Feature catalogue | `docs/product/features/README.md` |
 | Onboarding | `docs/guides/onboarding.md` |
 | Architecture document | `docs/architecture/overview.md`, its diagrams in `docs/diagrams/` |
-| ADR | `docs/adr/NNNN-short-title.md` (template `adr`) |
+| Notebook decision | `docs/adr/NNNN-short-title.md` (template `madr`) or `docs/adr/DEC-n.md` (`dec`); `adr` remains available for a legacy document |
 | Epic or feature (planned work) | `docs/product/features/<item>.md` (template `item`), one line in `docs/roadmap.md` |
 | Task | the tracker and its pull request, never a file (template `task-ticket` for the ticket text) |
 | Postmortem | `docs/operations/postmortems/YYYY-MM-DD-<title>.md` (template `postmortem`) |
-| Diagram | `docs/diagrams/context.md`, `container.md`, `flow-<flow>.md` (templates `diagram-*`) |
+| Notebook diagram | `docs/diagrams/context.md`, `container.md`, `flow-<flow>.md` generated from components and flows |
 | AI solution | `docs/reference/ai.md`: models and versions, prompts without their text, tools and permissions, agent limits, evals and thresholds, what data goes to which provider |
 | Docs set | the whole layout |
 
@@ -69,19 +69,41 @@ Mermaid file per flow. The generator owns files with its generated first line. A
 contents. Optional positions in `diagrams/layout.md` affect only the notebook drawing. Repositories can keep
 reading their existing vision, architecture, ADR text and diagrams while migrating.
 
+### Document fate at scope approval
+
+For a whole docs set, inventory every existing Markdown file below `docs/` recursively, including the index,
+accepted ADRs, hand-drawn diagrams and marked generated files. The draft record's **Document fate** table
+has one row per existing path. Use repository-relative paths and name the reason for each action.
+
+| Path | Fate | Destination | Reason |
+|---|---|---|---|
+| existing path | keep | same path | what stays here (mark generated files that will be refreshed) |
+| existing path | move | new path | why the same document belongs there |
+| existing path | replace | draft at the same path | which contents are superseded and why |
+| existing path | merge | named draft path(s) | what each destination carries forward before the source is removed |
+| existing path | remove | — | why the file can go, including an obsolete generated flow |
+
+Merge `docs/architecture/building-blocks.md` and `docs/reference/services/*.md` into the corresponding
+component drafts. Preserve distinct responsibilities, operations, entry points and links in those destinations.
+Accepted ADRs, with or without headers, always get **keep**. Choose destinations that preserve links from them.
+If a hand-drawn diagram occupies a generator path, propose its move or removal explicitly. A kept hand drawing
+stays there. New files appear in the draft blocks. Name the generated index and diagram paths at scope approval,
+including any hand-authored index that the build would replace.
+
+The scope decision identifies the accepted drafts and rows. A declined or unreviewed row keeps its source.
+A merge needs approval for its source and every destination draft. If an exclusion breaks a reference or would
+let generation remove an unapproved file, return the changed proposal for review.
+
 ## Rules
 
 - No numbers in folder or file names: links, ADR registers and tools point at these paths, and renumbering
   breaks them. Reading order is the numbered list in `docs/README.md`.
 - The same base set everywhere: every folder and file of the layout exists, and one that does not apply holds one
   line saying so and why. Nothing outside the layout lives under `docs/`. A script or small tool without a `docs/`
-  folder keeps a README alone. `product/vision.md` is filled only in a larger project (a product, a service, a
-  library others build on, client work); elsewhere it holds the not-applicable line.
-- In a larger project, `product/vision.md` is the introduction, first in the reading order, and the README's first
-  paragraph links to it. Its sections, in order: the problem or opportunity (what is wrong or missing, for
-  whom, how we know), how we solve it, why this way (the options that lost, linking to `adr/`), for whom, what
-  it is not, how we know it works (the measure; its current value stays out of the repository). Unknowns are
-  marked as open.
+  folder keeps a README alone. In a notebook the vision header carries the known facts, even in a small project.
+- `product/vision.md` introduces the project first in the reading order. Its header links the outcome, problems,
+  quality goals, constraints, non-goals, questions and solutions. Context and Stakeholders explain the evidence
+  and who is affected. The root README links to the introduction.
 - Every repository with a `docs/` folder has a feature catalogue, `product/features/README.md`, linked from
   `README.md` and `docs/README.md`: one line on what it covers, a table *Feature | What you can do | Status |
   Where in code | Doc*, then a short paragraph per group. Status is shipped, partial (with the limit named),

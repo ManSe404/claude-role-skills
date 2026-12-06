@@ -34,10 +34,22 @@ def fill(text: str) -> str:
     return re.sub(r"\{\{([^{}]*)\}\}", lambda m: re.sub(r"\W+", "_", m.group(1)).strip("_").lower() or "x", text)
 
 
-NAMES = ["adr", "diagram-container", "diagram-context", "diagram-flow", "item", "postmortem", "task-ticket"]
+NOTEBOOK = {
+    "project": "README.md",
+    "vision": "product/vision.md",
+    "component": "architecture/components/desk.md",
+    "runtime": "architecture/runtime.md",
+    "personal-data": "architecture/personal-data.md",
+    "risks": "architecture/risks.md",
+    "madr": "adr/0001-desk.md",
+    "dec": "adr/DEC-1.md",
+}
+NAMES = sorted(
+    [*NOTEBOOK, "adr", "diagram-container", "diagram-context", "diagram-flow", "item", "postmortem", "task-ticket"]
+)
 
 
-def test_the_templates_are_the_seven_of_the_standard() -> None:
+def test_the_standard_and_notebook_templates_are_available() -> None:
     assert doc_check.template_names(TEMPLATES) == NAMES
 
 
@@ -60,6 +72,118 @@ def test_every_template_has_one_title_and_serbian_headings() -> None:
         _, headings = doc_check.load_template(name, TEMPLATES)
         assert [h.level for h in headings if h.title] == [1], name
         assert any("sr" in h.texts for h in headings), name
+
+
+@pytest.mark.parametrize("lang", ["en", "sr"])
+def test_filled_notebook_skeletons_work_together(tmp_path: Path, lang: str) -> None:
+    """Build a fictional tool-lending desk from the public skeleton command in each language."""
+    sr = lang == "sr"
+    values = {
+        "project_name": "Spona",
+        "prefix": "SP",
+        "repository": "spona",
+        "version": "1",
+        "facts_date": "2030-03-12",
+        "commit_date": "2030-03-10",
+        "decision_date": "2030-03-08",
+        "due_date": "2030-04-01",
+        "owner": "Tim Spona",
+        "source": "desk.py",
+        "document_name": "Vizija" if sr else "Vision",
+        "relative_path": "product/vision.md",
+        "document_status": "Nacrt" if sr else "Draft",
+        "not_checked": "Produkcija" if sr else "Production",
+        "outcome_id": "SP-OUT-1",
+        "goal_id": "SP-QG-1",
+        "constraint_id": "SP-CON-1",
+        "question_id": "SP-OQ-1",
+        "problem_id": "SP-PR-1",
+        "category_id": "SP-PD-1",
+        "decision_id": "SP-ADR-0001",
+        "local_decision_id": "SP-DEC-1",
+        "component_id": "desk",
+        "other_component_id": "ledger",
+        "component_name": "Spona",
+        "zone": "Radionica" if sr else "Workshop",
+        "component_kind": "servis" if sr else "service",
+        "component_status": "delimično" if sr else "partial",
+        "step_status": "radi" if sr else "ok",
+        "solution_status": "u testu" if sr else "testing",
+        "decision_level": "sistem" if sr else "system",
+        "retention_status": "proveriti" if sr else "check",
+        "disagreement_kind": "kasni za kodom" if sr else "lags the code",
+        "baseline": "7",
+        "today": "4",
+        "target": "2",
+        "grade": "p",
+        "entry_point": "desk.py:10",
+        "flow_source": "desk.py:10",
+        "first_source": "docs/policy.md",
+        "second_source": "desk.py:14",
+    }
+    # Fields sharing prose describe the same small project. Every placeholder must be accounted for.
+    for fields, en, translated in [
+        ("outcome goal", "Fewer overdue loans", "Manje kašnjenja"),
+        ("metric unit", "Late returns per week", "Kašnjenja nedeljno"),
+        ("quality_target", "Same day", "Istog dana"),
+        ("scenario context problem disagreement", "Two loans can overlap.", "Dve pozajmice se mogu preklopiti."),
+        ("stakeholders subjects recipients", "Members", "Članovi"),
+        ("constraint", "One shared desk", "Jedan zajednički pult"),
+        ("non_goal", "Payments", "Plaćanja"),
+        ("question", "Who handles late returns?", "Ko prati kašnjenja?"),
+        ("solution decision_title option flow_name", "Book a tool", "Rezervacija alata"),
+        ("responsibility workflow step decision", "Record the loan.", "Zabeleži pozajmicu."),
+        ("verb_and_protocol", "Writes loans via SQL", "Upisuje pozajmice preko SQL-a"),
+        ("deployment", "Workshop server", "Server u radionici"),
+        ("retention retention_target", "One week", "Nedelju dana"),
+        ("category_name category", "Member alias", "Nadimak člana"),
+        ("purpose scope", "Track tool loans.", "Praćenje pozajmica alata."),
+        ("protection", "Staff access", "Pristup za osoblje"),
+        ("local_choice_and_reason", "Use tool codes for lookup.", "Koristimo šifre alata zbog pretrage."),
+        (
+            "y_statement",
+            "To track loans we chose a ledger, accepting manual lookup.",
+            "Za praćenje pozajmica koristimo evidenciju uz ručnu pretragu.",
+        ),
+        ("action operation", "Check the ledger.", "Proveri evidenciju."),
+        ("risks consequences reason verdict", "Staff must reconcile overlaps.", "Osoblje mora da razreši preklapanja."),
+    ]:
+        values.update(dict.fromkeys(fields.split(), translated if sr else en))
+    for name, relative in NOTEBOOK.items():
+        skeleton = subprocess.check_output([sys.executable, str(SCRIPT), "--skeleton", name, "--lang", lang], text=True)
+        assert skeleton.startswith("---\n")
+        body = re.sub(r"<!-- guide:.*?-->\n?", "", skeleton)
+        body = re.sub(r"\{\{([^{}]+)\}\}", lambda m: values[m[1]], body)
+        path = tmp_path / "docs" / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        code, report = run(str(path), "--template", name, "--lang", lang)
+        assert code == 0 and report["warnings"] == [], report
+    store = (
+        "naziv: Evidencija\nvrsta: skladište\nzona: Radionica\nstanje: radi"
+        if sr
+        else ("name: Ledger\nkind: store\nzone: Workshop\nstatus: ok")
+    )
+    (tmp_path / "docs/architecture/components/ledger.md").write_text(f"---\nid: ledger\n{store}\n---\n")
+    page = ROOT / "shared/docs_page.py"
+    checked = subprocess.run([sys.executable, str(page), "check", str(tmp_path)], text=True, capture_output=True)
+    result = json.loads(checked.stdout)
+    assert checked.returncode == 0 and result["errors"] == [], result
+    assert {w["code"] for w in result["warnings"]} == {"quality-goal", "retention", "disagreement"}
+    subprocess.run([sys.executable, str(page), str(tmp_path)], check=True)
+    assert (tmp_path / "docs/index.html").is_file()
+    diagrams = tmp_path / "docs/diagrams"
+    assert {p.name for p in diagrams.glob("*.md")} == {
+        "context.md",
+        "container.md",
+        "flow-rezervacija-alata.md" if sr else "flow-book-a-tool.md",
+    }
+
+
+def test_yaml_comments_are_not_markdown_headings(tmp_path: Path) -> None:
+    body = "---\n# Source of the prefix\nprefix: SP\n---\n# Spona\n\n## Reading order\n"
+    code, result = run(str(write(tmp_path, body)), "--template", "project")
+    assert code == 0 and result["warnings"] == []
 
 
 def test_the_postmortem_has_the_nine_sections_in_order() -> None:

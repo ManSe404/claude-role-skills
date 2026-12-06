@@ -162,12 +162,12 @@ alone, at the task level.
 
 The twelfth template is `document-repo`, documentation at the architecture level (the "document a repository" of
 the process system's decision D38): a request to document the whole repository, or to bring its docs set back in line
-with the code (`docs-request`), takes `codebase-map`, then `arch-c4` with the Mermaid diagrams the repository keeps,
-then `docs-draft` for the whole docs set (the base set of the layout, each templated file from its template and
-checked by `doc_check.py`, the moves of the documents that exist), then a scope approval where the person accepts the
-drafts, then the executor `write-docs`, which writes them unchanged on the run's branch, moves the old documents with
-`git mv`, fixes their links and checks every file with `doc_check.py` and `doc_links.py`; the repository's own checks
-gate it, and after the merge approval the runner pushes the branch and opens the pull request.
+with the code (`docs-request`), starts with `codebase-map` and `arch-c4`. From their records `docs-draft` drafts
+the notebook sources, checks the proposed docs tree in scratch and records the fate of each existing document.
+At scope approval the person accepts drafts and file actions. `write-docs` applies them on the run branch,
+repairs links, generates the index and Mermaid diagrams, checks the notebook, headings and links, and commits.
+The repository's checks gate the branch. After merge approval the runner pushes it and opens the pull request.
+Its report is Markdown; the page is drawn on request (ADR 0031).
 
 The thirteenth template is `cloud-fix`, execution at the task level, which changes infrastructure code: the findings of a
 cloud review that the person wants carried out in the infrastructure code (`infra-findings`) take `cloud-review`; then
