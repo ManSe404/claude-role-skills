@@ -719,18 +719,31 @@ WORK_RECORDS = {
             {"facts": {"entry_points": ["importer CLI", "HTTP server"]}},
             {"facts": {"entry_points": []}},
         ),
-        "02-arch-c4": (
-            "mermaid",
-            {"section": {"blocks": [{"code": "# Context\n```mermaid\nflowchart LR\n A --> B\n```"}]}},
-            {"section": {"intro": "Mermaid requested"}},
-        ),
         "03-docs-draft": (
-            "layout moves",
+            "layout moves components",
+            {
+                "section": {
+                    "blocks": [
+                        {"where": "docs/product/vision.md", "code": "---\nversion: 1\n---\n# Why"},
+                        {
+                            "where": "docs/architecture/components/importer.md",
+                            "code": "---\nid: importer\nlinks:\n  - to: store\n---\n# Importer",
+                        },
+                        {
+                            "type": "table",
+                            "title": "Document fate",
+                            "rows": [
+                                ["docs/api.md", "move", "docs/reference/api.md", "reference"],
+                                ["docs/finance-export.md", "merge", "docs/architecture/components/export.md", "job"],
+                            ],
+                        },
+                    ]
+                }
+            },
             {
                 "section": {"blocks": [{"where": "docs/reference/api.md", "code": "# API\n## Routes"}]},
                 "decisions": ["Move docs/api.md into docs/reference/api.md"],
             },
-            {"input": {"reads": ["docs/api.md"]}},
         ),
         "04-write-docs": WORKTREE_RECORDS,
     },
