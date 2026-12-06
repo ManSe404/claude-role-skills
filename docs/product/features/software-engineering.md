@@ -45,12 +45,12 @@ step drafted (`document-repo`, `plan-feature` and `plan-epic` end in it), and `u
 
 Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
 in a process it adds the record to the runner's run. Run alone, it records the repository's commit in `run.json`,
-saves `summary.md`, closes the run, and renders a report only on request
+saves `summary.md`, closes the run, and renders a Markdown report on request. Ask for HTML to add the page
 ([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). The skills that read a whole system
 (`codebase-map`, `code-audit`, `dependency-audit`, `test-gap`, `security-audit`, `threat-model`) run at the
-architecture level, where a requested report includes HTML and Markdown; the skills of one change, one failure, one document or
+architecture level. The skills of one change, one failure, one document or
 one incident (`impact`, `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`, `postmortem`) run at the task
-level, Markdown only, and so do `release` and the executors `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps`, whose report is their pull request's description; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
+level, as do `release` and the executors `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps`, whose report is their pull request's description; `feature-spec` (at the level of its item), `ticket-split` and `estimate` run at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). `docs-draft` and `postmortem`
 keep their complete document in the record. The first six are the steps of the architecture
 assessment; `impact`, `change-review`, `bug-hunt` and `docs-draft` are the steps of `ship-change`, and
 `incident-triage`, `bug-hunt`, `fix`, `change-review` and `postmortem` those of `incident-run`, and `bug-hunt`, `fix`

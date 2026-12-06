@@ -21,7 +21,7 @@ resource of the export, the open questions, and the components, regions and date
 section of a process report reads. `cloud-map` keeps its drawing of nested boxes, with the flows and the reach, as a
 block of its section, and `cloud-design` its ADR draft whole, checked by `doc_check.py` and written into the
 repository only after the yes. In a process a skill adds its record to the run. Run alone, it closes the architecture-level run with the record and `summary.md`.
-A requested report includes Markdown and HTML. `cloud-review` is a conditional step of
+A requested report is Markdown. You can also ask for the HTML page. `cloud-review` is a conditional step of
 the architecture assessment.
 
 `iac-change` is an executor ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) and

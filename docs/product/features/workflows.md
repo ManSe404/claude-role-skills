@@ -28,7 +28,8 @@ follow-up run that waits for the person's yes. Every reply reports whether the r
 (with its URL) or merged, including any outstanding merge approval and marking outcomes the records cannot establish
 as `unverified`. Repository changes and any due approval notes follow. The table then gives each recorded step's skill,
 status, full verdict and record path. High findings follow with their evidence and location. Open items name their step. The final line
-gives the summary path. The report keeps the same summary.
+gives the summary path. The Markdown report keeps the same summary at every level. The runner offers the HTML page and renders it only
+when requested, with `report.py RUN_FOLDER --html yes` ([ADR 0031](../../adr/0031-run-reports-are-markdown.md)).
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
@@ -46,8 +47,7 @@ model predictions, `ds-experiment` when it holds predictions to size a test for 
 planner checks those files on disk, since data is rarely committed. Its family is assessment, research included
 ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)): every step measures and none plans children or changes
 anything, and the rung, the model and the call it ends in feed the decision of the level that asked
-([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)). It is read-only, without gates; its report is
-Markdown only, at the feature level ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)). All five steps
+([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)). It is read-only and has no gates. All five steps
 write records.
 
 The third template is `data-incident`, execution at the task level: the run records of a failed data load take
@@ -58,7 +58,7 @@ verdict ends the run only when those tables are no longer bad ([ADR 0017](../../
 a table still unsafe blocks it and goes back to the planner. The level is task because a failed load is fixed by one
 pull request in one deployable with no new contract ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md));
 no step writes that fix here (the executor `fix` works from a bug-hunt record, in a `bugfix` run of its own), so the
-run changes nothing and its report, Markdown only, says so in Changes. A real
+run changes nothing and its Markdown report says so in Changes. A real
 production incident also gets a postmortem of its own, in the documentation family
 ([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)).
 
@@ -67,8 +67,7 @@ platform takes `data-quality` and `data-cost` together, then `data-product` for 
 when the repository holds a query log or the served tables' documents. The level is architecture because the review
 reads the whole platform, every table's checks and the whole bill, and its cuts need several owners' yes
 ([ADR 0011](../../adr/0011-two-axes-family-and-level.md), [ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md));
-it plans no features, so it is not an epic. It is read-only, without gates, and its report has a page beside the
-Markdown. Every step of both writes a record.
+it plans no features, so it is not an epic. It is read-only and has no gates. Every step of both writes a record.
 
 The fifth template is `ship-change`, execution at the task level: a diff (a pull request, a branch or a patch) in one
 deployable, with no new contract ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)), takes
@@ -81,7 +80,7 @@ entry, the checks and the rollback) and cuts nothing; without tagged releases bo
 it back to the planner. The change is the person's own branch, where no executor writes
 ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)), so the run changes nothing: the fix and
 the documents are drafts in the records, written on the person's yes, and a bug the review finds is fixed through
-`bugfix`. Its report has the execution base, Markdown only.
+`bugfix`. Its Markdown report uses the execution base.
 
 The sixth template is `incident-run`, execution at the task level too: an alert, a live service misbehaving or a
 stack trace from production during an incident takes `incident-triage`, then `bug-hunt`, then waits at a scope
@@ -108,8 +107,7 @@ it needs, so a plan drafted before the framing keeps every specialist, and a pla
 When the framing names other areas than the plan, the run goes back to the planner, which drafts a new run from that
 record. The level is architecture because a new solution brings new deployables, where data lives and choices between
 technologies ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)). It changes nothing and has no gate: the ADR
-drafts stay in the specialists' records until the person's yes, and the code reviews wait for code. Its report has a
-page beside the Markdown. All nine steps write records.
+drafts stay in the specialists' records until the person's yes, and the code reviews wait for code. All nine steps write records.
 
 The eighth template is `plan-feature`, decision and plan at the feature level: a request for new work, or a work item
 at the feature level, takes `codebase-map` when the repository has no map of its code (no `docs/reference/codebase.md`,
@@ -123,7 +121,7 @@ profile's `tracker.write` decides whether anything reaches the tracker ([ADR 002
 then the executor `write-docs` writes the approved feature file on the run's branch, with the links `tracker.py links`
 fills in, checked by `doc_check.py` and `doc_links.py` and gated by the repository's checks, and the pull request waits
 for the merge approval ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). It changes no
-code but the feature file; its report is Markdown only.
+code but the feature file.
 
 The ninth template is `plan-epic`, the same at the epic level: `codebase-map` when there is no map, `impact`,
 `feature-spec` for the epic file, the scope approval, then `ticket-split` in its epic mode, which cuts the epic into
@@ -132,7 +130,7 @@ level approval with the tracker after it; then `write-docs` writes the epic file
 request waits for the merge approval, as in `plan-feature`. It specifies no feature and estimates nothing: a template's steps are a
 fixed list, so one step per feature cannot be written into it, and specifying the features before the person approved
 the cut would plan two levels under one approval. Each feature is then planned in a `plan-feature` run of its own,
-whose feature already has its work item. Its report has a page beside the Markdown.
+whose feature already has its work item.
 
 The tenth template is `bugfix`, execution at the task level, the first that changes code: a stack trace, an error or
 a failing test whose cause reproduces outside production takes `bug-hunt`, which finds the root cause and a failing
@@ -143,7 +141,7 @@ at most); then `change-review` of its diff, its verdict the second gate; then th
 runner pushes the branch and opens the pull request with the commands in the fix's record, and the merge stays the
 person's ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
 [ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). Its report is Markdown only, and the fix's chapter is the pull
+[ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). The fix's chapter in the Markdown report is the pull
 request's description.
 
 The eleventh template is `deliver-feature`, execution at the task level: it builds one task ticket of an approved
@@ -155,7 +153,7 @@ planner starts a `deliver-feature` run for each ticket of the feature's plan (th
 `implement` checks the ticket's level and the boundary it crosses again, writes the change and a test for each
 acceptance criterion on `run/<run-id>`, and commits; the repository's checks gate it, `change-review` reviews the diff
 with its verdict as the second gate, and after the merge approval the runner pushes and opens the pull request with
-the commands in implement's record. Its report is Markdown only.
+the commands in implement's record.
 
 The executor `write-tests`, which writes the first tests of a `test-gap` record and leaves a test that fails today
 failing, as a bug candidate for `bug-hunt`, is in no template: `ship-change` writes into no branch (its do phase names
@@ -169,8 +167,7 @@ then `docs-draft` for the whole docs set (the base set of the layout, each templ
 checked by `doc_check.py`, the moves of the documents that exist), then a scope approval where the person accepts the
 drafts, then the executor `write-docs`, which writes them unchanged on the run's branch, moves the old documents with
 `git mv`, fixes their links and checks every file with `doc_check.py` and `doc_links.py`; the repository's own checks
-gate it, and after the merge approval the runner pushes the branch and opens the pull request. Its report has a page
-beside the Markdown.
+gate it, and after the merge approval the runner pushes the branch and opens the pull request.
 
 The thirteenth template is `cloud-fix`, execution at the task level, which changes infrastructure code: the findings of a
 cloud review that the person wants carried out in the infrastructure code (`infra-findings`) take `cloud-review`; then

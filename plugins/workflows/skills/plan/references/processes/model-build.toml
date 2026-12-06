@@ -11,8 +11,7 @@
 # (ADR 0014).
 # Level: feature. Research rides beside the level whose decision it feeds (ADR 0011); a prediction one team acts on is
 # one capability, the feature level of ADR 0020. A model that would be a new deployable or outside system is
-# architecture work: then no template matches and the planner proposes two (ADR 0020). At the feature level the report
-# is Markdown only, unless the person asks for the page (ADR 0022).
+# architecture work: then no template matches and the planner proposes two (ADR 0020).
 
 name = "model-build"
 family = "assessment"

@@ -54,7 +54,8 @@ a process the runner also gives a run folder, a step number and the records to r
     to look at first, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`. In
     two to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the person asks for
     a report, run `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its
-    path. Link the main flow (`report.html#flow=<id>&step=1`) and trust view (`#trust=1`) in the HTML report.
+    path. Offer the HTML page. Only if requested, add `--html yes` and link the main flow
+    (`report.html#flow=<id>&step=1`) and trust view (`#trust=1`).
 
 ## Output
 

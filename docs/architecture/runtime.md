@@ -103,8 +103,8 @@ fixture evals. A separate `bugfix` run changed a real repository ([roadmap.md](.
    missing (exit 4) ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
 6. **Report.** A script renders one report from the run's records: the family's base, the level's sections and the
    situational sections the records call for, opening with the problem and the approach; the model adds only the
-   summary. Markdown always, an HTML page at the architecture or epic level or when the person asks
-   ([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)). The runner hands the same short answer and full `reply` to `report.py` on standard input, and
+   summary. The runner offers an HTML page alongside `report.md` and renders it only when the person asks
+   ([ADR 0031](../adr/0031-run-reports-are-markdown.md)). The runner hands the same short answer and full `reply` to `report.py` on standard input, and
    `report.py` keeps it as `summary.md` (a subagent is refused the Write tool for a report file). At the task level a run that changes code also ends in a pull
    request: the executor writes it into its record (`work.publish`), the runner pushes the branch and opens it after
    the person's merge approval and writes its address into that record (`run_folder.py published`), so the report

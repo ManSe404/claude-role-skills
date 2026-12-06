@@ -61,7 +61,7 @@ render_page.py --index FOLDER                # FOLDER/index.html, listing every 
 | `-o`, `--output OUTPUT` | where to write the HTML, or the Markdown with `--md` |
 | `--md` | write a Markdown note instead of HTML |
 | `--site SITE` | write all the pages of a site JSON; nothing is written when one of them is invalid |
-| `--index INDEX` | write `index.html` in that folder: every page under it, and every run folder (`<repo>/runs/<run-id>/` with `run.json`), with a report link when one exists |
+| `--index INDEX` | write `index.html` in that folder: every page under it, and every run folder (`<repo>/runs/<run-id>/` with `run.json`), linked to `report.html` if present, otherwise to `report.md` when available |
 | `--check` | validate against `page-format.md`, `page-schema.json` and the page's archetype; write nothing |
 
 Exit `1` when the page is invalid, with each problem and its JSON path.
@@ -153,7 +153,7 @@ mission_from_plan.py check FOLDER (--step NN | --verdict NN | --approval POINT [
 
 | Command or flag | What it does |
 |---|---|
-| `write` | the mission file in Mission Control's format: `name` (the run id), `goal` (the plan's ask), `branch` (`run/<run-id>` when the plan holds an executor step, `EXECUTORS` in the script; left out otherwise, whatever the approvals), `protect`, and `[[criteria]]`: one per step (`check --step`), after each step the approval that follows it, level, scope or merge (`check --approval`; one with no step named comes after the last step), one per distinct gate command (the profile's commands in `run.json` for a gate on them, `make lint`, `make typecheck` and `make test` by default, run as they are in Mission Control's export of the commit), one per verdict gate (`check --verdict`), and one for the report (`report.md`, and `report.html` at the architecture and epic level). Refused when the plan is not approved; checked against the rules of Mission Control's parser before it is written |
+| `write` | the mission file in Mission Control's format: `name` (the run id), `goal` (the plan's ask), `branch` (`run/<run-id>` when the plan holds an executor step, `EXECUTORS` in the script; left out otherwise, whatever the approvals), `protect`, and `[[criteria]]`: one per step (`check --step`), after each step the approval that follows it, level, scope or merge (`check --approval`; one with no step named comes after the last step), one per distinct gate command (the profile's commands in `run.json` for a gate on them, `make lint`, `make typecheck` and `make test` by default, run as they are in Mission Control's export of the commit), one per verdict gate (`check --verdict`), and one for the report (a nonempty `report.md` at every level). Refused when the plan is not approved; checked against the rules of Mission Control's parser before it is written |
 | `-o MISSION.toml` | where to write it; default `FOLDER/mission.toml`; refused when the file exists, because a started mission is frozen |
 | `--protect PATH` | a repository-relative path whose change Mission Control flags; repeatable. The records live outside the repository, so they are held by the criteria, never listed here |
 | `check --step NN` | the plan's step `NN` has its record, which passes `record_check.py`, belongs to the run, is listed in `run.json` and ended `done` |
@@ -363,7 +363,8 @@ Renders the report of a run from its records into the run folder
 [shared/record-format.md](../../shared/record-format.md#the-report)).
 
 The runner calls this at the end of a process. A standalone skill saves `RUN_FOLDER/summary.md` with Write and
-closes the run. To render a report on request, pass `--summary RUN_FOLDER/summary.md` to include that saved text.
+closes the run. `report.py RUN_FOLDER` renders the Markdown report with that saved summary. If the person requests a
+page, `report.py RUN_FOLDER --html yes` renders it from the same records ([ADR 0031](../adr/0031-run-reports-are-markdown.md)).
 
 ```text
 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
@@ -371,8 +372,8 @@ report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 
 | Flag | Default | What it does |
 |---|---|---|
-| `--html` | `auto` | `auto`: write `report.html` when the run's level is `architecture` or `epic`; `yes`: always; `no`: never. `report.md` is always written |
-| `--summary FILE` | | the summary drawn at the top (for the runner, its two to four sentences followed by the Markdown from `run_folder.py reply`), and kept as `summary.md` in the run folder; `-` reads it from standard input (`--summary - <<'END_OF_SUMMARY'`), which a subagent uses because Claude Code refuses it the Write tool for a report file; without it the report says it is not written yet |
+| `--html` | `auto` | `auto` and `no` write `report.md` alone at every level. Only `yes` also writes `report.html` |
+| `--summary FILE` | the run's saved `summary.md` if present | the summary drawn at the top (for the runner, its two to four sentences followed by the Markdown from `run_folder.py reply`), and kept as `summary.md` in the run folder; `-` reads it from standard input (`--summary - <<'END_OF_SUMMARY'`), which a subagent uses because Claude Code refuses it the Write tool for a report file. If no summary is available, the report says so |
 | `--lang` | the profile's `language.reports` in `run.json` (`docs` follows `language.docs`), else `en` | the language of every word the report writes itself, English or Serbian (Latin script); the records' content stays as written |
 
 Prints `{"md": path, "html": path or null, "summary": path or null, "lang": "en" or "sr", "note": "<one line with the link, for the person's notes>"}`. Exit `1` when

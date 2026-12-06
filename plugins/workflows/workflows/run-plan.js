@@ -1,7 +1,7 @@
 export const meta = {
   name: 'run-plan',
   description: 'Carry out the approved plan of a process run: one agent per step, parallel groups together, every record checked, the gates run, a stop at each approval, one report at the end',
-  whenToUse: 'Use only when the person asks for this workflow script by name and the Workflow tool is yours to call; otherwise carry out an approved plan with the run skill, which runs the same steps. Pass the run folder. It never plans and never approves: an unapproved plan stops it.',
+  whenToUse: 'Use only when the person asks for this workflow script by name and the Workflow tool is yours to call; otherwise carry out an approved plan with the run skill, which runs the same steps. Pass the run folder, or {folder, html: "yes"} when the person requests an HTML report page. It never plans and never approves: an unapproved plan stops it.',
   phases: [
     { title: 'Prepare', detail: 'where the run stands, the plan checked against its template, the worktree of a plan with an executor step' },
     { title: 'Steps', detail: 'one agent per step with its skill, input and records; run_folder.py status after each group; after a level yes, the work-item plan to tracker.py before write-docs' },
@@ -15,7 +15,7 @@ export const meta = {
 // an unapproved plan, an approval point, a blocked step or a gate failed three times stops it, and running it again
 // continues from the run folder, because a step already recorded is not run again. A workflow script cannot read
 // files, so agents read the run folder and the script keeps only what they answer.
-// args: the run folder as a string, or {folder, repo, scripts}; each is found when left out.
+// args: the run folder as a string, or {folder, repo, scripts, html}; the paths are found when left out. Only html: 'yes' requests a page.
 // After the person's merge approval (run_folder.py approve --point merge, then this script again) an agent runs each
 // executor record's work.publish commands, the push and the pull request, and writes the address into that record with
 // run_folder.py published, before the next step or the report (ADRs 0013, 0017).
@@ -27,6 +27,7 @@ const given = typeof args === 'string' ? { folder: args } : args && typeof args 
 const FOLDER = String(given.folder || '').trim()
 const REPO = String(given.repo || '').trim()
 const SCRIPTS = String(given.scripts || '').trim()
+const HTML_REQUESTED = given.html === 'yes'
 const GATE_ROUNDS = 3 // ADR 0017: three rounds of fix and gate, then blocked
 const AFTER_STEP = /^After step (\d{2})\b/
 const VERDICT_GATE = /^the verdict of (\d{2})-/
@@ -378,9 +379,9 @@ function reportPrompt(prep, needsRecord, waiting, tracked, opened) {
     `Finish run ${prep.run} as the run skill does (its steps 9 to 11).`,
     `1. Read the plan and step records in ${prep.folder}/records/.`,
     `2. \`python3 ${prep.scripts}/run_folder.py close ${prep.folder} --status done\` only when every step of the plan has its record; otherwise leave the run open and name the missing steps. On refusal, report the problems and return closed: false.${waiting.length ? ' The run still waits for the person at: ' + waiting.map(a => a.point).join(', ') + '; leave it open.' : ''}`,
-    `3. ${recordSummary(prep)} In the short answer name steps not run and why.${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
-    `4. Hand that same summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md, and report.html at the architecture and epic level. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
-    'Answer with the paths of report.md and report.html (empty when none), the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
+    `3. ${recordSummary(prep)} In the short answer name steps not run and why.${HTML_REQUESTED ? '' : ' Offer the HTML page before the hand-back.'}${missing.length ? ` Needs a record: ${missing.join('; ')}.` : ''}${tracked ? ` Include what the tracker writer did with the approved work items (${tracked.status}): ${tracked.summary}.` : ''}${opened.length ? ` Include the pull requests opened after the merge approval: ${opened.map(p => p.url).join(', ')}.` : ''}`,
+    `4. Hand that same summary to report.py on standard input, in one shell command: \`python3 ${prep.scripts}/report.py ${prep.folder}${HTML_REQUESTED ? ' --html yes' : ''} --summary - <<'END_OF_SUMMARY'\`, then the summary, then a line END_OF_SUMMARY. report.py keeps it as ${prep.folder}/summary.md and writes report.md${HTML_REQUESTED ? ' and the requested report.html' : ' alone'}. Never write summary.md or any other file with the Write tool: Claude Code refuses it to a subagent.`,
+    'Answer with the report.md path and the HTML path only if report.py printed one, the path of summary.md report.py printed, the note line it printed, whether the run was closed as done, the summary you wrote, and any problems. Change nothing in the repository.',
     EVIDENCE,
   ].join('\n')
 }

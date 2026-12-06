@@ -7,8 +7,7 @@
 # blueprint joins those choices into one solution and says what to do first, and the reviews check the design before
 # anyone builds it: the question of the decision-and-plan base, what was chosen and what it rests on (ADR 0014).
 # Level: architecture. A new solution across areas holds the rules of ADR 0011 at once: new deployables, outside
-# systems, where data lives, a choice between technologies, decisions that deserve an ADR (ADR 0020). Its report has
-# a page beside the Markdown (ADR 0022).
+# systems, where data lives, a choice between technologies, decisions that deserve an ADR (ADR 0020).
 
 name = "new-solution"
 family = "decision-and-plan"

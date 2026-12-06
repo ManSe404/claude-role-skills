@@ -3,7 +3,7 @@
   "run": "2026-11-10-1400-change-review",
   "step": "01",
   "skill": "change-review",
-  "version": "0.5.19",
+  "version": "0.5.20",
   "started": "2026-11-10T14:00:00+01:00",
   "ended": "2026-11-10T14:35:00+01:00",
   "input": {

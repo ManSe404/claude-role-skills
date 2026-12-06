@@ -102,7 +102,7 @@ sequenceDiagram
     R->>RF: the pull request's address in the executor's record (run_folder.py published)
   end
   RP->>RF: read the run's records
-  RP-->>P: one report: Markdown, HTML, a line in the person's notes
+  RP-->>P: Markdown report, HTML only on request, a line in the person's notes
   P->>P: merge the pull request (task level)
 ```
 

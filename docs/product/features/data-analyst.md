@@ -12,9 +12,9 @@ For data analysts. The skills write the one definition of a metric, explain why 
 Every skill of the pack writes a step record, not a page ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
 what the table above lists is its section, with the errors in `findings`, the choices (each field of a definition,
 the segment kept) in `decisions` and what the data cannot settle in `open`. In a process the skill adds its record to
-the run. Run alone, it hands back the record and `summary.md`. A requested report is Markdown at either level:
-`metric-spec` at the feature level, because one definition every report reads is a contract, and `number-moved`,
-`number-reconcile` and `report-review` at the task level, one number, one gap or one report
+the run. Run alone, it hands back the record and `summary.md`. A requested report is Markdown, with HTML on request.
+`metric-spec` runs at the feature level because one definition every report reads is a contract. `number-moved`,
+`number-reconcile` and `report-review` each address one number, one gap or one report at the task level
 ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md), [ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md);
 [record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). No process template uses them yet.
 

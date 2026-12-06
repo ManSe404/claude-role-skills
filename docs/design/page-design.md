@@ -39,10 +39,9 @@ The page reads the same without its script: the script only adds the interaction
 ## The report of a run
 
 A process ends in one report. A standalone skill renders a report only on request. Both use `shared/report.py`
-and the saved records (ADRs 0014, 0022). Markdown always
-(`report.md`, a note for a vault, a wiki or a pull request); an HTML page (`report.html`) at the architecture and epic
-level, where a whole is read, or when the person asks. Both are drawn from one report model by `render_page.py`, so
-the report has the look above and no design of its own. The page follows the reference layout of ADR 0014:
+and the saved records (ADRs 0014, 0022, 0031). At every level, `report.md` is the report for a vault, wiki or pull request.
+Offer the HTML page and render it only when the person asks. `render_page.py` draws both formats from one report model.
+To export a PDF, open `report.html` and print it from the browser. The HTML page follows the reference layout of ADR 0014:
 
 1. **Provenance line:** run, process, level, repository, date, commit, status and cost, above the title.
 2. **A short intro:** what the report is, of which run, and that it was made from the records in the run folder.
@@ -86,6 +85,6 @@ includes, so every skill's page stays byte for byte as it was.
 Render an `example.json` from a skill's `references/` and look at it; headless Chrome `--screenshot` does. The
 `architecture` page of `ai-architecture` is the one with the most to try: click a component, press Play on a flow,
 switch between the routed workflow and agentic RAG, turn on the trust view. For the report, render a copy of the
-example run in `tests/data/runs/` (`python3 shared/report.py COPY`, see
+example run in `tests/data/runs/` (`python3 shared/report.py COPY --html yes`, see
 [guides/development.md](../guides/development.md#changing-the-report)) and look at its `report.html`.
 

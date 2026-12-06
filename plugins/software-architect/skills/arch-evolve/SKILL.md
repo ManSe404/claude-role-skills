@@ -50,8 +50,8 @@ records to read.
     record). Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict,
     what to do first, and the record and summary paths. Only if the person asks for a report, run
     `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
-    Link the target (`report.html#variant=<id>`) in the HTML report. Ask whether to write the ADRs into the
-    repository's `docs/adr/`; on the person's own yes, write each draft's text there unchanged and check it again.
+    Offer the HTML page. Only if requested, add `--html yes` and link the target (`report.html#variant=<id>`).
+    Ask whether to write the ADRs into `docs/adr/`; on the person's own yes, write each draft unchanged and check it again.
 
 ## Output
 

@@ -95,7 +95,7 @@ def test_the_example_run_becomes_a_mission_for_a_read_only_plan(tmp_path: Path) 
     criteria = by_id(mission)
     assert criteria["gate-make-lint-typecheck-test"]["command"] == "make lint typecheck test"
     assert "record_check.py" in criteria["step-02-code-audit"]["text"]
-    assert "report.md" in criteria["report"]["command"] and "report.html" in criteria["report"]["command"]
+    assert "report.md" in criteria["report"]["command"]
     assert all(1 <= c["timeout_seconds"] <= 7200 for c in mission["criteria"])
     assert "Read-only" in out["when"]
     assert (
@@ -285,9 +285,10 @@ def test_a_run_without_profile_settings_takes_the_default_gates(tmp_path: Path) 
     assert commands == list(mp.DEFAULT_GATES)
 
 
-def test_the_report_needs_its_html_page_only_at_the_architecture_and_epic_level(tmp_path: Path) -> None:
+@pytest.mark.parametrize("level", ["architecture", "epic", "feature", "task"])
+def test_the_report_criterion_requires_only_markdown(tmp_path: Path, level: str) -> None:
     folder = example(tmp_path)
-    edit(folder / "run.json", level="feature")
+    edit(folder / "run.json", level=level)
     assert cli("write", str(folder))[0] == 0
     report = by_id(written(folder))["report"]
     assert "report.md" in report["command"] and "report.html" not in report["command"]
@@ -415,8 +416,6 @@ def test_the_criteria_run_from_mission_controls_export_and_decide_done(tmp_path:
     assert not passes(criteria["step-01-codebase-map"])
     assert not passes(criteria["report"])
     (folder / "report.md").write_text("# Report\n", encoding="utf-8")
-    assert not passes(criteria["report"]), "the architecture level needs report.html too"
-    (folder / "report.html").write_text("<html></html>\n", encoding="utf-8")
     assert passes(criteria["report"])
 
 

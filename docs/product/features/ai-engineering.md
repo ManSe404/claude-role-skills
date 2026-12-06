@@ -13,7 +13,7 @@ Every skill of the pack is born on the step record ([ADR 0010](../../adr/0010-pr
 what the table lists is its section (`decision` for `llm-eval` and `retrieval-tune`, `review` for `error-analysis`
 and `trace-review`), with the problems in `findings`, the choices in `decisions` and what is still open in `open`. In
 a process the skill adds its record to the run. Run alone, it hands back the record and `summary.md`. A requested
-report is Markdown at the feature level, because the work feeds a decision about one LLM feature
+report is Markdown, with HTML on request. The work is feature-level because it feeds a decision about one LLM feature
 ([ADR 0011](../../adr/0011-two-axes-family-and-level.md), [ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md);
 [record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). No process template uses them yet;
 the report's AI section counts their records when an architecture run holds one.

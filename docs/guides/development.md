@@ -154,7 +154,8 @@ first. Try it on a copy of the example run, never on the copy in `tests/data/run
 ```bash
 RUN=<scratch-folder>/acme-index/runs/2026-11-29-1015-architecture-assessment
 mkdir -p "$(dirname "$RUN")" && cp -r tests/data/runs/2026-11-29-1015-architecture-assessment "$RUN"
-python3 shared/report.py "$RUN"                                 # report.md and, at this level, report.html
+python3 shared/report.py "$RUN"                                 # report.md
+python3 shared/report.py "$RUN" --html yes                      # also draw report.html
 python3 shared/report.py "$RUN" --html no --summary <summary-file>
 python3 shared/report.py "$RUN" --lang sr                       # the same report in Serbian
 python3 shared/render_page.py --index <scratch-folder>          # the index lists the run
@@ -252,7 +253,7 @@ python3 $SKILL/scripts/run_folder.py close <folder> --status done
 ```
 
 At this point the skill hands back the verdict, first action, and record and summary paths. To check the optional
-report, run `python3 $SKILL/scripts/report.py <folder> --summary <folder>/summary.md`.
+report and its HTML page, run `python3 $SKILL/scripts/report.py <folder> --html yes`.
 Look at `report.html` (headless Chrome `--screenshot` does): the section's blocks are drawn as the page drew them,
 and a `code` block that holds a Markdown file keeps it whole in `report.md`. Every block of the section has a
 `title`: the report draws it as the block's heading, and `tests/test_report.py` looks for each one.

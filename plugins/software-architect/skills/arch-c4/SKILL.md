@@ -55,9 +55,9 @@ process the runner also gives a run folder, a step number and the records to rea
     Write to save `RUN_FOLDER/summary.md` (the verdict and where a change hurts, three to six sentences from the record).
     Close with `run_folder.py close RUN_FOLDER --status done`. In two to four sentences, give the verdict, what to do
     first, and the record and summary paths. Only if the person asks for a report, run
-    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path. Link
-    the containers view (`report.html#variant=containers`) in the HTML report. Ask whether to write the diagrams into the
-    repository's `docs/diagrams/`; on the person's own yes, write each diagram's text there unchanged and check it again.
+    `python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER --summary RUN_FOLDER/summary.md` and give its path.
+    Offer the HTML page. Only if requested, add `--html yes` and link the containers view (`report.html#variant=containers`).
+    Ask whether to write the diagrams into `docs/diagrams/`; on the person's own yes, write each unchanged and check it again.
 
 ## Output
 

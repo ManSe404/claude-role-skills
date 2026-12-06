@@ -28,7 +28,7 @@ flowchart LR
   ext_claude_code -->|"loads SKILL.md and the hook, runs the scripts, python3"| svc_packs
   ext_claude_code -->|"sends the skill and what it reads, HTTPS"| mdl_claude
   svc_packs -->|"reads, read-only files and git"| st_work
-  svc_packs -->|"writes page JSON, HTML and notes, files"| st_pages
+  svc_packs -->|"writes records, Markdown reports and requested HTML pages"| st_pages
   usr_person -->|"opens and sends on, browser"| st_pages
   svc_packs -.->|"opt-in --online, the guard asks, HTTPS"| ext_registries
   svc_packs -.->|"opt-in --online, the guard asks, HTTPS"| ext_prices

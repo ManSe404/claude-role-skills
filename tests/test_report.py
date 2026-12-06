@@ -1,4 +1,4 @@
-"""report.py: the report of a run, rendered from its records by a template (ADRs 0014, 0019, 0022)."""
+"""report.py: the report of a run, rendered from its records by a template (ADRs 0014, 0019, 0022, 0031)."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ CONFLICTING = {
 
 def test_the_example_run_renders_in_template_order(tmp_path: Path) -> None:
     folder = example(tmp_path)
-    out, markdown = rendered(folder)
+    out, markdown = rendered(folder, "--html", "yes")
     assert set(out) == {"md", "html", "summary", "lang", "note"} and out["lang"] == "en" and out["summary"] is None
     assert out["md"] == str((folder / "report.md").resolve())
     assert out["html"] == str((folder / "report.html").resolve())
@@ -176,22 +176,15 @@ def test_findings_come_from_the_records_and_the_section_holds_the_skill_s_own(tm
     assert "| 02 | `code-audit` | 3 | 1 | 1 | 0 | 4 | 1 |" in markdown
 
 
-@pytest.mark.parametrize(
-    ("level", "mode", "html"),
-    [
-        ("architecture", "auto", True),
-        ("epic", "auto", True),
-        ("feature", "auto", False),
-        ("task", "auto", False),
-        ("feature", "yes", True),
-        ("architecture", "no", False),
-    ],
-)
-def test_html_follows_the_level_unless_asked(tmp_path: Path, level: str, mode: str, html: bool) -> None:
+@pytest.mark.parametrize("level", ["architecture", "epic", "feature", "task"])
+@pytest.mark.parametrize("mode", [None, "auto", "no", "yes"])
+def test_only_explicit_yes_adds_html(tmp_path: Path, level: str, mode: str | None) -> None:
     folder = example(tmp_path)
     change(folder / "run.json", lambda d: d.update(level=level))
     change(folder / "records" / "00-plan.json", lambda d: d["level"].update(name=level))
-    out, _ = rendered(folder, "--html", mode)
+    out, _ = rendered(folder, *(["--html", mode] if mode else []))
+    html = mode == "yes"
+    assert Path(out["md"]) == folder / "report.md"
     assert (out["html"] is not None) is html
     assert (folder / "report.html").exists() is html
     assert out["note"].endswith(f"({(folder / ('report.html' if html else 'report.md')).resolve().as_uri()})")
@@ -211,7 +204,7 @@ def test_a_run_of_one_skill_is_its_problem_its_section_and_its_records(tmp_path:
     assert markdown.startswith("# Code audit of acme-index\n")
     assert "- **Run:** on its own, without a plan (ADR 0022)" in markdown
     assert "level not set" in markdown and "commit not recorded" in markdown
-    assert out["html"] is None  # no level, so no page unless asked
+    assert out["html"] is None
     out, _ = rendered(folder, "--html", "yes")
     assert Path(out["html"]).is_file()
 
@@ -466,13 +459,13 @@ def test_a_data_incident_run_reports_its_three_records_in_markdown(tmp_path: Pat
     assert TEMPLATES["skills"]["pipeline-incident"] == "incident" and all(f"`{s}`" in markdown for s in skills)
 
 
-def test_a_platform_month_run_reports_its_three_records_with_a_page(tmp_path: Path) -> None:
+def test_a_platform_month_run_reports_its_three_records_in_markdown(tmp_path: Path) -> None:
     """The platform-month template, an assessment at the architecture level: the checks and the bill in one parallel
-    group, the guide of a served table after them, and a page beside the Markdown (ADR 0022); the Data section of the
+    group and the guide of a served table after them. The Markdown report's Data section at the
     architecture level lists the three steps and the personal data their records hold."""
     skills = ["data-quality", "data-cost", "data-product"]
     out = data_engineer_run(tmp_path, "platform-month", "architecture", {"ops/query_log.csv": "q\n"}, skills)
-    assert out["html"] and Path(out["html"]).is_file()
+    assert out["html"] is None
     markdown = Path(out["md"]).read_text(encoding="utf-8")
     names = headings(markdown)
     assert names[0] == "Problem and approach" and names[-1] == "Records"
@@ -657,7 +650,7 @@ def eventful(folder: Path) -> None:
 def test_a_serbian_report_writes_its_own_words_in_serbian_and_keeps_the_records_as_written(tmp_path: Path) -> None:
     folder = example(tmp_path)
     eventful(folder)
-    out, markdown = rendered(folder, "--lang", "sr")
+    out, markdown = rendered(folder, "--lang", "sr", "--html", "yes")
     assert out["lang"] == "sr"
     assert headings(markdown) == [
         "Problem i pristup", "Odluke i bezbednost", "Nalazi", "Servisi", "Razvoj", "Bezbednost",
@@ -755,10 +748,10 @@ def test_a_folder_that_is_not_a_run_gives_exit_2(tmp_path: Path) -> None:
 def test_the_same_records_give_the_same_report_byte_for_byte(tmp_path: Path) -> None:
     first = example(tmp_path / "a")
     second = example(tmp_path / "somewhere else")
-    rendered(first)
+    rendered(first, "--html", "yes")
     reports = {name: (first / name).read_bytes() for name in ("report.md", "report.html")}
-    rendered(first)
-    rendered(second)
+    rendered(first, "--html", "yes")
+    rendered(second, "--html", "yes")
     for name, content in reports.items():
         assert (first / name).read_bytes() == content, name
         assert (second / name).read_bytes() == content, name  # nothing in it depends on where the folder lies
@@ -771,9 +764,12 @@ def test_the_summary_is_drawn_on_top_and_its_absence_said(tmp_path: Path) -> Non
     assert "> **Verdict (note):** The summary and the recommendation are not written yet." in markdown
     summary = tmp_path / "summary.md"
     summary.write_text("Fix re-index and parsing first.\n\nThen run `test-gap`.\n", encoding="utf-8")
-    out, markdown = rendered(folder, "--summary", str(summary))
+    _, markdown = rendered(folder, "--summary", str(summary))
     assert "> **Verdict (risk):** Fix re-index and parsing first.\n> \n> Then run `test-gap`." in markdown
-    assert '<div class="verdict plate v-bad">' in Path(out["html"]).read_text(encoding="utf-8")
+    out, rerendered = rendered(folder, "--html", "yes")
+    assert rerendered == markdown
+    page = Path(out["html"]).read_text(encoding="utf-8")
+    assert '<div class="verdict plate v-bad">' in page and "Fix re-index and parsing first." in page
 
 
 def test_the_summary_comes_on_standard_input_and_is_kept_as_summary_md(tmp_path: Path) -> None:
@@ -952,19 +948,21 @@ def test_the_index_lists_a_run_and_links_its_report(tmp_path: Path) -> None:
     run.update(run=plain.name, process="code-audit", started="2026-11-28T09:00:00+01:00", status="planned")
     del run["level"]
     write(plain / "run.json", run)
+    legacy = plain.with_name("2026-11-27-0900-code-audit")
+    write(legacy / "run.json", {**run, "run": legacy.name, "started": "2026-11-27T09:00:00+01:00"})
+    (legacy / "report.md").write_text("# Existing report\n", encoding="utf-8")
+    (legacy / "report.html").write_text("<h1>Existing report</h1>", encoding="utf-8")
     assert render.main(["--index", str(pages)]) == 0
     index = (pages / "index.html").read_text(encoding="utf-8")
-    link = f'<a href="acme-index/runs/{RUN_ID}/report.html">{RUN_ID}</a>'
+    link = f'<a href="acme-index/runs/{RUN_ID}/report.md">{RUN_ID}</a>'
+    assert f'<a href="acme-index/runs/{legacy.name}/report.html">{legacy.name}</a>' in index
     assert link in index
     row = index.split(link, 1)[1].split("</tr>", 1)[0]
     assert all(f">{cell}<" in row for cell in ("architecture-assessment", "architecture", "running")), row
     assert "2026-11-28-0900-code-audit (no report yet)" in index and ">not set<" in index
     assert '<a href="acme-index/codebase-map-2026-11-20.html">acme-index, mapped</a>' in index
     assert "02-code-audit" not in index and "00-plan" not in index  # a run's records are not pages
-    assert '<div class="l">Runs</div><div class="v">2</div>' in index
-    (folder / "report.html").unlink()
-    render.main(["--index", str(pages)])
-    assert f'<a href="acme-index/runs/{RUN_ID}/report.md">' in (pages / "index.html").read_text(encoding="utf-8")
+    assert '<div class="l">Runs</div><div class="v">3</div>' in index
 
 
 def test_the_sync_ships_the_report_with_what_it_imports_and_it_works_from_a_skill(tmp_path: Path) -> None:
@@ -980,10 +978,10 @@ def test_the_sync_ships_the_report_with_what_it_imports_and_it_works_from_a_skil
         (skill / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / source, skill / target)
     folder = example(tmp_path)
-    code, out = cli(folder, script=skill / "scripts" / "report.py")
+    code, out = cli(folder, "--html", "yes", script=skill / "scripts" / "report.py")
     assert code == 0, out
     other = example(tmp_path / "b")
-    rendered(other)
+    rendered(other, "--html", "yes")
     assert Path(out["html"]).read_bytes() == (other / "report.html").read_bytes()  # the same page as from shared/
 
 
@@ -1051,10 +1049,7 @@ def test_standalone_run_closes_with_its_summary_and_renders_on_request(tmp_path:
     assert not (folder / "report.md").exists() and not (folder / "report.html").exists()
 
     out = run(str(scripts / "report.py"), str(folder), "--summary", str(summary))
-    if level in ("architecture", "epic"):
-        assert out["html"] and Path(out["html"]).is_file()
-    else:
-        assert out["html"] is None and not (folder / "report.html").exists()
+    assert out["html"] is None and not (folder / "report.html").exists()
     markdown = Path(out["md"]).read_text(encoding="utf-8")
     assert markdown.startswith(f"# {record['section']['title']} of acme\n")
     assert "A summary." in markdown

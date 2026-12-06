@@ -85,7 +85,7 @@ def happy(tmp_path: Path, prep: dict[str, Any]) -> dict[str, Any]:
         responses[GATE.format(n=n)] = {"status": "pass", "summary": "every gate passed"}
     responses["report"] = {
         "md": f"{folder}/report.md",
-        "html": f"{folder}/report.html",
+        "html": "",
         "note": "report",
         "closed": True,
         "summary": "Not safe to build on yet.",
@@ -172,9 +172,22 @@ def test_an_approved_plan_runs_each_step_in_its_own_agent_and_ends_in_the_report
     ]
     assert out["result"]["status"] == "done"
     assert out["result"]["report"].endswith("report.md")
+    assert out["result"]["html"] is None
+    assert "--html yes" not in prompt(out, "report") and "Offer the HTML page" in prompt(out, "report")
     steps = [c for c in out["calls"] if re.match(r"^\d{2} ", c["label"])]
     assert all(c["agentType"] == "general-purpose" and c["schema"] for c in steps)
     assert any("5 of 5 steps" in line for line in out["logs"])
+
+
+@needs_node
+def test_a_requested_page_is_rendered_and_returned(tmp_path: Path) -> None:
+    prep = prepared(tmp_path)
+    responses = happy(tmp_path, prep)
+    folder = prep["folder"]
+    responses["report"]["html"] = f"{folder}/report.html"
+    out = run(tmp_path, responses, args={"folder": folder, "html": "yes"})
+    assert f"report.py {folder} --html yes --summary -" in prompt(out, "report")
+    assert out["result"]["html"] == f"{folder}/report.html"
 
 
 @needs_node

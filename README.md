@@ -10,7 +10,7 @@ record, and the process ends in one report of a standard shape. Why and how:
 
 It is built. Fifty-nine skills in ten role packs are the steps: scripts do the counting, Claude tags every claim it
 did not count, and each skill writes one step record. Run alone, it returns the verdict, the first action, and the
-paths to the record and summary. Ask for a report to render one from that run.
+paths to the record and summary. Ask for a report to get `report.md`. At every level you can also ask for an HTML page.
 Six of them are executors that change code, tests, documents, dependencies or infrastructure code only on a run branch
 in a worktree of their own, and never push. The `workflows` pack holds the process system: the planner
 (`/workflows:plan <task>`) sets the level, picks one of fourteen process templates by its rules and drafts the plan
@@ -54,7 +54,7 @@ your request matches its description. The run folder with its record and report 
 For a whole process, install `workflows` (it installs every other pack) and ask `/workflows:plan <the task>`; how to
 approve and carry out the plan is in [docs/guides/running-a-process.md](docs/guides/running-a-process.md).
 
-The architecture report is the one to try first (`/ai-architect:ai-architecture`): click a component, press Play
+To explore the architecture drawing, ask `/ai-architect:ai-architecture` for the HTML page. Click a component, press Play
 on a flow, switch between the routed workflow and agentic RAG, turn on the trust view.
 [`ai-architecture/references/example-record.json`](plugins/ai-architect/skills/ai-architecture/references/example-record.json)
 is the record its report draws.

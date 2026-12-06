@@ -12,7 +12,7 @@ For data architects. The skills decide what a data platform should be and size i
 Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md))
 and renders no page of its own ([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): in a
 process it adds the record to the runner's run folder. Run alone, it closes the run with a record and `summary.md`.
-Request a report to get both `report.md` and `report.html` at the architecture level. `data-review` is a conditional step of the architecture
+Ask for a report to get `report.md`. Ask for the HTML page to also get `report.html`. `data-review` is a conditional step of the architecture
 assessment; the other three wait for a process that takes them in.
 
 Prices are not part of this pack: it sizes a platform in GB and rows, and what it costs in a cloud is

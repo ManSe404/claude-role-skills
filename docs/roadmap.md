@@ -120,7 +120,7 @@ Done. Every item is built and tested offline.
    ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
 3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
    `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
-   sections from what the records hold), as `report.md` and, at the architecture and epic level or on request,
+   sections from what the records hold), as `report.md` and, only on request,
    `report.html` through `render_page.py`, in the profile's `language.reports` (English or Serbian); a change taken
    back opens the Problem section, and an executor's pull request shows its address, or its commands while it waits for
    the merge approval. Open: the words inside a drawing stay English in `render_page.py`
