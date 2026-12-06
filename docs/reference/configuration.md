@@ -45,7 +45,7 @@ when it finds no guard is in [architecture/crosscutting.md](../architecture/cros
 | `remotes.toml` | `$CLAUDE_PROCESS_DIR` | one line per git remote pattern and the profile it picks | `shared/profile.py` |
 | `.claude/process.toml` | the target repository | `extends` and the fields where one repository departs from its profile | `shared/profile.py` |
 | `processes/<name>.toml` | `plugins/workflows/`, and `references/processes/` in the `plan` and `run` skills | one process template each, checked against `shared/process-schema.json` | `shared/process_check.py` |
-| `hooks/hooks.json` | `plugins/software-engineering/` | the Stop hook that refreshes a marked documentation overview using the installed write-docs generator | Claude Code |
+| `hooks/hooks.json` | `plugins/software-engineering/` | the Stop hook that refreshes a marked project notebook using the installed write-docs generator | Claude Code |
 | `hooks/hooks.json` | `plugins/workflows/` | the `UserPromptSubmit` nudge and the `Stop` hand-back check. Each shell command finds its script under `${CLAUDE_PLUGIN_ROOT}` and exits silently when it is missing | Claude Code |
 
 Every field, its values and its default are in [guides/setup.md](../guides/setup.md#writing-a-profile); the fields are

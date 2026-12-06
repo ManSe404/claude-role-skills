@@ -1,4 +1,4 @@
-"""The repository overview uses only the Markdown sources and opts into automatic updates by its marker."""
+"""The project notebook uses only the Markdown sources and opts into automatic updates by its marker."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from conftest import ROOT, load
 SCRIPT = ROOT / "shared/docs_page.py"
 PACK = ROOT / "plugins/software-engineering"
 GEN = load(SCRIPT)
-RENDER = load(SCRIPT.with_name("render_page.py"))
+MD = load(SCRIPT.with_name("notebook_markdown.py"))
 
 
 def put(repo: Path, name: str, text: str) -> Path:
@@ -42,9 +42,7 @@ def hook(cwd: Path) -> None:
 
 def test_sections_links_data_and_determinism(tmp_path: Path) -> None:
     put(tmp_path, "guides/red & blue.md", "# <script>alert(8)</script>\n")
-    page = GEN.page_model(tmp_path)
-    assert [s["title"] for s in page["sections"]] == ["Guides"]
-    assert RENDER.validate(page) == []
+    assert 'href="guides/red%20%26%20blue.md"' in GEN.content(tmp_path).decode()
 
     put(
         tmp_path,
@@ -66,22 +64,12 @@ def test_sections_links_data_and_determinism(tmp_path: Path) -> None:
         "| Area | Link |\n|---|---|\n| API | [Run](../guides/run.md) |\n\n| Other |\n|---|\n| Second table |\n",
     )
     put(tmp_path, "roadmap.md", "# Roadmap\n\n1. Ship [colour](product/features/fit.md).\n   Then weave.\n2. Finish.\n")
-    model = GEN.page_model(tmp_path)
-    assert [s["title"] for s in model["sections"]] == [
-        "Reading order",
-        "What it offers",
-        "Architecture",
-        "Decisions",
-        "Code map",
-        "Roadmap",
-        "Guides",
-    ]
-    assert model["title"] == "Loom" and model["subtitle"] == "Thread and spool."
-    assert (
-        RENDER.check_page(model)[0] == [] and RENDER.schema_problems(model, RENDER._reference("page-schema.json")) == []
-    )
+    put(tmp_path, "product/vision.md", "# Vision\n\nHelp weavers choose a thread.\n")
     output = GEN.content(tmp_path)
     html = output.decode()
+    for route in ("why", "architecture", "decisions", "documents", "check", "decision-0003"):
+        assert f'id="{route}"' in html
+    assert "Help weavers choose a thread." in html and "<h1>Loom</h1>" in html
     assert GEN.content(tmp_path) == output
     assert "data:font/" not in html and str(tmp_path) not in html
     assert "<script>alert(8)" not in html and "&lt;script&gt;alert(8)&lt;/script&gt;" in html
@@ -95,7 +83,7 @@ def test_sections_links_data_and_determinism(tmp_path: Path) -> None:
         "product/features/fit.md",
     ):
         assert f'href="{href}"' in html
-    assert "<strong>Superseded</strong>" in html and "2029-12-31" in html and "2030-01-02" in html
+    assert 'class="pill tone-muted">Superseded</span>' in html and "2029-12-31" in html and "2030-01-02" in html
     assert "Second table" not in html and "Second paragraph" not in html and "Then weave" in html
 
 
@@ -111,9 +99,7 @@ def test_mermaid_drawings_and_source_fallback_in_order(tmp_path: Path) -> None:
         put(tmp_path, f"diagrams/{name}.md", f"# {name}\n\n```mermaid\n{text}```\n")
     with (tmp_path / "docs/diagrams/context.md").open("a", encoding="utf-8") as file:
         file.write(f"\n### A second view\n\n```mermaid\n{unknown}```\n")
-    page = GEN.page_model(tmp_path)
-    blocks = page["sections"][0]["blocks"]
-    assert RENDER.check_page(page)[0] == []
+    blocks = list(MD.diagrams(tmp_path / "docs"))
     assert [b["type"] for b in blocks] == ["nested", "code", "code", "code", "code"]
     assert [b["title"].split("(")[-1] for b in blocks] == [
         "diagrams/context.md)",
@@ -131,15 +117,15 @@ def test_mermaid_drawings_and_source_fallback_in_order(tmp_path: Path) -> None:
     html = GEN.content(tmp_path)
     assert b"<svg" in html and b"&lt;unsafe&gt;" in html
     partial = 'flowchart LR\nsvc_a["Known"]\nunrecognised syntax here'
-    assert GEN.mermaid(partial) == {"type": "code", "code": partial}
+    assert MD.mermaid(partial) == {"type": "code", "code": partial}
 
 
 def test_the_page_is_named_after_the_project_not_its_folder(tmp_path: Path) -> None:
     put(tmp_path, "README.md", "# Documentation\n")
     folder = tmp_path.resolve().name
-    assert GEN.page_model(tmp_path)["title"] == folder
+    assert f"<h1>{folder}</h1>" in GEN.content(tmp_path).decode()
     (tmp_path / "README.md").write_text("# Loom\n\nA worktree is called after its run.\n", encoding="utf-8")
-    assert GEN.page_model(tmp_path)["title"] == "Loom"
+    assert "<h1>Loom</h1>" in GEN.content(tmp_path).decode()
 
 
 def test_cli_installed_copy_and_freshness(tmp_path: Path) -> None:

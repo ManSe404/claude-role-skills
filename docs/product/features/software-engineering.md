@@ -70,9 +70,12 @@ before its consumers. The estimate verdict gives each task's range in days and i
 the unknown that widens it most.
 
 After an approved documentation write, `docs-draft` and `write-docs` refresh the repository's
-[documentation overview](../../index.html) when present. With a whole docs set they also make it the first time, unless
-the person leaves it out. Its diagrams fit the text column, with what each arrow says in a numbered list below. The pack's Stop hook also refreshes a marked overview
-after other Claude Code edits ([ADR 0028](../../adr/0028-one-generated-overview-page-of-the-docs.md)).
+[project notebook](../../index.html) when present. With a whole docs set they also make it the first time, unless
+the person leaves it out. Notebook headers supply the project goals, component diagram, flows and decision register.
+Repositories with Markdown alone keep their vision, diagrams, ADRs and reading order. Both skill copies include the
+[notebook checker](../../reference/cli.md#docs_pagepy). The Stop hook refreshes a marked page after other Claude
+Code edits ([ADR 0028](../../adr/0028-one-generated-overview-page-of-the-docs.md),
+[ADR 0030](../../adr/0030-the-project-notebook.md)).
 
 ## More
 

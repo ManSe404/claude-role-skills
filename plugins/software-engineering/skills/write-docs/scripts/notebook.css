@@ -1,0 +1,240 @@
+main { max-width: 1312px; padding: 44px 40px 80px }
+.mast .status, .card-head, .legend, .component-index, .filters {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+}
+.mast .status, .card-head { justify-content: space-between }
+.mast .skill { white-space: nowrap }
+.mast h1 { font-size: 3.75rem; letter-spacing: -.045em }
+.mast .lead { max-width: 74ch; margin: 12px 0 20px }
+.check-link a, .chip, .filters select {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px;
+  color: var(--accent-2); background: var(--surface-2); font: 600 .81rem/1.5 var(--mono);
+  text-decoration: none; text-transform: none; letter-spacing: 0;
+}
+a.chip:hover, .chip:has(a):hover, .check-link a:hover { border-color: var(--accent) }
+.chip a { text-decoration: none }
+.meta { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px 26px; margin-top: 12px }
+.meta dt, .eyebrow, .detail-head small, .fact-id, .file-index small {
+  display: block; color: var(--ink-2); font: 550 .73rem/1.45 var(--mono);
+}
+.meta dt, .eyebrow { text-transform: uppercase; letter-spacing: .075em }
+.meta dd { margin: 4px 0 0; line-height: 1.45 }
+.meta > div { min-width: 0; max-width: 100% }
+.mast .meta { gap: 9px 24px; font-size: .92rem }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--ground);
+}
+.interactive .tabs { position: sticky; top: 0; z-index: 2 }
+.tabs a {
+  padding: 7px 18px; border-radius: 5px; color: var(--ink-2); background: var(--surface-2);
+  font-weight: 650; text-decoration: none;
+}
+.tabs a:hover { color: var(--ink); background: var(--accent-bg) }
+.tabs a[aria-current=page], .chip[aria-pressed=true] { color: var(--ground); background: var(--accent) }
+.view, .detail, [id^=fact-] { scroll-margin-top: 76px }
+.view { margin-top: 28px; overflow-wrap: anywhere }
+.view > h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 18px;
+  font-size: 2.15rem; line-height: 1.15; letter-spacing: -.035em;
+}
+.view > h2::before { content: ""; width: 14px; height: 16px; background: var(--accent); clip-path: var(--hex) }
+.topic { margin: 26px 0 0 }
+.topic > h3, .card > h3 { margin: 0 0 12px; font-size: 1.35rem; line-height: 1.25 }
+.card > h3, .detail h4 { color: var(--ink) }
+.view h4 { margin: 0; font-size: 1.08rem; line-height: 1.35 }
+.view ul, .view ol { padding-left: 1.3em }
+.view p + p, .view p + ul { margin-top: 8px }
+.card, .detail, .disagreement, .question {
+  min-width: 0; padding: 20px 22px; border: 1px solid var(--plate-border); border-radius: 12px;
+  background-color: var(--surface); background-image: linear-gradient(135deg, var(--surface-2), var(--surface));
+}
+.card-grid, .flow-grid, .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px }
+.card-grid { margin-top: 16px }
+.card-head { align-items: baseline }
+.card-head > h4, .card-head > div { min-width: 0 }
+
+.tone-green { --tone: var(--green); --tint: var(--green-bg) }
+.tone-amber { --tone: var(--amber); --tint: var(--amber-bg) }
+.tone-red { --tone: var(--red); --tint: var(--red-bg) }
+.tone-muted { --tone: var(--ink-2); --tint: var(--surface-3) }
+.tone-blue { --tone: var(--down); --tint: var(--down-bg) }
+.pill {
+  display: inline-block; max-width: 100%; padding: 3px 9px; border-radius: 2em;
+  border: 1px solid currentColor; border-color: color-mix(in srgb, var(--tone) 48%, transparent);
+  background: var(--tint); color: var(--tone); font: 650 .76rem/1.35 var(--mono);
+  letter-spacing: 0; text-transform: none; vertical-align: middle;
+}
+.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 14px 0 }
+.metric { padding: 16px 18px }
+.metric > b { display: block; color: var(--tone); font-size: 1.75rem; line-height: 1.16; letter-spacing: -.03em }
+.metric > span { display: block; margin-top: 8px; color: var(--ink-2); font-size: .91rem }
+.fact-id { color: var(--accent-2); margin-bottom: 3px; letter-spacing: .015em }
+.fact-id a { color: inherit; text-decoration: none }
+.fact-name { display: block; font-weight: 650 }
+.outcome { border-top: 3px solid var(--accent) }
+.outcome .fact-name { margin: 6px 0; max-width: 32ch; font-size: 1.5rem; line-height: 1.25 }
+.outcome > p { color: var(--ink-2); margin-top: 12px }
+.progress-track { height: 9px; margin: 18px 0; overflow: hidden; border-radius: 9px; background: var(--surface-3) }
+.progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent) }
+.outcome .meta:first-of-type { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+.outcome .meta:first-of-type dd { font-weight: 650 }
+.quality-goal { padding: 10px 0; border-top: 1px solid var(--line) }
+.quality-goal .meta { font-size: .91rem; margin-top: 7px }
+.card .topic { margin-top: 12px }
+.card .topic > h3 { font-size: 1rem; margin-bottom: 7px }
+.chip { margin: 2px 3px 2px 0 }
+.chip .fact-id, .chip .fact-name { display: inline; font: inherit }
+.chip .fact-id { padding-right: 7px; border-right: 1px solid var(--line); margin-right: 7px }
+.chip .fact-name { color: var(--ink) }
+.audience .card { background: var(--surface) }
+.problem-row { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); gap: 30px; align-items: start }
+.problem-row + .problem-row, .solution + .solution { margin-top: 12px }
+.problem { position: relative; border-left: 3px solid var(--accent) }
+.problem::after { content: "→"; position: absolute; top: 16px; left: calc(100% + 7px); color: var(--accent) }
+.problem .eyebrow { margin-bottom: 8px }
+.solution .meta { gap: 10px 20px }
+.solution .meta > div:first-child { flex-basis: 100% }
+.solutions { min-width: 0 }
+.question { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 3px 18px }
+.question .meta { grid-column: 2; grid-row: 1 / 3; margin: 0 }
+.question + .question, .disagreement + .disagreement { margin-top: 8px }
+
+.legend { gap: 6px; margin: 0 0 12px }
+.drawing .arch-stage { display: flex; align-items: center; justify-content: center; padding: 10px }
+.drawing svg.arch-svg { display: block; min-width: 0 !important; width: 100% }
+#architecture > .drawing svg.arch-svg { max-height: 580px }
+.drawing .comp:not(.open-box) .plate { stroke: var(--tone); stroke-width: 1.7 }
+.drawing .svg-pill rect { fill: var(--tint); stroke: var(--tone); stroke-width: .65 }
+.drawing .svg-pill text { fill: var(--tone); font: 650 10px var(--mono) }
+.drawing .link { stroke: var(--tone) }
+.drawing .comp.selected .plate, .drawing .node-link:focus-visible .plate {
+  stroke: var(--accent-2); fill: var(--accent-bg-2); stroke-width: 3;
+}
+.drawing .comp.dim { opacity: .35 }
+.drawing .open-box, .comparison .comp { cursor: default }
+.drawing .node-link { text-decoration: none }
+.privacy-lock { fill: none; stroke: var(--accent-2); stroke-width: 1.5 }
+.view .link-list { padding-left: 0 }
+.component-panel { margin: 16px 0 }
+.component-index { gap: 4px }
+.summary { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line) }
+.summary > p, .summary > a { margin-top: 8px }
+.summary > a { display: inline-block }
+.flow-card { align-self: start }
+.flow-card > h4 { font-size: 1.24rem; margin-bottom: 14px }
+.view .flow { list-style: none; padding: 0 }
+.flow li { border-top: 1px solid var(--line); padding: 10px 0 }
+.step-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px }
+.step-number {
+  display: inline-grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--line);
+  border-radius: 50%; background: var(--surface-3); color: var(--accent-2); font: 650 .85rem var(--mono); text-decoration: none;
+}
+.step-refs { padding-left: 39px; font-size: .88rem }
+.step-number[aria-pressed=true] { background: var(--accent); color: var(--ground) }
+.flow-card > .meta { padding: 10px 14px; border-radius: 7px; background: var(--ground) }
+.table-scroll, .view pre { max-width: 100%; overflow: auto }
+.table-scroll { border: 1px solid var(--line); border-radius: 9px; background: var(--surface) }
+.view th, .view td { padding: 10px 12px; vertical-align: top }
+.view thead th { background: var(--surface-2) }
+.view tbody tr:last-child > * { border-bottom: 0 }
+.view [data-privacy] th { font: inherit; text-transform: none; letter-spacing: 0 }
+.matrix-cell { background: var(--tint); padding: 6px 9px; border-radius: 5px }
+.interactive [data-privacy] { cursor: pointer }
+[data-privacy] [aria-expanded]::after { content: " ▸"; color: var(--accent) }
+[data-privacy] [aria-expanded=true]::after { content: " ▾" }
+.privacy-detail { background: var(--surface-2) }
+.privacy-detail .meta { margin: 2px 0 }
+
+.filters { display: none; margin-bottom: 12px }
+.interactive .filters { display: flex }
+@supports selector(:has(*)) { .filters { display: flex } }
+@media screen { html:not(.interactive) .summary:not(:target) { display: none } }
+.summary { scroll-margin-top: 76px }
+.filters label { color: var(--ink-2); font-size: .88rem }
+.filters select { margin-left: 4px; cursor: pointer }
+.detail { margin-top: 20px }
+.detail-head { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line) }
+.detail-head h3 { font-size: 1.85rem; line-height: 1.18; margin: 5px 0 }
+.back { display: inline-block; margin-bottom: 16px; font-size: .9rem }
+.detail > .meta { margin: 18px 0; gap: 16px 32px }
+.detail > h4, #check > h4 { margin: 22px 0 6px }
+.detail p { max-width: 78ch }
+.connection, .holding { margin-bottom: 5px }
+.comparison-scroll { margin: 18px 0; overflow-x: auto }
+.comparison { align-items: start }
+.comparison figure { min-width: 0 }
+.comparison figcaption { margin-bottom: 6px; color: var(--accent-2); font: 650 .9rem var(--mono) }
+.comparison .drawing svg.arch-svg { display: block; width: 100% !important; max-width: none !important }
+.disagreement { border-left: 3px solid var(--amber) }
+.disagreement.changes { border-left-color: var(--red) }
+.disagreement h4 { margin: 8px 0 4px }
+.file-index { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 18px }
+.view .file-index { padding: 0; list-style: none }
+.file-index li { padding: 8px 0; border-top: 1px solid var(--line) }
+.file-index small { margin-top: 3px }
+#check li { margin-top: 7px }
+.interactive .view:not(.active), .interactive .detail:not(.active), .interactive .summary:not(.active),
+.interactive .privacy-detail:not(.expanded), .interactive .detail-view > :not(.detail) { display: none }
+[data-register] td:first-child { white-space: nowrap }
+@media (max-width: 760px) {
+  main { padding: 24px 16px 52px }
+  .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .metric { padding: 13px 12px }
+  .metric > b { font-size: 1.45rem }
+  .card-grid, .flow-grid, .problem-row { grid-template-columns: 1fr; gap: 10px }
+  .problem::after { display: none }
+  .solutions { border-left: 2px solid var(--line); margin-left: 10px; padding-left: 10px }
+  .card, .detail, .question, .disagreement { padding: 16px }
+  .mast h1 { font-size: 2.65rem }
+  .file-index { grid-template-columns: 1fr }
+  .tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; padding: 5px; margin-top: 18px }
+  .tabs a { text-align: center; padding: 8px 1px; font-size: .81rem }
+  .view, .detail, [id^=fact-] { scroll-margin-top: 65px }
+  .view th, .view td { padding: 8px }
+  .question { display: block }
+  .question .meta { margin-top: 8px }
+  [data-register] table, [data-register] tbody { display: block }
+  [data-register] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  [data-register] tbody tr { display: grid; grid-template-columns: 1fr; padding: 8px 12px; border-bottom: 1px solid var(--line) }
+  [data-register] tbody tr[hidden] { display: none }
+  [data-register] td[data-label] { display: grid; grid-template-columns: minmax(64px,25%) 1fr;
+    gap: 8px; padding: 4px 0; border: 0; align-items: baseline; justify-items: start }
+  [data-register] td[data-label]::before { content: attr(data-label); color: var(--ink-2); font: 550 .76rem var(--mono) }
+  .comparison { gap: 10px; min-width: 760px }
+  .comparison .arch-stage { padding: 2px }
+  .comparison .link-list { font-size: .8rem }
+  .comparison .link-list li { padding-left: 0 }
+  .comparison .link-list .n { position: static; display: inline-block }
+}
+@media print {
+  @page { margin: 14mm }
+  :root {
+    color-scheme: light; --ground: #fff; --ink: #202020; --ink-2: #383838; --ink-3: #505050;
+    --line: #aaa; --line-2: #ccc; --plate-border: #aaa; --plate: #fff; --node: #fff; --node-line: #777;
+    --surface: #fff; --surface-2: #f6f4ee; --surface-3: #eee; --accent: #ac770d; --accent-2: #704a07;
+    --green: #285a31; --amber: #754600; --red: #962d25; --down: #28598a;
+  }
+  main { padding: 0; max-width: none }
+  body::before, body::after, .tabs, .filters, .back, .check-link, .summary, .problem::after { display: none !important }
+  .view, .detail, .interactive .detail-view > :not(.detail) { display: block !important }
+  .interactive .detail-view > .legend { display: flex !important }
+  .view tr[hidden], .interactive .privacy-detail:not(.expanded) { display: table-row !important }
+  .view:not(#why) { break-before: page }
+  .card, .disagreement, .question, .comparison, .view tr { break-inside: avoid }
+  .detail { border: 0; border-top: 1px solid var(--line); padding: 14pt 0 0; margin-top: 16pt }
+  h2, h3, h4, .detail-head { break-after: avoid }
+  .card, .disagreement, .question { background: white }
+  .card-grid, .flow-grid, .problem-row { display: block }
+  .card-grid > *, .flow-card, .solution { margin-top: 6pt }
+  .table-scroll, .drawing .arch-stage, .view pre { overflow: visible }
+  .view pre { white-space: pre-wrap }
+  .view table { table-layout: fixed; font-size: 9pt }
+  .view td, .view th { font-size: 9pt; padding: 4pt }
+  .drawing .comp.dim { opacity: 1 }
+  .drawing svg.arch-svg { max-width: 100% !important; min-width: 0 !important }
+  .pill, .progress-track, .svg-pill { print-color-adjust: exact }
+  .comparison-scroll { overflow: visible }
+  .comparison { min-width: 0 }
+  .problem-row { break-inside: avoid }
+}

@@ -11,7 +11,7 @@ holds one line per item and links to its file, so several people can plan at onc
 Each pack also had a plan written before it was built. Those plans have left the repository and stay readable at
 commit `b1f3804`, linked below.
 
-- The [generated documentation overview](adr/0028-one-generated-overview-page-of-the-docs.md) is in the personal service template (ManSe404/fastapi, its ADR 0008): every Makefile fetches the generator at a pinned commit, CI runs `make docs-check`, and a service made from the template keeps the page. ExpertGroup repositories: open.
+- The [original Markdown-based generator](adr/0028-one-generated-overview-page-of-the-docs.md) is in the personal service template (ManSe404/fastapi, its ADR 0008): every Makefile fetches the generator at a pinned commit, CI runs `make docs-check`, and a service made from the template keeps the page. ExpertGroup repositories: open.
 
 ## Goal
 

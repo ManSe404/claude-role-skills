@@ -68,7 +68,7 @@ Every pack, and copying the skills into one project: [docs/guides/setup.md](docs
 
 ## Documentation
 
-Open the [documentation overview](docs/index.html) or follow the reading order in [docs/README.md](docs/README.md): the vision, the [glossary](docs/product/glossary.md) (family, level,
+Open the [project notebook](docs/index.html) or follow the reading order in [docs/README.md](docs/README.md): the vision, the [glossary](docs/product/glossary.md) (family, level,
 process, step record, gate), the [feature catalogue](docs/product/features/README.md) and what each pack does, the
 roadmap, how it is built (packs, shared files, the record and the report renderer, the guard hooks, the evals, and
 the [process model](docs/diagrams/flow-process-run.md)), the decisions behind it, the list of every skill, and the

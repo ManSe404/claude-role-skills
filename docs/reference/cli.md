@@ -4,7 +4,7 @@ Every shared script and every repository tool, with its commands and flags as it
 scripts are Python 3.11+, standard library only, and normally print JSON on stdout. Writers have specific destinations.
 `worktree.py` manages a run's worktree and branch, `run_folder.py` its records, and `gates.py` its `gates.json`.
 `tracker.py` writes approved work items, their links and its state file. `process_check.py plan -o` writes a plan
-and `mission_from_plan.py write` a mission file. `docs_page.py` refreshes the repository overview in `docs/index.html`.
+and `mission_from_plan.py write` a mission file. `docs_page.py` refreshes the project notebook in `docs/index.html`.
 In a skill, run a shared script as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`. In this repository, run
 `python3 shared/NAME.py`. A skill's own scripts are listed per skill in [skills.md](skills.md), and its `SKILL.md`
 says how it runs them. The environment variables they read are in [configuration.md](configuration.md).
@@ -20,8 +20,8 @@ One command per verb; CI calls the same targets ([guides/development.md](../guid
 |---|---|
 | `make help` | lists the targets |
 | `make install` | `uv sync --frozen`: the dev tooling from the lockfile |
-| `make docs` | builds [the repository overview](../index.html) from the Markdown under `docs/` |
-| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check`, `python3 tools/skills_reference.py --check`, `python3 shared/docs_page.py . --check` |
+| `make docs` | builds [the project notebook](../index.html) from the Markdown under `docs/` |
+| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check`, `python3 tools/skills_reference.py --check`, `python3 shared/docs_page.py check .`, `python3 shared/docs_page.py . --check` |
 | `make format` | `ruff format .`, `ruff check --fix .` |
 | `make typecheck` | `mypy`, strict, over the files listed in `pyproject.toml` |
 | `make test` | `pytest -q`: the offline tests |
@@ -36,12 +36,13 @@ One command per verb; CI calls the same targets ([guides/development.md](../guid
 
 | Command | Result |
 |---|---|
-| `docs_page.py REPO` | Writes `REPO/docs/index.html` and prints JSON with `path` and `changed`. Identical content keeps its modification time. The page is named after the heading of `docs/README.md`, or of `README.md` when that one only says "Documentation". |
+| `docs_page.py REPO` | Writes `REPO/docs/index.html` and prints JSON with `path` and `changed`. Identical content keeps its modification time. With component headers, generates marked Mermaid sources before computing the digest. Reads the project name from its header, falling back to the documentation or repository heading. |
+| `docs_page.py check REPO` | Validates the [notebook headers](notebook.md) and their references without writing. JSON arrays `errors` and `warnings` contain a code, source path, line and message. Errors exit 1. |
 | `docs_page.py REPO --check` | Prints JSON with `ok` and `reason`. A missing or stale page exits 1. |
 | `docs_page.py --hook` | Reads the Stop event's JSON from stdin, finds the Git root from `cwd`, and refreshes an existing marked page. Silent, exit 0. |
 
 Use the generator from the installed software-engineering pack or a checkout of claude-role-skills pinned to a
-commit in CI. Run the pinned checkout's `shared/docs_page.py` with the repository to document as its argument.
+commit in CI. Keep the notebook modules, schema, styles, labels, script and renderer beside the entry point. Run the pinned checkout's `shared/docs_page.py` with the repository to document as its argument.
 
 ### render_page.py
 

@@ -8,7 +8,7 @@ help: ## Show this help.
 install: ## Install the dev tooling from the lockfile.
 	uv sync --frozen
 
-docs: ## Generate the documentation overview.
+docs: ## Generate the project notebook.
 	python3 shared/docs_page.py .
 
 lint: ## Formatting, lint rules, the shared-file sync and generated documentation.
@@ -16,6 +16,7 @@ lint: ## Formatting, lint rules, the shared-file sync and generated documentatio
 	uv run ruff check .
 	python3 tools/sync_shared.py --check
 	python3 tools/skills_reference.py --check
+	python3 shared/docs_page.py check .
 	python3 shared/docs_page.py . --check
 
 format: ## Apply formatting and safe lint fixes.

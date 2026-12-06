@@ -22,7 +22,7 @@ written before each pack was built are no longer in the repository; they are rea
   `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
   `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, the tables, folders and schedules a worker polls, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
-`doc_check.py`, `docs_page.py` (the tracked documentation overview, drawn by `render_page.py`, ADR 0028),
+`doc_check.py`, `docs_page.py` (the tracked project notebook, ADRs 0028 and 0030; its sibling notebook modules read bilingual headers, check references and draw the component graph with `render_page.py`),
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the
@@ -104,6 +104,6 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 
 ## Checks
 
-`make lint` (ruff format check, ruff check, the shared-file sync, the skills reference and the generated docs overview), `make typecheck` (mypy), `make test` (pytest), or
+`make lint` (ruff format check, ruff check, the shared-file sync, the skills reference and the project notebook checks), `make typecheck` (mypy), `make test` (pytest), or
 `make check` for all three, then `claude plugin validate .`. CI runs the make targets. Evals cost money: run
 them only when asked, and keep their results out of the repository.

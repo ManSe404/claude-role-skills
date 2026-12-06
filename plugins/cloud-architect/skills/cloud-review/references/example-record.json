@@ -3,7 +3,7 @@
   "run": "2026-11-29-1200-cloud-review",
   "step": "01",
   "skill": "cloud-review",
-  "version": "0.5.18",
+  "version": "0.5.19",
   "started": "2026-11-29T12:00:00+01:00",
   "ended": "2026-11-29T12:38:00+01:00",
   "input": {
