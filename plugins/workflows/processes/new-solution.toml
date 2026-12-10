@@ -1,29 +1,29 @@
-# The new solution: a client brief across areas, from its framing to one reviewed design (ADRs 0015, 0022).
+# The new solution: a client brief across areas, from its framing to one reviewed design.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the new-solution workflow skill,
-# which stays until this template's eval passes (ADR 0022).
+# which stays until this template's eval passes.
 #
-# Family: decision and plan. The specialists rule options out and recommend a choice in each area (ADR 0007), the
+# Family: decision and plan. The specialists rule options out and recommend a choice in each area, the
 # blueprint joins those choices into one solution and says what to do first, and the reviews check the design before
-# anyone builds it: the question of the decision-and-plan base, what was chosen and what it rests on (ADR 0014).
-# Level: architecture. A new solution across areas holds the rules of ADR 0011 at once: new deployables, outside
-# systems, where data lives, a choice between technologies, decisions that deserve an ADR (ADR 0020).
+# anyone builds it: the question of the decision-and-plan base, what was chosen and what it rests on.
+# Level: architecture. A new solution across areas holds several architecture rules at once: new deployables, outside
+# systems, where data lives, a choice between technologies, decisions that deserve an ADR.
 
 name = "new-solution"
 family = "decision-and-plan"
 level = "architecture"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02
 summary = "Take a client brief across AI, data, software and cloud to one reviewed design: frame it once with the shared facts, let the specialists of the areas it names decide each area, join their decisions into one solution with its conflicts and what to do first, and review the design and its threats. Changes nothing; ends in one report."
 inputs = ["brief"]
 changes_code = false
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
-# No code, so no code gate (ADR 0017). The old chain's rule for done (no open high conflict in the blueprint, no bad
+# No code, so no code gate. The old chain's rule for done (no open high conflict in the blueprint, no bad
 # review verdict) is what the report leads with: the blueprint's conflicts are its findings, and the reviews' verdicts
 # are on top. A design the reviews call bad goes back to the specialists in a new run, which the person starts.
 gates = []
 
-# solution-brief is the planning step of a brief (ADR 0015): its record names the areas that apply (facts.areas), and
+# solution-brief is the planning step of a brief: its record names the areas that apply (facts.areas), and
 # each area decides its specialists. A script cannot tell from a brief's words which areas it needs ("no AI" names AI,
 # and a brief silent on hosting leaves hosting open, which needs cloud-design), so the files only say that there is a
 # brief: drafted without the record, the plan keeps every specialist, and the scope approval after the framing
@@ -50,7 +50,7 @@ steps = [
 ]
 
 # The specialists, by the routing of solution-brief (references/routing.md). ai-pattern, data-platform and arch-style
-# decide separate areas from the brief's shared facts, so they run at once (ADR 0023). ai-stack needs the pattern; a
+# decide separate areas from the brief's shared facts, so they run at once. ai-stack needs the pattern; a
 # template never skips a step on a verdict, so when ai-pattern rules every model out, ai-stack's record says there is
 # nothing to pick. cloud-design comes last, because it hosts and costs what all the others decide.
 [phases.decide]

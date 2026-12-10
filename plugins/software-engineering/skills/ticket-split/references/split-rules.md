@@ -1,7 +1,7 @@
 # Splitting a feature into tasks, or an epic into features
 
 A feature is one capability a user sees, or a new contract. A task is one pull request in one deployable, with no new
-contract (ADR 0020). The split turns the first into a list of the second that can be built, reviewed and merged one at
+contract. The split turns the first into a list of the second that can be built, reviewed and merged one at
 a time, each leaving the main branch working.
 
 ## How to cut
@@ -52,7 +52,7 @@ The JSON `tracker.py` reads (`references/work-items-schema.json`):
 
 - Parents come first; the feature carries `id` when it is in the tracker already, and is then neither created nor
   linked again.
-- Each `level_rule` is the ADR 0020 rule of its level, as `boundary.py --rules` prints it.
+- Each `level_rule` is the rule of its level, as `boundary.py --rules` prints it.
 - Each task's `body` is its ticket, starting with its title as the H1.
 - `tracker.py apply` writes the ids into a state file beside the plan and the links into the feature file's Plan
   table, so the plan lives as `work-items.json` in the run folder, and the Plan table's rows carry the task titles
@@ -60,9 +60,9 @@ The JSON `tracker.py` reads (`references/work-items-schema.json`):
 
 ## The epic mode
 
-An epic is several features, or work across several deployables (ADR 0020). Its split names the features, the
+An epic is several features, or work across several deployables. Its split names the features, the
 children of the epic, and stops there: each feature's tasks are cut in that feature's own plan (the process
-`plan-feature`), once the person has approved this one (ADR 0011: every level plans its children, and the approval
+`plan-feature`), once the person has approved this one (every level plans its children, and the approval
 comes before the next level). `split_check.py` reads the mode from the plan: the item its item file describes is an
 epic.
 

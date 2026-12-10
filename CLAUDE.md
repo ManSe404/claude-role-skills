@@ -1,14 +1,16 @@
 # claude-role-skills
 
 A process system built on Claude Code skills by role: a planner composes a process (one family at one level) from
-the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to 0026; built, with
+the skills, each skill writes a step record, and the process ends in one report (built, with
 all fourteen templates in the catalogue, and what is still open in `docs/roadmap.md`). Every pack shares one
-version (ADR 0027), moved by `python3 tools/bump_version.py`. The skills come from one marketplace with one plugin per role: `software-engineering`,
+version, moved by `python3 tools/bump_version.py`. The skills come from one marketplace with one plugin per role: `software-engineering`,
 `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect` (on top of the
 four specialist packs), `data-analyst`, `data-scientist`, `ai-engineering` and `workflows` (the planner, the runner, the
 process templates and `take-over`, over all the others).
 `docs/README.md` is the index of the documentation; what comes next is `docs/roadmap.md`, one line per item, and each
-planned epic or feature has its own file in `docs/product/features/`. The decisions are in `docs/adr/`. The plans
+planned epic or feature has its own file in `docs/product/features/`. The repository keeps no decision records of
+its own (`docs/adr/README.md`): a rule goes into this file, a fact about how the system works into `docs/reference/`
+or `docs/architecture/`, and the reasoning stays out of the repository. The plans
 written before each pack was built are no longer in the repository; they are readable at commit `b1f3804`
 (https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap).
 
@@ -19,10 +21,10 @@ written before each pack was built are no longer in the repository; they are rea
 - `shared/` is the single source of `render_page.py`, `page-format.md`, `page-schema.json`, `page-archetypes.json`, `fonts/`,
   `ai_inventory.py`, `data_profile.py`, `sql_inventory.py`, `measure.py`, `model_stats.py`, `guard.py`, `code_graph.py` (copied
   with `js_aliases.py`, the JavaScript path aliases it and `codebase-map`'s `imports.py` follow), `containers.py`,
-  `boundary.py` (the boundary a change crosses and the level rules of ADR 0020; marked by `scripts/boundary.py`),
+  `boundary.py` (the boundary a change crosses and the level rules; marked by `scripts/boundary.py`),
   `audit_scan.py`, `repo-layout.md` (the repository layout docs-draft drafts into and write-docs writes into), `entry_points.py` (the routes with their authentication, listeners, queues, the tables, folders and schedules a worker polls, ports and command lines;
 marked by `scripts/entry_points.py` and copied with `containers.py`, which it imports), `incident_timeline.py`,
-`doc_check.py`, `docs_page.py` (the tracked project notebook, ADRs 0028 and 0030; its sibling notebook modules read bilingual headers, check references and draw the component graph with `render_page.py`),
+`doc_check.py`, `docs_page.py` (the tracked project notebook, `docs/reference/notebook.md`; its sibling notebook modules read bilingual headers, check references and draw the component graph with `render_page.py`),
   `cloud_inventory.py` and `cloud_prices.py`, of `profile.py` with `profile-default.toml` and `profile-schema.json`
   (the repository profile, marked by `scripts/profile.py` because `data_profile.py` holds its name; the example is
   `shared/profiles/example.toml`), of `gates.py` (the gate script, marked by `scripts/gates.py`; it takes the
@@ -66,19 +68,27 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 
 - `SKILL.md` sections in this order: the job, input, Steps, Output, Reads, Writes, Never. Under 120 lines.
 - Claude picks a skill from its `description` and `when_to_use` alone; the body loads after. `description` says
-  in one sentence what the skill does. `when_to_use` starts with "Use when" or "Use before" and says in one or two
+  in one sentence what the skill does and names its subject (a repository, an AI solution, a data platform, a
+  system's structure, cloud infrastructure). `when_to_use` starts with "Use when" or "Use before" and says in one or two
   sentences when, and where a neighbouring request goes. Together under 400 characters: with many skills installed
-  the listing is over its budget and Claude Code cuts descriptions.
+  the listing is over its budget and Claude Code cuts descriptions. A new skill adds its prompts, and those of its
+  neighbours, to `tools/selection_cases.json`.
 - Scripts: Python 3.11+, standard library only, read-only, JSON on stdout (`run_folder.py reply` prints Markdown), referenced as
   `${CLAUDE_SKILL_DIR}/scripts/<name>.py`. Every outbound call has a timeout and is opt-in.
+- Scripts count, Claude reads and tags: every number in a record comes from a script, Claude reads what a script
+  points at before it claims anything, and every claim it did not count is tagged `[high]`, `[med]` or `[guess]`. A
+  script that scans for problems gives places to read, not findings.
+- A deciding skill starts at the bottom of its ladder of options and climbs only for a requirement it can name; its
+  rule script rules options out and never chooses. Every architect fixture holds a brief whose right answer is the
+  boring one.
 - Every SKILL.md frontmatter has the `hooks:` block that runs `scripts/guard.py` (a copy of `shared/guard.py`), with
   `personal` for the skills that ship `data_profile.py` and `executor` for the executor skills.
   `tests/test_skill_files.py` holds its exact form. The command looks for the guard in the plugin, the project and
   `~/.claude`, and exits 0 when it is missing: a script python cannot open exits 2, and exit 2 blocks the call.
   `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
-- A page declares its `archetype` (ADR 0009); SKILL.md names it and runs `render_page.py PAGE.json --check` before
+- A page declares its `archetype`; SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
-  the report is rendered from the records as `report.md` (ADRs 0010, 0012, 0014, 0022, 0031).
+  the report is rendered from the records as `report.md`.
   Offer the HTML page and render it only on request with `report.py RUN_FOLDER --html yes`. The planner (`plan`) and the runner (`run`)
   write records and no page; a skill whose `SKILL.md` names `record_check.py` is held to that by the tests. A wrapper
   skill (a line `Wrapper skill:` after the job, as `take-over`) starts another skill and writes neither a page nor a
@@ -89,9 +99,9 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   to the runner's run folder with `run_folder.py add`; alone: `run_folder.py new`, add, save `summary.md`, close and
   hand back the paths, running `report.py` only on request), the SKILL.md names `record_check.py`, `scripts/run_folder.py` and `scripts/report.py` so the sync
   copies them, `references/example-record.json` replaces `example.json`, the eval's `page-made` becomes
-  `record-made`, and the shared version moves (`python3 tools/bump_version.py patch`, ADR 0027). A document the repository keeps goes into the record whole, as
+  `record-made`, and the shared version moves (`python3 tools/bump_version.py patch`). A document the repository keeps goes into the record whole, as
   a `code` block, and into the repository only after the person's yes.
-- A skill that changes code is an executor (ADR 0013) and follows "Writing an executor skill" in
+- A skill that changes code is an executor and follows "Writing an executor skill" in
   `shared/record-format.md`, as `fix` and `iac-change` do: the line `Executor skill: ...` after the job, the hook in
   executor mode (changes pass only in the run's worktree; a push, `gh`, leaving the branch, a cloud account and its
   credentials are refused), the worktree from

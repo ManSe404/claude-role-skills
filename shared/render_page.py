@@ -4833,7 +4833,7 @@ RUN_REPORTS = ("report.html", "report.md")  # the report of a run (report.py); t
 
 
 def _run_folders(root: Path) -> list[Path]:
-    """Every run folder under root: a folder under a runs/ folder that holds run.json (ADR 0019)."""
+    """Every run folder under root: a folder under a runs/ folder that holds run.json."""
     return sorted(
         found.parent
         for found in root.rglob(RUN_FILE)

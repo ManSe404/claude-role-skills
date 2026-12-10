@@ -1,22 +1,22 @@
 # Writing an epic or feature file
 
-The file is the lasting description of one work item (ADR 0016): the tracker holds the item, the repository holds
+The file is the lasting description of one work item: the tracker holds the item, the repository holds
 why it exists, what it changes and how anyone knows it is done. It is written once, before the tasks, and moves from
 planned to shipped with the code.
 
 ## The level
 
-`boundary.py --rules` prints the four rules of ADR 0020, highest first. The highest rule that holds wins:
+`boundary.py --rules` prints the four level rules, highest first. The highest rule that holds wins:
 
 | Level | The rule | What shows it in the code |
 |---|---|---|
-| architecture | a rule of ADR 0011 holds (a boundary between services, where data lives, the security model, the platform, no clean revert, several teams or repositories, a choice between technologies) | a new deployable or outside system, a changed contract between services, a new store |
+| architecture | an architecture rule holds (a boundary between services, where data lives, the security model, the platform, no clean revert, several teams or repositories, a choice between technologies) | a new deployable or outside system, a changed contract between services, a new store |
 | epic | several features, or work across several deployables | `boundary.py` reaches two deployables (`summary.hint`), or the request holds two capabilities a user sees |
 | feature | one capability a user sees, or a new contract (an API, a message, a schema) | a new route, command, message or table; a new screen or report |
 | task | one pull request in one deployable, with no new contract | everything else: no file, a task lives in the tracker |
 
 Write the line exactly as the template has it, with the rule in the script's words, so a reader and `spec_check.py`
-can hold it to ADR 0020:
+can hold it to the rule of its level:
 
 ```
 Level: feature, by the rule "one capability a user sees, or a new contract (an API, a message, a schema)". Tracker: not written yet.

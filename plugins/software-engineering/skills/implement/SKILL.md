@@ -13,12 +13,12 @@ hooks:
 
 # Implement
 
-The job: build one task ticket, one pull request in one deployable with no new contract (ADR 0020), so that each of
+The job: build one task ticket, one pull request in one deployable with no new contract, so that each of
 its acceptance criteria is proved by the test it names, committed on the run's branch with the gates passing. Its pull
-request description is in its step record; it never pushes, opens the pull request or merges (ADRs 0013, 0017, 0022).
+request description is in its step record; it never pushes, opens the pull request or merges.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
+`run/<run-id>`. Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
 Input: one task ticket, an item of `ticket-split`'s `work-items.json` (its key) or a ticket file, and the repository.
 In a process the runner also gives a run folder, a step number, the records to read and the run's worktree.
@@ -28,7 +28,7 @@ In a process the runner also gives a run folder, a step number, the records to r
 1. The ticket: write its body to the scratch folder as `ticket.md` and check it,
    `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" ticket.md --template task-ticket`. Refuse it, status `blocked`
    with nothing changed, when the check fails, a criterion names no test, or its level is not task (the item's
-   `level` and the ticket's Level line, ADR 0020): a feature or an epic goes back to `ticket-split`.
+   `level` and the ticket's Level line): a feature or an epic goes back to `ticket-split`.
 2. The boundary: `python3 "${CLAUDE_SKILL_DIR}/scripts/boundary.py" REPO <each path of What it touches>`. Refuse it
    (`blocked`) when the paths reach two deployables, or the work would add or change a contract surface (a route, a
    command, a message, a schema) the ticket does not name. A task it builds on (Notes, the split's `after`) missing
@@ -41,7 +41,7 @@ In a process the runner also gives a run folder, a step number, the records to r
    `worktree.py create REPO RUN_ID` (from the profile's `git.target`). From here on every edit and command works in
    the `path` it printed, WORKTREE, with `git -C WORKTREE`: never in REPO, never on another branch.
 5. The gates before, uncounted: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run WORKTREE --profile-json
-   RUN_FOLDER/run.json`. Exit 3 or 4, or a gate failing on the base: `blocked`, nothing changed (ADR 0017).
+   RUN_FOLDER/run.json`. Exit 3 or 4, or a gate failing on the base: `blocked`, nothing changed.
 6. The tests first: for each criterion, the test it names, in the repository's test style beside its other tests,
    asserting the result the criterion states. Run them on the base and keep the result: each fails for the missing
    behaviour (one that passes already says so in its row). A criterion proved by a script, not a test (`docs-draft`'s
@@ -54,8 +54,7 @@ In a process the runner also gives a run folder, a step number, the records to r
    `test:` as the ticket is), the body giving the why in a sentence and the profile's `work_item_ref` for the ticket's
    tracker item (none while the ticket is not in the tracker): `git -C WORKTREE add <files>`, `git -C WORKTREE commit`.
 9. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`. A fail, or a
-   warning its output names: fix it inside the ticket, commit, run again. Status `blocked` (three failures in a row,
-   ADRs 0015, 0017) ends it: take the change back, `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit,
+   warning its output names: fix it inside the ticket, commit, run again. Status `blocked` (three failures in a row) ends it: take the change back, `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit,
    write `work.rolled_back` (`at`, `why`, that commit) and status `blocked`, with the gate's last lines in `open`.
 10. The work: `git -C WORKTREE rev-parse --short HEAD`, `git -C WORKTREE diff --numstat BASE..HEAD` (files, lines),
     and every test run with its result: each criterion's tests on the base and on the change, then each gate round.
@@ -76,7 +75,7 @@ In a process the runner also gives a run folder, a step number, the records to r
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description.
+One step record and no page of its own; its section is the pull request's description.
 Read "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

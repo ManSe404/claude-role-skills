@@ -1,7 +1,6 @@
 # Release: how the version moves
 
-There are no tags, release branches or channels. Every pack shares one version
-([ADR 0027](../adr/0027-every-pack-shares-one-version.md)), and the packs reach people when a pull request that moves
+There are no tags, release branches or channels. Every pack shares one version, and the packs reach people when a pull request that moves
 it is merged to `main`: Claude Code installs a new copy only when the version it computes for a plugin differs from the
 one the person has, so a change merged without a version bump does not reach anyone who already installed the packs.
 

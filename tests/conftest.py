@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "plugins" / "software-engineering" / "skills"
 AI_SKILLS = ROOT / "plugins" / "ai-architect" / "skills"
 ALL_SKILLS = sorted(p.parent for p in ROOT.glob("plugins/*/skills/*/SKILL.md"))
-# A skill that writes step records (the plan included) draws no page of its own (ADRs 0010, 0022): its SKILL.md names
+# A skill that writes step records (the plan included) draws no page of its own: its SKILL.md names
 # record_check.py, and it has no archetype and no example page. Every other skill still writes a page.
 RECORD_SKILLS = [s for s in ALL_SKILLS if "record_check.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
 # A wrapper skill starts another skill and writes nothing of its own, neither a page nor a record: it says so in a line
@@ -27,7 +27,7 @@ PAGE_SKILLS = [s for s in ALL_SKILLS if s not in RECORD_SKILLS and s not in WRAP
 # as a page skill names its archetype; the planner and the runner have none, since they write no section.
 SECTION_LINE = re.compile(r"^Section template: `([a-z]+)`", re.M)
 SECTION_SKILLS = [s for s in RECORD_SKILLS if SECTION_LINE.search((s / "SKILL.md").read_text(encoding="utf-8"))]
-# An executor skill (ADR 0013) says so in a line of its own after the job: it changes code only in the run's worktree,
+# An executor skill says so in a line of its own after the job: it changes code only in the run's worktree,
 # and its guard runs in executor mode ("Writing an executor skill" in shared/record-format.md).
 EXECUTOR_LINE = re.compile(r"^Executor skill: ", re.M)
 EXECUTOR_SKILLS = [s for s in ALL_SKILLS if EXECUTOR_LINE.search((s / "SKILL.md").read_text(encoding="utf-8"))]

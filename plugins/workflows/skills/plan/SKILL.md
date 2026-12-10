@@ -16,7 +16,7 @@ hooks:
 The job: take a task into the process system. Set its level by the boundary it crosses, pick the process template by
 written rules, draft the plan from the template, check it, and show it with its cost. The plan waits for the person's
 yes; the `run` skill carries it out. The planner never runs a step and never chooses a template on its own when the
-rules do not decide (ADRs 0015, 0020, 0024).
+rules do not decide.
 
 Input: a task in the person's words, often a process name and a repository. Default: the repository of the current
 folder.
@@ -30,16 +30,16 @@ folder.
    original place in the ask. A task about none of these has no process yet: say so and stop.
 2. Read the templates: `python3 "${CLAUDE_SKILL_DIR}/scripts/process_check.py" list`, each with its status: in the
    catalogue once its eval passed (the rules may choose it), else a draft that runs only when the person starts it
-   by name (ADRs 0015, 0017).
-3. Set the level by the boundary the work crosses, checked in the code and its contracts (ADR 0020); the highest
+   by name.
+3. Set the level by the boundary the work crosses, checked in the code and its contracts; the highest
    that matches wins:
-   - architecture: a rule of ADR 0011 holds (a service boundary or contract between services, where data lives or
+   - architecture: an architecture rule holds (a service boundary or contract between services, where data lives or
      who owns it, the security model, the platform or deployment, no clean revert, several teams or repositories,
      a choice between technologies), or the work reads the whole system;
    - epic: several features, or work across several deployables;
    - feature: one capability a user sees, or a new contract (an API, a message, a schema);
    - task: one pull request in one deployable, with no new contract.
-   Research (a `table` input) runs beside the level whose decision it feeds (ADR 0011): a prediction or a yes/no
+   Research (a `table` input) runs beside the level whose decision it feeds: a prediction or a yes/no
    question one team acts on is a feature; a model that would be a new deployable or outside system is architecture;
    a brief across areas is a new solution (new deployables, choices between technologies), architecture. Write the rule that decided it in one sentence; the person confirms it with the plan.
 4. Set the kind of input: `diff` (a pull request, branch or patch), `stack-trace` (a stack trace, an error or a
@@ -48,7 +48,7 @@ folder.
    across areas, AI, data, software or cloud; a question inside one area goes to that area's skill), `request` (new
    work for this repository in the person's words, to specify and plan: "finance needs day totals from our API",
    "plan the export feature"), `work-item` (an issue or ticket), `table` (a data file or table with a yes/no question
-   or a target: "do we need a model for churn"; research, ADR 0011), `run-records` (the run records of a failed
+   or a target: "do we need a model for churn"; research), `run-records` (the run records of a failed
    scheduled data load), `period` (a period that closes on a platform), `docs-request` ("dokumentuj repo"; one document
    is a task), `infra-findings` (cloud review findings to fix in infrastructure code), `dependencies` ("upgrade the
    dependencies", "ažuriraj zavisnosti"), or `repository` (no earlier run: `run_folder.py list <repo>` shows none).
@@ -58,7 +58,7 @@ folder.
    `dependencies` (`dependency-upgrade`) at task; `list` is the source. An approved feature to build (its plan-feature run passed the level approval) is one
    `deliver-feature` run per task ticket, `work-item` at task, in ticket-split's order, each ask naming the ticket's key
    and its `work-items.json`: draft the first whose tasks before it (`after`) are merged, the next after that merge.
-5. Pick the template by the rules (ADRs 0015, 0017, 0020): the person named a process, that template,
+5. Pick the template by the rules: the person named a process, that template,
    `--chosen-by name`. Else `process_check.py list --input <kind> --level <level>` prints `matched` and `choice`:
    - `rule`: one template matches, in the catalogue, which holds three: take it, `--chosen-by rule`, why: kind, level;
    - `name`: one template matches, but it is a draft (or the catalogue holds fewer than three): propose it as the
@@ -77,13 +77,13 @@ folder.
    Where the shell cannot write, leave out `-o` and write the `plan` it prints with the Write tool: the plan always
    comes from this command. It drops each conditional step the repository's files do not meet, as a deviation with the
    reason. For a brief, `--record <solution-brief's record>` lets its areas decide the specialists. A step added,
-   dropped or swapped is a deviation with its `why` (ADR 0015); what the plan cannot know goes into `open`.
+   dropped or swapped is a deviation with its `why`; what the plan cannot know goes into `open`.
 8. Check it and fix every problem: `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <folder>/records/00-plan.json`
    and `process_check.py check-plan <folder>/records/00-plan.json` (the template's phases and skills, the catalogue).
    Then add it: `run_folder.py add <folder> <folder>/records/00-plan.json`.
 9. Show the plan and stop: the level and its rule, the template and why, the steps in order (each by its skill's
    name, its phase, what it reads, which run together), the dropped steps by name with their reasons, gates and
-   approvals, and the cost line: the estimate, with each step in its own subagent loading its skill afresh (ADR 0023).
+   approvals, and the cost line: the estimate, with each step in its own subagent loading its skill afresh.
    Ask for the yes; for a draft template the yes also starts it by name.
 10. On the person's yes, in their own message: `run_folder.py approve <folder> --by person --note "<their words>"`,
     then start `run` with the run folder, or give the command `/workflows:run <folder>` (or `/workflows:run-plan
@@ -97,8 +97,7 @@ folder.
 
 The plan record, `records/00-plan.json` in the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`), in the shape
 of [references/record-format.md](references/record-format.md), and a reply: the plan as a short table naming each step's skill, the cost line,
-and the question. No page and no report: the run ends in one report, rendered by the runner from the records
-(ADR 0022). Write the reply in the language of the request; Serbian in Latin script.
+and the question. No page and no report: the run ends in one report, rendered by the runner from the records. Write the reply in the language of the request; Serbian in Latin script.
 
 ## Reads
 

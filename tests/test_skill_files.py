@@ -270,7 +270,7 @@ def test_marketplace_and_plugin_manifests_agree() -> None:
         for skill in skills:
             assert skill in manifest["description"], f"{skill} missing from the {entry['name']} description"
     shared = {entry["version"] for entry in market["plugins"]}
-    assert len(shared) == 1, f"every pack shares one version (ADR 0027, tools/bump_version.py): {sorted(shared)}"
+    assert len(shared) == 1, f"every pack shares one version (tools/bump_version.py): {sorted(shared)}"
 
 
 def test_no_client_names_or_real_addresses_in_examples() -> None:
@@ -298,7 +298,7 @@ TEMPLATES = sorted(p.stem for p in (ROOT / "plugins" / "workflows" / "processes"
 
 @pytest.mark.parametrize("template", TEMPLATES)
 def test_every_process_template_has_an_eval_case(template: str) -> None:
-    """ADR 0017: a template enters the catalogue when its eval passes three runs out of three. Its case is tagged
+    """A template enters the catalogue when its eval passes three runs out of three. Its case is tagged
     `process` and the template's name, its fixture drafts the plan from that template, and a model grades
     what the run found."""
     cases = []
@@ -353,7 +353,7 @@ REVIEW_OF = {"iac-change": "cloud-review"}
 
 
 def test_the_executors_are_the_skills_built_so_far() -> None:
-    """ADR 0013: the executor skills, roadmap phase 5 item 2; each new one joins this list."""
+    """The executor skills, roadmap phase 5 item 2; each new one joins this list."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in EXECUTOR_SKILLS] == [
         "cloud-architect/iac-change",
         "software-engineering/fix",

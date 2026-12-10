@@ -14,10 +14,10 @@ hooks:
 # Write docs
 
 The job: apply accepted documentation changes on the run branch, check them, commit them, and write
-the pull request description in the step record (ADRs 0013, 0017, 0022).
+the pull request description in the step record.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
+`run/<run-id>`. Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
 Input: the records that hold the drafts: `docs-draft` (The draft and, for a docs set, the Document fate table),
 `postmortem` (The document), `feature-spec` (The item file) or `ticket-split` (The feature file, The epic file, with
@@ -43,7 +43,7 @@ read and the worktree; the plan's approvals name what the person accepted.
    `git -C WORKTREE`: never in REPO, never on another branch.
 5. The gates before the change: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run WORKTREE --profile-json
    RUN_FOLDER/run.json`, without `--run`. Exit 3 or 4: `blocked`, proposing what is missing as a separate pull
-   request (ADR 0017); a gate that fails on the unchanged base: `blocked` with nothing changed. Then the links as
+   request; a gate that fails on the unchanged base: `blocked` with nothing changed. Then the links as
    they stand: `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_links.py" WORKTREE`, so a link broken before is not yours.
 6. Follow the accepted fate table in repo-layout.md. Apply each move with `git -C WORKTREE mv -- OLD NEW`.
    Write approved new, replacement and merge drafts at WORKTREE/`where`. Verify merged content in every named
@@ -59,7 +59,7 @@ read and the worktree; the plan's approvals name what the person accepted.
    came from and the profile's `work_item_ref` for the item the ask or the plan names.
 10. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`, then the doc
     gates of step 8 again. A fail: fix what it names inside the documents accepted, commit, run again. Status
-    `blocked` (three failures in a row, ADRs 0015, 0017) ends it: `git -C WORKTREE revert --no-commit BASE..HEAD`
+    `blocked` (three failures in a row) ends it: `git -C WORKTREE revert --no-commit BASE..HEAD`
     and one commit, `work.rolled_back` (`at`, `why`, that commit), status `blocked`, the gate's last lines in `open`.
 11. The work: `git -C WORKTREE rev-parse --short HEAD`, `git -C WORKTREE diff --name-status BASE..HEAD`, and every
     check with its result, including notebook warnings. The pull request,
@@ -78,7 +78,7 @@ read and the worktree; the plan's approvals name what the person accepted.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description. Read
+One step record and no page of its own; its section is the pull request's description. Read
 "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

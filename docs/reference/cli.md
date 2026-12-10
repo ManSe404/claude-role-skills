@@ -79,8 +79,7 @@ record_check.py FILE [--kind record|plan|run]
 |---|---|---|
 | `--kind` | detected: `run.json` or a file with `profile` is a run, one with `template` a plan, anything else a record | what the file is |
 
-Exit `1` on a problem, a file without its `schema` version or with one the checker does not read among them
-([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)); `2` when the file or the schema cannot be read.
+Exit `1` on a problem, a file without its `schema` version or with one the checker does not read among them; `2` when the file or the schema cannot be read.
 
 ### doc_check.py
 
@@ -115,8 +114,7 @@ mission whose criteria call them.
 
 The Claude Code workflow script `plugins/workflows/workflows/run-plan.js` (way 2): it carries out an approved plan
 as the `run` skill does, one agent per step, a parallel group at once, `run_folder.py status` after each group, the
-plan's gates through `gates.py` or a step's verdict, a stop at every approval point, the run's worktree before the first executor step (a plan with an executor step changes code; an approval alone does not), a step after the executor told to read `<base>...run/<run-id>`, after the person's yes at the level point `tracker.py apply --links-later` on `work-items.json` (one agent, `tracker`) before `write-docs` writes the item file on the run's branch, after the person's yes at the merge point the executor's `work.publish` commands and `run_folder.py published` (one agent, `publish`), and `report.py` at the end
-([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+plan's gates through `gates.py` or a step's verdict, a stop at every approval point, the run's worktree before the first executor step (a plan with an executor step changes code; an approval alone does not), a step after the executor told to read `<base>...run/<run-id>`, after the person's yes at the level point `tracker.py apply --links-later` on `work-items.json` (one agent, `tracker`) before `write-docs` writes the item file on the run's branch, after the person's yes at the merge point the executor's `work.publish` commands and `run_folder.py published` (one agent, `publish`), and `report.py` at the end.
 It is not a Python script: Claude Code runs it as `/workflows:run-plan`, in the background, and `/workflows` shows
 its progress.
 
@@ -143,8 +141,7 @@ code an agent fixes what the gate names in the run's worktree, up to three round
 
 ### mission_from_plan.py
 
-Writes a Mission Control mission for a run from its approved plan, and checks one of its criteria (way 3;
-[ADR 0017](../adr/0017-gates-approvals-and-evals.md), [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)).
+Writes a Mission Control mission for a run from its approved plan, and checks one of its criteria (way 3).
 
 ```text
 mission_from_plan.py write FOLDER [-o MISSION.toml] [--protect PATH ...]
@@ -169,9 +166,7 @@ exists, a criterion that does not hold); `2` when the folder is not a run folder
 ### process_check.py
 
 Checks the process templates, lists them with the planner's rule, drafts a run's plan from one and holds a plan to its
-template ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md),
-[ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md),
-[ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)).
+template.
 
 ```text
 process_check.py check [TEMPLATE.toml ...]
@@ -187,10 +182,10 @@ process_check.py check-plan PLAN.json
 | `list` | every template with its family, level, status, inputs and steps; `start_by_name` while fewer than three are in the catalogue; with `--input` and `--level`, `matched`, `rule` (`one`, `none` or `several`) and the planner's `choice`: `rule` (one match in a catalogue of at least three templates), `name` (one match, either a draft or an entry in a catalogue of fewer than three templates, proposed for the person's yes) or `person` (none or several: two proposals from `candidates`) |
 | `plan` | the plan record drafted from template `NAME` for repository `REPO`: its conditions checked on the repository's files (one marked `absent` holds when no file matches), a conditional step that does not apply dropped as a deviation and an approval on the same condition with it, steps numbered with the records they read, parallel groups, gates, approvals (pending) and the estimate; checked with `record_check.py` |
 | `check-plan` | a plan with `record_check.py`, then against its template: family, level, steps and phases, deviations, gates, approval points |
-| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief` (a client brief across areas), `request` (new work for a repository in the person's words, to specify and plan), `work-item`, `table` (a data file or table with a yes/no question or a target: research, ADR 0011), `run-records` (the run records of a failed data load) or `period` (a period that closes on a platform, such as its monthly review) |
+| `--input` | `repository`, `diff`, `stack-trace`, `alert`, `brief` (a client brief across areas), `request` (new work for a repository in the person's words, to specify and plan), `work-item`, `table` (a data file or table with a yes/no question or a target: research), `run-records` (the run records of a failed data load) or `period` (a period that closes on a platform, such as its monthly review) |
 | `--level` | `architecture`, `epic`, `feature` or `task` |
 | `--chosen-by` | `name` (started by name), `rule` (a written rule) or `person` (the person chose between two proposals) |
-| `--record RECORD.json` | the record of a planning step (ADR 0015; `solution-brief` for a brief), checked with `record_check.py`: each item of its `facts.areas` whose `area` is a condition of the template decides it by `needed`, in place of the files, and a step dropped for it carries the item's `why`; an area the template lacks, or a record that decides nothing, is a warning |
+| `--record RECORD.json` | the record of a planning step (`solution-brief` for a brief), checked with `record_check.py`: each item of its `facts.areas` whose `area` is a condition of the template decides it by `needed`, in place of the files, and a step dropped for it carries the item's `why`; an area the template lacks, or a record that decides nothing, is a warning |
 | `--version` | the `workflows` pack's version; by default from its `plugin.json` |
 | `-o PLAN.json` | write the plan to this file, refused when it exists |
 | `--processes DIR` | the templates; by default `references/processes/` beside a skill's copy, else `plugins/workflows/processes/` |
@@ -249,8 +244,7 @@ Exit `1` when refused, with a status (`exists`, `refused`, `dirty`, `not-found` 
 ### run_folder.py
 
 Makes a run folder, `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/` with `run.json` and `records/NN-<skill>.json`, adds each
-step's record to it and says where the run stands ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
-[ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)).
+step's record to it and says where the run stands.
 
 ```text
 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH] [--id RUN_ID]
@@ -266,7 +260,7 @@ run_folder.py list REPO
 
 | Command or flag | What it does |
 |---|---|
-| `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`, [ADR 0026](../adr/0026-record-schema-version-and-rollback.md)), print the run id; a second run of the same process in the same minute gets `-2` |
+| `new` | make the folder and `records/`, write `run.json` with status `planned` and the schema version `record_check.py` writes to (`record/1`), print the run id; a second run of the same process in the same minute gets `-2` |
 | `add` | check the record or the plan with `record_check.py` and add it; refused when the check fails, it belongs to another run, its step is already there (a plan may replace one still waiting for approval before any step ran), it is a step record while the plan waits for approval or while an approval after an earlier step (the note "After step NN") is pending, the run is closed, its currency differs, or its `started` or `ended` is later than the clock (a step reads both with `date -Iseconds`; a time worked out is refused, not corrected) |
 | `cost` | what step `STEP` (two digits) spent, as the runner measured it, written into its record: `--tokens` replaces the tokens (a subagent cannot see its own usage, so its record says 0, while the Agent tool gives the runner each subagent's usage), `--money` and `--minutes` replace theirs only when given; the record is checked again and `run.json`'s totals summed again; refused for a closed run, the plan (`00`) or a step with no record |
 | `published` | the address of the pull request the runner opened from step `STEP`'s `work.publish`, after the merge approval, written into that record's `work.pull_request`, so the report shows the address instead of the commands; the record is checked again; refused for a closed run, the plan, a step with no record, a record without `work.publish`, one that holds another address, or an address that is not `http(s)://` |
@@ -289,7 +283,7 @@ Exit `2` when the folder is not a run folder or a file cannot be read.
 ### gates.py
 
 Runs the repository profile's gate commands (by default `make lint`, `make typecheck`, `make test`) and says which
-passed ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)).
+passed.
 
 ```text
 gates.py run REPO [--profile NAME | --profile-json FILE] [--only NAMES] [--timeout SECONDS] [--run FOLDER]
@@ -313,8 +307,7 @@ found), with the list of what is missing, and nothing runs.
 ### tracker.py
 
 Writes an approved plan of work items (epics, features, tasks) to the tracker the profile names and writes their links
-back into the item file ([ADR 0021](../adr/0021-the-tracker-writer.md),
-[ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md)). The model writes the plan, a JSON file that follows
+back into the item file. The model writes the plan, a JSON file that follows
 `shared/work-items-schema.json` ([data-model.md](data-model.md)); the script writes exactly that plan.
 
 ```text
@@ -337,7 +330,7 @@ tracker.py status PLAN.json
 | `--profile-json FILE` | | a merged profile saved before, or a `run.json` |
 | `--org URL` | `az`'s configured or detected organisation | Azure DevOps: passed to every `az` call as `--org` |
 | `--timeout SECONDS` | 60 | per tracker call |
-| `--links-later` | off | `plan` and `apply` neither check nor fill the item file, which is not in `--repo` yet: in a process `write-docs` writes it on the run's branch after the level approval, then runs `links` ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)) |
+| `--links-later` | off | `plan` and `apply` neither check nor fill the item file, which is not in `--repo` yet: in a process `write-docs` writes it on the run's branch after the level approval, then runs `links` |
 
 On GitHub each call is `gh api` with a JSON body on stdin: the repository's labels listed once
 (`repos/{owner}/{repo}/labels --paginate`) and the missing ones created, each issue created with the label of its level
@@ -359,12 +352,11 @@ what was written before it is in the state file and the item file, and a rerun c
 ### report.py
 
 Renders the report of a run from its records into the run folder
-([ADR 0014](../adr/0014-reports-are-rendered-from-records.md), [ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md);
-[shared/record-format.md](../../shared/record-format.md#the-report)).
+([shared/record-format.md](../../shared/record-format.md#the-report)).
 
 The runner calls this at the end of a process. A standalone skill saves `RUN_FOLDER/summary.md` with Write and
 closes the run. `report.py RUN_FOLDER` renders the Markdown report with that saved summary. If the person requests a
-page, `report.py RUN_FOLDER --html yes` renders it from the same records ([ADR 0031](../adr/0031-run-reports-are-markdown.md)).
+page, `report.py RUN_FOLDER --html yes` renders it from the same records.
 
 ```text
 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
@@ -408,7 +400,7 @@ It reads the hook's JSON on stdin and prints a decision as JSON (`ask` or `deny`
 |---|---|---|
 | `ai_inventory.py` | `ai_inventory.py [REPO]` | `REPO` defaults to the current folder. What calls a model (an SDK, or plain HTTP to a model API's host, path or Ollama's port), with which settings, what the model can reach, and the agents started as programs (`claude -p`, `codex exec`, ...) with their permission flags and limits; never opens `.env` files |
 | `audit_scan.py` | `audit_scan.py [REPO] [--path PATH] [--max-per-rule N]` | `--path`: a folder or file inside `REPO`, the top-level docs read as well; `--max-per-rule` (default 50): hits kept per rule, the counts keep the total |
-| `boundary.py` | `boundary.py REPO [PATH ...]`, or `boundary.py --rules` | `PATH`: relative to `REPO`; for each, its deployable, contract surfaces and the tests that name it, and a `summary` with the deployables reached and the level the files alone show (`epic` across deployables); `--rules`: the four level rules of ADR 0020 |
+| `boundary.py` | `boundary.py REPO [PATH ...]`, or `boundary.py --rules` | `PATH`: relative to `REPO`; for each, its deployable, contract surfaces and the tests that name it, and a `summary` with the deployables reached and the level the files alone show (`epic` across deployables); `--rules`: the four level rules ([architecture/overview.md](../architecture/overview.md#the-process-model)) |
 | `code_graph.py` | `code_graph.py [REPO] [--depth N] [--layers L] [--tests] [--git] [--months N] [--max-files N]` | `--depth` (default 0, the whole name): keep the first N parts of a module name; `--layers` (default `domain,application,infrastructure,api`): from the innermost out; `--tests`: include test files; `--git`: add change coupling, hot spots and owners; `--months` (default 12); `--max-files` (default 40): ignore commits touching more files. JavaScript and TypeScript path aliases are followed through `js_aliases.py` |
 | `js_aliases.py` | `js_aliases.py [REPO]` | the path aliases a JavaScript or TypeScript repository declares (tsconfig or jsconfig `paths` and `baseUrl`, the package.json `imports` field, Vite's `resolve.alias`, SvelteKit's `$lib` and `kit.alias`), each with its folder and source; `code_graph.py` and `codebase-map`'s `imports.py` import it |
 | `containers.py` | `containers.py [REPO]` | what runs (the compose services; without a compose file, each .NET web, worker or console project that is not a test project, with its Dockerfile), what it talks to, what deployables share; a .NET project's framework from the nearest `Directory.Build.props` when the project does not set it; outside hosts leave out test files and the reserved names (`.test`, `.invalid`, `.example`, `.localhost`); setting names only, never values |
@@ -457,7 +449,7 @@ priced says why in `status`: `not_found`, `ambiguous`, `unit_mismatch`, `too_lar
 | Tool | Usage | Flags and defaults |
 |---|---|---|
 | `tools/sync_shared.py` | `python3 tools/sync_shared.py [--check]` | copies each shared file into every skill whose `SKILL.md` names it; `--check` writes nothing and exits `1` when a copy is missing or differs |
-| `tools/bump_version.py` | `python3 tools/bump_version.py patch\|minor\|X.Y.Z` or `--check` [`--root ROOT`] | moves the version every pack shares (ADR 0027) in every `plugin.json`, every marketplace entry and the top-level `version` of every `references/example-record.json`, changing nothing else; a whole version must be higher than the current one; when the packs disagree only a whole version above the highest is taken; `--check` prints the version and exits `1` when the packs disagree. JSON on stdout |
+| `tools/bump_version.py` | `python3 tools/bump_version.py patch\|minor\|X.Y.Z` or `--check` [`--root ROOT`] | moves the version every pack shares in every `plugin.json`, every marketplace entry and the top-level `version` of every `references/example-record.json`, changing nothing else; a whole version must be higher than the current one; when the packs disagree only a whole version above the highest is taken; `--check` prints the version and exits `1` when the packs disagree. JSON on stdout |
 | `tools/skills_reference.py` | `python3 tools/skills_reference.py [--check]` | writes [skills.md](skills.md) from the marketplace, the pack manifests and the `SKILL.md` frontmatter; `--check` writes nothing and exits `1` when the file differs from what it would write (`make lint` runs it) |
 | `tools/selection_check.py` | `uv run python tools/selection_check.py [--out DIR] [--budget USD] [-j N] [--model MODEL] [--only TEXT] [--runs N] [--all-tools]` | loads every pack and makes one model call per case in `tools/selection_cases.json`: real money. `--out` (default `$CLAUDE_PAGES_DIR/claude-role-skills/selection/<YYYY-MM-DD-HHMM>/`, `~/claude-pages` when the variable is unset): where `selection.json` goes; `--budget` (default 25): stop at this many dollars; `-j`, `--concurrency` (default 4); `--model` (default: the `claude` CLI's); `--only`: the cases whose id contains the text; `--runs` (default 1): runs per case; `--all-tools`: offer Claude's ordinary tools as well as Skill. After each case it removes the empty folder Claude Code made for the case's temporary folder under `projects/` in `$CLAUDE_CONFIG_DIR` (`~/.claude` when unset). Prints the summary |
 | `tools/eval_table.py` | `python3 tools/eval_table.py [--root ROOT] [-o OUTPUT]` | sums the results under `plugins/PACK/evals/results/` into one Markdown page; `--root` (default `.`): the repository root; `-o`: write there instead of stdout |

@@ -52,7 +52,7 @@ slice to stratify by. In a process the runner also gives a run folder, a step nu
 8. Name each category with its evidence: the count and interval, two or three example ids with lines, the signals
    that agree, the slice where it concentrates, the fix it points to and the eval case that would catch it.
 9. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the level
-   of the decision this analysis feeds (ADR 0011), `feature` for one LLM feature unless the person names another:
+   of the decision this analysis feeds, `feature` for one LLM feature unless the person names another:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> error-analysis --level feature --git REPO` prints
    the run id and the folder and records the commit REPO is at; the step is `01`. Without a repository, leave `--git`
    out.
@@ -67,7 +67,7 @@ slice to stratify by. In a process the runner also gives a run folder, a step nu
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

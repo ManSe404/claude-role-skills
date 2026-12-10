@@ -65,7 +65,7 @@ keeps the severity of what the repository shows, is tagged `guess`, and its ques
 One line per item, for the planner to turn into child plans:
 
 - **title:** a verb and what changes ("Require authentication on every API route").
-- **level:** by the boundary it crosses (ADR 0020): one pull request in one deployable with no new contract is a
+- **level:** by the boundary it crosses: one pull request in one deployable with no new contract is a
   task; a new contract or a capability a user sees is a feature; several features or deployables is an epic.
 - **closes:** the threat ids it removes or lowers.
 - **done when:** the check that proves it, a test where one can be written ("a request without a token to each

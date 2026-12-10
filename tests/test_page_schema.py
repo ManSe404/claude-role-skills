@@ -1,4 +1,4 @@
-"""The page schema, the archetypes and `render_page.py --check` (ADR 0009)."""
+"""The page schema, the archetypes and `render_page.py --check`."""
 
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def test_every_skill_names_its_archetype_and_its_example_is_one(skill: Path) -> 
 
 @pytest.mark.parametrize("skill", RECORD_SKILLS, ids=[s.name for s in RECORD_SKILLS])
 def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
-    """ADR 0022: no skill renders a page of its own once it writes records; the report renderer draws every page."""
+    """No skill renders a page of its own once it writes records; the report renderer draws every page."""
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     assert not re.findall(r"^Page archetype:", text, re.M)
     assert "PAGE.json --check" not in text, "it writes no page, so it checks none"
@@ -195,7 +195,7 @@ def test_a_skill_that_writes_records_draws_no_page(skill: Path) -> None:
 
 
 def test_a_wrapper_skill_starts_the_planner_and_writes_nothing_of_its_own() -> None:
-    """take-over starts the planner with the architecture assessment, whose eval passed (ADR 0017); the onboarding guide
+    """take-over starts the planner with the architecture assessment, whose eval passed; the onboarding guide
     the template does not write follows the report as a docs-draft run of its own."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in WRAPPER_SKILLS] == ["workflows/take-over"]
     for skill in WRAPPER_SKILLS:
@@ -215,7 +215,7 @@ def test_a_wrapper_skill_starts_the_planner_and_writes_nothing_of_its_own() -> N
 
 
 def test_the_record_skills_are_the_planner_the_runner_and_the_steps_moved_so_far() -> None:
-    """Skills move to records one at a time, when a process takes them in (ADR 0010); a move updates this list."""
+    """Skills move to records one at a time, when a process takes them in; a move updates this list."""
     assert [f"{s.parent.parent.name}/{s.name}" for s in RECORD_SKILLS] == [
         "ai-architect/ai-architecture",
         "ai-architect/ai-pattern",
@@ -304,7 +304,7 @@ def test_a_step_skill_on_records_names_its_section_template_and_both_ways_to_run
         assert f'"${{CLAUDE_SKILL_DIR}}/scripts/{script}"' in text, script
         assert (skill / "scripts" / script).is_file(), script
     # The level of its work: architecture for a skill that reads a whole system, the level of the decision a research
-    # skill feeds (ADR 0011).
+    # skill feeds.
     level = re.search(rf'run_folder\.py"? new <repo> {skill.name} --level (architecture|epic|feature|task)', text)
     assert level, "the run of one step names its level"
     assert "run_folder.py add RUN_FOLDER RECORD.json" in text

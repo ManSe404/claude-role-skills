@@ -1,34 +1,34 @@
-# Plan an epic: several features from its request to an approved plan of features (ADRs 0011, 0016, 0020, 0021).
+# Plan an epic: several features from its request to an approved plan of features.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy.
 #
 # Family: decision and plan. feature-spec decides what the epic is (its epic file: the level with the rule, the
 # approach, the criteria with their tests) and ticket-split plans its children: in its epic mode it cuts the epic into
 # features, each one capability or one new contract in one deployable, and writes the work-item plan of the epic and
-# its features. The skeleton of ADR 0011 at the epic level, with the approval before the next level.
+# its features. The skeleton every level shares, at the epic level, with the approval before the next level.
 # Why the features are not specified here: a template's steps are a fixed list, so feature-spec cannot run once per
 # feature, and specifying every feature before the person approved the cut would plan two levels under one approval.
 # Each feature's file comes from its own plan-feature run, once this plan is approved; the feature's work item exists
 # by then, so that run links its tasks to it.
-# Level: epic, several features or work across several deployables (ADR 0020). A request feature-spec finds to be an
+# Level: epic, several features or work across several deployables. A request feature-spec finds to be an
 # architecture decision, or one feature, goes back to the planner at the scope approval.
 # The tracker and the epic file: as in plan-feature, after the level approval the runner runs tracker.py apply
-# --links-later, which writes only when the profile allows it (ADR 0021), and write-docs writes the epic file the
-# person approved on the run's branch with the links tracker.py recorded (ADR 0013); the repository's checks gate it,
+# --links-later, which writes only when the profile allows it, and write-docs writes the epic file the
+# person approved on the run's branch with the links tracker.py recorded; the repository's checks gate it,
 # and the pull request waits for the person's merge approval.
 
 name = "plan-epic"
 family = "decision-and-plan"
 level = "epic"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-04 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-04
 summary = "Plan one epic from a request or an epic-level work item: find what it touches across the deployables, write its epic file with the criteria and their tests, and cut it into features, each one capability or one new contract in one deployable, with the work-item plan of the epic and its features. The person approves the scope after the spec and the features after the cut; the epic file then reaches the run's own branch, whose pull request waits for the merge approval, and each feature is planned in a plan-feature run of its own. Changes no code but the epic file; ends in one report."
 inputs = ["request", "work-item"]
 changes_code = true
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
 # spec_check.py and split_check.py check the epic file and the cut inside their steps, and the person checks both at
 # the scope and level approvals; write-docs checks the file with doc_check.py and doc_links.py, then the repository's
-# own checks gate it (ADR 0017).
+# own checks gate it.
 gates = [
   { name = "the repository's checks", after = "write-docs", check = "gates" },
 ]
@@ -81,7 +81,7 @@ note = "The person reads the epic file: its level and the rule that set it, the 
 [[approvals]]
 point = "level"
 after = "ticket-split"
-note = "The person approves the plan of the epic's children (ADR 0011): the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the epic file on the run's branch with the links tracker.py recorded (ADR 0013). Each feature is then planned with plan-feature."
+note = "The person approves the plan of the epic's children: the epic file with its features in the Plan, each feature's work item and the work-item plan. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker; then write-docs writes the epic file on the run's branch with the links tracker.py recorded. Each feature is then planned with plan-feature."
 
 [[approvals]]
 point = "merge"
@@ -96,8 +96,8 @@ name = "features"
 title = "Features planned"
 from = ["ticket-split"]
 not_covered = [
-  "Each feature's file, tasks and ranges: a plan-feature run per feature, after this plan is approved (ADR 0011).",
-  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it (ADR 0021).",
+  "Each feature's file, tasks and ranges: a plan-feature run per feature, after this plan is approved.",
+  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it.",
 ]
 
 [[report.sections]]

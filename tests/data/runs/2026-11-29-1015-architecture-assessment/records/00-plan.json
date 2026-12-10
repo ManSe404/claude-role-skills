@@ -10,12 +10,12 @@
   "template": {
     "name": "architecture-assessment",
     "chosen_by": "rule",
-    "why": "A repository with no earlier run (ADR 0020)."
+    "why": "A repository with no earlier run."
   },
   "family": "assessment",
   "level": {
     "name": "architecture",
-    "rule": "The work reads the whole system, both deployables and the contract between them (ADR 0020: architecture)."
+    "rule": "The work reads the whole system, both deployables and the contract between them (architecture)."
   },
   "steps": [
     {"step": "01", "skill": "codebase-map", "phase": "assess", "reads": ["00-plan.json"]},

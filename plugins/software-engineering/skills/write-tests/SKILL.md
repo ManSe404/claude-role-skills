@@ -15,11 +15,11 @@ hooks:
 
 The job: turn the first tests `test-gap` named, with the expected results it wrote before any code, into tests on
 the run's branch. It adds tests and fixtures and nothing else: a test that fails today is a finding, a bug candidate
-for `bug-hunt`, never a reason to change the code or the expectation (ADRs 0013, 0017, 0022). It never pushes, opens
+for `bug-hunt`, never a reason to change the code or the expectation. It never pushes, opens
 the pull request or merges.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
+`run/<run-id>`. Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
 Input: a `test-gap` record (First tests, Missing cases) and the repository; without one, propose `test-gap`. In a
 process the runner also gives a run folder, a step number, the records to read and the run's worktree.
@@ -37,7 +37,7 @@ process the runner also gives a run folder, a step number, the records to read a
    `worktree.py create REPO RUN_ID` (from the profile's `git.target`). From here on every edit and command works in
    the `path` it printed, WORKTREE, with `git -C WORKTREE`: never in REPO, never on another branch.
 4. The gates before, uncounted: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run WORKTREE --profile-json
-   RUN_FOLDER/run.json`. Exit 3 or 4, or a gate failing on the base: `blocked`, nothing changed (ADR 0017).
+   RUN_FOLDER/run.json`. Exit 3 or 4, or a gate failing on the base: `blocked`, nothing changed.
 5. Write the tests in the repository's test style, beside its other tests, with made-up data: each asserts the
    expected result test-gap wrote, never what the code does today. Only test files and fixtures change; a test that
    needs a change to product code to run (a seam, a hook, a setting) is left out and becomes a finding.
@@ -46,13 +46,13 @@ process the runner also gives a run folder, a step number, the records to read a
    lacks: leave that test out and name what the gate needs in `open`. A failure in the product code on the expected
    result is a finding (`fact`, its file and line, `fix` naming `bug-hunt`), and the test stays as written.
 7. A failing test is marked expected-to-fail (with its reason and the finding) only when the run's profile allows
-   it; no profile field does yet (ADR 0018 fixes them), so it stays failing. Never skip, loosen or delete it.
+   it; no profile field does yet (`profile-schema.json` fixes them), so it stays failing. Never skip, loosen or delete it.
 8. Commit in the profile's convention (`conventional`: `test:`), the passing tests first and the tests that fail
    today in a commit of their own, each body naming the cases, the profile's `work_item_ref` when the ask names an
    item: `git -C WORKTREE add <files>`, `git -C WORKTREE commit`.
 9. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`. A fail a new
    test causes by its own mistake: mend it, commit, run again. A fail made only of the tests step 6 recorded is not run
-   again: no test change mends it. Status `blocked` (three failures in a row, ADRs 0015, 0017): take the change back,
+   again: no test change mends it. Status `blocked` (three failures in a row): take the change back,
    `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit, write `work.rolled_back` (`at`, `why`, that
    commit) and status `blocked`, with the gate's last lines in `open`.
 10. The work: `git -C WORKTREE rev-parse --short HEAD`, `git -C WORKTREE diff --numstat BASE..HEAD`, and every test
@@ -76,7 +76,7 @@ process the runner also gives a run folder, a step number, the records to read a
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description. Read
+One step record and no page of its own; its section is the pull request's description. Read
 "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

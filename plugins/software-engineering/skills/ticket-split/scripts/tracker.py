@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write an approved plan of work items to the tracker through gh or az, and write the ids back (ADR 0021).
+"""Write an approved plan of work items to the tracker through gh or az, and write the ids back.
 
 Usage: python3 tracker.py plan PLAN.json [--repo DIR] [--profile NAME | --profile-json FILE] [--org URL]
                                [--links-later]
@@ -16,14 +16,14 @@ The model plans the work items and the person approves them; this script writes 
 work-items-schema.json: `item_file`, the epic or feature file (docs/product/features/<item>.md, relative to --repo);
 optional `item_key`, the item that file describes, whose link goes to the file's `Tracker:` line while its children get
 a row each in the file's Plan table (without item_key, the plan's top items do; deeper items stay in the state file);
-and `items`, each with `key`, `level` (epic, feature or task: the architecture level has no work item, ADR 0016),
+and `items`, each with `key`, `level` (epic, feature or task: the architecture level has no work item),
 `title`, `body` (Markdown from the templates), optional `parent` (the key of an item of a higher level), `labels`
-(beyond the level's own), `level_rule` (the rule that set the level, ADR 0020) and optional `id` (the item exists
+(beyond the level's own), `level_rule` (the rule that set the level) and optional `id` (the item exists
 already: it is neither created nor linked, and its children are linked to it). Every task body
 must pass doc_check.py --template task-ticket with the title as its H1. The H1 leaves the body when it is sent, and a
 body that does not quote its level rule gets the line `Level: <level>, by the rule "<rule>".` at its end.
 
-The tracker comes from the repository profile (ADRs 0018, 0025): profile.py beside this script merges the profile of
+The tracker comes from the repository profile: profile.py beside this script merges the profile of
 --repo (--profile NAME picks a named one), or --profile-json reads one saved before (profile.py's output, a run.json,
 or a bare merged profile); without profile.py the built-in default applies (GitHub, locked).
 - GitHub: `gh api`, run in --repo so that gh fills in {owner} and {repo} from its remote (or GH_REPO). The labels are
@@ -42,7 +42,7 @@ and who approved each apply. A rerun skips what exists and continues where a bro
 into the item file. `status` reads the plan and its state file and says what exists and what is left; it calls nothing.
 
 The item file is a document, so in a process it reaches the repository on the run's branch, written by the executor
-write-docs (ADR 0013), after the person's yes at the level point. Then `apply --links-later` writes the work items
+write-docs, after the person's yes at the level point. Then `apply --links-later` writes the work items
 without the item file, which is not in --repo yet: it neither checks nor fills it, and the links wait in the state
 file. `links` fills them in once the file is there: it checks the item file in --repo and writes each recorded item's
 link into it, from the state file alone, with no profile and no tracker call; write-docs runs it in the run's worktree
@@ -507,7 +507,7 @@ def tracker_in(data: Any, source: str) -> dict[str, Any]:
         raise ProfileProblem(f"{source} holds no tracker with kind, project and write")
     types = tracker.get("types")
     if types is None and tracker["kind"] == "azure-devops":
-        raise ProfileProblem(f"{source}: Azure DevOps needs tracker.types, the work item type of each level (ADR 0025)")
+        raise ProfileProblem(f"{source}: Azure DevOps needs tracker.types, the work item type of each level")
     types = {**DEFAULT_TRACKER["types"], **(types or {})}
     if not all(isinstance(types.get(level), str) and types[level].strip() for level in RANK):
         raise ProfileProblem(f"{source}: tracker.types needs a non-empty name for epic, feature and task")

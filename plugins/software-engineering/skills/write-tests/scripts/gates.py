@@ -8,8 +8,8 @@ Usage: python3 gates.py run REPO [--profile NAME | --profile-json FILE] [--only 
 Single source: shared/gates.py; never edit a copy under a skill (tools/sync_shared.py). A skill takes it, with
 profile.py and its default and schema, by naming `scripts/gates.py` in its SKILL.md.
 
-A gate is a check a script runs, not a judgement (ADR 0017). The commands are the repository profile's
-`gates.commands` (ADR 0018): the profile.py beside this script merges the profile of REPO (--profile NAME picks a named
+A gate is a check a script runs, not a judgement. The commands are the repository profile's
+`gates.commands`: the profile.py beside this script merges the profile of REPO (--profile NAME picks a named
 profile), or --profile-json reads one saved before (profile.py's output, a run.json, or a bare merged profile). When
 profile.py or its files are not beside this script, the built-in default applies: make lint, make typecheck, make test.
 
@@ -24,10 +24,10 @@ runs each command in REPO, split with shlex and never through a shell, with stdi
 exit code, duration, the last 40 lines of its output and whether it passed; `tests` is the same list in the shape of a
 step record's `work.tests` (command, result pass|fail|error, summary).
 
-With --run FOLDER, a run folder outside REPO (ADR 0019), the count of each gate's consecutive failures is kept in
+With --run FOLDER, a run folder outside REPO, the count of each gate's consecutive failures is kept in
 FOLDER/gates.json: a pass sets it back to 0, a fail, a timeout or a command that cannot start adds 1. A gate that has
 failed three times in a row has reached the limit: the status is `blocked`, the step writes `blocked`, and the process
-goes back to the planner (ADRs 0015, 0017).
+goes back to the planner.
 
 Exit 0 when every gate passed (`check`: when every gate can run); 1 when one failed, timed out or could not start; 2 on
 a usage error or an unreadable gates.json; 3 when the profile gives no usable gate commands (profile.py's own JSON is
@@ -343,7 +343,7 @@ def missing_result(
         "missing": missing,
         "present": [g.name for g in gates if g.name not in absent],
         "message": f"the repository cannot run {len(missing)} of its {len(gates)} gate(s), so the process stops: add "
-        "what is missing in a separate pull request, then run the gates again (ADR 0017)",
+        "what is missing in a separate pull request, then run the gates again",
     }
 
 
@@ -417,7 +417,7 @@ def run_folder(value: Path, repo: Path) -> Path:
     if not folder.is_dir():
         raise UsageError(f"--run {value} is not a folder")
     if folder.is_relative_to(repo):
-        raise UsageError(f"--run {value} is inside the repository; a run folder lives outside it (ADR 0012)")
+        raise UsageError(f"--run {value} is inside the repository; a run folder lives outside it")
     return folder
 
 
@@ -444,7 +444,7 @@ def run_command(
             output["status"] = "blocked"
             message += (
                 f"; {', '.join(counter['limit_reached'])} failed {FAILURE_LIMIT} times in a row: the step writes "
-                "blocked and the process goes back to the planner (ADRs 0015, 0017)"
+                "blocked and the process goes back to the planner"
             )
     output["message"] = message
     return output, EXIT_FAILED if failed else 0

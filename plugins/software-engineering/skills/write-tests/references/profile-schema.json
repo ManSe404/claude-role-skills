@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/ManSe404/claude-role-skills/shared/profile-schema.json",
  "title": "Repository profile",
- "description": "The merged profile a process reads for one repository (ADR 0018), and the keys a profile file may hold. A profile file (the built-in default, a named profile, a repository's .claude/process.toml) holds any subset of these keys: profile.py checks each file without `required`, and the merged profile with it. Unknown keys are refused.",
+ "description": "The merged profile a process reads for one repository, and the keys a profile file may hold. A profile file (the built-in default, a named profile, a repository's .claude/process.toml) holds any subset of these keys: profile.py checks each file without `required`, and the merged profile with it. Unknown keys are refused.",
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -98,7 +98,7 @@
    }
   },
   "tracker": {
-   "description": "The work tracker and whether a process may write to it (ADR 0021).",
+   "description": "The work tracker and whether a process may write to it.",
    "type": "object",
    "additionalProperties": false,
    "required": [
@@ -130,7 +130,7 @@
      ]
     },
     "types": {
-     "description": "The tracker's name for each level that has a work item (ADR 0025): on GitHub the label that marks the level, in Azure DevOps the work item type of the project's process, such as User Story (Agile) or Product Backlog Item (Scrum). Merged key by key: a layer that sets one key keeps the others.",
+     "description": "The tracker's name for each level that has a work item: on GitHub the label that marks the level, in Azure DevOps the work item type of the project's process, such as User Story (Agile) or Product Backlog Item (Scrum). Merged key by key: a layer that sets one key keeps the others.",
      "type": "object",
      "additionalProperties": false,
      "required": [
@@ -159,7 +159,7 @@
    }
   },
   "gates": {
-   "description": "The gate (ADR 0017).",
+   "description": "The gate.",
    "type": "object",
    "additionalProperties": false,
    "required": [

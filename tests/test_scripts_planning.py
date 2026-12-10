@@ -189,7 +189,7 @@ def test_spec_check_warns_on_a_rule_in_other_words_and_a_place_taken(tmp_path: P
     draft.write_text(ITEM.replace("one capability a user sees", "a capability users see"), encoding="utf-8")
     code, out = run(SPEC, str(draft), "--where", "docs/product/features/day-totals-api.md", "--repo", str(repo))
     assert code == 0
-    assert any("not the ADR 0020 rule of the feature level" in w for w in out["warnings"])
+    assert any("not the boundary.py rule of the feature level" in w for w in out["warnings"])
     assert any("exists already" in w for w in out["warnings"])
     code, out = run(SPEC, str(draft), "--where", "docs/features/x.md")
     assert code == 1 and any("docs/product/features/<item>.md" in p for p in out["problems"])

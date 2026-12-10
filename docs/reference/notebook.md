@@ -1,6 +1,6 @@
 # The project notebook: files and fields
 
-The files a repository keeps for its notebook ([ADR 0030](../adr/0030-the-project-notebook.md)), the fields of their
+The files a repository keeps for its notebook, the fields of their
 YAML headers, and what `docs_page.py check` asks of them. Field names are English in personal repositories and
 Serbian in ExpertGroup repositories. One repository uses one set: a mix is an error. The page is written in the
 language of the set. `shared/notebook-schema.json` is the single source of both sets; this page explains it.
@@ -145,6 +145,16 @@ diagram keeps that diagram. The notebook's check and freshness check are separat
 An explicit build with unresolved references exits 1 and leaves a readable page showing those errors and
 disagreements. It draws only edges with known endpoints. Other validation errors stop rendering. Both error cases
 leave Mermaid sources intact.
+
+## The generated page
+
+`docs/index.html` is generated and tracked, the one build output the repository keeps. `shared/docs_page.py` draws
+it from the Markdown under `docs/` with the shared renderer, and no model takes part. Its first line names the
+generator's version and the SHA-256 of the Markdown it was drawn from; `docs_page.py REPO --check` compares that
+digest, not the bytes, so a page drawn by another version of the generator stays current while `docs/` is
+unchanged. The software-engineering Stop hook refreshes the page after a change made through Claude Code, only when
+a marked page already exists, and CI catches drift from other edits. Another repository runs the installed pack's
+copy, or fetches the generator and its modules at a pinned revision in its CI.
 
 ## Reading the notebook
 

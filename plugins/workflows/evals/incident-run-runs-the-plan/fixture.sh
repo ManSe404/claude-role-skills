@@ -12,8 +12,8 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders incident-run --id
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan incident-run "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "The daily import of acme-orders has been failing since 06:00; the log is logs/acme-orders.log." \
-  --level-rule "The fix is one pull request in one service with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --level-rule "The fix is one pull request in one service with no new contract (task)." \
+  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

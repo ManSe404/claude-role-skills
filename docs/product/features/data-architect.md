@@ -9,7 +9,7 @@ For data architects. The skills decide what a data platform should be and size i
 | [data-map](../../../plugins/data-architect/skills/data-map/SKILL.md) | you inherit a data platform or must explain one | a step record whose section the report draws: layers, table lineage read from the code, owners, tables nobody reads, dynamic SQL, where personal data travels (`facts.data`, which the Data section of a process report reads) |
 | [data-review](../../../plugins/data-architect/skills/data-review/SKILL.md) | before a release, a take-over or a hand-over | a step record, not a page: the models and loads against the common failures, with findings tied to their file and line, where they sit on the platform, what the samples show and the order of the fixes as its section, the open questions, and the personal data and where it goes (`facts.data`), which the Data section of a process report reads; a standalone run returns the record and summary paths |
 
-Every skill of the pack writes a step record ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md))
+Every skill of the pack writes a step record
 and renders no page of its own ([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): in a
 process it adds the record to the runner's run folder. Run alone, it closes the run with a record and `summary.md`.
 Ask for a report to get `report.md`. Ask for the HTML page to also get `report.html`. `data-review` is a conditional step of the architecture

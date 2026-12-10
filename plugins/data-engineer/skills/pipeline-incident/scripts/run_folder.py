@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a run folder, add each step's record to it, and read where the run stands (ADRs 0012, 0019).
+"""Make a run folder, add each step's record to it, and read where the run stands.
 
 Usage:
     python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH] [--id RUN_ID]
@@ -17,7 +17,7 @@ run.json and records/NN-<skill>.json. The run id is <YYYY-MM-DD-HHMM>-<process> 
 same process started in the same minute gets -2 after it, a third -3.
 
 - new: makes the folder and its records/, writes run.json with status planned and the schema version record_check.py
-  writes to (ADR 0026), and prints the run id, the folder and run.json. --level is the level the run works at;
+  writes to, and prints the run id, the folder and run.json. --level is the level the run works at;
   --profile-json is what profile.py printed, or {"name", "settings"}; without it the run records the profile name
   default and no settings. --git is the repository's working copy: run.json records the commit it is at (git rev-parse
   HEAD, with a timeout), so the report's header names it; when git cannot say (no repository, no commit, no git), the
@@ -30,7 +30,7 @@ same process started in the same minute gets -2 after it, a third -3.
   record files, the cost totals, and the status (a step that ends done leaves the run running; blocked and
   needs-approval carry over). A plan sets the run's level. A step record is refused while the run's plan waits for
   the person's approval, and so is a record of a step after one that a pending approval follows (the plan's note
-  "After step NN", ADR 0017); a second plan is refused, except one that replaces a plan still waiting for
+  "After step NN"); a second plan is refused, except one that replaces a plan still waiting for
   approval before any step ran. Warnings: a record that reads a file the folder lacks, a step the plan does not have.
 - cost: what a step spent, as its runner measured it, written into the step's record: a subagent cannot see its own
   usage, so a skill writes 0 tokens and the runner, which gets each subagent's usage with its answer, sets them after
@@ -38,11 +38,11 @@ same process started in the same minute gets -2 after it, a third -3.
   stays. The record is checked again and run.json's totals are summed again. Refused when the run is closed, when no
   record has that step, or when the step is the plan.
 - published: the address of the pull request the runner opened from an executor's record, after the person's merge
-  approval (ADRs 0013, 0017), written into that record's work.pull_request, so the report shows the pull request and
+  approval, written into that record's work.pull_request, so the report shows the pull request and
   not the one still waiting. Refused when the run is closed, when no record has that step, when the record has no
   work.publish (no pull request was written for the runner), when it already holds another address, or when the
   address is not an http(s) URL. The record is checked again.
-- approve: the person's yes at one approval point of the plan (ADR 0017), the plan point by default: marks the first
+- approve: the person's yes at one approval point of the plan, the plan point by default: marks the first
   pending approval of that point approved, with the time and who gave it, and rewrites the plan in place. The plan
   point also sets the plan's status to done and the run's to approved, so the runner may start; another point sets the
   run running again. Refused when the run has no plan, is closed, or the point has no pending approval.
@@ -65,7 +65,7 @@ JSON on stdout except for reply. Exit 1 for a refused change, a write the file s
 by status or reply.
 Exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
 each file whole; new --git only reads git. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in
-shared/ (ADR 0019).
+shared/.
 
 Single source: shared/run_folder.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -441,13 +441,13 @@ def add_record(folder: Path, source: Path, check: Check, now: datetime.datetime 
     earlier = {p.name: _earlier(p) for p in others}
     plan = next((d for f, d in earlier.items() if f.startswith("00-")), None)
     if kind == "record" and plan is not None and not approved(plan):
-        problems.append("record: the plan waits for the person's approval (ADR 0017); run_folder.py approve first")
+        problems.append("record: the plan waits for the person's approval; run_folder.py approve first")
     if kind == "record" and plan is not None and approved(plan):
         for waits in pending_approvals(plan, set()):
             point, after = waits["point"], waits["after"]
             if after is not None and data["step"] > after:
                 problems.append(
-                    f"record: the {point} approval after step {after} waits for the person (ADR 0017);"
+                    f"record: the {point} approval after step {after} waits for the person;"
                     f" run_folder.py approve --point {point} first"
                 )
     if kind == "record" and plan is not None:
@@ -572,7 +572,7 @@ def set_published(folder: Path, step: str, url: str, check: Check) -> dict[str, 
 
 
 def approve(folder: Path, by: str, point: str, note: str, now: datetime.datetime, check: Check) -> dict[str, Any]:
-    """Mark the first pending approval of a point approved, in the plan, and move the run on (ADR 0017)."""
+    """Mark the first pending approval of a point approved, in the plan, and move the run on."""
     run = read_run(folder, check)
     if run["status"] in CLOSED:
         raise Refused([f"run: closed as {run['status']}; nothing to approve"])

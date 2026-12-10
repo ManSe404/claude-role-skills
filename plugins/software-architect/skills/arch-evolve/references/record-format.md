@@ -1,8 +1,7 @@
 # Record format
 
-A step of a process writes one record when it ends: JSON that the next steps, the runner and the report read
-(ADRs 0010, 0012). A record is not a page and is never drawn on its own; the report of the run is rendered from the
-records (ADRs 0014, 0022). Skills move from pages to records one at a time, when a process takes them in; until then
+A step of a process writes one record when it ends: JSON that the next steps, the runner and the report read. A record is not a page and is never drawn on its own; the report of the run is rendered from the
+records. Skills move from pages to records one at a time, when a process takes them in; until then
 they write pages as in `page-format.md`. How a skill moves is the section [Moving a skill to
 records](#moving-a-skill-to-records); `codebase-map` and `arch-c4` moved first, then the other six steps of the
 architecture assessment. A skill that changes code follows [Writing an executor skill](#writing-an-executor-skill),
@@ -18,13 +17,13 @@ It prints JSON (`kind`, `ok`, `problems`, `warnings`), each problem with its JSO
 one. `record-schema.json` beside this file is the contract (JSON Schema, Draft 2020-12, unknown fields refused).
 
 Every record, plan and `run.json` names the version of that contract it was written to, `"schema": "record/1"`, as
-its first field (ADR 0026). The schema lists the versions the checker reads; a file without the field, or with a
+its first field. The schema lists the versions the checker reads; a file without the field, or with a
 version the checker does not know (another pack wrote it), is refused. The number goes up when a file of the older
 version would no longer pass; an optional field added keeps it.
 
 ## Where the record goes
 
-Into the run folder, outside the repository (ADR 0019):
+Into the run folder, outside the repository:
 
 ```
 $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/
@@ -60,7 +59,7 @@ it. Otherwise it writes the record as
 without refusing, when the record reads a file the folder lacks or when the plan gives its step to another skill. A
 step run again takes the next free number, never the old one.
 
-The other commands, for the runner (ADR 0022) and for any runner that continues a run (ADR 0012):
+The other commands, for the runner and for any runner that continues a run:
 
 ```bash
 python3 run_folder.py new REPO PROCESS [--level L] [--profile-json FILE] [--git PATH]   # the folder and run.json
@@ -124,11 +123,11 @@ A whole run folder with a plan, a record and `run.json` is under `tests/data/run
 
 | Field | What it holds |
 |---|---|
-| `schema` | the contract and its version, `record/1` (ADR 0026) |
+| `schema` | the contract and its version, `record/1` |
 | `run`, `step`, `skill`, `version` | the run id, the step's two digits (`01` on; `00` is the plan), the skill, its pack's version |
 | `started`, `ended` | ISO 8601 with a UTC offset, each read from the clock (`date -Iseconds`) when the step starts and when it writes the record, never worked out; `ended` is not before `started`, and `run_folder.py add` refuses a time later than its own clock |
 | `input` | `ask`: what the step was asked, in the words it got; `reads`: the file names of the earlier records it read, an empty list when none |
-| `facts` | what the scripts counted, under keys the skill names (ADR 0001); the joining keys of the page facts (`scope`, `regions`, `data`, `components`, `costs`, `assumptions`, `specialists`, `budget`) keep their page shape |
+| `facts` | what the scripts counted, under keys the skill names; the joining keys of the page facts (`scope`, `regions`, `data`, `components`, `costs`, `assumptions`, `specialists`, `budget`) keep their page shape |
 | `findings` | each: `title`, `where`, `severity` (high, medium, low, info), `evidence`, `tag` (`fact`: read or counted and shown; `guess`: not checked); optional `fix`, `status` (open, accepted, declined, fixed) and `reason` |
 | `decisions` | each: `title`, `chosen`, optional `because` and `adr` (where the ADR draft is) |
 | `open` | what is still open, one line each; an empty list when nothing is |
@@ -143,12 +142,12 @@ A whole run folder with a plan, a record and `run.json` is under `tests/data/run
 guess whether a step looked. Decisions and open items are the record's own fields, never `facts.decisions` or
 `facts.open`.
 
-**A change taken back** (ADR 0026): `work.rolled_back` holds `at` (when), `why` (a sentence or two) and `commit`
+**A change taken back**: `work.rolled_back` holds `at` (when), `why` (a sentence or two) and `commit`
 (the commit that took it back); `work.commit` stays the commit of the change. The step whose change it was writes it
 before its record, so `at` lies between the record's `started` and `ended`, and the two commits differ. Taking a change
 back after its run ended is new work, in a run of its own. The report opens its Problem section on it.
 
-**A pull request left for the runner** (ADRs 0013, 0017): an executor never pushes or opens its pull request.
+**A pull request left for the runner**: an executor never pushes or opens its pull request.
 `work.publish` holds `title`, `body` (the description, in Markdown) and `commands`, which the runner runs in order, in
 the repository or the run's worktree, after the person's merge approval: the push of `run/<run-id>`, then the command
 that opens the pull request against the profile's `git.target`; a command that ends in `--body-file -` takes `body` on
@@ -157,7 +156,7 @@ merge`, `git merge`, `--force`, `-f`, a `+` refspec): the check refuses the rest
 writes the address `gh pr create` printed into the record, `run_folder.py published FOLDER NN --url ADDRESS`, which
 sets `work.pull_request` and checks the record again; the report says the pull request waits for the merge approval
 until `pull_request` holds its address, and then shows the address. Both fields are optional, so the version stays
-`record/1` (ADR 0026).
+`record/1`.
 
 **A finding's place** is a file in the repository, `{"file": "src/x.py", "line": 12}`, or a document,
 `{"document": "docs/design.md", "line": 40}`, each relative to its root; `line` is left out when the finding is
@@ -168,7 +167,7 @@ about the whole file. A finding without a place is refused.
 
 ## The section
 
-ADR 0022 gives each skill a section template: what its part of a report shows, alone for a run of that one skill,
+Each skill has a section template: what its part of a report shows, alone for a run of that one skill,
 as a chapter in a process report. `section` is that part's data:
 
 - `title`, and an optional `intro`;
@@ -181,13 +180,13 @@ therefore lives in `findings` alone, never in a `findings` block of the section:
 chapter, counts it, lifts it to the top when it is high and compares its place with the other steps' findings.
 `record_check.py` checks the blocks against the page schema and, when `render_page.py` sits beside it, their
 cross-references too (edge ends, ids, totals). A skill that writes records draws no page of its own: the report
-draws every page (ADR 0022), so the cross-references are checked at report time in any case. `report.py` checks every
+draws every page, so the cross-references are checked at report time in any case. `report.py` checks every
 record with `record_check.py` and `render_page.py` beside it, and a record whose blocks break a cross-reference stops
 the report with exit 1, even when the step's own check skipped them because its skill carries no renderer.
 
 ## The report
 
-The runner renders a process report from the run folder (ADRs 0014, 0022). A skill run alone renders one only
+The runner renders a process report from the run folder. A skill run alone renders one only
 when the person asks for a report, passing its saved summary with `--summary RUN_FOLDER/summary.md`.
 
 ```bash
@@ -196,7 +195,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/report.py" RUN_FOLDER [--html auto|yes|no] 
 
 It checks `run.json`, the plan and every record (exit 1 with the problems when one fails), then writes `report.md`
 at every level. Offer the HTML page and use `report.py RUN_FOLDER --html yes` only when the person asks for it.
-Both `--html auto` (the default) and `--html no` write Markdown alone (ADR 0031). The JSON output gives the `md`,
+Both `--html auto` (the default) and `--html no` write Markdown alone. The JSON output gives the `md`,
 `html` and `summary` paths, the report language (`lang`) and a `note` with the report link. The `html` path is null
 unless a page was rendered. The `summary` path is null when the report has no summary. `--summary FILE` is the summary and the recommendation the model wrote, in plain paragraphs with the inline
 marks of `page-format.md`; `--summary -` reads it from standard input (`<<'END_OF_SUMMARY'`), which a subagent uses,
@@ -249,7 +248,7 @@ and the records.
 
 ## The plan
 
-The planner writes the plan as the run's first record, `records/00-plan.json` (ADRs 0012, 0015, 0020). It has the
+The planner writes the plan as the run's first record, `records/00-plan.json`. It has the
 header of a record (`schema`, `run`, `step` `00`, `skill`, `version`, `started`, `ended`, `input`, `open`, `status`, `cost`)
 and:
 
@@ -268,13 +267,13 @@ The plan's `status` is `needs-approval` until the person approves the plan, then
 makes that change: it marks the plan point `approved` with the time and who gave it (in `note`), sets the plan `done`
 and the run `approved`; at another point (`--point level`, `scope`, `merge`) it marks that approval and sets the run
 `running`. The planner drafts the plan from its process template with `process_check.py plan`, and
-`process_check.py check-plan` holds a plan to that template. A planning step's record (ADR 0015; `solution-brief` for
+`process_check.py check-plan` holds a plan to that template. A planning step's record (`solution-brief` for
 a brief) given with `plan --record` decides the conditions it names in `facts.areas` (`area`, `needed`, `why`), in
 place of the files, and a step dropped for it carries its `why`.
 
 ## run.json
 
-The runner writes it at the top of the run folder through `run_folder.py` (ADRs 0019, 0022): `schema` (`new` writes
+The runner writes it at the top of the run folder through `run_folder.py`: `schema` (`new` writes
 the version the checker writes to), `run`, `process` (the
 run id ends in it, or in it and `-N`), `repo` (the repository's name, not its path), `profile` (`name`, and
 `settings`, the merged profile as `profile.py` returned it, checked against `profile-schema.json`), `status`
@@ -297,14 +296,13 @@ and block cross-references skipped when `render_page.py` is not beside the scrip
 
 ## Moving a skill to records
 
-A skill moves when a process takes it in (ADR 0010), and the ten steps of the architecture assessment
+A skill moves when a process takes it in, and the ten steps of the architecture assessment
 (claude-role-skills, roadmap phase 2, item 1; the two security steps were born on records) show the result:
 `codebase-map` and `arch-c4` a map, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review`,
 `ai-review`, `security-audit` and `threat-model` a review. Every analysis step and every
 script call stays as it is; only what the skill hands over changes. In one pull request per pack:
 
-1. **Output becomes the section template.** The section opens with "One step record and no page of its own (ADRs
-   0012, 0022)", links this file and `references/example-record.json`, and has the line
+1. **Output becomes the section template.** The section opens with "One step record and no page of its own", links this file and `references/example-record.json`, and has the line
    `` Section template: `<archetype>` ``: the archetype the page declared, the skill's entry under `skills` in
    `report-templates.json`. Then what `section` holds (`title`, an `intro`, the `stats`, the titled `blocks` in their
    order) and what goes in the record's own fields: `findings` (each with its place and `fact` or `guess`), `open`,
@@ -315,7 +313,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
 2. **Two ways to run.** `Input` ends with "In a process the runner also gives a run folder, a step number and the
    records to read." The last steps read, with the skill's name and its level (`architecture` for a skill that reads
    a whole system or service, otherwise the level of its work; for research, such as the `ds-` skills, the level of
-   the decision it feeds, ADR 0011):
+   the decision it feeds):
 
    ```
    N. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step:
@@ -339,7 +337,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
    drafts of the deciding skills), a process step records the pending approval in `open`. A skill run alone
    asks at hand-back. `Reads` adds "in a run, the records the runner names". `Writes` becomes "the record in
    the run folder and, run alone, its `summary.md` and any requested report". The runner renders the process report.
-3. **The header.** `schema` is the record contract's version, `record/1` today (ADR 0026); `version` is the pack's
+3. **The header.** `schema` is the record contract's version, `record/1` today; `version` is the pack's
    version (`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`);
    `started` and `ended` carry a UTC offset and are read from the clock, `date -Iseconds` when the step starts and
    again when it writes the record, never worked out or rounded (`run_folder.py add` refuses a time later than its
@@ -377,7 +375,7 @@ script call stays as it is; only what the skill hands over changes. In one pull 
 
 ## Writing an executor skill
 
-An executor changes code, tests or documents on the run's branch (ADRs 0010, 0013): `fix` is the first,
+An executor changes code, tests or documents on the run's branch: `fix` is the first,
 `implement` (a task ticket), `write-tests` (a test-gap record's first tests; a test that fails today stays failing
 and the step ends `needs-approval`), `write-docs` (the documents a step drafted) and `upgrade-deps` (one dependency
 upgrade wave) follow it, and so does `iac-change` (infrastructure code, in cloud-architect; claude-role-skills, roadmap phase 5,
@@ -386,7 +384,7 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
 `fix` shows them:
 
 1. **It says so.** A line after the job: `Executor skill: it changes code only in the run's worktree,
-   $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, on run/<run-id> (ADRs 0013, 0019).` The tests find the executors by that
+   $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, on run/<run-id>.` The tests find the executors by that
    line and hold them to this section.
 2. **The guard in executor mode.** The hook runs `guard.py pre <skill> executor` (the form `tests/test_skill_files.py`
    holds). During the skill's turn a change needs no click inside a run's worktree, the pages folder and a temp
@@ -396,7 +394,7 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
    or `tofu` `plan`, `apply`, `import`, `state` and the like, and a read of state, variable or parameter files or of
    the credential folders in the home folder. The SKILL.md names `scripts/worktree.py`, whose copy beside the
    guard gives the worktree root and the form of a run id.
-3. **The worktree.** An executor starts on an approved plan, or run alone on the person's own request (ADR 0013). In
+3. **The worktree.** An executor starts on an approved plan, or run alone on the person's own request. In
    a process the runner gives the worktree; when it is missing, `worktree.py status REPO RUN_ID`, then `create`. Every
    edit and command works in the `path` it printed, git as `git -C WORKTREE`, and never in the person's working copy
    or on another branch. Alone, the run is `run_folder.py new <repo> <skill> --level task --profile-json profile.json
@@ -404,11 +402,10 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
 4. **The gates, before and after.** Before the change, `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json`
    without `--run`, so the round is not counted: exit 3 or 4 (no usable gate, a target missing), or a gate that fails
    on the unchanged base, is `blocked` with nothing changed, and what is missing is proposed as a separate pull
-   request (ADR 0017). After each commit, the same with `--run RUN_FOLDER`, which counts failures in `gates.json`; a
+   request. After each commit, the same with `--run RUN_FOLDER`, which counts failures in `gates.json`; a
    fail goes back into the change, within what the plan approved.
-5. **Retries, `blocked` and `rolled_back`.** When `gates.py` says `blocked` (three failures in a row, ADRs 0015,
-   0017), the executor stops: it takes its change back (`git -C WORKTREE revert --no-commit BASE..HEAD`, then one
-   commit), writes `work.rolled_back` (`at`, `why`, that commit; ADR 0026) and status `blocked`, with the gate and its
+5. **Retries, `blocked` and `rolled_back`.** When `gates.py` says `blocked` (three failures in a row), the executor stops: it takes its change back (`git -C WORKTREE revert --no-commit BASE..HEAD`, then one
+   commit), writes `work.rolled_back` (`at`, `why`, that commit) and status `blocked`, with the gate and its
    last lines in `open`; the runner goes back to the planner. It never runs a fourth round.
 6. **The commit.** Only the files it means to change, in the profile's `git.commit` convention, with its
    `work_item_ref` for the item the ask or the plan names, in the profile's `language.docs`.
@@ -416,10 +413,10 @@ item 2). It is born on records, so the pattern above holds, steps 1 to 8: its se
    BASE..HEAD`), `tests` (every test it ran: the one that shows the problem, on the base and on the change, then each
    gate round as `gates.py` printed it; `command` is copied as it was run, its environment variables included, so it
    runs again from the worktree, and where it ran and what it showed go into `summary`, never into `command`), `publish`, and `rolled_back` when step 5 took the change back.
-8. **The section is the pull request's description** (ADR 0022): section template `report`, the blocks a reviewer
+8. **The section is the pull request's description**: section template `report`, the blocks a reviewer
    reads (for `fix`: Problem, Cause, Change with the diff, Tests, Work item). A requested report for a standalone
    task renders that description in Markdown.
-9. **No push without the merge approval** (ADRs 0013, 0017). `work.publish` (above) holds the title, the body and the
+9. **No push without the merge approval**. `work.publish` (above) holds the title, the body and the
    commands; the runner runs them after the person's merge approval and writes the address into the record with
    `run_folder.py published` before the run closes. Run alone, the skill asks at hand-back and runs them on the
    person's own yes in their next message, when its guard has stepped aside, and gives the address. The merge is

@@ -34,7 +34,7 @@ NAMES = [
     "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
     "ship-change",
 ]  # fmt: skip
-# The templates whose eval passed three runs out of three (ADR 0017).
+# The templates whose eval passed three runs out of three.
 CATALOGUE = [
     "architecture-assessment", "bugfix", "cloud-fix", "data-incident", "deliver-feature", "dependency-upgrade",
     "document-repo", "incident-run", "model-build", "new-solution", "plan-epic", "plan-feature", "platform-month",
@@ -72,7 +72,7 @@ def changed(**changes: Any) -> dict[str, Any]:
 def plan_args(repo: Path, *extra: str) -> list[str]:
     return [
         "plan", "architecture-assessment", str(repo), "--run", RUN, "--ask", "Assess it before we own it.",
-        "--level-rule", "It reads the whole system (ADR 0020: architecture).", "--chosen-by", "name",
+        "--level-rule", "It reads the whole system (architecture).", "--chosen-by", "name",
         "--why", "The person named architecture-assessment.", *extra,
     ]  # fmt: skip
 
@@ -116,8 +116,8 @@ def test_the_first_template_is_the_pilot_as_the_roadmap_says() -> None:
 
 
 def test_the_model_build_template_is_research_beside_the_feature_level() -> None:
-    """ADR 0011: research is assessment work that feeds the decision of the level that asked; a prediction one team
-    acts on is a feature (ADR 0020). The steps keep the model-build chain's order (ADR 0022)."""
+    """Research is assessment work that feeds the decision of the level that asked; a prediction one team
+    acts on is a feature. The steps keep the model-build chain's order."""
     steps = pc.steps_of(MODEL_BUILD)
     assert [s["skill"] for s in steps] == ["ds-frame", "ds-explore", "ds-dataset", "ds-evaluate", "ds-experiment"]
     assert {s["phase"] for s in steps} == {"assess"}
@@ -140,9 +140,9 @@ def test_the_model_build_template_is_research_beside_the_feature_level() -> None
 
 
 def test_the_data_incident_template_is_execution_at_the_task_level() -> None:
-    """ADR 0020: a failed load is fixed by one pull request in one deployable with no new contract. The steps keep the
-    data-incident chain's order (ADR 0022); the person's yes to the workaround is where the team reruns the load, and
-    the run is done only when data-quality's verdict on the held-back tables is not bad (ADR 0017)."""
+    """A failed load is fixed by one pull request in one deployable with no new contract. The steps keep the
+    data-incident chain's order; the person's yes to the workaround is where the team reruns the load, and
+    the run is done only when data-quality's verdict on the held-back tables is not bad."""
     steps = pc.steps_of(DATA_INCIDENT)
     assert [(s["skill"], s["phase"]) for s in steps] == [
         ("pipeline-incident", "assess"), ("source-contract", "decide"), ("data-quality", "check")
@@ -164,12 +164,14 @@ def test_the_data_incident_template_is_execution_at_the_task_level() -> None:
     points = [(a["point"], a.get("after")) for a in DATA_INCIDENT["approvals"]]
     assert points == [("plan", None), ("scope", "pipeline-incident")]
     not_covered = " ".join(DATA_INCIDENT["report"]["sections"][-1]["not_covered"])
-    assert "bugfix run of its own" in not_covered and "postmortem" in not_covered and "ADR 0014" in not_covered
+    assert (
+        "bugfix run of its own" in not_covered and "postmortem" in not_covered and "documentation family" in not_covered
+    )
     assert problems(DATA_INCIDENT, "data-incident.toml") == []
 
 
 def test_the_platform_month_template_is_an_assessment_at_the_architecture_level() -> None:
-    """ADR 0020: the review reads the whole platform and its cuts need several owners' yes (ADR 0011), so the highest
+    """The review reads the whole platform and its cuts need several owners' yes, so the highest
     level that matches is architecture; it changes nothing, so the base is assessment. The checks and the bill run at
     once; the guide of a served table reads both."""
     steps = pc.steps_of(PLATFORM_MONTH)
@@ -194,9 +196,8 @@ def test_the_platform_month_template_is_an_assessment_at_the_architecture_level(
 
 
 def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() -> None:
-    """A change brought to the merge is execution at the task level (ADRs 0011, 0020); the review's verdict is the gate
-    (ADR 0017), and the run changes nothing: the change is the person's own branch, where no executor writes (ADR
-    0013)."""
+    """A change brought to the merge is execution at the task level; the review's verdict is the gate,
+    and the run changes nothing: the change is the person's own branch, where no executor writes."""
     steps = pc.steps_of(SHIP_CHANGE)
     assert [(s["skill"], s["phase"]) for s in steps] == [
         ("impact", "assess"),
@@ -224,9 +225,9 @@ def test_the_ship_change_template_reviews_the_change_and_gates_on_its_verdict() 
 
 
 def test_the_incident_run_template_writes_the_fix_and_ends_in_the_postmortem() -> None:
-    """The mitigation is the person's, the lasting fix the executor's (ADR 0013): fix writes it on the run's branch
-    after the person accepted the cause at the scope approval, the repository's checks and the review's verdict gate it
-    (ADR 0017), the person approves the merge, and the postmortem writes the document of a real incident (ADR 0014) in
+    """The mitigation is the person's, the lasting fix the executor's: fix writes it on the run's branch
+    after the person accepted the cause at the scope approval, the repository's checks and the review's verdict gate it,
+    the person approves the merge, and the postmortem writes the document of a real incident in
     the report phase from the records of the incident and of its fix."""
     steps = pc.steps_of(INCIDENT_RUN)
     assert [(s["skill"], s["phase"]) for s in steps] == [
@@ -253,8 +254,8 @@ def test_the_incident_run_template_writes_the_fix_and_ends_in_the_postmortem() -
 
 
 def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() -> None:
-    """ADR 0011 at the feature level: assess, decide (feature-spec), plan the children (ticket-split, then estimate on
-    the split), the person's approval of the children before the tracker (ADR 0021)."""
+    """At the feature level: assess, decide (feature-spec), plan the children (ticket-split, then estimate on
+    the split), the person's approval of the children before the tracker."""
     steps = pc.steps_of(PLAN_FEATURE)
     assert [(s["skill"], s["phase"], s.get("when")) for s in steps] == [
         ("codebase-map", "assess", "unmapped"),
@@ -279,7 +280,7 @@ def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() ->
         ("merge", "write-docs"),
     ]
     assert "tracker.py apply --links-later" in PLAN_FEATURE["approvals"][2]["note"]
-    assert "write-docs" in PLAN_FEATURE["approvals"][2]["note"], "the feature file is executor work (ADR 0013)"
+    assert "write-docs" in PLAN_FEATURE["approvals"][2]["note"], "the feature file is executor work"
     assert (PLAN_FEATURE["changes_code"], PLAN_FEATURE["gates"], PLAN_FEATURE["report"]["base"]) == (
         True,
         [{"name": "the repository's checks", "after": "write-docs", "check": "gates"}],
@@ -291,7 +292,7 @@ def test_the_plan_feature_template_specifies_splits_and_estimates_a_feature() ->
 
 def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() -> None:
     """The epic's children are features (ticket-split in its epic mode); each feature is planned in a plan-feature run
-    of its own after the approval, so no step specifies or estimates a feature here (ADR 0011)."""
+    of its own after the approval, so no step specifies or estimates a feature here."""
     steps = pc.steps_of(PLAN_EPIC)
     assert [(s["skill"], s["phase"]) for s in steps] == [
         ("codebase-map", "assess"),
@@ -317,9 +318,9 @@ def test_the_plan_epic_template_cuts_the_epic_into_features_and_stops_there() ->
 
 
 def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merge() -> None:
-    """ADR 0015: a stack trace is a bug fix. bug-hunt finds the cause, the person accepts it and the fix at the scope
-    approval, the executor fix writes it on the run's branch (ADR 0013), the repository's checks gate it, change-review
-    reviews the diff with its verdict as the second gate, and the person's merge approval comes last (ADR 0017)."""
+    """A stack trace is a bug fix. bug-hunt finds the cause, the person accepts it and the fix at the scope
+    approval, the executor fix writes it on the run's branch, the repository's checks gate it, change-review
+    reviews the diff with its verdict as the second gate, and the person's merge approval comes last."""
     steps = pc.steps_of(BUGFIX)
     assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
         ("bug-hunt", "assess", None),
@@ -347,9 +348,9 @@ def test_the_bugfix_template_writes_the_fix_on_its_branch_and_waits_for_the_merg
 
 
 def test_the_cloud_fix_template_changes_infrastructure_code_and_reviews_it_again() -> None:
-    """ADR 0013: cloud-review finds, the person names the findings at the scope approval, the executor iac-change
+    """Cloud-review finds, the person names the findings at the scope approval, the executor iac-change
     writes them on the run's branch, the repository's checks gate it, the same review runs again on the branch with its
-    verdict (findings closed) as the second gate, and the person's merge approval comes last (ADR 0017). The skill runs
+    verdict (findings closed) as the second gate, and the person's merge approval comes last. The skill runs
     twice, so the second step has an id."""
     steps = pc.steps_of(CLOUD_FIX)
     assert [(s["skill"], s.get("id"), s["phase"], s.get("reads")) for s in steps] == [
@@ -382,7 +383,7 @@ def test_a_plan_of_cloud_fix_keeps_both_reviews_in_their_phases(tmp_path: Path) 
     missing a step unless a deviation says why."""
     repo = make_repo(tmp_path / "repo", {"infra/main.tf": 'resource "azurerm_resource_group" "x" {}\n'})
     args = ["plan", "cloud-fix", str(repo), "--run", "2026-11-30-1100-cloud-fix", "--ask", "fix F5 and F18"]
-    args += ["--level-rule", "One pull request in the Terraform root (ADR 0020: task).", "--chosen-by", "name"]
+    args += ["--level-rule", "One pull request in the Terraform root (task).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "started by name")
     assert code == 0, out
     plan = out["plan"]
@@ -402,10 +403,10 @@ def test_a_plan_of_cloud_fix_keeps_both_reviews_in_their_phases(tmp_path: Path) 
 
 
 def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
-    """A template holds no loop over a feature's tasks, and code changes only at the task level (ADR 0011), so an
+    """A template holds no loop over a feature's tasks, and code changes only at the task level, so an
     approved feature is delivered one run per task ticket, which the planner starts in the plan's order: the executor
-    implement builds the ticket on the run's branch (ADR 0013), the repository's checks gate it, change-review reviews
-    the diff with its verdict as the second gate, and the person's merge approval comes last (ADR 0017)."""
+    implement builds the ticket on the run's branch, the repository's checks gate it, change-review reviews
+    the diff with its verdict as the second gate, and the person's merge approval comes last."""
     steps = pc.steps_of(DELIVER_FEATURE)
     assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
         ("implement", "do", None),
@@ -435,8 +436,8 @@ def test_the_deliver_feature_template_builds_one_task_per_run() -> None:
 
 def test_the_dependency_upgrade_template_makes_one_wave_of_the_audit_on_its_branch() -> None:
     """dependency-audit plans the waves, the person names one at the scope approval, the executor upgrade-deps makes it
-    on the run's branch (ADR 0013), the repository's checks gate it, change-review's verdict is the second gate, and
-    the person's merge approval comes last (ADR 0017)."""
+    on the run's branch, the repository's checks gate it, change-review's verdict is the second gate, and
+    the person's merge approval comes last."""
     steps = pc.steps_of(DEPENDENCY_UPGRADE)
     assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
         ("dependency-audit", "assess", None),
@@ -466,7 +467,7 @@ def test_the_dependency_upgrade_template_makes_one_wave_of_the_audit_on_its_bran
 
 def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its_branch() -> None:
     """D38 of the process system: codebase-map, arch-c4 with the Mermaid diagrams, docs-draft of the whole docs set,
-    the scope approval, write-docs on the run's branch with the doc gates (ADR 0013), the merge approval."""
+    the scope approval, write-docs on the run's branch with the doc gates, the merge approval."""
     steps = pc.steps_of(DOCUMENT_REPO)
     assert [(s["skill"], s["phase"], s.get("reads")) for s in steps] == [
         ("codebase-map", "assess", None),
@@ -494,7 +495,7 @@ def test_the_document_repo_template_maps_draws_drafts_and_writes_the_docs_on_its
 def test_the_document_repo_plan_numbers_its_steps_and_ends_at_the_merge(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "README.md": "# App\n"})
     args = ["plan", "document-repo", str(repo), "--run", "2026-11-30-1100-document-repo", "--ask", "dokumentuj repo"]
-    args += ["--level-rule", "The docs set describes the whole system (ADR 0020: architecture).", "--chosen-by", "name"]
+    args += ["--level-rule", "The docs set describes the whole system (architecture).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "The person named document-repo.")
     assert code == 0, out
     plan = out["plan"]
@@ -517,8 +518,8 @@ SPECIALISTS = ["ai-pattern", "data-platform", "arch-style", "ai-stack", "cloud-d
 
 
 def test_the_new_solution_template_is_decision_and_plan_at_the_architecture_level() -> None:
-    """ADR 0015: solution-brief is the planning step of a brief, and a brief across areas is a new solution, which
-    holds the architecture rules of ADR 0011 (ADR 0020). The specialists of each area are conditional on the area; the
+    """Solution-brief is the planning step of a brief, and a brief across areas is a new solution, which
+    holds the architecture rules. The specialists of each area are conditional on the area; the
     three that decide separate areas run at once, ai-stack needs the pattern and cloud-design hosts what all decide.
     No code changes, so no gate; the person settles the framing before the specialists start."""
     steps = pc.steps_of(NEW_SOLUTION)
@@ -667,7 +668,7 @@ def test_list_applies_the_rule_of_input_and_level() -> None:
     assert cli("list", "--input", "dependencies", "--level", "feature")[1]["rule"] == "none"  # a contract moves: ask
 
 
-# The planner's rules on examples (ADR 0020: the rules are tested on examples, the way the selection check tests which
+# The planner's rules on examples (the rules are tested on examples, the way the selection check tests which
 # skill fires). Each task, in English or Serbian, with the kind of input and the level the planner sets for it, and
 # what the rule then gives. The kind and the level are the model's reading of the task (plan, steps 3 and 4); the
 # template is the script's.
@@ -703,11 +704,11 @@ RULE_EXAMPLES = [
         "rule",
     ),
     ("ispravi nalaze pregleda oblaka u Terraformu", "infra-findings", "task", ["cloud-fix"], "rule"),
-    # findings across several deployments are an epic (ADR 0020): no template answers it, so two proposals
+    # findings across several deployments are an epic: no template answers it, so two proposals
     ("fix the review's findings in the Terraform estate and the Bicep reports", "infra-findings", "epic", [], "person"),
-    # a fix that needs a new field in an API is a feature (ADR 0020): no template answers it, so two proposals
+    # a fix that needs a new field in an API is a feature: no template answers it, so two proposals
     ("this bug can only be fixed with a new field in the orders API", "stack-trace", "feature", [], "person"),
-    # a diff that adds an API is a feature (ADR 0020): no template answers it, so two proposals
+    # a diff that adds an API is a feature: no template answers it, so two proposals
     ("this PR adds a new endpoint for refunds, review it", "diff", "feature", [], "person"),
     ("ovaj PR uvodi novi API za povraćaj, pregledaj ga", "diff", "feature", [], "person"),
     ("evo brifa od klijenta, šta dalje", "brief", "architecture", ["new-solution"], "rule"),
@@ -734,7 +735,7 @@ RULE_EXAMPLES = [
     ("break down epic 12 into features", "work-item", "epic", ["plan-epic"], "rule"),
     # a request that is one pull request with no new contract is a task: no template plans it, so two proposals
     ("add a log line when the import starts", "request", "task", [], "person"),
-    # the whole docs set describes the whole system (ADR 0020: architecture); one document is a task
+    # the whole docs set describes the whole system (architecture); one document is a task
     ("document this repository", "docs-request", "architecture", ["document-repo"], "rule"),
     ("dokumentuj repo", "docs-request", "architecture", ["document-repo"], "rule"),
     (
@@ -746,7 +747,7 @@ RULE_EXAMPLES = [
     ),
     ("sredi dokumentaciju ovog repoa prema kodu", "docs-request", "architecture", ["document-repo"], "rule"),
     ("update the README's Run section", "docs-request", "task", [], "person"),
-    # a dependency upgrade: one wave of the audit's plan, one pull request in one deployable (ADR 0020: task)
+    # a dependency upgrade: one wave of the audit's plan, one pull request in one deployable (task)
     ("upgrade the dependencies", "dependencies", "task", ["dependency-upgrade"], "rule"),
     ("ažuriraj zavisnosti", "dependencies", "task", ["dependency-upgrade"], "rule"),
     ("the audit is in; make its first upgrade wave", "dependencies", "task", ["dependency-upgrade"], "rule"),
@@ -785,7 +786,7 @@ def test_with_no_match_the_candidates_are_the_kind_at_another_level_then_the_lev
 
 
 def test_a_draft_is_started_by_name_and_three_in_the_catalogue_let_the_rule_choose(tmp_path: Path) -> None:
-    """ADR 0017: a draft runs only when the person starts it by name; ADR 0015: the planner chooses once three
+    """A draft runs only when the person starts it by name; the planner chooses once three
     processes are in the catalogue."""
     for name in NAMES:
         text = (
@@ -871,7 +872,7 @@ def test_the_plan_keeps_a_conditional_step_only_when_its_condition_holds(
     dropped = {d["skill"] for d in plan["deviations"]}
     assert dropped == {"data-review", "cloud-review", "ai-review", "security-audit", "threat-model"} - set(kept)
     assert all(d["action"] == "drop" and "no file matches" in d["why"] for d in plan["deviations"])
-    assert next(iter(plan)) == "schema" and plan["schema"] == "record/1"  # the version it writes (ADR 0026)
+    assert next(iter(plan)) == "schema" and plan["schema"] == "record/1"  # the version it writes
     assert plan["status"] == "needs-approval" and plan["approvals"][0] == {
         "point": "plan",
         "status": "pending",
@@ -982,7 +983,7 @@ def test_the_model_build_plan_keeps_the_steps_whose_data_exists(
         "--ask",
         "napravi EDA za ovu tabelu",
     ]
-    args += ["--level-rule", "Research beside a feature (ADRs 0011, 0020).", "--chosen-by", "rule", "--why", "table"]
+    args += ["--level-rule", "Research beside a feature.", "--chosen-by", "rule", "--why", "table"]
     code, out = cli(*args)
     assert code == 0, out
     steps = out["plan"]["steps"]
@@ -994,7 +995,7 @@ def test_the_model_build_plan_keeps_the_steps_whose_data_exists(
         assert steps[4]["reads"] == ["00-plan.json", "01-ds-frame.json", "03-ds-dataset.json", "04-ds-evaluate.json"]
 
 
-# The planner's rule for each kind of task, as the person writes it (ADR 0020): the kind of input and the level that
+# The planner's rule for each kind of task, as the person writes it: the kind of input and the level that
 # plan steps 3 and 4 set, in English and in Serbian, and the template process_check.py list picks from them.
 SELECTION = [
     ("The import fails with this traceback when I run it locally.", "stack-trace", "task", "bugfix"),
@@ -1074,7 +1075,7 @@ def test_the_data_incident_plan_checks_the_contract_only_when_there_is_one(
     repo = make_repo(tmp_path / "repo", files)
     run_id = "2026-11-30-0900-data-incident"
     args = ["plan", "data-incident", str(repo), "--run", run_id, "--ask", "the nightly load failed"]
-    args += ["--level-rule", "One pull request in the loader, no new contract (ADR 0020: task).", "--chosen-by", "rule"]
+    args += ["--level-rule", "One pull request in the loader, no new contract (task).", "--chosen-by", "rule"]
     code, out = cli(*args, "--why", "run-records at the task level")
     assert code == 0, out
     plan = out["plan"]
@@ -1107,7 +1108,7 @@ def test_the_platform_month_plan_writes_a_guide_only_when_consumers_can_be_read(
 ) -> None:
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "platform-month", str(repo), "--run", "2026-11-30-0900-platform-month", "--ask", "close October"]
-    args += ["--level-rule", "It reads the whole platform (ADR 0020: architecture).", "--chosen-by", "rule"]
+    args += ["--level-rule", "It reads the whole platform (architecture).", "--chosen-by", "rule"]
     code, out = cli(*args, "--why", "period at the architecture level")
     assert code == 0, out
     steps = out["plan"]["steps"]
@@ -1135,7 +1136,7 @@ def test_the_ship_change_plan_runs_bug_hunt_only_on_a_failing_test(
 ) -> None:
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1000-ship-change", "--ask", "pregledaj ovaj PR"]
-    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    args += ["--level-rule", "One pull request in one deployable (task).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "The person named ship-change.")
     assert code == 0, out
     plan = out["plan"]
@@ -1168,7 +1169,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
 ) -> None:
     repo = make_repo(tmp_path / "repo", files)
     args = ["plan", "ship-change", str(repo), "--run", "2026-11-30-1100-ship-change", "--ask", "ship the totals PR"]
-    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    args += ["--level-rule", "One pull request in one deployable (task).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "The person named ship-change.", "-o", str(tmp_path / "p"))
     assert code == 0, out
     plan = out["plan"]
@@ -1196,7 +1197,7 @@ def test_the_ship_change_plan_prepares_the_release_after_the_merge_only_when_tag
 
 def feature_plan(repo: Path, name: str = "plan-feature") -> tuple[int, Any]:
     args = ["plan", name, str(repo), "--run", f"2026-11-30-1200-{name}", "--ask", "finance needs day totals"]
-    args += ["--level-rule", "One capability a user sees, a new route (ADR 0020: feature).", "--chosen-by", "name"]
+    args += ["--level-rule", "One capability a user sees, a new route (feature).", "--chosen-by", "name"]
     return cli(*args, "--why", f"The person named {name}.")
 
 
@@ -1261,7 +1262,7 @@ def test_the_plan_epic_plan_ends_at_the_cut_into_features(tmp_path: Path) -> Non
 def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_postmortem(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n"})
     args = ["plan", "incident-run", str(repo), "--run", "2026-11-30-1000-incident-run", "--ask", "prod is down"]
-    args += ["--level-rule", "The fix is one pull request in one service (ADR 0020: task).", "--chosen-by", "name"]
+    args += ["--level-rule", "The fix is one pull request in one service (task).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "The person named incident-run.")
     assert code == 0, out
     plan = out["plan"]
@@ -1284,7 +1285,7 @@ def test_the_incident_plan_writes_the_fix_and_waits_for_the_merge_before_the_pos
 def test_the_bugfix_plan_gates_the_fix_and_ends_at_the_merge(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo", {"src/app.py": "x = 1\n", "tests/test_app.py": "def test(): pass\n"})
     args = ["plan", "bugfix", str(repo), "--run", "2026-11-30-1000-bugfix", "--ask", "test_app pada, popravi"]
-    args += ["--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name"]
+    args += ["--level-rule", "One pull request in one deployable (task).", "--chosen-by", "name"]
     code, out = cli(*args, "--why", "The person named bugfix.")
     assert code == 0, out
     plan = out["plan"]
@@ -1401,7 +1402,7 @@ def test_copied_into_a_project_the_catalogue_is_the_skills_folder(tmp_path: Path
 
 def brief_plan(folder: Path, *extra: str) -> tuple[int, Any]:
     args = ["plan", "new-solution", str(folder), "--run", "2026-11-30-1000-new-solution", "--ask", "the claims brief"]
-    args += ["--level-rule", "New deployables and choices between technologies (ADR 0011: architecture)."]
+    args += ["--level-rule", "New deployables and choices between technologies (architecture)."]
     return cli(*args, "--chosen-by", "rule", "--why", "a brief across areas at the architecture level", *extra)
 
 

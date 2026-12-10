@@ -15,7 +15,7 @@ C4-as-code conventions. The kinds that have a template in `templates/` start fro
 README.md              what it is and who it is for, run in five minutes, link to docs/README.md
 CLAUDE.md / AGENTS.md  rules for agents working in the repository
 docs/
-  index.html           the generated offline project notebook (ADRs 0028 and 0030)
+  index.html           the generated offline project notebook
   README.md            the index: reading order (numbered), each document with status and last checked date
   product/             WHY and WHAT: vision.md, users-and-problems.md, glossary.md,
                        features/README.md (the feature catalogue), features/<feature>.md

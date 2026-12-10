@@ -52,7 +52,7 @@ run folder, a step number and the records to read.
    are definitions, timing or filters that are expected. Mark what you inferred with
    [high]/[med]/[guess]. A cause no row shows is a guess.
 8. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the task
-   level, because one gap between two figures is settled in one place and changes no contract (ADR 0020), unless the
+   level, because one gap between two figures is settled in one place and changes no contract, unless the
    person names another:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> number-reconcile --level task --git REPO` prints
    the run id and the folder and records the commit REPO is at; the step is `01`. `<repo>` is the repository the
@@ -68,7 +68,7 @@ run folder, a step number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

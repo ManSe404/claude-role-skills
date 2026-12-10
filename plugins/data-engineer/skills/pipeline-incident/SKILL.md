@@ -68,7 +68,7 @@ number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): give the Markdown path first
+One step record and no page of its own: give the Markdown path first
 when reporting. Read [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

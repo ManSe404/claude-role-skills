@@ -51,7 +51,7 @@ runner also gives a run folder, a step number and the records to read.
 8. The next experiment: one, with what it changes, the metric and k it is judged on, the effect it would need to
    show and the labelled queries it needs. Fix a corpus gap before tuning around it.
 9. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the level
-   of the decision this research feeds (ADR 0011), `feature` for one RAG feature unless the person names another:
+   of the decision this research feeds, `feature` for one RAG feature unless the person names another:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> retrieval-tune --level feature --git REPO` prints
    the run id and the folder and records the commit REPO is at; the step is `01`. Without a repository, leave `--git`
    out.
@@ -66,7 +66,7 @@ runner also gives a run folder, a step number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

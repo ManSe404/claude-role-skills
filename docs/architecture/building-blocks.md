@@ -18,16 +18,16 @@ how they work together at run time is in [runtime.md](runtime.md). The full map 
 | Guard | `shared/guard.py` | the hook behind every skill's Never rules, see [crosscutting.md](crosscutting.md) |
 | Record check | `shared/record_check.py` | checks a step record, a plan or a `run.json` against `shared/record-schema.json`; the planner writes the plan, and every step of the architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`, `cloud-review`, `ai-review`, `security-audit`, `threat-model`), of the model build (the five `ds-` skills) and every skill of the data-engineer pack, the steps of the data incident and the platform month among them, writes its step record, as do `ai-pattern`, `ai-stack`, `ai-architecture`, `data-platform`, `data-model`, `data-map` and the rest of the software-architect and cloud-architect packs |
 | Run folder | `shared/run_folder.py` | makes a run folder with `run.json`, checks and adds each step's record, records the person's approval (`approve`), says where the run stands, closes it and lists a repository's runs; the planner and the runner use it |
-| Project notebook | `shared/docs_page.py`, `shared/notebook-schema.json` and sibling notebook modules | Normalizes notebook headers, checks references and derives the component graph, Mermaid sources and [offline page](../index.html). Reuses the renderer’s nested layout. The Stop hook refreshes a marked page; CI checks the headers and Markdown digest ([ADR 0030](../adr/0030-the-project-notebook.md)). |
+| Project notebook | `shared/docs_page.py`, `shared/notebook-schema.json` and sibling notebook modules | Normalizes notebook headers, checks references and derives the component graph, Mermaid sources and [offline page](../index.html). Reuses the renderer’s nested layout. The Stop hook refreshes a marked page; CI checks the headers and Markdown digest. |
 | Report renderer | `shared/report.py`, `shared/report-templates.json` | renders the report of a run from its records: checks each with `record_check.py`, fills the family's base, the level's sections, each skill's section template and the situational sections, and draws it with `render_page.py` as `report.md` at every level and `report.html` only with `--html yes`, in the profile's report language (English or Serbian); the runner calls it at the end of a run |
 | Gates | `shared/gates.py` | runs the repository profile's gate commands, stops with what is missing, and counts consecutive failures in the run folder's `gates.json`; the runner calls it where a plan has gates |
 | Process templates | `plugins/workflows/processes/`, `shared/process_check.py`, `shared/process-schema.json` | one TOML file per process (family, level, inputs, the six phases with their steps, gates, approvals, report sections); `process_check.py` checks a template, lists them with the planner's rule, drafts a run's plan and holds a plan to its template |
-| Planner | `plugins/workflows/skills/plan/` | `/workflows:plan <task>`: sets the level and picks the template by written rules, writes the plan as the run's first record and waits for the person's yes ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md), [ADR 0024](../adr/0024-how-work-enters-the-process-system.md)) |
-| Runner | `plugins/workflows/skills/run/` | carries out an approved plan, each step in its own subagent with the records it reads, with gates and approvals, and ends in a summary and the report ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md), [ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)) |
+| Planner | `plugins/workflows/skills/plan/` | `/workflows:plan <task>`: sets the level and picks the template by written rules, writes the plan as the run's first record and waits for the person's yes |
+| Runner | `plugins/workflows/skills/run/` | carries out an approved plan, each step in its own subagent with the records it reads, with gates and approvals, and ends in a summary and the report |
 | Workflow script | `plugins/workflows/workflows/run-plan.js` | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan`, one agent per step, a parallel group at once, a stop at each approval point; it never plans or approves ([guides/running-a-process.md](../guides/running-a-process.md)) |
 | Mission writer | `shared/mission_from_plan.py` | way 3: an approved plan as a Mission Control mission, `mission.toml` in the run folder, with a criterion per step's record, approval during the run, gate command, verdict gate and the report, a run branch only for a plan with an executor step, and `check`, the command those criteria run; copied into the `run` skill |
-| Hand-back check | `plugins/workflows/hooks/handback_check.py` | compares the final message to the last run named in the session and requests missing hand-back lines once. [ADR 0029](../adr/0029-the-hand-back-is-checked-at-stop.md) |
-| Prompt nudge | `plugins/workflows/hooks/` | a `UserPromptSubmit` hook that adds one line pointing a request that reads as process work to `/workflows:plan`; never blocks ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)) |
+| Hand-back check | `plugins/workflows/hooks/handback_check.py` | compares the final message to the last run named in the session and requests missing hand-back lines once ([crosscutting.md](crosscutting.md)) |
+| Prompt nudge | `plugins/workflows/hooks/` | a `UserPromptSubmit` hook that adds one line pointing a request that reads as process work to `/workflows:plan`; never blocks |
 | Document check | `shared/doc_check.py`, `shared/templates/` | checks an ADR, an item file, a task ticket, a postmortem or a diagram against its template, and prints a template as a skeleton |
 | Repository profile | `shared/profile.py`, `shared/profile-default.toml`, `shared/profile-schema.json` | merges a repository's profile from three layers and prints the layer that set each field; the planner records it in `run.json` |
 | Run worktree | `shared/worktree.py` | makes, inspects and removes the git worktree and branch of a run; the one shared script that changes git state; the runners make it before the first executor step of a plan, and each executor checks it |
@@ -45,7 +45,7 @@ The command line of every shared script and tool is in [reference/cli.md](../ref
 
 ## How a shared file reaches a skill
 
-`shared/` is the only place a shared file is edited ([ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md)).
+`shared/` is the only place a shared file is edited.
 `tools/sync_shared.py` holds a table of markers: when a skill's `SKILL.md` names a marker (for example
 `render_page.py`, `data_profile.py` or `references/cloud/`), the skill gets the files behind it at fixed places
 (`scripts/`, `references/`, `assets/fonts/`). Every skill names `guard.py`, and every skill that draws a page
@@ -54,14 +54,12 @@ The command line of every shared script and tool is in [reference/cli.md](../ref
 same way, from `plugins/workflows/processes/` into the `plan` and `run` skills. The copies are committed, because the installed plugin is the folder as it is in git. `tests/test_skill_files.py`
 and CI run the sync with `--check`, so a shared file edited without a sync fails the build.
 
-A cloud provider is one pair of files, `shared/cloud/PROVIDER.md` and `.json`
-([ADR 0006](../adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md)). Nothing provider-specific goes in a
+A cloud provider is one pair of files, `shared/cloud/PROVIDER.md` and `.json`. Nothing provider-specific goes in a
 `SKILL.md` or in the core of a script; a test checks that the cloud skills and the core cloud scripts name no
 provider.
 
 ## The process system's blocks
 
 Every block the process system needs is built; the executor skills (`fix`, `implement`, `write-tests`, `write-docs`
-and `upgrade-deps` in software-engineering, `iac-change` in cloud-architect) live in their role packs
-([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). What is still open is in
+and `upgrade-deps` in software-engineering, `iac-change` in cloud-architect) live in their role packs. What is still open is in
 [roadmap.md](../roadmap.md).

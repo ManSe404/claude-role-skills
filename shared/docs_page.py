@@ -38,7 +38,7 @@ MARKED = re.compile(
 
 
 def version() -> str:
-    """Read the generator's version, independent of the repository being documented (ADR 0027)."""
+    """Read the generator's version, independent of the repository being documented."""
     here = Path(__file__).resolve().parent
     manifest = here.parent / "plugins/software-engineering/.claude-plugin/plugin.json"
     if here.name == "scripts":

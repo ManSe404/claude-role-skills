@@ -1,5 +1,5 @@
 {
-  "description": "Refreshes an existing generated documentation overview at the end of a turn (ADR 0028).",
+  "description": "Refreshes an existing generated documentation overview at the end of a turn.",
   "hooks": {
     "Stop": [
       {

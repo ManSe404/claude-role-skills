@@ -2,7 +2,7 @@
 """Find the boundary a change crosses: the deployable of each path, the contract surfaces it holds, and its tests.
 
 Usage: python3 boundary.py REPO [PATH ...]   # the deployables of REPO, and for each PATH what it belongs to
-       python3 boundary.py --rules           # the level rules of ADR 0020, as JSON
+       python3 boundary.py --rules           # the level rules, as JSON
 
 Single source: shared/boundary.py; never edit a copy under a skill (tools/sync_shared.py). A skill takes it by naming
 `scripts/boundary.py` in its SKILL.md; `feature-spec`, `ticket-split` and `estimate` do.
@@ -18,7 +18,7 @@ Single source: shared/boundary.py; never edit a copy under a skill (tools/sync_s
 - `paths_in_ticket` reads the paths a task ticket's "What it touches" names, for the skills that check a split.
 - `summary` says which deployables the paths reach, how many contract surfaces they touch, which code files have no
   test and which paths are new. `hint` is the level the files alone show: `epic` when the paths reach several
-  deployables (ADR 0020), else null, because whether the work adds a contract or a capability a user sees is read
+  deployables, else null, because whether the work adds a contract or a capability a user sees is read
   from the request.
 
 Read-only, standard library only, JSON on stdout; the git call has a timeout. Exit 2 when REPO is not a folder.
@@ -44,11 +44,11 @@ MANIFESTS = ("pyproject.toml", "setup.py", "package.json", "go.mod", "Cargo.toml
 SCHEMA_SUFFIXES = {".sql", ".proto", ".avsc", ".graphql", ".gql", ".xsd"}
 SCHEMA_NAME = re.compile(r"^(openapi|swagger)[\w.-]*\.(json|ya?ml)$|[.-]schema\.json$", re.I)
 MIGRATION_DIRS = {"migrations", "alembic", "migrate", "db-migrations"}
-# The level rules of ADR 0020, highest first, in the words a record and a work item quote.
+# The level rules, highest first, in the words a record and a work item quote.
 RULES: list[dict[str, str]] = [
     {
         "level": "architecture",
-        "rule": "a rule of ADR 0011 holds: it crosses a service boundary or changes a contract between services, "
+        "rule": "an architecture rule holds: it crosses a service boundary or changes a contract between services, "
         "changes where data lives or who owns it, the security model, the platform or the way the system deploys, "
         "or the order of magnitude of its cost; a revert does not undo it; it touches more than one team or "
         "repository; or it chooses between technologies or patterns",
@@ -330,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo", type=Path, nargs="?", help="the repository")
     parser.add_argument("paths", nargs="*", help="paths relative to the repository root")
-    parser.add_argument("--rules", action="store_true", help="print the level rules of ADR 0020")
+    parser.add_argument("--rules", action="store_true", help="print the level rules")
     args = parser.parse_args(argv)
     if args.rules:
         print(json.dumps({"rules": rules()}, ensure_ascii=False, indent=1))

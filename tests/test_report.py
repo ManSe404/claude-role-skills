@@ -1,4 +1,4 @@
-"""report.py: the report of a run, rendered from its records by a template (ADRs 0014, 0019, 0022, 0031)."""
+"""report.py: the report of a run, rendered from its records by a template."""
 
 from __future__ import annotations
 
@@ -202,7 +202,7 @@ def test_a_run_of_one_skill_is_its_problem_its_section_and_its_records(tmp_path:
     out, markdown = rendered(folder)
     assert headings(markdown) == ["Problem and approach", "Code audit", "Records"]
     assert markdown.startswith("# Code audit of acme-index\n")
-    assert "- **Run:** on its own, without a plan (ADR 0022)" in markdown
+    assert "- **Run:** on its own, without a plan" in markdown
     assert "level not set" in markdown and "commit not recorded" in markdown
     assert out["html"] is None
     out, _ = rendered(folder, "--html", "yes")
@@ -356,9 +356,9 @@ MODEL_BUILD = ["ds-frame", "ds-explore", "ds-dataset", "ds-evaluate", "ds-experi
 
 
 def test_a_model_build_run_reports_its_five_records_in_markdown(tmp_path: Path) -> None:
-    """The second template, research at the feature level (ADR 0011): planned on a folder whose data holds a split,
+    """The second template, research at the feature level: planned on a folder whose data holds a split,
     predictions and an experiment, approved, its five steps added from the example records, and reported in Markdown
-    only (ADR 0022) on the assessment base, each step's chapter drawn by its section template."""
+    only on the assessment base, each step's chapter drawn by its section template."""
     env = {"CLAUDE_PAGES_DIR": str(tmp_path / "pages"), "PATH": "/usr/bin:/bin"}
 
     def run(script: str, *args: str) -> Any:
@@ -376,7 +376,7 @@ def test_a_model_build_run_reports_its_five_records_in_markdown(tmp_path: Path) 
     plan_file = tmp_path / "00-plan.json"
     ask = "Marketing wants a churn model; the data is in acme-churn/data and the label is churned_60d."
     run("process_check.py", "plan", "model-build", str(tmp_path / "acme-churn"), "--run", run_id, "--ask", ask,
-        "--level-rule", "Research beside a feature (ADRs 0011, 0020).", "--chosen-by", "name", "--why", "By name.",
+        "--level-rule", "Research beside a feature.", "--chosen-by", "name", "--why", "By name.",
         "-o", str(plan_file))  # fmt: skip
     change(plan_file, lambda plan: plan.update(started="2026-11-29T08:30:00+01:00", ended="2026-11-29T08:30:00+01:00"))
     plan = read(plan_file)
@@ -422,7 +422,16 @@ def data_engineer_run(tmp_path: Path, template: str, level: str, files: dict[str
     folder, run_id = Path(made["folder"]), made["run"]
     plan_file = tmp_path / "00-plan.json"
     ask = f"Run {template} on acme-pipeline."
-    args = ["--level-rule", f"ADR 0020: {level}.", "--chosen-by", "name", "--why", "By name.", "-o", str(plan_file)]
+    args = [
+        "--level-rule",
+        f"By the boundary rules: {level}.",
+        "--chosen-by",
+        "name",
+        "--why",
+        "By name.",
+        "-o",
+        str(plan_file),
+    ]
     run("process_check.py", "plan", template, str(repo), "--run", run_id, "--ask", ask, *args)
     change(plan_file, lambda plan: plan.update(started="2026-11-30T08:30:00+01:00", ended="2026-11-30T08:30:00+01:00"))
     plan = read(plan_file)
@@ -447,7 +456,7 @@ def data_engineer_run(tmp_path: Path, template: str, level: str, files: dict[str
 def test_a_data_incident_run_reports_its_three_records_in_markdown(tmp_path: Path) -> None:
     """The data-incident template, execution at the task level: planned on a repository with a contract, the scope
     approval given after the trace, its three steps added from the example records, and reported in Markdown only
-    (ADR 0022) on the execution base, with Changes present although the run changed nothing."""
+    on the execution base, with Changes present although the run changed nothing."""
     skills = ["pipeline-incident", "source-contract", "data-quality"]
     out = data_engineer_run(tmp_path, "data-incident", "task", {"contracts/erp.yaml": "source: erp\n"}, skills)
     assert out["html"] is None
@@ -613,8 +622,8 @@ def test_the_task_sections_show_the_change_its_tests_and_its_pull_request(tmp_pa
 
 
 def test_a_pull_request_an_executor_wrote_waits_for_the_merge_approval(tmp_path: Path) -> None:
-    """An executor never opens its pull request (ADR 0013): its record's work.publish holds the title, the body and
-    the commands the runner runs after the person's merge approval (ADR 0017), and the report says it waits."""
+    """An executor never opens its pull request: its record's work.publish holds the title, the body and
+    the commands the runner runs after the person's merge approval, and the report says it waits."""
     folder = example(tmp_path)
     at_level(folder, "task", "execution")
     change(

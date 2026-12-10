@@ -1,5 +1,5 @@
 {
-  "description": "Nudges process work toward /workflows:plan (ADR 0024) and checks the final hand-back of a run on Stop (ADR 0029).",
+  "description": "Nudges process work toward /workflows:plan and checks the final hand-back of a run on Stop.",
   "hooks": {
     "UserPromptSubmit": [
       {

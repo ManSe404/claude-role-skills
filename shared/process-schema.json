@@ -2,21 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ManSe404/claude-role-skills/shared/process-schema.json",
   "title": "Process template",
-  "description": "One process (a family at a level, ADR 0011) as a template the planner starts from (ADR 0015) and the runner carries out (ADR 0022): plugins/workflows/processes/<name>.toml, read as TOML and checked as JSON. process_check.py checks a template against this schema and what JSON Schema cannot say (the skills in the catalogue, the order of reads, the parallel groups, the gates of a template that changes code).",
+  "description": "One process (a family at a level) as a template the planner starts from and the runner carries out: plugins/workflows/processes/<name>.toml, read as TOML and checked as JSON. process_check.py checks a template against this schema and what JSON Schema cannot say (the skills in the catalogue, the order of reads, the parallel groups, the gates of a template that changes code).",
   "type": "object",
   "properties": {
     "name": {"$ref": "#/$defs/name", "description": "The process's name; the file is <name>.toml and a run id ends in it."},
-    "family": {"$ref": "#/$defs/name", "description": "assessment, decision-and-plan, execution or documentation today (ADR 0011). Not an enum: the list of families is built from the templates."},
-    "level": {"enum": ["architecture", "epic", "feature", "task"], "description": "The level the process works at (ADRs 0011, 0020)."},
-    "status": {"enum": ["draft", "catalogue"], "description": "draft: started only by name; catalogue: its eval passed three runs out of three and the planner may choose it (ADRs 0015, 0017)."},
+    "family": {"$ref": "#/$defs/name", "description": "assessment, decision-and-plan, execution or documentation today. Not an enum: the list of families is built from the templates."},
+    "level": {"enum": ["architecture", "epic", "feature", "task"], "description": "The level the process works at."},
+    "status": {"enum": ["draft", "catalogue"], "description": "draft: started only by name; catalogue: its eval passed three runs out of three and the planner may choose it."},
     "summary": {"type": "string", "minLength": 1, "description": "What the process does, in one or two sentences, for the planner's list and its proposals."},
     "inputs": {
       "type": "array",
       "items": {"$ref": "#/$defs/input"},
       "minItems": 1,
-      "description": "The kinds of input this template answers; with the level, the planner's rule for picking it (ADR 0020)."
+      "description": "The kinds of input this template answers; with the level, the planner's rule for picking it."
     },
-    "changes_code": {"type": "boolean", "description": "Whether a run changes files in the repository (on the run's branch, ADR 0013). true needs a gate after a step of the do phase and the merge approval."},
+    "changes_code": {"type": "boolean", "description": "Whether a run changes files in the repository (on the run's branch). true needs a gate after a step of the do phase and the merge approval."},
     "estimate_per_step": {"$ref": "#/$defs/cost", "description": "What one step is expected to cost; the plan's estimate is this times its steps."},
     "conditions": {
       "type": "object",
@@ -25,7 +25,7 @@
     },
     "phases": {
       "type": "object",
-      "description": "The skeleton every level shares (ADR 0011), all six phases in this order; a phase with no step says why.",
+      "description": "The skeleton every level shares, all six phases in this order; a phase with no step says why.",
       "properties": {
         "assess": {"$ref": "#/$defs/phase"},
         "decide": {"$ref": "#/$defs/phase"},
@@ -47,7 +47,7 @@
     "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "input": {
       "enum": ["repository", "diff", "stack-trace", "alert", "brief", "work-item", "table", "run-records", "period", "request", "docs-request", "infra-findings", "dependencies"],
-      "description": "The kinds of input of ADR 0020: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input of ADR 0011, a table: a data file or table with a yes/no question or a target; and four that became rules since (ADR 0020): run-records, the records of a failed run of a scheduled data load or transformation, period, a period that closes on a platform, such as its monthly review, request, new work for a repository in the person's words (a capability to add or change) that is to be specified and planned before it is built, and docs-request, a request to document a repository as a whole or to bring its docs set back in line with the code; infra-findings, the findings of a cloud review (or a cloud-design decision) that the person wants carried out in the infrastructure code; and dependencies, a request to upgrade the repository's dependencies, or a dependency audit whose upgrade plan the person wants carried out, one wave per run."
+      "description": "The kinds of input: a repository with no earlier run, a pull request or diff, a stack trace, an alert, a brief, a work item; the research input, a table: a data file or table with a yes/no question or a target; and four that became rules since: run-records, the records of a failed run of a scheduled data load or transformation, period, a period that closes on a platform, such as its monthly review, request, new work for a repository in the person's words (a capability to add or change) that is to be specified and planned before it is built, and docs-request, a request to document a repository as a whole or to bring its docs set back in line with the code; infra-findings, the findings of a cloud review (or a cloud-design decision) that the person wants carried out in the infrastructure code; and dependencies, a request to upgrade the repository's dependencies, or a dependency audit whose upgrade plan the person wants carried out, one wave per run."
     },
     "cost": {
       "type": "object",
@@ -104,7 +104,7 @@
     "approval": {
       "type": "object",
       "properties": {
-        "point": {"enum": ["plan", "level", "scope", "merge"], "description": "Where the person decides (ADR 0017): plan, the run's plan before any step; level, the plan of the level's children at its end (ADR 0011), after which the runner hands an approved work-item plan to tracker.py (ADR 0021); scope, what the next steps work on; merge, the person's merge."},
+        "point": {"enum": ["plan", "level", "scope", "merge"], "description": "Where the person decides: plan, the run's plan before any step; level, the plan of the level's children at its end, after which the runner hands an approved work-item plan to tracker.py; scope, what the next steps work on; merge, the person's merge."},
         "after": {"$ref": "#/$defs/name", "description": "The step after which the runner waits, by id; the plan point needs none."},
         "when": {"$ref": "#/$defs/name", "description": "A condition of `conditions`; the approval is kept only when it holds, so a wait that exists for a conditional step leaves the plan with that step."},
         "note": {"type": "string"}
@@ -114,7 +114,7 @@
     },
     "report": {
       "type": "object",
-      "description": "The report of a run (ADRs 0014, 0022): the family's base, then the level's sections.",
+      "description": "The report of a run: the family's base, then the level's sections.",
       "properties": {
         "base": {"$ref": "#/$defs/name", "description": "The family base; equal to the template's family."},
         "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}, "minItems": 1}

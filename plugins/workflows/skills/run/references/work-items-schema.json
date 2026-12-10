@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/ManSe404/claude-role-skills/shared/work-items-schema.json",
  "title": "Work-item plan",
- "description": "The plan of work items the model writes and the person approves, and the input of tracker.py (ADR 0021). The items are epics, features and tasks (the architecture level has no work item, ADR 0016), each with the rule that set its level (ADR 0020). tracker.py checks a plan against this schema with record_check.py's validator, then what the schema cannot say: unique keys, a parent of a higher level, a task body that passes doc_check.py --template task-ticket with the title as its H1, and an item file with a Plan table.",
+ "description": "The plan of work items the model writes and the person approves, and the input of tracker.py. The items are epics, features and tasks (the architecture level has no work item), each with the rule that set its level. tracker.py checks a plan against this schema with record_check.py's validator, then what the schema cannot say: unique keys, a parent of a higher level, a task body that passes doc_check.py --template task-ticket with the title as its H1, and an item file with a Plan table.",
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -50,7 +50,7 @@
      "$ref": "#/$defs/key"
     },
     "level": {
-     "description": "The level; the profile's tracker.types gives the tracker's label or type for it (ADR 0025).",
+     "description": "The level; the profile's tracker.types gives the tracker's label or type for it.",
      "enum": [
       "epic",
       "feature",
@@ -58,7 +58,7 @@
      ]
     },
     "title": {
-     "description": "The title: verb and what for a task (ADR 0016).",
+     "description": "The title: verb and what for a task.",
      "type": "string",
      "minLength": 1
     },
@@ -80,7 +80,7 @@
      }
     },
     "level_rule": {
-     "description": "The rule that set the level (ADR 0020); a body that does not quote it gets it as a last line.",
+     "description": "The rule that set the level; a body that does not quote it gets it as a last line.",
      "type": "string",
      "minLength": 1
     },

@@ -1,4 +1,4 @@
-"""run_folder.py: the run id, the run folder, adding records, status, close and list (ADRs 0012, 0019)."""
+"""run_folder.py: the run id, the run folder, adding records, status, close and list."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def test_new_add_two_records_status_and_close(tmp_path: Path) -> None:
     assert run["status"] == "planned" and run["level"] == "epic" and run["records"] == []
     assert next(iter(run)) == "schema" and run["schema"] == record_check.schema_version(
         record_check.Schemas(ROOT / "shared")
-    )  # the version record_check.py writes to, first (ADR 0026)
+    )  # the version record_check.py writes to, first
     assert run["profile"] == {"name": "default", "settings": SETTINGS}  # the profile, never the repository's path
     assert run["cost"] == {"tokens": 0, "money": 0.0, "currency": "USD", "minutes": 0.0}
 
@@ -657,7 +657,7 @@ def test_approve_marks_the_plan_approved_and_the_run_approved(tmp_path: Path) ->
     step = write(tmp_path / "a.json", record(run_id, "01", "codebase-map"))
     code, out = cli(tmp_path, "add", str(folder), str(step))
     assert code == 1 and out["problems"] == [
-        "record: the plan waits for the person's approval (ADR 0017); run_folder.py approve first"
+        "record: the plan waits for the person's approval; run_folder.py approve first"
     ]
     code, out = cli(tmp_path, "approve", str(folder), "--by", "person", "--note", "Go ahead.")
     assert code == 0 and (out["point"], out["status"]) == ("plan", "approved")
@@ -723,8 +723,7 @@ def test_an_approval_after_a_step_holds_the_next_step_and_the_close(tmp_path: Pa
     step = write(tmp_path / "b.json", record(run_id, "02", "code-audit"))
     code, out = cli(tmp_path, "add", str(folder), str(step))
     assert code == 1 and out["problems"] == [
-        "record: the scope approval after step 01 waits for the person (ADR 0017);"
-        " run_folder.py approve --point scope first"
+        "record: the scope approval after step 01 waits for the person; run_folder.py approve --point scope first"
     ]
     assert cli(tmp_path, "approve", str(folder), "--by", "person", "--point", "scope")[0] == 0
     assert cli(tmp_path, "add", str(folder), str(step))[0] == 0

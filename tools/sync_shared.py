@@ -139,7 +139,7 @@ SHARED = {
         "shared/entry_points.py": "scripts/entry_points.py",
         "shared/containers.py": "scripts/containers.py",
     },
-    # The boundary a change crosses (ADR 0020): the deployable of each path, its contract surfaces and its tests. The
+    # The boundary a change crosses: the deployable of each path, its contract surfaces and its tests. The
     # marker is the script's path, as for the profile.
     "scripts/boundary.py": {"shared/boundary.py": "scripts/boundary.py"},
     "cloud_inventory.py": {"shared/cloud_inventory.py": "scripts/cloud_inventory.py"},

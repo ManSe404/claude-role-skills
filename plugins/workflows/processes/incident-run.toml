@@ -1,32 +1,32 @@
-# The incident run: from an alert or a stack trace to the postmortem (ADRs 0011, 0014, 0017, 0020, 0022).
+# The incident run: from an alert or a stack trace to the postmortem.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the incident-run workflow skill,
-# which stays until this template's eval passes (ADR 0022).
+# which stays until this template's eval passes.
 #
 # Family: execution. The run answers an incident and brings its fix to the merge, as a bug fix is execution at the
-# task level (ADR 0011). The mitigation is the person's: nothing here runs against production (ADR 0013). The fix is the
+# task level. The mitigation is the person's: nothing here runs against production. The fix is the
 # executor fix's, on the run's branch in the run's worktree, once the person accepted the root cause and the fix at the
 # scope approval; the repository's checks gate it, change-review's verdict gates the merge approval, and after that
-# approval the runner pushes the branch and opens the pull request with the commands in the fix's record (ADR 0017).
+# approval the runner pushes the branch and opens the pull request with the commands in the fix's record.
 # The person merges it and resolves the incident; the postmortem waits for that.
-# The postmortem is the documentation of a real incident (ADR 0014): the postmortem step writes the document into its
+# The postmortem is the documentation of a real incident: the postmortem step writes the document into its
 # record, the report draws it in that step's chapter, and it goes into docs/operations/postmortems/ on the person's yes.
-# Level: task, the fix is one pull request in one service with no new contract (ADR 0020). An incident whose fix
+# Level: task, the fix is one pull request in one service with no new contract. An incident whose fix
 # crosses services or changes a contract is a feature or architecture; then no template matches and the planner
 # proposes two.
 # Input: an alert, a live service misbehaving, or a stack trace from production during an incident. A stack trace or a
-# failing test whose cause reproduces outside production is a bug fix (ADR 0015) and starts bugfix.
+# failing test whose cause reproduces outside production is a bug fix and starts bugfix.
 # Gates: the repository's checks after fix, three failures in a row at most, and the verdict of change-review on its
-# diff (ADR 0017); request changes goes back to the planner before the merge.
+# diff; request changes goes back to the planner before the merge.
 
 name = "incident-run"
 family = "execution"
 level = "task"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02
 summary = "Run an incident from the alert to its write-up: triage it from the logs, trace the first error to its root cause, write the fix the person accepts on the run's own branch until the repository's checks pass, review it against that cause, push it and open its pull request on the person's merge approval, and write the postmortem once the fix is merged and the incident resolved. Nothing runs against production; the postmortem goes into the repository on the person's yes. Ends in one report."
 inputs = ["alert"]
 changes_code = true
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
 gates = [
   { name = "the repository's checks", after = "fix", check = "gates" },
@@ -40,10 +40,10 @@ steps = [
 ]
 
 [phases.decide]
-none = "The mitigation is the person's choice among the triage's options, run by a person (ADR 0013); the root cause is bug-hunt's finding, not a decision."
+none = "The mitigation is the person's choice among the triage's options, run by a person; the root cause is bug-hunt's finding, not a decision."
 
 [phases.plan]
-none = "A task has no children (ADR 0011); the postmortem's actions become work items through the tracker writer when the person asks (ADR 0021)."
+none = "A task has no children; the postmortem's actions become work items through the tracker writer when the person asks."
 
 # The mitigation stays the person's, from the triage's options; the executor writes the lasting fix on the run's branch.
 [phases.do]
@@ -56,7 +56,7 @@ steps = [
   { skill = "change-review", reads = ["incident-triage", "bug-hunt", "fix"] },
 ]
 
-# The write-up of the incident is this process's report to its readers: the postmortem document (ADR 0014), from the
+# The write-up of the incident is this process's report to its readers: the postmortem document, from the
 # records of the triage, the cause, the fix and its review.
 [phases.report]
 steps = [

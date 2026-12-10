@@ -3,7 +3,7 @@
   "run": "2026-11-30-0957-write-tests",
   "step": "01",
   "skill": "write-tests",
-  "version": "0.5.21",
+  "version": "0.5.22",
   "started": "2026-11-30T09:57:00+01:00",
   "ended": "2026-11-30T10:24:00+01:00",
   "input": {
@@ -80,11 +80,11 @@
     {
       "title": "No expected-failure mark",
       "chosen": "the three failing tests stay failing, unmarked, and the step waits",
-      "because": "no field of the profile allows marking a test expected-to-fail (ADR 0018), and a mark would hide the bug from the gate"
+      "because": "no field of the profile allows marking a test expected-to-fail, and a mark would hide the bug from the gate"
     }
   ],
   "open": [
-    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "The push and the pull request wait for the person's merge approval: `work.publish` holds the commands; nothing is pushed.",
     "Three tests fail today: the person chooses bug-hunt and its fix first, after which this branch passes as it is, or this pull request without its second commit, `30fd250`.",
     "The two report cases that need Jinja2 wait for a gate that installs the project's dependencies.",
     "The Questions of the test-gap record stay out until someone answers them; finance decides the report's day filter first."

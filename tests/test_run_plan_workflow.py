@@ -1,6 +1,6 @@
 """plugins/workflows/workflows/run-plan.js (way 2 of carrying out a plan), run offline by tests/workflow_harness.mjs.
 
-Every agent answers from a scenario, so these tests check the script's control flow (ADRs 0022, 0023): which agents it
+Every agent answers from a scenario, so these tests check the script's control flow: which agents it
 starts and in what order, the parallel groups, the stops at approvals and blocks, the gates and the report, and that
 it never plans or approves. They need node; without it they are skipped.
 """
@@ -510,7 +510,7 @@ def test_the_review_after_an_executor_reads_the_runs_branch(tmp_path: Path) -> N
 
 @needs_node
 def test_after_the_merge_yes_the_pull_request_is_opened_and_its_address_recorded(tmp_path: Path) -> None:
-    """ADRs 0013 and 0017: after the person's merge yes the runner runs the executor's work.publish commands and
+    """After the person's merge yes the runner runs the executor's work.publish commands and
     writes the address into the executor's record with run_folder.py published; the report names it."""
     prep = bugfix(tmp_path, merge="approved")
     prep["approvals"][1]["note"] += " Approved by Ana Example."
@@ -596,7 +596,7 @@ def test_the_level_approval_after_the_last_step_stops_before_the_report(tmp_path
 
 @needs_node
 def test_after_the_level_yes_the_work_items_go_to_the_tracker_writer_before_the_report(tmp_path: Path) -> None:
-    """ADR 0021: the plan a split wrote reaches tracker.py only after the person's yes, with the name they gave."""
+    """The plan a split wrote reaches tracker.py only after the person's yes, with the name they gave."""
     prep = feature_plan(tmp_path, "approved")
     prep["approvals"][1]["note"] += " Approved by Ana Example."
     prep["recorded"] = status(("01", "ticket-split"), ("02", "estimate"))["recorded"]
@@ -615,7 +615,7 @@ def test_after_the_level_yes_the_work_items_go_to_the_tracker_writer_before_the_
 
 @needs_node
 def test_after_the_level_yes_the_tracker_runs_before_write_docs_writes_the_item_file(tmp_path: Path) -> None:
-    """ADR 0013: the item file is executor work on the run's branch. After the level yes the work items reach
+    """The item file is executor work on the run's branch. After the level yes the work items reach
     tracker.py with --links-later, then write-docs writes the file in the worktree, the gate runs, and the run stops
     for the merge approval; nothing writes into the repository's own checkout."""
     prep = feature_plan(tmp_path, "approved")

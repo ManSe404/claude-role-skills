@@ -11,8 +11,8 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders ship-change --id 
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan ship-change "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Take the changes since the last deploy, d22ee8f..HEAD, to mergeable." \
-  --level-rule "One pull request in one deployable with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --level-rule "One pull request in one deployable with no new contract (task)." \
+  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

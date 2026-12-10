@@ -1,17 +1,17 @@
-# The architecture assessment, the pilot of the process system (roadmap phase 2; ADRs 0017, 0022).
+# The architecture assessment, the pilot of the process system (roadmap phase 2).
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy.
 
 name = "architecture-assessment"
 family = "assessment"
 level = "architecture"
-status = "catalogue"  # its eval passed three runs out of three on 2026-11-30 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-11-30
 summary = "Assess an existing system from its repository: map it, draw it in C4, audit the code and the dependencies, rank the missing tests, review its data, cloud and AI parts when it has them, and review its security and draw its threat model when it takes outside input. Read-only; ends in one report."
 inputs = ["repository"]
 changes_code = false
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
-# Read-only, so no gate (ADR 0017: gates guard code changes).
+# Read-only, so no gate (gates guard code changes).
 gates = []
 
 [conditions.data]

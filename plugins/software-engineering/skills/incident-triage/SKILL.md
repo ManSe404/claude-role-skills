@@ -55,7 +55,7 @@ number and the records to read.
 9. Roles to fill (who leads, who speaks, who fixes) and the next call: `bug-hunt` with the first error's
    trace, the log and the repository, written out.
 10. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-    level of the fix it leads to (ADR 0020), `task` for one service and one pull request:
+    level of the fix it leads to, `task` for one service and one pull request:
     `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> incident-triage --level task --git REPO`
     prints the run id and the folder and records the commit REPO is at; the step is `01`. Without a repository,
     `<repo>` is the service's name and `--git` is left out.
@@ -71,7 +71,7 @@ number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

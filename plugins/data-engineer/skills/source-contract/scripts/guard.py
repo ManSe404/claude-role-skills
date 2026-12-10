@@ -3,7 +3,7 @@
 
 Usage, from the `hooks:` block of a SKILL.md:
     python3 guard.py pre SKILL [personal]     on PreToolUse
-    python3 guard.py pre SKILL executor       on PreToolUse, for an executor skill (ADR 0013)
+    python3 guard.py pre SKILL executor       on PreToolUse, for an executor skill
     python3 guard.py post SKILL personal      on PostToolUse
 
 It reads the hook's JSON on stdin and prints a decision as JSON, or prints nothing and lets the call through.
@@ -20,17 +20,17 @@ Only during the turn in which Claude invoked the skill:
   the like is refused, because the skill's scripts print counts instead; e-mail addresses, IBANs and JMBGs are removed
   from shell and Read output before Claude sees them; a Write or Edit that would put one on a page is refused.
 
-With `executor` (the skills that change code, ADR 0013), a change needs no click but stays on the run's branch: a
+With `executor` (the skills that change code), a change needs no click but stays on the run's branch: a
 Write, Edit or NotebookEdit, and a shell command that changes files, git or the installed packages, pass inside a run's
-worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, ADR 0019), the pages folder or a temp folder, and are refused
+worktree ($CLAUDE_WORKTREES_DIR/<repo>/<run-id>/), the pages folder or a temp folder, and are refused
 anywhere else, the person's own working copy among them. A git push, every gh call that talks to GitHub, and the git
 commands that leave or rewrite the run's branch (merge, rebase, pull, switch, branch, tag, worktree, checkout -b) are
-refused wherever they run: the runner pushes and opens the pull request after the person's merge approval (ADR 0017).
+refused wherever they run: the runner pushes and opens the pull request after the person's merge approval.
 A change outside the worktree is refused before anything else is weighed. An executor never touches a cloud account
 either: the cloud command lines (az, aws, gcloud, kubectl, pulumi and the like), terraform or tofu plan, apply,
 destroy, import, refresh, state, output and console, and a read of a state, variable or parameter file or of a
-credentials folder in the home folder (~/.aws, ~/.azure, ~/.config/gcloud, ~/.terraform.d, ~/.kube) are refused (ADR
-0013). Going online otherwise asks, as for every skill: a lock tool that reaches the package index (uv lock, npm
+credentials folder in the home folder (~/.aws, ~/.azure, ~/.config/gcloud, ~/.terraform.d, ~/.kube) are refused.
+Going online otherwise asks, as for every skill: a lock tool that reaches the package index (uv lock, npm
 install --package-lock-only) asks even in the worktree, and so does a `terraform init` that fetches providers, so the
 network stays opt-in. The worktree root's variable and default and the form of a run id come from worktree.py beside
 this script, the one place that names them.
@@ -87,7 +87,7 @@ GIT_READ_FORMS = {
     "tag": {"-l", "--list"},
     "branch": {"-a", "-r", "-l", "--list", "-v", "-vv", "--show-current"},
 }
-# What an executor never runs, even in its worktree: these publish the run's branch or leave it (ADRs 0013, 0017).
+# What an executor never runs, even in its worktree: these publish the run's branch or leave it.
 BRANCH_MOVES = {"push", "pull", "merge", "rebase", "switch", "branch", "tag", "worktree", "clone"}
 NEW_BRANCH_FLAGS = {"-b", "-B", "--orphan", "--detach"}
 INSTALLERS = {
@@ -97,7 +97,7 @@ INSTALLERS = {
     ("brew", "install"), ("cargo", "install"), ("go", "install"), ("go", "get"), ("dotnet", "add"),
 }  # fmt: skip
 TERRAFORM_ONLINE = {"init", "plan", "apply", "refresh", "import", "destroy", "get", "providers"}
-# What an executor never runs or reads, even in its worktree: a cloud account and its credentials (ADR 0013).
+# What an executor never runs or reads, even in its worktree: a cloud account and its credentials.
 ACCOUNT_COMMANDS = {
     "az", "aws", "gcloud", "gsutil", "bq", "kubectl", "helm", "pulumi", "cdk", "cdktf", "sam", "azd", "eksctl", "doctl",
 }  # fmt: skip
@@ -241,7 +241,7 @@ def page_file(path: Path, skill: str) -> bool:
 
 
 def run_worktree(path: Path | None, env: dict[str, str]) -> Path | None:
-    """The run's worktree a path lies in, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/ (ADR 0019), or None.
+    """The run's worktree a path lies in, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, or None.
 
     The variable, its default and the form of a run id are worktree.py's, a copy beside this script in every executor.
     """
@@ -432,7 +432,7 @@ def change_in(simple: Simple, skill: str, cwd: Path, env: dict[str, str], execut
 
 
 def leaves_the_branch(simple: Simple) -> str | None:
-    """Why a command would publish the run's branch or leave it, which an executor never does (ADRs 0013, 0017)."""
+    """Why a command would publish the run's branch or leave it, which an executor never does."""
     name, args = command_name(simple[0])
     if name == "gh":
         first = next((a for a in args if not a.startswith("-")), "")
@@ -460,7 +460,7 @@ def secret_file(path: Path | None, env: dict[str, str]) -> bool:
 
 
 def account_in(simple: Simple, env: dict[str, str]) -> str | None:
-    """Why a command would reach a cloud account or read its credentials, which an executor never does (ADR 0013)."""
+    """Why a command would reach a cloud account or read its credentials, which an executor never does."""
     words, here = simple
     name, args = command_name(words)
     first = next((a for a in args if not a.startswith("-")), "")
@@ -628,7 +628,7 @@ def executor_words(skill: str, env: dict[str, str]) -> str:
     root = f"${worktree.ROOT_VARIABLE}" if env.get(worktree.ROOT_VARIABLE) else f"~/{worktree.DEFAULT_ROOT}"
     return (
         f"{skill} is an executor: it changes code only in the run's worktree, {root}/<repo>/<run-id>/, on the "
-        "branch run/<run-id> (ADRs 0013, 0019), and writes its record in the pages folder"
+        "branch run/<run-id>, and writes its record in the pages folder"
     )
 
 
@@ -674,7 +674,7 @@ def pre(
     if tool == "Read" and executor and secret_file(resolve(str(data.get("file_path") or ""), cwd, env), env):
         return decision(
             "deny",
-            f"{skill} never reads state, variable or parameter files or credentials (ADR 0013): "
+            f"{skill} never reads state, variable or parameter files or credentials: "
             f"{data.get('file_path')} holds them.",
         )
     if tool == "Read" and personal:
@@ -713,15 +713,14 @@ def pre(
                     return decision(
                         "deny",
                         f"{skill} never touches a cloud account or its credentials: {why}. It changes the code on the "
-                        "run's branch; applying it is the person's, after the merge (ADR 0013).",
+                        "run's branch; applying it is the person's, after the merge.",
                     )
                 why = leaves_the_branch(simple)
                 if why:
                     return decision(
                         "deny",
                         f"{skill} never pushes, opens a pull request or merges, and never leaves the run's branch: "
-                        f"{why}. The runner runs the record's publish commands after the person's merge approval "
-                        "(ADR 0017).",
+                        f"{why}. The runner runs the record's publish commands after the person's merge approval.",
                     )
                 why = change_in(simple, skill, cwd, env, executor)
                 if why:

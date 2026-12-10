@@ -22,7 +22,7 @@ During the turn in which the skill was invoked:
   - A Write or Edit that would put one on a page is refused.
 - **An executor's changes stay on the run's branch (the executor skills, marked `pre + executor`; `fix`, `write-docs`,
   `upgrade-deps` and `iac-change` so far).**
-  An executor asks nothing per change ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)),
+  An executor asks nothing per change,
   so its guard decides by place instead of asking:
   - a Write or Edit, and a shell command that changes files, git or the installed packages, pass inside a run's
     worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` (the default and the form of a run id from `worktree.py`
@@ -34,8 +34,7 @@ During the turn in which the skill was invoked:
     an executor never touches a cloud account, and applying a merged change is yours;
   - a `git push`, every `gh` call that talks to GitHub, and the git commands that leave or rewrite the branch
     (merge, rebase, pull, switch, branch, tag, worktree, `checkout -b`) are refused wherever they run: the runner
-    pushes and opens the pull request after your merge approval
-    ([ADR 0017](../adr/0017-gates-approvals-and-evals.md));
+    pushes and opens the pull request after your merge approval;
   - a lock or install command that reaches a package index (`uv lock`, `uv sync`, `npm install`, `poetry lock`, `pip
     install` and the like) asks, in the worktree too, unless it carries `--offline`: the network of `upgrade-deps`'
     lock tool is opt-in, and a change outside the worktree is refused before anything is asked;
@@ -80,7 +79,7 @@ the last main assistant message. The only subprocess is the installed runner's `
 five-second timeout. Its Markdown `reply` supplies the correction. The hook checks publication terms, a path to
 an existing summary or report in this folder, and any blocked step or due approval. A missing `summary.md` also
 prompts the runner to write it with the Write tool. Transcript commands are read as data. Missing evidence and
-errors let the session stop, as does a second Stop with `stop_hook_active` set. [ADR 0029](../adr/0029-the-hand-back-is-checked-at-stop.md)
+errors let the session stop, as does a second Stop with `stop_hook_active` set.
 
 ## Paths
 

@@ -15,10 +15,10 @@ hooks:
 
 The job: turn a root cause that `bug-hunt` proved, and the person accepted, into the smallest change that makes its
 failing test pass, committed on the run's branch with the gates passing. Its pull request description is in its step record;
-it never pushes, opens the pull request or merges (ADRs 0013, 0017, 0022).
+it never pushes, opens the pull request or merges.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
+`run/<run-id>`. Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
 Input: a `bug-hunt` record (the root cause, the regression test, the fix it recommends) and the repository. Without
 one, stop and propose `bug-hunt`, or the planner's `bugfix` process. In a process the runner also gives a run folder,
@@ -38,7 +38,7 @@ a step number, the records to read and the run's worktree; the plan's scope appr
    the `path` it printed, WORKTREE, with `git -C WORKTREE`: never in REPO, never on another branch.
 4. The gates before the change: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run WORKTREE --profile-json
    RUN_FOLDER/run.json`, without `--run`, so the round is not counted. Exit 3 or 4 (no usable gate, a target
-   missing): `blocked`, saying what is missing and proposing it in a separate pull request (ADR 0017). A gate that
+   missing): `blocked`, saying what is missing and proposing it in a separate pull request. A gate that
    fails on the unchanged base: `blocked` with nothing changed; mending it is other work.
 5. The regression test first: add it as the record wrote it (keep it when it is there), run it alone the
    repository's way, and show it fails for the root cause's reason, the error and line the record names. It passes
@@ -50,8 +50,7 @@ a step number, the records to read and the run's worktree; the plan's scope appr
    sentence and the profile's `work_item_ref` for the item the ask or the plan names: `git -C WORKTREE add <files>`,
    `git -C WORKTREE commit`.
 8. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`. A fail: read its
-   output, fix what it names inside the accepted fix, commit, run again. Status `blocked` (three failures in a row,
-   ADRs 0015, 0017) ends it: take the change back, `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit,
+   output, fix what it names inside the accepted fix, commit, run again. Status `blocked` (three failures in a row) ends it: take the change back, `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit,
    write `work.rolled_back` (`at`, `why`, that commit) and status `blocked`, with the gate's last lines in `open`.
 9. The work: `git -C WORKTREE rev-parse --short HEAD`, `git -C WORKTREE diff --numstat BASE..HEAD` (files, lines),
    and every test run with its result: the regression test on the base and on the fix, then each gate round.
@@ -73,7 +72,7 @@ a step number, the records to read and the run's worktree; the plan's scope appr
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description.
+One step record and no page of its own; its section is the pull request's description.
 Read "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

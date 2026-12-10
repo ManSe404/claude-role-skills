@@ -43,7 +43,7 @@ def test_no_prompt_names_a_skill() -> None:
 
 
 def test_short_and_serbian_requests_expect_the_planner() -> None:
-    """ADR 0024: how often plain work reaches the process system is a number, in Serbian and short form too."""
+    """How often plain work reaches the process system is a number, in Serbian and short form too."""
     planner = [case for case in CASES if case["expect"] == ["plan"]]
     serbian = [case for case in planner if case["id"].startswith("sr-")]
     assert len(serbian) >= 15 and len(planner) - len(serbian) >= 3

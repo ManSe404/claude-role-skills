@@ -14,9 +14,8 @@ hooks:
 # Feature spec
 
 The job: the lasting description of one epic or feature, `docs/product/features/<item>.md`, written from the item
-template (ADR 0016): the problem with its source, the approach with the contract named exactly, acceptance criteria
-each with the test that proves it, the decisions, the status and what is open, at the level the boundary rule sets
-(ADR 0020). The Plan table stays empty: `ticket-split` fills it with the tasks. It changes no code and writes the file
+template: the problem with its source, the approach with the contract named exactly, acceptance criteria
+each with the test that proves it, the decisions, the status and what is open, at the level the boundary rule sets. The Plan table stays empty: `ticket-split` fills it with the tasks. It changes no code and writes the file
 into the repository only after the yes. Splitting into tasks goes to `ticket-split`, how long they take to
 `estimate`; a document of code that exists to `docs-draft`; a choice between technologies or patterns to `arch-style`.
 
@@ -61,7 +60,7 @@ process the runner also gives a run folder, a step number and the records to rea
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the item file and a short report around it, which the
+One step record and no page of its own: the item file and a short report around it, which the
 report draws from the record. Read [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

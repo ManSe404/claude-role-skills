@@ -2,8 +2,7 @@
 
 A run of a process goes in three moves: plan, approve, carry out. Planning and approving are the same every time. The
 carrying out has three ways, and all three read the same plan file (`records/00-plan.json` in the run folder) and write
-the same records, so a run started one way can be continued another
-([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)). The words are in the [glossary](../product/glossary.md);
+the same records, so a run started one way can be continued another. The words are in the [glossary](../product/glossary.md);
 the commands and their flags are in [reference/cli.md](../reference/cli.md#the-process-system).
 
 ## 1. Plan
@@ -50,13 +49,11 @@ first executor step it makes the run's worktree (`worktree.py`), where the execu
 `blocked`, so the run goes back to the planner with the reason in a record. A step after the executor reads the
 change as `<base>...run/<run-id>`, not your checkout. At the `level` point of `plan-feature` or `plan-epic`, give
 your yes with your name: the runner runs `tracker.py apply --links-later` on the split's
-`work-items.json` with that name, which writes to the tracker only when the profile's `tracker.write` is `approved`
-([ADR 0021](../adr/0021-the-tracker-writer.md)), and `write-docs` then writes the item file with those links on the
+`work-items.json` with that name, which writes to the tracker only when the profile's `tracker.write` is `approved`, and `write-docs` then writes the item file with those links on the
 run's branch. At the `merge` point it shows the checks, the review's verdict and the pull request the executor wrote;
 on your yes it pushes the branch, opens the pull request and writes its address into the executor's record
 (`run_folder.py published`), so the report shows it. Merging stays yours. It suits a short run: you see each step end
-and can answer at once. Its context stays small, because it reads only the records
-([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)).
+and can answer at once. Its context stays small, because it reads only the records.
 
 ### Way 2: the workflow script
 

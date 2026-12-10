@@ -1,4 +1,4 @@
-"""tools/bump_version.py moves the one version every pack shares (ADR 0027), in every manifest together."""
+"""tools/bump_version.py moves the one version every pack shares, in every manifest together."""
 
 from __future__ import annotations
 

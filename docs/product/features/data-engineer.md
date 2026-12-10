@@ -18,8 +18,7 @@ or disagrees is `data-analyst`, a live outage of an application is `incident-tri
 plugin. Read-only: a contract, an incident-log entry or an e-mail is a draft in the record until the yes.
 
 Every skill of the pack writes a step record and no page of its own
-([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md),
-[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`review`
+([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`review`
 for `source-profile`, `source-contract`, `data-quality` and `data-cost`, `incident` for `pipeline-incident`, `decision`
 for `data-migration`, `map` for `data-product`), the findings tied to their file and line, the open questions, and the
 facts a later step reads (`held_back` of `pipeline-incident`, `tables` of `data-quality`, `costs` of `data-cost`, `data`

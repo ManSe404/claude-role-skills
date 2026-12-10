@@ -78,7 +78,7 @@ def render(root: Path) -> str:
     packs = packs_of(root)
     skills = [s for p in packs for s in p["skills"]]
     everywhere: set[str] = set.intersection(*(set(s["copies"]) for s in skills))
-    # A skill that writes records draws no page (ADR 0022), so the renderer is common only to the skills with a page.
+    # A skill that writes records draws no page, so the renderer is common only to the skills with a page.
     drawing = [set(s["copies"]) for s in skills if s["archetype"] != "none"]
     with_page: set[str] = (set.intersection(*drawing) if drawing else set()) - everywhere
     total = sum(len(p["skills"]) for p in packs)
@@ -119,7 +119,7 @@ def render(root: Path) -> str:
         "lets its changes through only in the run's worktree and refuses a push (see "
         "[architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's "
         "page declares and `render_page.py --check` holds it to (see "
-        "[ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).",
+        "[shared/page-format.md](../../shared/page-format.md)).",
     ]
     for pack in packs:
         name = pack["entry"]["name"]

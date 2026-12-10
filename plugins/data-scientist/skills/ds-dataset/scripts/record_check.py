@@ -6,7 +6,7 @@ Usage: python3 record_check.py FILE [--kind record|plan|run]   # JSON on stdout,
 The kind is detected when --kind is left out: a file named run.json, or one with a `profile`, is a run; one with a
 `template` is a plan; anything else is a step record. The prose is record-format.md beside this script.
 
-Every file names the version of the contract it was written to, `"schema": "record/1"` (ADR 0026); the schema lists
+Every file names the version of the contract it was written to, `"schema": "record/1"`; the schema lists
 the versions this checker reads, and a file without one, or with a version it does not know, is refused.
 
 What the check reports:
@@ -223,7 +223,7 @@ def _type_ok(value: Json, kind: str) -> bool:
 
 
 def versions(schemas: Schemas) -> list[str]:
-    """The schema versions this checker reads, oldest first; new files are written to the last (ADR 0026)."""
+    """The schema versions this checker reads, oldest first; new files are written to the last."""
     return [str(v) for v in schemas.document(SCHEMA_FILE)["$defs"]["schema_version"]["enum"]]
 
 
@@ -264,7 +264,7 @@ def _file_name(data: Json, kind: str, name: str, errs: list[str], warns: list[st
 
 def _branch(data: Json, path: str, run: str, errs: list[str]) -> None:
     if "branch" in data and data["branch"] != f"run/{run}":
-        errs.append(f"{path}.branch: must be run/{run}, the run's branch (ADRs 0013, 0019)")
+        errs.append(f"{path}.branch: must be run/{run}, the run's branch")
 
 
 def _same_commit(one: str, other: str) -> bool:
@@ -273,7 +273,7 @@ def _same_commit(one: str, other: str) -> bool:
 
 
 def _rollback(data: Json, errs: list[str]) -> None:
-    """A change taken back is recorded by its own step, while it ran, and by another commit (ADR 0026)."""
+    """A change taken back is recorded by its own step, while it ran, and by another commit."""
     work = data["work"]
     rolled = work.get("rolled_back")
     if rolled is None:
@@ -281,12 +281,12 @@ def _rollback(data: Json, errs: list[str]) -> None:
     if not _time(data["started"]) <= _time(rolled["at"]) <= _time(data["ended"]):
         errs.append(
             "record.work.rolled_back.at: not between record.started and record.ended; the step whose change it was"
-            " records it while it runs (ADR 0026)"
+            " records it while it runs"
         )
     if "commit" in work and _same_commit(rolled["commit"], work["commit"]):
         errs.append(
             "record.work.rolled_back.commit: the same as work.commit; work.commit is the change, rolled_back.commit"
-            " the commit that took it back (ADR 0026)"
+            " the commit that took it back"
         )
 
 
@@ -305,8 +305,7 @@ def _merges_or_forces(argv: list[str]) -> bool:
 
 
 def _publish(data: Json, errs: list[str]) -> None:
-    """The pull request an executor leaves for the runner pushes the run's branch, and nothing in it merges or forces
-    (ADRs 0013, 0017)."""
+    """The pull request an executor leaves for the runner pushes the run's branch; nothing in it merges or forces."""
     publish = data["work"].get("publish")
     if publish is None:
         return
@@ -322,7 +321,7 @@ def _publish(data: Json, errs: list[str]) -> None:
         if not any(branch in word for word in argv):
             errs.append(f"{where}: names no {branch}; the runner publishes the run's branch and nothing else")
         if _merges_or_forces(argv):
-            errs.append(f"{where}: merges or forces; the merge stays the person's and nothing is forced (ADR 0013)")
+            errs.append(f"{where}: merges or forces; the merge stays the person's and nothing is forced")
         pushes = pushes or (bool(argv) and Path(argv[0]).name == "git" and "push" in argv)
     if not pushes:
         errs.append(f"record.work.publish.commands: no git push of {branch}")
@@ -385,7 +384,7 @@ def plan_problems(data: Json, name: str) -> tuple[list[str], list[str]]:
             errs.append(f"plan.gates[{i}].after: the plan has no step {gate['after']}")
     plan_approvals = [a for a in data["approvals"] if a["point"] == "plan"]
     if not plan_approvals:
-        errs.append("plan.approvals: the person approves the plan (ADR 0017); add the point `plan`")
+        errs.append("plan.approvals: the person approves the plan; add the point `plan`")
     elif data["status"] == "done" and not any(a["status"] == "approved" for a in plan_approvals):
         errs.append("plan.status: done only once the person approved the plan; until then needs-approval")
     return errs, warns
@@ -399,7 +398,7 @@ def run_problems(data: Json, name: str) -> tuple[list[str], list[str]]:
     if not re.search(rf"-{re.escape(data['process'])}(-[1-9][0-9]*)?$", data["run"]):
         errs.append(
             f"run.run: the run id ends in its process, -{data['process']}, or in -{data['process']}-N for the Nth run"
-            " started in the same minute (ADR 0019)"
+            " started in the same minute"
         )
     _order(data, "run", errs)
     _branch(data, "run", data["run"], errs)
@@ -426,7 +425,7 @@ def _hint(error: str, kind: str, schemas: Schemas) -> str:
         known = ", ".join(versions(schemas))
         if error.endswith(": missing"):
             return f'{error}; every record, plan and run.json names its version, "schema": "{schema_version(schemas)}"'
-        return f"{error}; another pack wrote this file: this checker reads {known} (ADR 0026)"
+        return f"{error}; another pack wrote this file: this checker reads {known}"
     return next((f"{error}; {h}" for end, h in HINTS.items() if error.endswith(end)), error)
 
 

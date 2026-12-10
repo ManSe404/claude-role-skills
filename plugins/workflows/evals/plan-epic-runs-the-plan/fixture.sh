@@ -12,8 +12,8 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-logistics plan-epic --id
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan plan-epic "$PWD/acme-logistics" --run "$(basename "$folder")" \
   --ask "Counter staff should see a parcel's whole journey: keep every position the tracking worker reports, serve the history from the API and show it in the web app at the counter. Plan it." \
-  --level-rule "Work across three deployables: the worker, the API and the web app (ADR 0020: epic)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --level-rule "Work across three deployables: the worker, the API and the web app (epic)." \
+  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

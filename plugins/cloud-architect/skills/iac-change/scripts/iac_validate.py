@@ -24,7 +24,7 @@ It never runs terraform plan, apply, refresh or import, never opens state, varia
 validator with the cloud credential variables removed, Terraform's version check off (CHECKPOINT_DISABLE), an empty
 CLI configuration (so no credentials or network mirrors are read from it) and `.terraform` in a temporary folder
 outside the worktree, which it removes. With --run FOLDER the failures are counted in FOLDER/gates.json through
-gates.py beside this script, as for the repository's own checks: three in a row is `blocked` (ADR 0017).
+gates.py beside this script, as for the repository's own checks: three in a row is `blocked`.
 
 `closes` compares two `cloud_inventory.py --checks` outputs, before and after the change: each review hit by check and
 resource, closed (gone), kept (still there, with its new place) or new, and the files that no longer parse. A hit is a

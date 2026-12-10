@@ -50,7 +50,7 @@ table exists. In a process the runner also gives a run folder, a step number and
    source span. Read `consequential` and widen it when the application's acting tools have other names.
 8. Personal data: `personal_attributes` names the attributes that look personal and how many spans carry them.
 9. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the level
-   of the work, `feature` for one LLM feature unless the person names another (ADR 0011):
+   of the work, `feature` for one LLM feature unless the person names another:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> trace-review --level feature --git REPO` prints the
    run id and the folder and records the commit REPO is at; the step is `01`. Without a repository, leave `--git` out.
 10. Write the record (Output) as `RUN_FOLDER/records/NN-trace-review.json`, with that run id and the records you read
@@ -64,7 +64,7 @@ table exists. In a process the runner also gives a run folder, a step number and
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

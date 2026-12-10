@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move the one version every pack shares (ADR 0027), in every plugin.json and in the marketplace, together.
+"""Move the one version every pack shares, in every plugin.json and in the marketplace, together.
 
 Usage: python3 tools/bump_version.py patch     # 0.5.0 -> 0.5.1: a fix, a changed skill, a new copy of a shared file
        python3 tools/bump_version.py minor     # 0.5.1 -> 0.6.0: a new skill or a new pack

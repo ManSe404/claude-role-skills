@@ -1,4 +1,4 @@
-"""The record schema and record_check.py: step records, plans and run.json (ADRs 0012, 0019, 0022)."""
+"""The record schema and record_check.py: step records, plans and run.json."""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ REFUSED: list[tuple[str, Change, str]] = [
     (
         "unknown schema version",
         lambda r: r.update(schema="record/2"),
-        "record.schema: must be one of record/1; another pack wrote this file: this checker reads record/1 (ADR 0026)",
+        "record.schema: must be one of record/1; another pack wrote this file: this checker reads record/1",
     ),
     (
         "publish without commands",
@@ -194,7 +194,7 @@ def test_a_record_cross_checks() -> None:
     assert errors == [
         "record.ended: before record.started",
         "record.input.reads[2]: 05-test-gap.json is not a record written before step 02",
-        "record.work.branch: must be run/2026-11-29-1015-architecture-assessment, the run's branch (ADRs 0013, 0019)",
+        "record.work.branch: must be run/2026-11-29-1015-architecture-assessment, the run's branch",
         "record.section.blocks[1].edges[3].to: unknown node id 'nowhere'",
     ]
     record = example("record")
@@ -226,9 +226,9 @@ def test_a_change_taken_back_is_recorded_by_its_own_step_with_another_commit() -
     record["work"]["rolled_back"] = {**rolled, "at": "2026-11-29T11:30:00+01:00", "commit": "9c1e2f0aa"}
     assert problems(record, "record")[0] == [
         "record.work.rolled_back.at: not between record.started and record.ended; the step whose change it was"
-        " records it while it runs (ADR 0026)",
+        " records it while it runs",
         "record.work.rolled_back.commit: the same as work.commit; work.commit is the change, rolled_back.commit the"
-        " commit that took it back (ADR 0026)",
+        " commit that took it back",
     ]
     del record["work"]["commit"]
     record["work"]["rolled_back"]["at"] = rolled["at"]
@@ -240,7 +240,7 @@ OPEN = 'gh pr create --base main --head run/2026-11-29-1015-architecture-assessm
 
 
 def test_the_pull_request_left_for_the_runner_pushes_the_runs_branch_and_never_merges() -> None:
-    """An executor writes the push and the pull request's command and runs neither (ADRs 0013, 0017): the runner
+    """An executor writes the push and the pull request's command and runs neither: the runner
     runs them after the person's merge approval, so they name the run's branch and nothing in them merges or
     forces."""
     record = example("record")
@@ -258,12 +258,9 @@ def test_the_pull_request_left_for_the_runner_pushes_the_runs_branch_and_never_m
     assert problems(record, "record")[0] == [
         "record.work.publish.commands[0]: names no run/2026-11-29-1015-architecture-assessment; the runner publishes"
         " the run's branch and nothing else",
-        "record.work.publish.commands[1]: merges or forces; the merge stays the person's and nothing is forced"
-        " (ADR 0013)",
-        "record.work.publish.commands[2]: merges or forces; the merge stays the person's and nothing is forced"
-        " (ADR 0013)",
-        "record.work.publish.commands[3]: merges or forces; the merge stays the person's and nothing is forced"
-        " (ADR 0013)",
+        "record.work.publish.commands[1]: merges or forces; the merge stays the person's and nothing is forced",
+        "record.work.publish.commands[2]: merges or forces; the merge stays the person's and nothing is forced",
+        "record.work.publish.commands[3]: merges or forces; the merge stays the person's and nothing is forced",
         "record.work.publish.commands[4]: cannot be split into words: No closing quotation",
     ]
     record["work"]["publish"] = {**publish, "commands": [OPEN]}
@@ -363,8 +360,8 @@ def test_run_json_cross_checks() -> None:
     data["branch"] = "feature/x"
     assert problems(data, "run")[0] == [
         "run.run: the run id ends in its process, -take-over, or in -take-over-N for the Nth run started in the same"
-        " minute (ADR 0019)",
-        "run.branch: must be run/2026-11-29-1015-architecture-assessment, the run's branch (ADRs 0013, 0019)",
+        " minute",
+        "run.branch: must be run/2026-11-29-1015-architecture-assessment, the run's branch",
     ]
     assert problems(example("run"), "run", "state.json")[1] == [
         "run: the file is not named run.json, as it is in a run folder"
