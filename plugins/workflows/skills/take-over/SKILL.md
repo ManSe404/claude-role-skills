@@ -15,7 +15,7 @@ hooks:
 
 The job: own a repository you did not write. Take-over starts the planner with the process template
 `architecture-assessment` and the repository, so the work is one run of the process system: a plan with its cost, the
-person's yes, each step in its own subagent and one report (ADRs 0017, 0022, 0023). The template maps the code, draws
+person's yes, each step in its own subagent and one report. The template maps the code, draws
 it in C4, audits the code and the dependencies, ranks the missing tests and adds the data, cloud, AI and security
 reviews the repository needs. It does not write the onboarding guide: that follows the report as a `docs-draft` run
 of its own, which take-over names and offers.

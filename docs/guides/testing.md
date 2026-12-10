@@ -53,7 +53,7 @@ an example record and its eval share a project. Those cases measure process, han
 A matching finding cannot distinguish a fault found in the code from one copied out of the example.
 The Codex workflow harness and the final-reply measurement below inherit this limit.
 
-The `workflows` cases are the evals of the process templates (ADR 0017): `<template>-runs-the-plan` for each template,
+The `workflows` cases are the evals of the process templates: `<template>-runs-the-plan` for each template,
 and `run-carries-out-the-plan` for the architecture assessment, each tagged `process` and the template's name
 (`tests/test_skill_files.py` checks every template has one). Its fixture builds a fixture project and a run folder
 whose plan is drafted from the template and approved, with the person's yes at a scope point given in advance; the
@@ -283,7 +283,7 @@ The evals load one pack at a time, so they cannot show whether Claude picks the 
 selection check does: it loads every pack from this repository and makes one model call per prompt in
 `tools/selection_cases.json`, about 15 cents each. The cases whose id starts with `sr-` or `en-short-` are Serbian
 and short requests with the planner as the expected skill, so how often plain work reaches the process system is a
-number ([ADR 0024](../adr/0024-how-work-enters-the-process-system.md)); a Serbian case that asks for one skill by what
+number; a Serbian case that asks for one skill by what
 it makes ends in `-sr` instead. The skills `plan`, `run`, `estimate` and `release` are ordinary words: a case names
 them only as the command, and the check judges a pick by its bare name, so a pick of another plugin's `run` skill
 counts as ours.

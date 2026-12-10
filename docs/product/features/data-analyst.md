@@ -9,14 +9,13 @@ For data analysts. The skills write the one definition of a metric, explain why 
 | [number-reconcile](../../../plugins/data-analyst/skills/number-reconcile/SKILL.md) | two numbers that should agree do not | the whole gap accounted for row by row (only in one, filters, duplicates, time zones, timing, rounding), adding up exactly, or the exact amount left unexplained |
 | [report-review](../../../plugins/data-analyst/skills/report-review/SKILL.md) | before a report with its SQL or notebook goes out | the counting checked against its data: double counting, wrong denominators, dropped rows, partial periods, averages of averages, small samples, a Simpson's reversal, misleading charts, each with file:line and the corrected number |
 
-Every skill of the pack writes a step record, not a page ([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md)):
+Every skill of the pack writes a step record, not a page:
 what the table above lists is its section, with the errors in `findings`, the choices (each field of a definition,
 the segment kept) in `decisions` and what the data cannot settle in `open`. In a process the skill adds its record to
 the run. Run alone, it hands back the record and `summary.md`. A requested report is Markdown, with HTML on request.
 `metric-spec` runs at the feature level because one definition every report reads is a contract. `number-moved`,
 `number-reconcile` and `report-review` each address one number, one gap or one report at the task level
-([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md), [ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md);
-[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). No process template uses them yet.
+([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)). No process template uses them yet.
 
 These skills do the repeated jobs that need the counting done by a script and a report someone can trust; general
 questions, exploring a table and dashboards are left to the Anthropic `data` plugin. Sums are exact and read-only: a

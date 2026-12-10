@@ -1,17 +1,17 @@
-# Plan a feature: one capability from its request to an approved plan of tasks (ADRs 0011, 0016, 0020, 0021).
+# Plan a feature: one capability from its request to an approved plan of tasks.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy.
 #
 # Family: decision and plan. feature-spec decides what the feature is (its level with the rule, the contract, each
 # acceptance criterion with its test), ticket-split plans its children, the tasks, and estimate gives each task a range
-# of days: the skeleton of ADR 0011 at the feature level, assess, decide, plan the children, the person's approval.
-# Level: feature, one capability a user sees or a new contract (ADR 0020). A request feature-spec finds to be an
+# of days: the skeleton of every level, here at the feature level: assess, decide, plan the children, approve.
+# Level: feature, one capability a user sees or a new contract. A request feature-spec finds to be an
 # architecture decision, an epic or a task goes back to the planner at the scope approval.
 # The tracker: ticket-split writes the work-item plan as work-items.json in the run folder and never writes to a
 # tracker. After the level approval, given with the person's name, the runner runs tracker.py apply --links-later with
-# that name; tracker.py writes only when the profile's tracker.write allows it (ADR 0021), so a locked profile leaves
+# that name; tracker.py writes only when the profile's tracker.write allows it, so a locked profile leaves
 # the tracker untouched.
-# The feature file: a document, so it reaches the repository as executor work on the run's branch (ADR 0013). After
+# The feature file: a document, so it reaches the repository as executor work on the run's branch. After
 # the level approval write-docs writes the file the person approved, unchanged, in the run's worktree, fills in the
 # tracker links tracker.py recorded (tracker.py links) and commits; the repository's checks gate it, and after the
 # person's merge approval the runner pushes the branch and opens the pull request. Nothing else changes.
@@ -19,15 +19,15 @@
 name = "plan-feature"
 family = "decision-and-plan"
 level = "feature"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-03 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-03
 summary = "Plan one feature from a request or a feature-level work item: find what it touches, write its feature file with the contract and each criterion's test, cut it into tasks of one pull request each with their tickets and the work-item plan, and give each task a range of days. The person approves the scope after the spec and the plan of tasks after the estimate; only then does the plan reach the tracker, when the profile allows writing, and the feature file the run's own branch, whose pull request waits for the merge approval. Changes no code but the feature file; ends in one report."
 inputs = ["request", "work-item"]
 changes_code = true
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
 # spec_check.py and split_check.py hold the spec and the split to their rules inside the steps, and the person holds
 # them at the scope and level approvals. The feature file is checked by doc_check.py and doc_links.py inside write-docs,
-# then by the repository's own checks (ADR 0017).
+# then by the repository's own checks.
 gates = [
   { name = "the repository's checks", after = "write-docs", check = "gates" },
 ]
@@ -86,7 +86,7 @@ note = "The person reads the feature file: its level and the rule that set it, t
 [[approvals]]
 point = "level"
 after = "estimate"
-note = "The person approves the plan of the feature's children (ADR 0011): the feature file with its Plan, every ticket, the work-item plan and the ranges. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker (ADR 0021); then write-docs writes the feature file on the run's branch with the links tracker.py recorded (ADR 0013)."
+note = "The person approves the plan of the feature's children: the feature file with its Plan, every ticket, the work-item plan and the ranges. On the yes, given with their name, the runner runs tracker.py apply --links-later on work-items.json with that name, and the profile's tracker.write decides whether anything reaches the tracker; then write-docs writes the feature file on the run's branch with the links tracker.py recorded."
 
 [[approvals]]
 point = "merge"
@@ -111,7 +111,7 @@ name = "tasks"
 title = "Tasks and their ranges"
 from = ["ticket-split", "estimate"]
 not_covered = [
-  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it (ADR 0021).",
+  "Writing the work items to the tracker: tracker.py apply after the level approval, and only when the profile's tracker.write allows it.",
   "Building the tasks: each is a task-level run of its own, once the plan is approved.",
 ]
 

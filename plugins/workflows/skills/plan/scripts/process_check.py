@@ -12,8 +12,8 @@ Usage:
 Single source: shared/process_check.py with shared/process-schema.json, and the templates in
 plugins/workflows/processes/; never edit a copy under a skill (tools/sync_shared.py).
 
-A process is one family at one level (ADR 0011), defined by a template, <name>.toml, that the planner starts from
-(ADR 0015) and the runner carries out (ADR 0022). The templates are found in --processes, else in
+A process is one family at one level, defined by a template, <name>.toml, that the planner starts from
+and the runner carries out. The templates are found in --processes, else in
 ../references/processes/ beside this script (a skill's copy), else in plugins/workflows/processes/ of the repository.
 
 - check: each template against process-schema.json (beside record-schema.json), then what the schema cannot say: every
@@ -23,22 +23,22 @@ A process is one family at one level (ADR 0011), defined by a template, <name>.t
   step, a gate on the profile's commands after it and the merge approval; the plan approval is there; the report's
   base is the family and its sections draw on steps of the template.
 - list: every template with its family, level, status, inputs and steps. With --input and --level it applies the
-  planner's rule (ADR 0020): `matched` are the templates that answer that kind of input at that level, and `rule` is
+  planner's rule: `matched` are the templates that answer that kind of input at that level, and `rule` is
   one, none or several. `start_by_name` is true while fewer than three templates are in the catalogue (status
-  catalogue), when a process is started by name (ADR 0015). `choice` says what the planner does with the match:
+  catalogue), when a process is started by name. `choice` says what the planner does with the match:
   `rule` (one template matches, it is in the catalogue and the catalogue holds three: the planner takes it), `name`
   (one template matches but it is a draft, or the catalogue holds fewer than three: the planner proposes it and the
-  person's yes starts it by name, ADR 0017), `person` (none or several match: two proposals, the person chooses, ADR
-  0020). With `person`, `candidates` are the templates to propose from: the matched ones, else those that answer the
+  person's yes starts it by name), `person` (none or several match: two proposals, the person chooses). With
+  `person`, `candidates` are the templates to propose from: the matched ones, else those that answer the
   kind at another level, then those at the level for another kind.
 - plan: the plan record (record-schema.json, $defs/plan) drafted from template NAME for the repository REPO: the
   conditions checked on its files (a condition marked `absent` holds when no file matches), a conditional step whose
   condition does not hold dropped as a deviation with the reason and a conditional approval with it, the steps
   numbered in order with the record files they read, the parallel groups, gates and approvals, and the estimate,
-  under the schema version record_check.py writes to (ADR 0026). Status needs-approval. It is checked with
+  under the schema version record_check.py writes to. Status needs-approval. It is checked with
   record_check.py before it is printed; -o writes it to a file that does not exist yet, the only thing this
-  script ever writes, so an added plan is never overwritten. --record is the record of a planning step (ADR 0015;
-  solution-brief for a brief), checked with record_check.py: each item of its `facts.areas` whose `area` is a
+  script ever writes, so an added plan is never overwritten. --record is the record of a planning step
+  (solution-brief for a brief), checked with record_check.py: each item of its `facts.areas` whose `area` is a
   condition of the template decides that condition by its `needed`, its `why` the reason of a step dropped for it,
   instead of the files.
 - check-plan: a plan with record_check.py, then against its template: family and level, every step a skill of the
@@ -75,7 +75,7 @@ Json = Any
 SCHEMA_FILE = "process-schema.json"
 SKELETON = ("assess", "decide", "plan", "do", "check", "report")
 LEVELS = ("architecture", "epic", "feature", "task")
-# The kinds of input of ADR 0020, which grow as tasks of a new kind become rules: table is research (ADR 0011),
+# The kinds of input, which grow as tasks of a new kind become rules: table is research,
 # run-records a failed load's run records, period a period that closes on a platform (a monthly review), request new
 # work for a repository in the person's words, to be specified and planned (a feature or an epic), docs-request a
 # request to document a repository as a whole or bring its docs set back in line with the code, infra-findings the
@@ -96,7 +96,7 @@ INPUTS = (
     "infra-findings",
     "dependencies",
 )
-CATALOGUE_MINIMUM = 3  # ADR 0015: the planner chooses only once the catalogue holds three processes
+CATALOGUE_MINIMUM = 3  # the planner chooses only once the catalogue holds three processes
 GATE_COMMANDS = "gates"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache", "dist"}
 MAX_FILES = 20000
@@ -251,7 +251,7 @@ def template_problems(template: Json, name: str, schemas: Any, skills: set[str])
             errs.append(f"template.gates[{i}].check: `{GATE_COMMANDS}` (the profile's commands) or a step's id")
     points = [a["point"] for a in template["approvals"]]
     if points.count("plan") != 1:
-        errs.append("template.approvals: the person approves the plan once (ADR 0017); one point `plan`")
+        errs.append("template.approvals: the person approves the plan once; one point `plan`")
     for i, approval in enumerate(template["approvals"]):
         if "after" in approval and approval["after"] not in by_id:
             errs.append(f"template.approvals[{i}].after: {approval['after']} is not a step of this template")
@@ -262,7 +262,7 @@ def template_problems(template: Json, name: str, schemas: Any, skills: set[str])
                 f"template.approvals[{i}].when: no step runs when {approval['when']}; the wait would guard nothing"
             )
         if approval["point"] == "plan" and "when" in approval:
-            errs.append(f"template.approvals[{i}].when: the plan is always approved (ADR 0017)")
+            errs.append(f"template.approvals[{i}].when: the plan is always approved")
     if template["changes_code"]:
         do_on = {s["id"] for s in steps if SKELETON.index(s["phase"]) >= SKELETON.index("do")}
         if "steps" not in template["phases"]["do"]:
@@ -270,12 +270,12 @@ def template_problems(template: Json, name: str, schemas: Any, skills: set[str])
         if not any(g["check"] == GATE_COMMANDS and g["after"] in do_on for g in template["gates"]):
             errs.append(f"template.gates: a template that changes code runs `{GATE_COMMANDS}` after its do step")
         if "merge" not in points:
-            errs.append("template.approvals: a template that changes code ends at the person's merge (ADR 0017)")
+            errs.append("template.approvals: a template that changes code ends at the person's merge")
     elif "steps" in template["phases"]["do"]:
         warns.append("template.changes_code: false, yet the do phase holds steps; do they change nothing?")
     report = template["report"]
     if report["base"] != template["family"]:
-        errs.append(f"template.report.base: the base is the family's, {template['family']} (ADR 0014)")
+        errs.append(f"template.report.base: the base is the family's, {template['family']}")
     names = [s["name"] for s in report["sections"]]
     for i, section in enumerate(report["sections"]):
         if names.count(section["name"]) > 1:
@@ -571,7 +571,7 @@ def cmd_list(ctx: Context, kind: str | None, level: str | None) -> dict[str, Any
 def planner_choice(
     good: list[dict[str, Any]], matched: list[str], kind: str | None, level: str | None, by_name: bool
 ) -> dict[str, Any]:
-    """What the planner does with the rule's match (ADRs 0015, 0017, 0020): take it, propose it to be started by name,
+    """What the planner does with the rule's match: take it, propose it to be started by name,
     or propose two and let the person choose, with the templates to propose from."""
     if len(matched) == 1:
         status = next(e["status"] for e in good if e["name"] == matched[0])
@@ -659,14 +659,14 @@ def main(argv: list[str] | None = None) -> int:
     check = commands.add_parser("check", parents=[common], help="check templates (default: all)")
     check.add_argument("files", nargs="*", type=Path)
     listing = commands.add_parser("list", parents=[common], help="the templates, and the planner's rule")
-    listing.add_argument("--input", choices=INPUTS, help="the kind of input (ADR 0020)")
-    listing.add_argument("--level", choices=LEVELS, help="the level the task works at (ADR 0020)")
+    listing.add_argument("--input", choices=INPUTS, help="the kind of input")
+    listing.add_argument("--level", choices=LEVELS, help="the level the task works at")
     plan = commands.add_parser("plan", parents=[common], help="draft the plan record from a template")
     plan.add_argument("name", help="the template's name, or its .toml file")
     plan.add_argument("repo", help="the repository the run works on")
     plan.add_argument("--run", required=True, help="the run id run_folder.py new printed")
     plan.add_argument("--ask", required=True, help="the task in the person's words")
-    plan.add_argument("--level-rule", required=True, help="the rule that set the level (ADR 0020)")
+    plan.add_argument("--level-rule", required=True, help="the rule that set the level")
     plan.add_argument("--chosen-by", required=True, choices=("name", "rule", "person"))
     plan.add_argument("--why", required=True, help="the rule, or the person's reason")
     plan.add_argument("--record", type=Path, metavar="RECORD.json", help="a planning step's record; its areas decide")

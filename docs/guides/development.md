@@ -75,8 +75,8 @@ python3 shared/doc_check.py FILE --template adr          # the check a skill run
 
 ## Changing the repository profile
 
-The fields of the profile are fixed by [ADR 0018](../adr/0018-the-repository-profile.md), so a new field needs a new
-ADR first, as `tracker.types` had [ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md). A table inside a
+The fields of the profile are fixed by `shared/profile-schema.json`, which refuses an unknown key, so a new field
+is the owner's decision first, as `tracker.types` was. A table inside a
 section merges key by key, any other value is replaced whole. Then `shared/profile-default.toml` (with a comment for the field), `shared/profile-schema.json` and the
 table in [setup.md](setup.md#writing-a-profile) change together, and `python3 tools/sync_shared.py` writes the copies.
 `tests/test_profile.py` checks the default and the example against the schema with `profile.py`'s own check and with
@@ -105,12 +105,11 @@ uv run pytest -q tests/test_tracker.py
 
 ## Changing the record schema
 
-`shared/record-schema.json` is the contract of the step record, the run's plan and `run.json`
-([ADR 0012](../adr/0012-step-records-in-a-run-folder.md)); `shared/record-format.md` is its prose. A section's stats
+`shared/record-schema.json` is the contract of the step record, the run's plan and `run.json`; `shared/record-format.md` is its prose. A section's stats
 and blocks are not defined there but referenced from `page-schema.json`, so a new block type still goes into the three
 places of the page. A new or changed field changes the schema, `record-format.md`, the example run in
 `tests/data/runs/`, `record_check.py` when a cross-check reads it and `run_folder.py` when it writes it, in one commit.
-Say whether the change raises the schema version ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)): it
+Say whether the change raises the schema version: it
 does when a file of the older version would no longer pass (a field removed, renamed or made required, a value
 narrowed). A new version goes at the end of `$defs/schema_version`, the checker keeps reading the older one, and the
 example run moves to the new one. Then check and copy:
@@ -123,8 +122,7 @@ python3 tools/sync_shared.py
 `record_check.py` carries the schema validator of `render_page.py`, extended to references across files, and
 `tests/test_record_check.py` checks that both give the same answer on every page: a fix to one goes into the other.
 
-`shared/run_folder.py` keeps the run folder and is the one script that reads `CLAUDE_PAGES_DIR`
-([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)). Try it on a scratch folder, never on your real pages:
+`shared/run_folder.py` keeps the run folder and is the one script that reads `CLAUDE_PAGES_DIR`. Try it on a scratch folder, never on your real pages:
 
 ```bash
 CLAUDE_PAGES_DIR=<scratch-folder> python3 shared/run_folder.py new acme-index architecture-assessment --git <fixture>
@@ -143,8 +141,7 @@ of each archetype (`chapters`), the archetype of each skill (`skills`), the lege
 itself as an en/sr pair (`labels`, `nouns`, `renderer`). A level section names the families it fits (`families`), what
 covers it (`covered_by`: the records of its `skills`, or any record that holds a field it reads) and the record fields
 it reads (`reads`); a `facts.<key>` it reads needs its table in `reads`, and any other field a view in `report.py`. A
-new family base or level section is a change to the templates file, reviewed like code
-([ADR 0014](../adr/0014-reports-are-rendered-from-records.md)); `tests/test_report.py` checks that every base opens with
+new family base or level section is a change to the templates file, reviewed like code; `tests/test_report.py` checks that every base opens with
 the problem and closes with the records, that every archetype starts a base and has a chapter, that `skills` names the
 archetype each `SKILL.md` names (the page archetype, or the section template of a skill on
 records), so a new skill needs its line there, that every area reads a field the script draws,
@@ -164,14 +161,14 @@ python3 shared/render_page.py --index <scratch-folder>          # the index list
 
 ## Changing a process template
 
-A process is one TOML file in `plugins/workflows/processes/` ([ADR 0022](../adr/0022-one-runner-and-one-report-per-run.md)),
+A process is one TOML file in `plugins/workflows/processes/`,
 checked by `shared/process_check.py` against `shared/process-schema.json`: every phase of the skeleton (assess, decide,
 plan, do, check, report) holds steps or says in `none` why it has none, every step is a skill of the catalogue, a step
 reads only earlier steps, a parallel group stands together and never reads itself, `when` names a condition, and a
 template that changes code has a do step, a `gates` gate after it and the merge approval. A skill that runs twice
 (`cloud-review` in `cloud-fix`) gives its second step an `id`, which reads and gates name. The templates are copied
 into the `plan` and `run` skills, so run the sync after a change; a new template is a draft (`status = "draft"`) until
-its eval passes three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)). A new template gets its
+its eval passes three runs out of three. A new template gets its
 eval case, `plugins/workflows/evals/<template>-runs-the-plan/`, tagged `process` and the template's name, whose fixture
 drafts the plan from the template with `process_check.py plan` and approves it (a test checks every template has one);
 the runners decide that a plan changes code from its executor steps, so a new executor joins `EXECUTORS` in
@@ -202,7 +199,7 @@ The run folder takes the person's yes with `run_folder.py approve FOLDER --by pe
 `hooks/hooks.json`; its word lists live in the script and `tests/test_prompt_nudge.py` holds the sample requests. A
 change to the lists adds a sample. A new kind of input for the planner goes into the `input` enum of
 `shared/process-schema.json`, `INPUTS` in `shared/process_check.py` and step 4 of the `plan` skill together, with a
-case in `SELECTION` of `tests/test_process_check.py`, as `table` (research, ADR 0011), `run-records`, `period`, `request`,
+case in `SELECTION` of `tests/test_process_check.py`, as `table` (research), `run-records`, `period`, `request`,
 `infra-findings` and `dependencies` did.
 
 ## Adding or changing a skill
@@ -231,8 +228,7 @@ starter in `roles/`.
 
 ## Moving a skill to records
 
-A skill moves from its page to a step record when a process takes it in
-([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md)); the steps, with the exact wording of the
+A skill moves from its page to a step record when a process takes it in; the steps, with the exact wording of the
 two ways to run, are in [shared/record-format.md](../../shared/record-format.md#moving-a-skill-to-records), and
 `codebase-map` and `arch-c4` are the models of a map (`ai-architecture` and `data-map` of a drawing the report
 draws, `cloud-map` of nested boxes with flows and reach, `data-model` of a model with its DDL), `code-audit`,

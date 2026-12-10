@@ -39,9 +39,9 @@ The page reads the same without its script: the script only adds the interaction
 ## The report of a run
 
 A process ends in one report. A standalone skill renders a report only on request. Both use `shared/report.py`
-and the saved records (ADRs 0014, 0022, 0031). At every level, `report.md` is the report for a vault, wiki or pull request.
+and the saved records. At every level, `report.md` is the report for a vault, wiki or pull request.
 Offer the HTML page and render it only when the person asks. `render_page.py` draws both formats from one report model.
-To export a PDF, open `report.html` and print it from the browser. The HTML page follows the reference layout of ADR 0014:
+To export a PDF, open `report.html` and print it from the browser. The HTML page follows the reference layout:
 
 1. **Provenance line:** run, process, level, repository, date, commit, status and cost, above the title.
 2. **A short intro:** what the report is, of which run, and that it was made from the records in the run folder.

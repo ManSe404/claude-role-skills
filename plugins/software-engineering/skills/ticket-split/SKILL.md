@@ -14,11 +14,10 @@ hooks:
 # Ticket split
 
 The job: cut one feature into tasks a person can pick up, each one pull request in one deployable that adds no
-contract beyond the one the feature file defines (ADR 0020), in the order they can be built and merged. Every task
-gets its ticket from the template (ADR 0016), and the whole split becomes the work-item plan that `tracker.py` reads
-(ADR 0021), parents first, each item with the rule that set its level. **Epic mode**: an epic file in, its features
+contract beyond the one the feature file defines, in the order they can be built and merged. Every task
+gets its ticket from the template, and the whole split becomes the work-item plan that `tracker.py` reads, parents first, each item with the rule that set its level. **Epic mode**: an epic file in, its features
 out, each one capability or one new contract in one deployable, naming the feature file `feature-spec` writes in that
-feature's own plan; no tasks, which each feature's plan cuts once this one is approved (ADR 0011). The person approves
+feature's own plan; no tasks, which each feature's plan cuts once this one is approved. The person approves
 the plan; writing it to the tracker is `tracker.py apply`, which this skill never runs. Writing the feature or epic
 file goes to `feature-spec`, how long each task takes to `estimate`, what one change reaches to `impact`.
 
@@ -71,7 +70,7 @@ run folder, a step number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0021, 0022): the plan of work items and the tickets, which the
+One step record and no page of its own: the plan of work items and the tickets, which the
 report draws from the record. Read [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
@@ -115,5 +114,5 @@ Serbian in Latin script.
 - Never runs `tracker.py apply`, never calls `gh` or `az`, and never writes to a tracker in any other way.
 - Never makes a task that reaches two deployables or adds a contract the feature file does not define, and never a
   feature that reaches two deployables or an epic's split that holds tasks.
-- Never writes a task as a file in the repository: a task lives in the tracker and its pull request (ADR 0016).
+- Never writes a task as a file in the repository: a task lives in the tracker and its pull request.
 - Never writes into the repository before the yes, and never a path that exists only on this machine.

@@ -16,7 +16,8 @@ page only gives the order.
    [reference/cli.md](../reference/cli.md) and in the skill's `SKILL.md`.
 6. **How it fits together.** [architecture/overview.md](../architecture/overview.md), then
    [building-blocks.md](../architecture/building-blocks.md) and [runtime.md](../architecture/runtime.md).
-7. **What comes next.** [roadmap.md](../roadmap.md): pick an item; the decisions behind it are in [adr/](../adr/).
+7. **What comes next.** [roadmap.md](../roadmap.md): pick an item; the rules of the process system are in
+   [architecture/overview.md](../architecture/overview.md#the-process-model).
 
 Before the first pull request: [release.md](release.md) for the version bump and the generated skills list, and
 [testing.md](testing.md) for what costs money and runs only when asked.

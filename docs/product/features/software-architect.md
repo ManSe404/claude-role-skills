@@ -13,8 +13,7 @@ For software architects. The skills decide what shape a system should have, draw
 part of `code-audit`.
 
 Every skill of the pack writes a step record and no page of its own
-([ADR 0010](../../adr/0010-processes-compose-skills-skills-write-records.md),
-[record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`decision`
+([record-format.md](../../../shared/record-format.md#moving-a-skill-to-records)): its section of a report (`decision`
 for `arch-style` and `arch-evolve`, `map` for `arch-c4`, `review` for `arch-review`), the findings tied to their file
 or document and line, the decisions with the place of their ADR draft, the open questions, and the parts of the
 system as `facts.components`, which the Services section of a process report reads. The documents a repository keeps

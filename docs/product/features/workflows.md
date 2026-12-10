@@ -7,18 +7,18 @@ installs every other pack.
 
 ## The process system
 
-A process is one family of work at one level ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)), defined by a
+A process is one family of work at one level, defined by a
 template; a run of it goes from a plan the person approves to one report.
 
 | Part | What it does | Where |
 |---|---|---|
 | [plan](../../../plugins/workflows/skills/plan/SKILL.md) | the planner, `/workflows:plan <task>`: sets the level by the boundary the work crosses (research, such as an EDA or a model request on a table, beside the level whose decision it feeds), picks the template by its rules, the kind of input (a repository, a diff, a stack trace or failing test that reproduces outside production, an alert or a trace from production, a brief across areas, a request for new work, a work item, a table with a yes/no question or a target, the run records of a failed data load, a period that closes on a platform, a request to document the whole repository, the accepted findings of a cloud review, or a request to upgrade the dependencies) and the level, through `process_check.py list` (a draft template it proposes, and the person's yes starts it by name; when no rule or two rules match it proposes two, with reason and cost, and waits), drafts the plan from the template (for a brief already framed, from `solution-brief`'s record with `--record`), checks it, adds it to a new run folder, shows it with its cost and waits for the person's yes; it never runs a step | `plugins/workflows/skills/plan/` |
-| [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add` and writes each step's tokens into its record with `run_folder.py cost` (from the Agent tool's usage, which the subagent cannot see), makes the run's worktree before the first executor step (a plan with an executor step, not one with a merge approval alone) from the target the remote holds, fetched first, and gives it its path (refused, it still starts the executor's step, which tries the worktree itself and, refused too, records the step `blocked`), gives a step after the executor the run's branch to read (`<base>...run/<run-id>`), runs the gates, waits at approvals (`run_folder.py` refuses a step after a pending approval, and closing the run done, until the person's yes; after the merge approval it pushes the branch, opens the pull request with the commands in the executor's record and writes its address into that record with `run_folder.py published`; after the person's yes at the level point of a plan of children, it hands `work-items.json` to `tracker.py apply --links-later`, which writes only when the profile allows it, ADR 0021, and `write-docs` then writes the item file on the run's branch), goes back to the planner when a step or a gate is blocked, and ends with the report (`report.py`, in the profile's report language, which takes the summary on standard input and keeps it as `summary.md`) and the worktree removed, its reply naming each step's record; each step reads its times from the clock, and `run_folder.py add` refuses a later one; it never plans | `plugins/workflows/skills/run/` |
+| [run](../../../plugins/workflows/skills/run/SKILL.md) | the runner: carries out an approved plan, each step in its own subagent with the records it reads, the steps of a parallel group at once; adds every record with `run_folder.py add` and writes each step's tokens into its record with `run_folder.py cost` (from the Agent tool's usage, which the subagent cannot see), makes the run's worktree before the first executor step (a plan with an executor step, not one with a merge approval alone) from the target the remote holds, fetched first, and gives it its path (refused, it still starts the executor's step, which tries the worktree itself and, refused too, records the step `blocked`), gives a step after the executor the run's branch to read (`<base>...run/<run-id>`), runs the gates, waits at approvals (`run_folder.py` refuses a step after a pending approval, and closing the run done, until the person's yes; after the merge approval it pushes the branch, opens the pull request with the commands in the executor's record and writes its address into that record with `run_folder.py published`; after the person's yes at the level point of a plan of children, it hands `work-items.json` to `tracker.py apply --links-later`, which writes only when the profile allows it, and `write-docs` then writes the item file on the run's branch), goes back to the planner when a step or a gate is blocked, and ends with the report (`report.py`, in the profile's report language, which takes the summary on standard input and keeps it as `summary.md`) and the worktree removed, its reply naming each step's record; each step reads its times from the clock, and `run_folder.py add` refuses a later one; it never plans | `plugins/workflows/skills/run/` |
 | Templates | one TOML file per process: name, family, level, status (draft or catalogue), the kinds of input it answers, whether it changes code, the conditions its optional steps and approvals depend on (a condition marked `absent` holds when no file matches), the six phases (assess, decide, plan, do, check, report) with their steps, gates, approvals and report sections | `plugins/workflows/processes/`, checked by `shared/process_check.py` against `shared/process-schema.json` |
 | [run-plan](../../../plugins/workflows/workflows/run-plan.js) | way 2: the runner's steps as a Claude Code workflow script, `/workflows:run-plan <run folder>`, for long runs with parallel steps: one agent per step, a parallel group at once, `run_folder.py status` after each group, the gates, a stop at every approval point (run it again after the person's yes; recorded steps are skipped), the tracker writer after a yes at the level point, the push and the pull request after a yes at the merge point, with the address in the executor's record, `report.py` at the end; it never plans or approves, and Claude starts it only when the person names it (otherwise the run skill) | `plugins/workflows/workflows/` |
 | Mission | way 3: `mission_from_plan.py write <run folder>` (in the `run` skill) turns the approved plan into a Mission Control mission, `mission.toml` in the run folder, whose criteria (each step's record, each approval the person gives during the run, each gate command, each verdict gate, the report) Mission Control runs outside the session once the run has ended (for a plan that changes code, in a clone the run's branch is fetched into after the start), with a run branch only for a plan with an executor step, so "done" is decided there; for unattended runs | `shared/mission_from_plan.py` |
-| Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks ([ADR 0024](../../adr/0024-how-work-enters-the-process-system.md)) | `plugins/workflows/hooks/` |
-| Hand-back check | At Stop, asks once for missing publication outcomes, a summary or report path, or the blocked step or due approval, and for the whole hand-back again in one message, because only the last message reaches the person. If the summary is missing, asks the runner to write it from the verdict. [ADR 0029](../../adr/0029-the-hand-back-is-checked-at-stop.md) | `plugins/workflows/hooks/handback_check.py` |
+| Prompt nudge | a `UserPromptSubmit` hook: in a git repository, a request that reads as process work (English or Serbian) gets one line telling Claude to propose `/workflows:plan`; small edits get nothing, and it never blocks | `plugins/workflows/hooks/` |
+| Hand-back check | At Stop, asks once for missing publication outcomes, a summary or report path, or the blocked step or due approval, and for the whole hand-back again in one message, because only the last message reaches the person. If the summary is missing, asks the runner to write it from the verdict. | `plugins/workflows/hooks/handback_check.py` |
 
 On completion and at every stop, the runner answers the ask from the records in two to four sentences, including its
 recommendation and the answer to each item of a due approval note. It ends the message with the entire Markdown output
@@ -29,7 +29,7 @@ follow-up run that waits for the person's yes. Every reply reports whether the r
 as `unverified`. Repository changes and any due approval notes follow. The table then gives each recorded step's skill,
 status, full verdict and record path. High findings follow with their evidence and location. Open items name their step. The final line
 gives the summary path. The Markdown report keeps the same summary at every level. The runner offers the HTML page and renders it only
-when requested, with `report.py RUN_FOLDER --html yes` ([ADR 0031](../../adr/0031-run-reports-are-markdown.md)).
+when requested, with `report.py RUN_FOLDER --html yes`.
 
 The first template is `architecture-assessment`, the pilot ([roadmap](../../roadmap.md#phase-2-pilot-architecture-assessment)):
 `codebase-map`, then `arch-c4`, then `code-audit` and `dependency-audit` together, then `test-gap`, and `data-review`,
@@ -44,41 +44,35 @@ The second template is `model-build`, research at the feature level: a table wit
 (an EDA, "do we need a model for churn") takes `ds-frame`, then `ds-explore`, then `ds-dataset` and `ds-evaluate`
 together, then `ds-experiment`. `ds-dataset` runs when the folder holds a training file, `ds-evaluate` when it holds
 model predictions, `ds-experiment` when it holds predictions to size a test for or an experiment's result; the
-planner checks those files on disk, since data is rarely committed. Its family is assessment, research included
-([ADR 0011](../../adr/0011-two-axes-family-and-level.md)): every step measures and none plans children or changes
-anything, and the rung, the model and the call it ends in feed the decision of the level that asked
-([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)). It is read-only and has no gates. All five steps
+planner checks those files on disk, since data is rarely committed. Its family is assessment, research included: every step measures and none plans children or changes
+anything, and the rung, the model and the call it ends in feed the decision of the level that asked. It is read-only and has no gates. All five steps
 write records.
 
 The third template is `data-incident`, execution at the task level: the run records of a failed data load take
 `pipeline-incident` (the root cause, the workaround and two fixes), then wait at the scope approval, where the person
 approves the workaround and the team reruns the load outside the run; then `source-contract` when the repository holds
 a data contract or a delivery log, and `data-quality` on the tables the trace held back. A gate on `data-quality`'s
-verdict ends the run only when those tables are no longer bad ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md));
+verdict ends the run only when those tables are no longer bad;
 a table still unsafe blocks it and goes back to the planner. The level is task because a failed load is fixed by one
-pull request in one deployable with no new contract ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md));
+pull request in one deployable with no new contract;
 no step writes that fix here (the executor `fix` works from a bug-hunt record, in a `bugfix` run of its own), so the
 run changes nothing and its Markdown report says so in Changes. A real
-production incident also gets a postmortem of its own, in the documentation family
-([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)).
+production incident also gets a postmortem of its own, in the documentation family.
 
 The fourth template is `platform-month`, an assessment at the architecture level: a month that closes on a data
 platform takes `data-quality` and `data-cost` together, then `data-product` for a served table that gained consumers
 when the repository holds a query log or the served tables' documents. The level is architecture because the review
-reads the whole platform, every table's checks and the whole bill, and its cuts need several owners' yes
-([ADR 0011](../../adr/0011-two-axes-family-and-level.md), [ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md));
+reads the whole platform, every table's checks and the whole bill, and its cuts need several owners' yes;
 it plans no features, so it is not an epic. It is read-only and has no gates. Every step of both writes a record.
 
 The fifth template is `ship-change`, execution at the task level: a diff (a pull request, a branch or a patch) in one
-deployable, with no new contract ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)), takes
+deployable, with no new contract, takes
 `impact`, then `change-review` and, when a test report on disk names a failing test, `bug-hunt` together, then
 `docs-draft` for the changelog and the documents the change reaches. When the repository releases by tags (a pipeline
 a tag starts, or a changelog with version headings), it then waits at a scope approval until the person has merged the
 change, and ends in `release`, which prepares the next release (the range since the last tag, the bump, the changelog
-entry, the checks and the rollback) and cuts nothing; without tagged releases both are left out of the plan. Its gate is the verdict of `change-review`
-([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)): request changes stops the run before the documents and sends
-it back to the planner. The change is the person's own branch, where no executor writes
-([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)), so the run changes nothing: the fix and
+entry, the checks and the rollback) and cuts nothing; without tagged releases both are left out of the plan. Its gate is the verdict of `change-review`: request changes stops the run before the documents and sends
+it back to the planner. The change is the person's own branch, where no executor writes, so the run changes nothing: the fix and
 the documents are drafts in the records, written on the person's yes, and a bug the review finds is fixed through
 `bugfix`. Its Markdown report uses the execution base.
 
@@ -88,10 +82,9 @@ approval, where the person accepts the root cause and the fix; then the executor
 branch in the run's worktree, gated by the repository's checks, then `change-review` of its diff with its verdict as
 the gate, then waits at the merge approval, after which the runner pushes the branch and opens the pull request with
 the commands in the fix's record; the person merges it and resolves the incident, and the run ends in `postmortem`,
-which writes the postmortem document from the records of the incident and of its fix
-([ADR 0014](../../adr/0014-reports-are-rendered-from-records.md)) for `docs/operations/postmortems/` on the person's
+which writes the postmortem document from the records of the incident and of its fix for `docs/operations/postmortems/` on the person's
 yes. Nothing runs against production, and the mitigation stays the person's. Until the executor existed the person
-wrote the fix by hand; that wait is gone, and the two approvals of ADR 0017 (the plan and the merge) stay where they
+wrote the fix by hand; that wait is gone, and the two approvals (the plan and the merge) stay where they
 were.
 
 The seventh template is `new-solution`, decision and plan at the architecture level: a client brief across areas takes
@@ -100,13 +93,12 @@ cloud), then waits at the scope approval, where the person reads that framing an
 specialists of the named areas follow: `ai-pattern`, `data-platform` and `arch-style` together, then `ai-stack` on the
 pattern, then `cloud-design`, which hosts and costs what all of them decide; then `solution-blueprint` joins the run's
 records, names every conflict with the side it recommends and says what to do first; then `arch-review` and
-`threat-model` review the design together. `solution-brief` is the planning step of a brief
-([ADR 0015](../../adr/0015-the-planner-starts-from-templates.md)): a script cannot tell from a brief's words which areas
+`threat-model` review the design together. `solution-brief` is the planning step of a brief: a script cannot tell from a brief's words which areas
 it needs, so a plan drafted before the framing keeps every specialist, and a plan drafted with the framing's record
 (`process_check.py plan --record`) keeps the specialists of the areas it names and drops the others with its reasons.
 When the framing names other areas than the plan, the run goes back to the planner, which drafts a new run from that
 record. The level is architecture because a new solution brings new deployables, where data lives and choices between
-technologies ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)). It changes nothing and has no gate: the ADR
+technologies. It changes nothing and has no gate: the ADR
 drafts stay in the specialists' records until the person's yes, and the code reviews wait for code. All nine steps write records.
 
 The eighth template is `plan-feature`, decision and plan at the feature level: a request for new work, or a work item
@@ -115,12 +107,12 @@ at the feature level, takes `codebase-map` when the repository has no map of its
 which writes the feature file with its level rule, its contract and each criterion's test, then waits at a scope
 approval where the person reads that file; then `ticket-split` cuts it into tasks of one pull request each with their
 tickets and the work-item plan, and `estimate` gives each task a range of days from the split. It ends at the level
-approval, the person's yes to the plan of the feature's children ([ADR 0011](../../adr/0011-two-axes-family-and-level.md)):
+approval, the person's yes to the plan of the feature's children:
 given with their name, the runner runs `tracker.py apply --links-later` on `work-items.json` with that name, and the
-profile's `tracker.write` decides whether anything reaches the tracker ([ADR 0021](../../adr/0021-the-tracker-writer.md));
+profile's `tracker.write` decides whether anything reaches the tracker;
 then the executor `write-docs` writes the approved feature file on the run's branch, with the links `tracker.py links`
 fills in, checked by `doc_check.py` and `doc_links.py` and gated by the repository's checks, and the pull request waits
-for the merge approval ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). It changes no
+for the merge approval. It changes no
 code but the feature file.
 
 The ninth template is `plan-epic`, the same at the epic level: `codebase-map` when there is no map, `impact`,
@@ -139,15 +131,12 @@ which writes the smallest change that makes the test pass on `run/<run-id>` in t
 that holds the repositories, and commits it; the repository's own checks gate it (`gates.py`, three failures in a row
 at most); then `change-review` of its diff, its verdict the second gate; then the merge approval, after which the
 runner pushes the branch and opens the pull request with the commands in the fix's record, and the merge stays the
-person's ([ADR 0013](../../adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
-[ADR 0015](../../adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). The fix's chapter in the Markdown report is the pull
+person's. The fix's chapter in the Markdown report is the pull
 request's description.
 
 The eleventh template is `deliver-feature`, execution at the task level: it builds one task ticket of an approved
 feature. A template holds no loop over a feature's tasks, code changes only at the task level, and a run ends in one
-report ([ADR 0011](../../adr/0011-two-axes-family-and-level.md),
-[ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)), so the feature is delivered one run per task: the
+report, so the feature is delivered one run per task: the
 planner starts a `deliver-feature` run for each ticket of the feature's plan (the `work-items.json` of its
 `plan-feature` run), in `ticket-split`'s order, the next once the task it builds on is merged. The executor
 `implement` checks the ticket's level and the boundary it crosses again, writes the change and a test for each
@@ -167,7 +156,7 @@ the notebook sources, checks the proposed docs tree in scratch and records the f
 At scope approval the person accepts drafts and file actions. `write-docs` applies them on the run branch,
 repairs links, generates the index and Mermaid diagrams, checks the notebook, headings and links, and commits.
 The repository's checks gate the branch. After merge approval the runner pushes it and opens the pull request.
-Its report is Markdown; the page is drawn on request (ADR 0031).
+Its report is Markdown; the page is drawn on request.
 
 The thirteenth template is `cloud-fix`, execution at the task level, which changes infrastructure code: the findings of a
 cloud review that the person wants carried out in the infrastructure code (`infra-findings`) take `cloud-review`; then
@@ -196,7 +185,7 @@ step on a verdict: when the pattern ruled every model out, its record says there
 Each template has one eval case in `evals/`, `<template>-runs-the-plan` (`run-carries-out-the-plan` for the
 architecture assessment): its fixture drafts the plan from the template on a fixture and approves it, with the yes at
 a scope point given in advance, and the case grades what the runner did and found. A template enters the catalogue
-when its case passes three runs out of three ([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)). All fourteen
+when its case passes three runs out of three. All fourteen
 qualified across different commits. No executor step changed code in the sandbox. The
 [roadmap](../../roadmap.md#the-process-templates) gives the dates.
 
@@ -206,9 +195,8 @@ template that answers that kind at that level (`repository`, `period`, `brief` a
 `run-records`, `work-item` (a task ticket, `deliver-feature`), `infra-findings` (a cloud fix) and `dependencies` (a
 dependency upgrade) at task) and what to do
 with it, `choice`: `rule` takes a template in the
-catalogue once three are there, `name` proposes a draft that the person's yes starts by name
-([ADR 0017](../../adr/0017-gates-approvals-and-evals.md)), and `person` proposes two from `candidates` when no rule or
-two rules match ([ADR 0020](../../adr/0020-levels-by-boundary-and-the-planners-choice.md)). For an epic-level request or work item, the rule now chooses `plan-epic`.
+catalogue once three are there, `name` proposes a draft that the person's yes starts by name, and `person` proposes two from `candidates` when no rule or
+two rules match. For an epic-level request or work item, the rule now chooses `plan-epic`.
 
 How a run goes: `/workflows:plan` makes the run folder (`$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`) and its plan,
 `records/00-plan.json`; the person's yes is recorded with `run_folder.py approve`, which sets the plan done and the run
@@ -236,7 +224,7 @@ shown and that no step runs before the yes.
 ## Where this is going
 
 The pack had seven fixed chains, skills that ran their steps in order and ended in a page of their own. Each gave way to
-its template when the template's eval passed ([ADR 0022](../../adr/0022-one-runner-and-one-report-per-run.md)):
+its template when the template's eval passed:
 `take-over` became the wrapper above, and `ship-change`, `incident-run`, `platform-month`, `new-solution`,
 `data-incident` and `model-build` are now runs of `/workflows:plan`. Every step has
 moved from pages to records, and the report renderer draws one report per run. See the [roadmap](../../roadmap.md#phases), its list of what is left for the owner, and the

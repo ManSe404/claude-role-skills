@@ -3,7 +3,7 @@
  "run": "2026-11-30-0900-feature-spec",
  "step": "01",
  "skill": "feature-spec",
- "version": "0.5.21",
+ "version": "0.5.22",
  "started": "2026-11-30T09:00:00+01:00",
  "ended": "2026-11-30T09:24:00+01:00",
  "input": {
@@ -100,7 +100,7 @@
   {
    "title": "Level",
    "chosen": "feature",
-   "because": "The work adds one route, `GET /totals/<day>`, a new contract, inside the one deployable acme-orders (boundary.py reaches one deployable); it crosses no service boundary, stores nothing new and a revert undoes it, so no rule of ADR 0011 holds."
+   "because": "The work adds one route, `GET /totals/<day>`, a new contract, inside the one deployable acme-orders (boundary.py reaches one deployable); it crosses no service boundary, stores nothing new and a revert undoes it, so no architecture rule holds."
   },
   {
    "title": "Approach",

@@ -29,15 +29,12 @@ copies into their own CLAUDE.md.
   `--no-session-persistence`, with a timeout of 180 seconds per case.
 - **Executor skills** (`fix`, `implement`, `write-tests`, `write-docs`, `upgrade-deps`, `iac-change`) ask nothing per
   change, but their guard lets a change through only in the run's worktree and refuses a push, `gh`, leaving the
-  branch, a cloud account and its credentials; a lock tool's network asks
-  ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+  branch, a cloud account and its credentials; a lock tool's network asks.
 
 ## Limits on agents
 
-A skill run alone runs inside one turn of the person's session. A process run starts each step in its own subagent with a clean context
-([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)); after a red gate at most three rounds of fixes, then
-the step is `blocked` and the run goes back to the planner; a change of scope waits for the person's approval ([ADR 0017](../adr/0017-gates-approvals-and-evals.md),
-[ADR 0015](../adr/0015-the-planner-starts-from-templates.md)).
+A skill run alone runs inside one turn of the person's session. A process run starts each step in its own subagent with a clean context; after a red gate at most three rounds of fixes, then
+the step is `blocked` and the run goes back to the planner; a change of scope waits for the person's approval.
 
 ## Evals and thresholds
 
@@ -45,7 +42,7 @@ the step is `blocked` and the run goes back to the planner; a change of scope wa
 |---|---|---|
 | `claude plugin eval`, one case per skill | the skill finds the planted problem on a fixture, and fired; with and without the plugin unless `--ablation none` | the case's graders; results stay outside the repository ([guides/testing.md](../guides/testing.md#evals)) |
 | `tools/selection_check.py` | which skill Claude picks with every pack loaded | a case passes when the pick is in its `expect` list; the run stops at `--budget` (25 dollars by default) |
-| A process before it enters the catalogue | the case grades the runner's findings and hand-back on a fixture, including a block at an executor. All fourteen cases passed on their respective commits ([the table](../roadmap.md#the-process-templates)) | three runs out of three ([ADR 0017](../adr/0017-gates-approvals-and-evals.md)) |
+| A process before it enters the catalogue | the case grades the runner's findings and hand-back on a fixture, including a block at an executor. All fourteen cases passed on their respective commits ([the table](../roadmap.md#the-process-templates)) | three runs out of three |
 
 ## What data goes to the provider
 

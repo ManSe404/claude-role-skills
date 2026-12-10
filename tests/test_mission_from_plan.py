@@ -185,7 +185,7 @@ def test_an_approval_without_an_executor_step_changes_no_code(tmp_path: Path) ->
 
 
 def test_the_executors_are_the_skills_that_say_so() -> None:
-    """mission_from_plan.py and run-plan.js name the executors (ADR 0013); both lists follow the skills."""
+    """mission_from_plan.py and run-plan.js name the executors; both lists follow the skills."""
     skills = sorted(s.name for s in EXECUTOR_SKILLS)
     assert sorted(mp.EXECUTORS) == skills
     script = (ROOT / "plugins" / "workflows" / "workflows" / "run-plan.js").read_text(encoding="utf-8")
@@ -218,7 +218,7 @@ def drafted(tmp_path: Path, template: str) -> Path:
     plan = folder / "records" / "00-plan.json"
     script(
         "process_check.py", "plan", template, str(repo), "--run", folder.name, "--ask", "Fix it.",
-        "--level-rule", "One pull request in one deployable (ADR 0020: task).", "--chosen-by", "name",
+        "--level-rule", "One pull request in one deployable (task).", "--chosen-by", "name",
         "--why", "Started by name.", "-o", str(plan),
     )  # fmt: skip
     script("run_folder.py", "add", str(folder), str(plan))
@@ -228,7 +228,7 @@ def drafted(tmp_path: Path, template: str) -> Path:
 
 def test_a_mid_run_approval_is_a_criterion_only_the_persons_yes_passes(tmp_path: Path) -> None:
     """bugfix stops after bug-hunt for the person's scope, and after the review for the merge: the mission waits at
-    both, in plan order, and each criterion holds only once run_folder.py approve recorded the yes (ADR 0017)."""
+    both, in plan order, and each criterion holds only once run_folder.py approve recorded the yes."""
     folder = drafted(tmp_path, "bugfix")
     code, out = cli("write", str(folder))
     assert code == 0, out

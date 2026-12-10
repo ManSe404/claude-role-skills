@@ -36,7 +36,7 @@ No skill ends in a note any more. Eleven did, because their result is text, tabl
 vault, a wiki or a pull request as Markdown: `bug-hunt`, `change-review`, `docs-draft`, `incident-triage`,
 `postmortem`, `dependency-audit`, `test-gap`, `ai-stack`, `source-profile`, `pipeline-incident` and `solution-brief`.
 They moved to step records (`record-format.md`). Run alone, they save `summary.md` and render `report.md` only
-on request. Add `--html yes` only when the person asks for an HTML report page (ADR 0031). A skill that draws a page may still add a note when the request asks for one: it writes the
+on request. Add `--html yes` only when the person asks for an HTML report page. A skill that draws a page may still add a note when the request asks for one: it writes the
 same JSON, renders the note first and the page beside it, and says the note's path at the end:
 
 ```bash

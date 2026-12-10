@@ -41,7 +41,7 @@ name is an input. In a process the runner also gives a run folder, a step number
 9. Safe order: expand and contract. Add the new beside the old, move the callers, migrate the
    data, tell the consumers, then remove the old. One step per deploy, each with its check.
 10. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-    level of the change (ADR 0020), `task` unless it adds or changes a contract (`feature`):
+    level of the change, `task` unless it adds or changes a contract (`feature`):
     `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> impact --level task --git REPO` prints the run
     id and the folder and records the commit REPO is at; the step is `01`.
 11. Write the record (Output) as `RUN_FOLDER/records/NN-impact.json`, with that run id and the records you read in
@@ -55,7 +55,7 @@ name is an input. In a process the runner also gives a run folder, a step number
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

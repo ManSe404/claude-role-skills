@@ -10,15 +10,15 @@ export const meta = {
   ],
 }
 
-// Way 2 of carrying out a plan (ADR 0022): the run skill's steps as a Claude Code workflow script, so each step runs
-// in its own agent (ADR 0023) and a parallel group runs at once. It never plans and never approves (ADR 0015, 0017):
+// Way 2 of carrying out a plan: the run skill's steps as a Claude Code workflow script, so each step runs
+// in its own agent and a parallel group runs at once. It never plans and never approves:
 // an unapproved plan, an approval point, a blocked step or a gate failed three times stops it, and running it again
 // continues from the run folder, because a step already recorded is not run again. A workflow script cannot read
 // files, so agents read the run folder and the script keeps only what they answer.
 // args: the run folder as a string, or {folder, repo, scripts, html}; the paths are found when left out. Only html: 'yes' requests a page.
 // After the person's merge approval (run_folder.py approve --point merge, then this script again) an agent runs each
 // executor record's work.publish commands, the push and the pull request, and writes the address into that record with
-// run_folder.py published, before the next step or the report (ADRs 0013, 0017).
+// run_folder.py published, before the next step or the report.
 // A step's tokens: agent() returns only the agent's answer, not its usage, and budget.spent() is the output tokens of
 // the whole turn across every agent, so this script cannot tell what one step spent. Its records keep the cost each
 // step wrote (0 tokens, as a subagent cannot see its own usage); the run skill sets it with run_folder.py cost.
@@ -28,10 +28,10 @@ const FOLDER = String(given.folder || '').trim()
 const REPO = String(given.repo || '').trim()
 const SCRIPTS = String(given.scripts || '').trim()
 const HTML_REQUESTED = given.html === 'yes'
-const GATE_ROUNDS = 3 // ADR 0017: three rounds of fix and gate, then blocked
+const GATE_ROUNDS = 3 // three rounds of fix and gate, then blocked
 const AFTER_STEP = /^After step (\d{2})\b/
 const VERDICT_GATE = /^the verdict of (\d{2})-/
-// The executor skills (ADR 0013), whose SKILL.md says "Executor skill:"; tests/test_mission_from_plan.py keeps this list
+// The executor skills, whose SKILL.md says "Executor skill:"; tests/test_mission_from_plan.py keeps this list
 // equal to the skills, as it keeps mission_from_plan.py's.
 const EXECUTORS = ['fix', 'iac-change', 'implement', 'upgrade-deps', 'write-docs', 'write-tests']
 const EVIDENCE =
@@ -43,7 +43,7 @@ function approvedPlan(approvals) {
   return approvals.some(a => a.point === 'plan' && a.status === 'approved')
 }
 
-// A plan that changes code holds an executor step (ADR 0013). An approval decides nothing: ship-change waits for the
+// A plan that changes code holds an executor step. An approval decides nothing: ship-change waits for the
 // person's merge of their own branch and writes nothing, and a worktree made for it would show the target branch to its
 // review instead of the change.
 function changesCode(steps) {
@@ -274,7 +274,7 @@ function preparePrompt() {
 
 function worktreePrompt(prep) {
   return [
-    `The plan of run ${prep.run} changes code, so its steps work in the run's worktree on the branch run/${prep.run} (ADR 0013).`,
+    `The plan of run ${prep.run} changes code, so its steps work in the run's worktree on the branch run/${prep.run}.`,
     `Run \`python3 ${prep.scripts}/worktree.py status ${prep.repo} ${prep.run}\`; when the worktree does not exist yet, first bring the target up to date as the remote holds it, \`git -C ${prep.repo} fetch origin <target>\` with the profile's git.target from ${prep.folder}/run.json (when the fetch fails, go on and name it in problems), then \`python3 ${prep.scripts}/worktree.py create ${prep.repo} ${prep.run}\`, which takes origin/<target> when the local branch is behind it.`,
     'Answer with ok, the worktree path, its branch and its base as worktree.py printed them, and the problems when it was refused. Change nothing else.',
   ].join('\n')
@@ -333,7 +333,7 @@ function fixPrompt(prep, step, gate, outcome, where) {
   ].join('\n')
 }
 
-// ADRs 0013 and 0017: after the person's merge yes the runner, never an executor, pushes the run's branch and opens the
+// After the person's merge yes the runner, never an executor, pushes the run's branch and opens the
 // pull request with the commands the executor wrote into its record, then writes the address into that record.
 function publishPrompt(prep, steps, approval) {
   const records = steps.map(s => `${prep.folder}/records/${s.step}-${s.skill}.json`)
@@ -358,9 +358,9 @@ function closePrompt(prep, why) {
   ].join('\n')
 }
 
-// ADR 0021: after the person's yes at the level point, the work-item plan a split wrote goes to the tracker writer,
+// After the person's yes at the level point, the work-item plan a split wrote goes to the tracker writer,
 // which writes only when the profile allows it; the name is the one the person approved with. The item file is a
-// document, so it reaches the repository through write-docs on the run's branch (ADR 0013): tracker.py runs with
+// document, so it reaches the repository through write-docs on the run's branch: tracker.py runs with
 // --links-later before it, and write-docs fills in the links tracker.py recorded.
 function trackerPrompt(prep, step, approval) {
   const record = `${prep.folder}/records/${step.step}-${step.skill}.json`
@@ -476,7 +476,7 @@ async function publish() {
 async function runGate(gate) {
   const step = verdictStep(gate)
   if (step) {
-    if (tones[step] !== 'bad') return null // ADR 0017: a verdict gate passes unless the tone is bad
+    if (tones[step] !== 'bad') return null // a verdict gate passes unless the tone is bad
     return sendBack(`The gate "${gate.name}" failed: the verdict of step ${step} is bad.`)
   }
   for (let round = 1; round <= GATE_ROUNDS; round++) {
@@ -489,7 +489,7 @@ async function runGate(gate) {
     if (!outcome) return { status: 'stopped', why: `The gate "${gate.name}" gave no answer; run this again to continue.`, folder, ...reply() }
     if (outcome.status === 'pass') return null
     if (outcome.status === 'cannot-run') {
-      return sendBack(`The gate "${gate.name}" after step ${gate.after} cannot run: ${outcome.summary} Add what is missing in a separate pull request (ADR 0017).`)
+      return sendBack(`The gate "${gate.name}" after step ${gate.after} cannot run: ${outcome.summary} Add what is missing in a separate pull request.`)
     }
     if (outcome.status === 'blocked' || round === GATE_ROUNDS) return sendBack(`The gate "${gate.name}" after step ${gate.after} failed three times in a row: ${outcome.summary}`)
     if (!code) return sendBack(`The gate "${gate.name}" after step ${gate.after} failed: ${outcome.summary} A read-only plan cannot fix what a gate finds.`)

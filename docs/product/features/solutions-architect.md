@@ -11,7 +11,7 @@ Without this pack, specialist pages contradict each other unnoticed: a model in 
 
 Both skills write step records ("Moving a skill to records" in `shared/record-format.md`). Run alone, each makes an
 architecture-level run and returns the record and `summary.md`. A requested report is Markdown. You can also ask for the HTML page.
-The brief gives the Markdown path first. In the `new-solution` process `solution-brief` is the planning step (ADR 0015): its `facts.areas` say
+The brief gives the Markdown path first. In the `new-solution` process `solution-brief` is the planning step: its `facts.areas` say
 which areas the brief needs (AI, data, software, cloud), and `process_check.py plan --record` drafts the specialist
 steps from them. The brief records each stated requirement with its source and names the selected areas and
 specialists in its verdict. Each hard constraint has a stable ID, its exact wording and source in `facts.requirements`,

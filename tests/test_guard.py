@@ -348,7 +348,7 @@ def test_output_is_cleaned_before_claude_sees_it(repo: Path) -> None:
     assert guard.post(later, SKILL) is None
 
 
-# ---------------------------------------------------------------------------- an executor (ADR 0013)
+# ---------------------------------------------------------------------------- an executor
 
 RUN_ID = "2026-11-30-1000-bugfix"
 
@@ -385,7 +385,10 @@ def test_an_executor_is_refused_outside_its_worktree(repo: Path, worktrees: Path
     result = ex(repo, "Write", worktrees, file_path=str(repo / "src" / "app.py"), content="x")
     assert kind(result) == "deny"
     reason = result["hookSpecificOutput"]["permissionDecisionReason"]
-    assert "only in the run's worktree, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/" in reason and "ADRs 0013" in reason
+    assert (
+        "only in the run's worktree, $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/" in reason
+        and "branch run/<run-id>" in reason
+    )
     assert kind(ex(repo, "Edit", worktrees, file_path="src/app.py", old_string="a", new_string="b")) == "deny"
     # The root itself and a folder that is no run's worktree are not a run's worktree.
     loose = worktrees / "acme" / "notes" / "x.md"
@@ -490,7 +493,7 @@ def test_an_executor_reads_freely_and_asks_before_going_online(worktrees: Path) 
     ],
 )
 def test_an_executor_never_touches_a_cloud_account_or_its_credentials(worktrees: Path, command: str) -> None:
-    """ADR 0013: an executor changes code on its branch; plan, apply and the account are the person's (iac-change)."""
+    """An executor changes code on its branch; plan, apply and the account are the person's (iac-change)."""
     result = ex(worktrees / "acme" / RUN_ID, "Bash", worktrees, command=command)
     assert kind(result) == "deny", command
     assert "never touches a cloud account" in result["hookSpecificOutput"]["permissionDecisionReason"]
@@ -543,7 +546,7 @@ def test_a_lock_tool_outside_the_worktree_is_refused_before_it_asks(repo: Path, 
 
 
 def test_the_executor_takes_the_worktree_root_from_worktree_py(repo: Path) -> None:
-    """Without CLAUDE_WORKTREES_DIR the root is worktree.py's default under HOME (ADR 0019)."""
+    """Without CLAUDE_WORKTREES_DIR the root is worktree.py's default under HOME."""
     home = Path.home() / ".cache" / "claude-role-skills-tests" / uuid.uuid4().hex
     try:
         tree = home / ".local" / "share" / "claude-worktrees" / "acme" / RUN_ID

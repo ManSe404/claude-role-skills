@@ -1,4 +1,4 @@
-"""The tracker writer: plan, apply and status against fake gh and az on PATH, with no network (ADRs 0021, 0025)."""
+"""The tracker writer: plan, apply and status against fake gh and az on PATH, with no network."""
 
 from __future__ import annotations
 
@@ -300,7 +300,7 @@ def test_the_ids_are_written_back_to_the_item_file(tmp_path: Path, fakes: Fakes,
 def test_links_later_writes_the_items_and_links_fills_the_file_on_the_run_branch(
     tmp_path: Path, fakes: Fakes, repo: Path
 ) -> None:
-    """ADR 0013: the item file reaches the repository through write-docs on the run's branch, after the level yes.
+    """The item file reaches the repository through write-docs on the run's branch, after the level yes.
     apply --links-later runs first, with no item file in --repo; links fills the file afterwards, calling nothing."""
     text = (repo / ITEM_FILE).read_text(encoding="utf-8")
     (repo / ITEM_FILE).unlink()

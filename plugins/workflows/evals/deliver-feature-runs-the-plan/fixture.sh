@@ -22,8 +22,8 @@ folder="$(python3 "$root/shared/run_folder.py" new acme-orders deliver-feature -
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["folder"])')"
 python3 "$root/shared/process_check.py" plan deliver-feature "$PWD/acme-orders" --run "$(basename "$folder")" \
   --ask "Build the task totals-route of the approved day-totals feature: its ticket is in the work-items.json of the run 2026-11-30-0930-ticket-split. The storage tests task is being written beside it, so the route goes first." \
-  --level-rule "One pull request in one deployable with no new contract (ADR 0020: task)." \
-  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes (ADR 0015)." \
+  --level-rule "One pull request in one deployable with no new contract (task)." \
+  --chosen-by name --why "Started by name while the catalogue holds fewer than three processes." \
   -o "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" add "$folder" "$folder/records/00-plan.json" > /dev/null
 python3 "$root/shared/run_folder.py" approve "$folder" --by person --note "Go ahead." > /dev/null

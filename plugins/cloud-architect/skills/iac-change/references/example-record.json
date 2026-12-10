@@ -3,7 +3,7 @@
   "run": "2026-11-30-1002-iac-change",
   "step": "01",
   "skill": "iac-change",
-  "version": "0.5.21",
+  "version": "0.5.22",
   "started": "2026-11-30T10:02:21+01:00",
   "ended": "2026-11-30T10:04:39+01:00",
   "input": {
@@ -79,7 +79,7 @@
     }
   ],
   "open": [
-    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "The push and the pull request wait for the person's merge approval: `work.publish` holds the commands; nothing is pushed.",
     "Applying is the person's, after the merge and outside a sale: read `terraform plan` first, which shows whether the plan changes in place or is replaced and that nothing else changes. Nothing was planned or applied here.",
     "No validator ran: terraform is not installed where this run ran, so `terraform fmt -check` and `terraform validate` have not checked the change; run both before the merge.",
     "F5's condition from the review: someone confirms the portal retries a dropped database connection before the apply.",

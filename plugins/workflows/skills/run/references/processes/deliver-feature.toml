@@ -1,32 +1,32 @@
 # Deliver a feature: build one task of an approved feature, from its ticket to a reviewed change on its own branch
-# (ADRs 0011, 0013, 0017, 0020, 0022).
+#.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy.
 #
 # Family: execution. One run per task: a template holds no loop over the tasks of a feature, code changes only at the
-# task level on a branch that ends in one pull request (ADR 0011), and a run ends in one report (ADR 0022). So the
+# task level on a branch that ends in one pull request, and a run ends in one report. So the
 # planner delivers an approved feature by starting one deliver-feature run for each task ticket of its plan (the
 # work-items.json of its plan-feature run, with ticket-split's order, or the feature's task items in the tracker), in
 # that order, the next once the task it builds on is merged.
-# Level: task, one pull request in one deployable with no new contract (ADR 0020): the ticket's own level, which
+# Level: task, one pull request in one deployable with no new contract: the ticket's own level, which
 # implement checks again, with the boundary, and refuses when it is not a task.
 # Input: a work item at the task level, a task ticket of an approved feature. A feature that is not planned yet is a
 # feature-level work item and starts plan-feature.
-# Approvals (ADR 0017): the plan, where the person confirms the ticket, its level and the repository; and the merge,
+# Approvals: the plan, where the person confirms the ticket, its level and the repository; and the merge,
 # after the review, when the runner pushes the branch and opens the pull request with the commands in implement's
 # record (work.publish). Merging the pull request stays the person's.
 # Gates: the repository's own checks after implement, through gates.py and the profile's commands, three failures in a
-# row at most (ADR 0017); then the verdict of change-review on the diff, where request changes goes back to the planner
+# row at most; then the verdict of change-review on the diff, where request changes goes back to the planner
 # before the merge approval.
 
 name = "deliver-feature"
 family = "execution"
 level = "task"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02
 summary = "Build one task of an approved feature: write the change its ticket asks for, with a test for each acceptance criterion, on the run's own branch until the repository's checks pass, review the diff, and after the person's merge approval push the branch and open the pull request. The planner starts one run per task ticket of the feature's plan, in its order. Ends in one report."
 inputs = ["work-item"]
 changes_code = true
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 15 }
 gates = [
   { name = "the repository's checks", after = "implement", check = "gates" },
@@ -37,10 +37,10 @@ gates = [
 none = "The feature's plan-feature run assessed it (impact, feature-spec, ticket-split), and the ticket the person approved there is the scope; implement checks the ticket's level and the boundary it crosses again before it changes anything."
 
 [phases.decide]
-none = "The decisions are the feature file's, taken when the feature was planned (ADR 0011): a ticket that needs a new decision or contract is a feature again, and implement refuses it."
+none = "The decisions are the feature file's, taken when the feature was planned: a ticket that needs a new decision or contract is a feature again, and implement refuses it."
 
 [phases.plan]
-none = "A task has no children (ADR 0011); the feature's other tasks are deliver-feature runs of their own, which the planner starts in the plan's order."
+none = "A task has no children; the feature's other tasks are deliver-feature runs of their own, which the planner starts in the plan's order."
 
 # The executor: the change the ticket asks for and a test for each acceptance criterion, committed on run/<run-id> in
 # the run's worktree; the pull request is written into its record, not opened.
@@ -55,7 +55,7 @@ steps = [
 ]
 
 [phases.report]
-none = "The runner renders the report from the records with report.py; implement's section is the pull request's description (ADR 0022)."
+none = "The runner renders the report from the records with report.py; implement's section is the pull request's description."
 
 [[approvals]]
 point = "plan"

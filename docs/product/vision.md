@@ -18,14 +18,12 @@ How we know, from the repository:
   page. The seven chains in `workflows` ran analyses in order and ended in a chain page, but none of them changed code,
   and none had a documented eval command ([guides/testing.md](../guides/testing.md#open)).
 - **The guard stops unattended work.** While a skill runs, its hook asks before every change to files, git or
-  packages; in a headless run (`claude -p`) nobody can answer, so "ask" means "no"
-  ([ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md)). A process that is meant to fix and test on
+  packages; in a headless run (`claude -p`) nobody can answer, so "ask" means "no". A process that is meant to fix and test on
   its own cannot use the skills for the change.
 - **Work happens at different heights.** A choice between platforms, a plan for an epic, the design of a feature
   and a one-line fix are different kinds of work. The skills do not say at which height they work, and nothing turns
   a decision at one height into the plans below it.
-- **Pages differ by skill.** The archetypes made pages of one kind look alike
-  ([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)), but a run of several skills still
+- **Pages differ by skill.** The archetypes made pages of one kind look alike, but a run of several skills still
   ends in several pages, and the report a person or a client reads is not one standard document.
 
 Open: the repository records no measurement of how often a piece of work runs differently from one time to the
@@ -38,7 +36,7 @@ A process system built on the role skills. The role packs stay; they become the 
 - **Two axes.** A *family* is a kind of activity: Assessment (research included), Decision and plan, Execution,
   Documentation. A *level* is a height of work: architecture, epic, feature, task, with research as a side track at
   any level. A *process* (a workflow) is one family at one level: an architecture assessment, an epic plan, a bug
-  fix. ([ADR 0011](../adr/0011-two-axes-family-and-level.md))
+  fix.
 - **One skeleton at every level:** assessment, decision, plan of the children, approval. A decision at one level
   produces the plans and documents of the level below. Code changes only at the task level, on a branch, and the work
   ends in a pull request.
@@ -46,35 +44,28 @@ A process system built on the role skills. The role packs stay; they become the 
   of input and the level, records every deviation with its reason, and proposes the plan for approval. For a draft
   template, the person's yes starts it by name. Something unplanned goes back to the planner, which drafts
   a new plan; inserting a step into a running plan is not built.
-  ([ADR 0015](../adr/0015-the-planner-starts-from-templates.md), [ADR 0020](../adr/0020-levels-by-boundary-and-the-planners-choice.md))
 - **Skills write records, processes write reports.** A step does its job and writes a *step record*: JSON against
   one schema, in a run folder outside the repository, with what it read, what it found, what it changed and what
   should come next. A process ends in one report that a script renders from the records, with a short summary by the
   model: Markdown at every level, with an HTML page on request. Every skill of the ten role packs writes a record,
   run in a process or alone. The fixed chains that ended in a page of their own are gone, replaced by their templates.
-  ([ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md),
-  [ADR 0012](../adr/0012-step-records-in-a-run-folder.md),
-  [ADR 0014](../adr/0014-reports-are-rendered-from-records.md))
 - **A standard report.** A base per family, sections per level, and situational sections that the script adds when
   the records show the event: changes, conflicts (between findings and in git), decisions and security, a problem or
   short postmortem. Every report opens with the problem and the approach.
 - **Executor steps work only on a branch.** Six executor skills (`fix`, `implement`, `write-tests`, `write-docs`,
   `upgrade-deps`, `iac-change`) write code, tests, documents, dependencies and infrastructure code without asking at
   every change, but only on the run's branch, in a worktree outside the person's projects; they never push. Analysis
-  skills keep the guard. ([ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md))
+  skills keep the guard.
 - **Gates and approvals.** The person approves the plan and the merge. Between them, gates decide: the repository's
   `make lint typecheck test` and the verdict of `change-review`. A failed gate sends the work back at most three
   times, then the process stops and asks. A process enters the catalogue only after its eval.
-  ([ADR 0017](../adr/0017-gates-approvals-and-evals.md))
 - **Work items in a tracker, their description in the repository.** Epics, features and tasks live in the tracker
   (GitHub issues, or Azure DevOps for work repositories, written only after approval). Their lasting description
   lives in the repository, one file per item from a template (`docs/product/features/<item>.md`) and one line per
   item in `docs/roadmap.md`, so several people can plan in one repository without editing the same file. A
   repository profile sets the git flow, the report language and the standards that apply.
-  ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md))
 
-What stays from the role packs: scripts count and Claude tags what it did not count
-([ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md)), shared files are copied into each skill, analysis
+What stays from the role packs: scripts count and Claude tags what it did not count, shared files are copied into each skill, analysis
 skills are read-only, and every part is tested on made-up projects with planted problems.
 
 What the person does differently: they state the task. The planner answers with a plan (the process, the level and
@@ -83,25 +74,24 @@ cannot pass, and ends in one report; at the task level it also ends in a pull re
 
 ## Why this way
 
-| Chosen | What lost, and why | Where it is recorded |
-|---|---|---|
-| Processes compose skills; skills write records, processes write reports | Each skill writing its own page: a run of several skills ends in several pages and no standard report | [ADR 0010](../adr/0010-processes-compose-skills-skills-write-records.md), [ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) |
-| Steps that count with scripts and hand over a record | Prose-only skills, such as a generic `engineering` plugin: each describes a procedure inside one file, with no hand-over and no rule for done, and leaves the facts to Claude's reading | [ADR 0001](../adr/0001-scripts-count-claude-reads-and-tags.md), [engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed) |
-| Two axes, family and level, with one skeleton | Four families by kind of work (analysis, development, architecture, documentation): architecture is a height of work, not a kind, and planning happens at every height | [ADR 0011](../adr/0011-two-axes-family-and-level.md) |
-| A planner that starts from templates and records deviations | Free orchestration, where the model composes any chain: every run differs and nothing can be measured. Fixed chains only, as `workflows` had before: too rigid for a task that does not fit, and they only analyse | [ADR 0015](../adr/0015-the-planner-starts-from-templates.md) |
-| Step records as JSON against one schema, in a run folder outside the repository | Markdown with front matter (hard to check), records in the run's branch, in the agent's memory or in a notes vault | [ADR 0012](../adr/0012-step-records-in-a-run-folder.md) |
-| New executor skills, without the guard, that change only the run's branch | A guard that knows the approved plan (one more complex hook), or a process that writes code itself (no standard in the work) | [ADR 0013](../adr/0013-executor-skills-change-code-only-on-a-run-branch.md), [ADR 0004](../adr/0004-a-guard-hook-enforces-the-never-rules.md) |
-| Reports rendered by a script from records, with a model summary | The model writing the whole report from a template: the shape and the numbers can drift | [ADR 0014](../adr/0014-reports-are-rendered-from-records.md) |
-| Processes run in Claude Code and Mission Control; items in a tracker, their description in the repository | A runner of our own (ruled out earlier: the hand-over already exists); plans only in the repository or only in the tracker | [ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md), [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them) |
-| Approval of the plan and the merge, gates in between, an eval before the catalogue | Approval after every step (the process waits on the person), or only at the merge (the person first sees a finished change) | [ADR 0017](../adr/0017-gates-approvals-and-evals.md) |
+| Chosen | What lost, and why |
+|---|---|
+| Processes compose skills; skills write records, processes write reports | Each skill writing its own page: a run of several skills ends in several pages and no standard report |
+| Steps that count with scripts and hand over a record | Prose-only skills, such as a generic `engineering` plugin: each describes a procedure inside one file, with no hand-over and no rule for done, and leaves the facts to Claude's reading ([engineering-pack-v2.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#what-the-comparison-showed)) |
+| Two axes, family and level, with one skeleton | Four families by kind of work (analysis, development, architecture, documentation): architecture is a height of work, not a kind, and planning happens at every height |
+| A planner that starts from templates and records deviations | Free orchestration, where the model composes any chain: every run differs and nothing can be measured. Fixed chains only, as `workflows` had before: too rigid for a task that does not fit, and they only analyse |
+| Step records as JSON against one schema, in a run folder outside the repository | Markdown with front matter (hard to check), records in the run's branch, in the agent's memory or in a notes vault |
+| New executor skills, without the guard, that change only the run's branch | A guard that knows the approved plan (one more complex hook), or a process that writes code itself (no standard in the work) |
+| Reports rendered by a script from records, with a model summary | The model writing the whole report from a template: the shape and the numbers can drift |
+| Processes run in Claude Code and Mission Control; items in a tracker, their description in the repository | A runner of our own (ruled out earlier: the hand-over already exists); plans only in the repository or only in the tracker ([workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#three-ways-to-run-them)) |
+| Approval of the plan and the merge, gates in between, an eval before the catalogue | Approval after every step (the process waits on the person), or only at the merge (the person first sees a finished change) |
 
-Kept from the role packs, each with its decision record: one cloud pack with a pair of files per provider
-([ADR 0006](../adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md)); deciding skills that rule options out
-and never choose ([ADR 0007](../adr/0007-deciding-skills-rule-options-out-and-never-choose.md)); a `facts` section
-that lets pages join ([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)), which grows into the step record;
-descriptions that name their subject ([ADR 0008](../adr/0008-descriptions-name-their-subject.md)); separate skills
-for code and design reviews ([ADR 0005](../adr/0005-code-audit-reviews-code-arch-review-reviews-designs.md)); shared
-files copied into each skill ([ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md)).
+Kept from the role packs: one cloud pack with a pair of files per provider; deciding skills that rule options out
+and never choose; a `facts` section
+that lets pages join, which grows into the step record;
+descriptions that name their subject; separate skills
+for code and design reviews; shared
+files copied into each skill.
 
 ## For whom
 
@@ -119,7 +109,7 @@ Who decides:
 
 - **In a run, the person who started it.** They approve the plan and the merge; the process stops and asks when a
   gate fails three times or when a change would widen the scope.
-- **About the project, the repository owner.** Decisions are in [adr/](../adr/); what comes next is in
+- **About the project, the repository owner.** The rules are in [CLAUDE.md](../../CLAUDE.md); what comes next is in
   [roadmap.md](../roadmap.md).
 
 Open: who in a team decides to adopt the processes, and on what evidence, is not written down.

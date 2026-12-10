@@ -1,5 +1,4 @@
-# Document a repository: its whole docs/ set, from the code to a reviewed pull request (ADRs 0011, 0013, 0015, 0017,
-# 0020, 0022, 0030).
+# Document a repository: its whole docs/ set, from the code to a reviewed pull request.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy.
 #
@@ -7,24 +6,24 @@
 # uses those records and existing documents to write the notebook sources in the profile's documentation language.
 # It checks the proposed docs set in scratch and records every existing Markdown file's fate and why.
 # Level: architecture. The docs set describes the whole system, its deployables and their boundaries, so the run reads
-# the whole system (ADR 0020). One document of one deployable (a README, a runbook) is a task: docs-draft alone, or a
+# the whole system. One document of one deployable (a README, a runbook) is a task: docs-draft alone, or a
 # docs-draft run that write-docs follows.
 # Input: docs-request, a request to document a repository as a whole or to bring its docs/ set back in line with the
 # code ("document this repository", "dokumentuj repo").
-# Approvals (ADR 0017): the plan; the scope after docs-draft, where the person reviews drafts, the Document fate
+# Approvals: the plan; the scope after docs-draft, where the person reviews drafts, the Document fate
 # table, generated outputs, warnings and drift; and the merge, after which the runner pushes the branch and opens the pull
 # request with the commands in write-docs' record. Merging the pull request stays the person's.
 # Gates: write-docs checks headings, builds the notebook and gates the commit on docs_page.py check and doc_links.py.
-# The repository's own checks run through gates.py, three failures in a row at most (ADR 0017).
+# The repository's own checks run through gates.py, three failures in a row at most.
 
 name = "document-repo"
 family = "documentation"
 level = "architecture"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02
 summary = "Document a repository as a project notebook. Map its code, draft its Markdown sources and account for every existing document. After scope approval, apply the accepted drafts and file actions on the run branch, generate the notebook and Mermaid, and check headers and links. After merge approval the runner pushes the branch and opens the pull request."
 inputs = ["docs-request"]
 changes_code = true
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 250000, money = 2.5, currency = "USD", minutes = 18 }
 gates = [
   { name = "the repository's checks", after = "write-docs", check = "gates" },
@@ -56,7 +55,7 @@ steps = [
 none = "write-docs checks templated drafts with doc_check.py, the assembled notebook with docs_page.py check and relative links with doc_links.py. Repository checks gate its branch before merge approval."
 
 [phases.report]
-none = "The runner renders the report from the records with report.py; write-docs' section is the pull request's description (ADR 0022)."
+none = "The runner renders the report from the records with report.py; write-docs' section is the pull request's description."
 
 [[approvals]]
 point = "plan"

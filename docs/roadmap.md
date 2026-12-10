@@ -1,35 +1,31 @@
 # Roadmap
 
-What is built, what is still open, and what only the owner can do. The decisions that shape the code are in
-[adr/](adr/), and the words used here (family, level, process, step, record, run, gate) are in the
+What is built, what is still open, and what only the owner can do. The rules of the process system are in
+[architecture/overview.md](architecture/overview.md#the-process-model), and the words used here (family, level, process, step, record, run, gate) are in the
 [glossary](product/glossary.md). The code, [reference/skills.md](reference/skills.md) and the
 [feature catalogue](product/features/README.md) are the current truth.
 
 Plans for the work ahead live in the repository, one file per epic or feature in `product/features/<item>.md`,
-written from the plan template ([ADR 0016](adr/0016-where-processes-run-and-where-work-items-live.md)). This page
+written from the plan template. This page
 holds one line per item and links to its file, so several people can plan at once without editing the same lines.
 Each pack also had a plan written before it was built. Those plans have left the repository and stay readable at
 commit `b1f3804`, linked below.
 
-- The [original Markdown-based generator](adr/0028-one-generated-overview-page-of-the-docs.md) is in the personal service template (ManSe404/fastapi, its ADR 0008): every Makefile fetches the generator at a pinned commit, CI runs `make docs-check`, and a service made from the template keeps the page. ExpertGroup repositories: open.
+- The [original Markdown-based generator](reference/notebook.md#the-generated-page) is in the personal service template (ManSe404/fastapi): every Makefile fetches the generator at a pinned commit, CI runs `make docs-check`, and a service made from the template keeps the page. ExpertGroup repositories: open.
 
 ## Goal
 
-A system of processes. A process (a workflow) is one family of work on one level
-([ADR 0011](adr/0011-two-axes-family-and-level.md)):
+A system of processes. A process (a workflow) is one family of work on one level:
 
 - the families are assessment (with research), decision and plan, execution, and documentation;
 - the levels are architecture, epic, feature and task, with research beside each of them.
 
 Every level runs the same skeleton: assess, decide, plan the children, and wait for the person's approval. Code
-changes only at the task level. A planner composes each run from the catalogue of process templates and skills
-([ADR 0015](adr/0015-the-planner-starts-from-templates.md)). The skills of the role packs are the steps: each writes
-one record in a fixed schema and no page ([ADR 0010](adr/0010-processes-compose-skills-skills-write-records.md),
-[ADR 0012](adr/0012-step-records-in-a-run-folder.md)). The process ends in one report rendered from the records by a
-template ([ADR 0014](adr/0014-reports-are-rendered-from-records.md)). Executor skills change code only on a run branch
-in a worktree ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)). Gates, the person's
-approvals and an eval decide when a process may enter the catalogue
-([ADR 0017](adr/0017-gates-approvals-and-evals.md)). The model is drawn in
+changes only at the task level. A planner composes each run from the catalogue of process templates and skills. The skills of the role packs are the steps: each writes
+one record in a fixed schema and no page. The process ends in one report rendered from the records by a
+template. Executor skills change code only on a run branch
+in a worktree. Gates, the person's
+approvals and an eval decide when a process may enter the catalogue. The model is drawn in
 [diagrams/flow-process-run.md](diagrams/flow-process-run.md).
 
 The goal is built: every phase below is done or partial, and what is partial waits on the owner's steps at the end of
@@ -52,8 +48,7 @@ this page or on the open lines named in its item.
 | [workflows](product/features/workflows.md) | built: the planner `plan`, the runner `run` and the workflow script `run-plan`, fourteen process templates (below), the prompt nudge, `take-over`, which starts the planner with `architecture-assessment`; the fixed chains are gone, the last two on 2026-12-04, each replaced by its template | [workflows.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md) |
 
 The order of the architect packs, and the decisions taken early because they are expensive to change later, are in
-[architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md) and
-in [adr/](adr/).
+[architect-packs.md](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/architect-packs.md).
 
 ## The process templates
 
@@ -66,8 +61,7 @@ safety, and cannot distinguish discovering a fault from copying it. The executor
 
 Every template is in `plugins/workflows/processes/` and passes `process_check.py check`. A template is a draft,
 started by name on the person's yes, until its eval passes three runs out of three; then it enters the catalogue,
-where the planner's rule may take it alone once three are there ([ADR 0015](adr/0015-the-planner-starts-from-templates.md),
-[ADR 0017](adr/0017-gates-approvals-and-evals.md)). All fourteen templates are in the catalogue. The table records when each
+where the planner's rule may take it alone once three are there. All fourteen templates are in the catalogue. The table records when each
 case passed. The qualifying runs spanned different commits. No executor step changed code in the eval sandbox.
 
 | Template | Family | Level | Input | Planned repository change | Eval case | Status |
@@ -95,7 +89,7 @@ are in no template yet.
 
 ### Phase 0: decisions and documents
 
-Done with the pull request that added ADRs 0010 to 0017: the vision, the glossary, those ADRs, the process model
+Done: the vision, the glossary, the process model
 diagram, this roadmap and the planned rows of the catalogue. The per-pack plans left `docs/roadmap/`.
 
 ### Phase 1: foundations
@@ -111,29 +105,25 @@ Done. Every item is built and tested offline.
    `run.json`, `shared/record_check.py` checks them and `shared/record-format.md` describes them; an example run folder
    is in `tests/data/runs/`. Every file names its schema version, `record/1`; a record's `work.rolled_back` says a
    change was taken back, `work.publish` holds the pull request an executor leaves for the runner and
-   `work.pull_request` its address once opened ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)). Every
-   skill of the ten role packs, the planner and the runner write records ([ADR 0012](adr/0012-step-records-in-a-run-folder.md)).
+   `work.pull_request` its address once opened. Every
+   skill of the ten role packs, the planner and the runner write records.
 2. **Run id and run folder.** Done: `shared/run_folder.py` makes a run folder (`new`, with the commit of `--git`),
    checks and adds each record (`add`), writes a step's measured cost (`cost`) and the address of the pull request the
    runner opened (`published`), records the person's yes at an approval point (`approve`), says where a run stands
-   (`status`), closes it (`close`) and lists a repository's runs (`list`)
-   ([ADR 0012](adr/0012-step-records-in-a-run-folder.md), [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
+   (`status`), closes it (`close`) and lists a repository's runs (`list`).
 3. **Report renderer.** Done: `shared/report.py` renders one report per run from its records, by the templates in
    `shared/report-templates.json` (a base per family, sections per level, each skill's section template, situational
    sections from what the records hold), as `report.md` and, only on request,
    `report.html` through `render_page.py`, in the profile's `language.reports` (English or Serbian); a change taken
    back opens the Problem section, and an executor's pull request shows its address, or its commands while it waits for
-   the merge approval. Open: the words inside a drawing stay English in `render_page.py`
-   ([ADR 0014](adr/0014-reports-are-rendered-from-records.md), [ADR 0022](adr/0022-one-runner-and-one-report-per-run.md)).
+   the merge approval. Open: the words inside a drawing stay English in `render_page.py`.
 4. **Gate script.** Done: `shared/gates.py` runs the profile's gate commands (by default `make lint`, `make typecheck`,
    `make test`) without a shell and with a timeout each, stops with exit 4 and what is missing when a target is absent
-   or runs nothing, and counts consecutive failures in the run folder's `gates.json` (three in a row: `blocked`)
-   ([ADR 0017](adr/0017-gates-approvals-and-evals.md)).
+   or runs nothing, and counts consecutive failures in the run folder's `gates.json` (three in a row: `blocked`).
 5. **Worktree helper.** Done: `shared/worktree.py` (`create`, `status`, `remove`, `list`) makes one git worktree per
    run, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, refuses a place inside a repository or
    beside it, and removes it when the run closes while the records stay; the runners make it before the first executor
-   step of a plan ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md),
-   [ADR 0019](adr/0019-run-folder-and-worktree-layout.md)).
+   step of a plan.
 6. **What the archetypes recommend.** Done in phase 2, item 1: the gaps `render_page.py --check` warned about are
    closed in the records (`open`, `decisions`, `facts`).
 7. **The guard asks before `gh`.** Done: every `gh` call asks in a skill's turn, except help, version and completion;
@@ -150,9 +140,8 @@ Done. Every item is built and tested offline.
 12. **Repository profile.** Done: `shared/profile.py` merges `shared/profile-default.toml`, the named profile in
     `$CLAUDE_PROCESS_DIR` that the git remote picks, and the repository's `.claude/process.toml`, checks the result
     against `shared/profile-schema.json` and prints it with the layer that set each field; `shared/profiles/example.toml`
-    is the example ([ADR 0018](adr/0018-the-repository-profile.md)). The run records it in `run.json`; `gates.py` takes
-    its gate commands, `report.py` its report language, `tracker.py` its `tracker.write` and item types
-    ([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)), `worktree.py` its target branch, and the executors its
+    is the example. The run records it in `run.json`; `gates.py` takes
+    its gate commands, `report.py` its report language, `tracker.py` its `tracker.write` and item types, `worktree.py` its target branch, and the executors its
     commit convention and work-item reference.
 
 ### Phase 2: pilot, architecture assessment
@@ -179,16 +168,13 @@ the skill's example, made from the same fixture ([guides/testing.md](guides/test
 authentication and message handlers set up through a library's own extension methods, outbound calls through typed
 clients, a test that names a file's methods but not its class, and the NuGet graph without `packages.lock.json`.
 
-0. **The runner and the first template.** Partial: `plan` (`/workflows:plan <task>`) sets the level by ADR 0020's
+0. **The runner and the first template.** Partial: `plan` (`/workflows:plan <task>`) sets the level by the
    boundary rules, picks a template by the kind of input and the level (two proposals when the rules do not decide),
    drafts and checks the plan with `shared/process_check.py` and waits for `run_folder.py approve`; `run` carries the
    approved plan out, each step in its own subagent, with gates, approvals, the run's worktree before an executor
    step, the push and the pull request after the merge approval, and the way back to the planner; `report.py` ends it.
    The `UserPromptSubmit` nudge is `plugins/workflows/hooks/`, and `tools/selection_cases.json` has 58 Serbian and
-   short cases. Missing: inserting a step into a running plan; a change of plan goes back to the planner
-   ([ADR 0022](adr/0022-one-runner-and-one-report-per-run.md),
-   [ADR 0023](adr/0023-each-step-runs-in-its-own-subagent.md),
-   [ADR 0024](adr/0024-how-work-enters-the-process-system.md)).
+   short cases. Missing: inserting a step into a running plan; a change of plan goes back to the planner.
 1. **The pilot's steps write records.** Done, and with them every skill of the ten role packs: each writes a step
    record by "Moving a skill to records" in `shared/record-format.md`, adds it to the runner's run folder or, run
    alone, closes its run with a saved summary and renders a report on request. `arch-c4` writes the context, container and flow diagrams in
@@ -229,22 +215,21 @@ template does not write) as a `docs-draft` run of its own; it writes no page or 
    [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#phase-2-engineering-lead-the-orchestrator).
 2. **The planner's rules.** Done: `process_check.py list --input KIND --level LEVEL` gives the template that answers
    the kind at the level and `choice`: `rule` takes a template in the catalogue once three are there, `name` proposes
-   a draft that the person's yes starts by name (ADR 0017), and `person` proposes two from `candidates` when no rule
+   a draft that the person's yes starts by name, and `person` proposes two from `candidates` when no rule
    or two rules match. The kinds are `repository`, `period`, `brief` and `docs-request` at architecture, `request`
    and `work-item` at epic and feature, `table` at feature, and `diff`, `stack-trace`, `alert`, `run-records`,
    `work-item`, `infra-findings` and `dependencies` at task. The rules are tested on English and Serbian examples in
-   `tests/test_process_check.py` ([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)).
+   `tests/test_process_check.py`.
 3. **The tracker writer.** Done: `shared/tracker.py` (`plan`, `apply`, `links`, `status`) writes an approved
    work-item plan through `gh api` or `az boards` only when the profile allows it, records each id so a rerun
    continues, and is tested with fake `gh` and `az`; the runners call it after the person's yes at the level point of
-   `plan-feature` and `plan-epic`, before `write-docs` writes the item file with the links on the run's branch
-   ([ADR 0021](adr/0021-the-tracker-writer.md), [ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)).
+   `plan-feature` and `plan-epic`, before `write-docs` writes the item file with the links on the run's branch.
 
 ### Phase 5: the rest of the catalogue
 
 1. **Assessment and planning skills.** Done: `security-audit` and `threat-model` (in `architecture-assessment` when
    the repository takes outside input, with `shared/entry_points.py`), and `feature-spec`, `ticket-split` (with an epic
-   mode that cuts an epic into features), `estimate` and `release`, with the boundary rule of ADR 0020 in
+   mode that cuts an epic into features), `estimate` and `release`, with the boundary rules in
    `shared/boundary.py`; all born on step records.
 2. **Executor skills.** Done: `fix`, `implement`, `write-tests`, `write-docs` and `upgrade-deps`
    (software-engineering) and `iac-change` (cloud-architect), each by "Writing an executor skill" in
@@ -253,9 +238,8 @@ template does not write) as a `docs-draft` run of its own; it writes no page or 
    executor mode (changes only in the worktree; a push, `gh`, leaving the branch, a cloud account and its credentials
    refused; a lock tool's network asked for). Each has an example record from a real run on a fixture, an eval case
    and selection cases. Open: the evals have not run; a profile field that lets `write-tests` mark a failing test
-   expected-to-fail needs an ADR, because ADR 0018 fixes the fields; terraform, bicep and cfn-lint have run only as
-   fakes in the tests; one run has changed a real repository, a `bugfix` run (below)
-   ([ADR 0013](adr/0013-executor-skills-change-code-only-on-a-run-branch.md)).
+   expected-to-fail needs the owner's decision, because `shared/profile-schema.json` fixes the fields; terraform, bicep and cfn-lint have run only as
+   fakes in the tests; one run has changed a real repository, a `bugfix` run (below).
 3. **ai-engineering.** Done: the pack `plugins/ai-engineering/` with `llm-eval`, `error-analysis`, `retrieval-tune`
    and `trace-review`, born on step records, reading eval files, outputs, retrieval logs and trace exports only, on
    the `acme-llm` fixture; no process template uses them yet.
@@ -267,7 +251,7 @@ template does not write) as a `docs-draft` run of its own; it writes no page or 
 Everything below needs a person, money, a machine or an account that no build step has. Each is a step the owner
 takes; none needs code first.
 
-1. **Run the evals of the templates, three of three each** ([ADR 0017](adr/0017-gates-approvals-and-evals.md)). Each
+1. **Run the evals of the templates, three of three each**. Each
    template has its case in `plugins/workflows/evals/` (the table above). All fourteen have qualified. The cases load other packs, so the tool is
    pointed at the repository root with the eval folder of `workflows`: pointed at `plugins/`, it takes
    `plugins/workflows/` for a plugin's `workflows/` component folder and refuses the eval folder. `--case <name>` runs
@@ -296,8 +280,8 @@ takes; none needs code first.
 3. **Way 3 on a run that changes code.** Done 2026-11-30: the mission of a `bugfix` run on a personal repository
    passed 10 of 10 on the run's commit, started when the run had ended, as
    [guides/running-a-process.md](guides/running-a-process.md#way-3-a-mission-control-mission) says.
-4. **Decide whether the profile may let `write-tests` mark a failing test expected-to-fail.** ADR 0018 fixes the
-   profile's fields, so the decision is a new ADR; until then a test that fails today stays failing and the step waits
+4. **Decide whether the profile may let `write-tests` mark a failing test expected-to-fail.** `shared/profile-schema.json`
+   fixes the profile's fields, so a new field needs the owner's decision; until then a test that fails today stays failing and the step waits
    for the person.
 5. **Run a template that changes a real repository for the first time.** Done: a `bugfix` run on a personal
    repository went from the plan through the run's branch, its gates and the merge approval to the push and an open
@@ -306,26 +290,23 @@ takes; none needs code first.
 
 ## Versions and release channels
 
-Every pack shares one version since 2026-12-01 ([ADR 0027](adr/0027-every-pack-shares-one-version.md)), moved by
+Every pack shares one version since 2026-12-01, moved by
 `tools/bump_version.py`. Versions people can pin, a stable channel and a regression gate are a proposal, not agreed and
 not built.
 
 ## Open decisions
 
-Settled by ADRs 0010 to 0021: where the workflow definitions live, who says "done" and whether a workflow may change
+Settled, and described in [architecture/](architecture/overview.md#the-process-model): where the workflow definitions live, who says "done" and whether a workflow may change
 code (the open questions of the
 [workflows plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/workflows.md#open-questions)),
 and whether the orchestrator is a separate pack (the
 [engineering plan](https://github.com/ManSe404/claude-role-skills/blob/b1f3804/docs/roadmap/engineering-pack-v2.md#open-decisions)).
 
-Also settled: the folder layout for runs and worktrees ([ADR 0019](adr/0019-run-folder-and-worktree-layout.md)), the
-rules the planner uses to set a level and choose a template
-([ADR 0020](adr/0020-levels-by-boundary-and-the-planners-choice.md)), how work items are written to a tracker
-([ADR 0021](adr/0021-the-tracker-writer.md)), where the tracker's names for the levels come from
-([ADR 0025](adr/0025-tracker-item-types-in-the-profile.md)), and how a record names its schema version and a change
-taken back ([ADR 0026](adr/0026-record-schema-version-and-rollback.md)).
+Also settled: the folder layout for runs and worktrees, the
+rules the planner uses to set a level and choose a template, how work items are written to a tracker, where the tracker's names for the levels come from, and how a record names its schema version and a change
+taken back.
 
 Still open:
 
-- whether the profile may allow an expected-to-fail test (`write-tests`), which needs an ADR (above);
+- whether the profile may allow an expected-to-fail test (`write-tests`), which needs the owner's decision (above);
 - the code skeletons for a data platform and for infrastructure as code.

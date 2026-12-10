@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code Stop hook. Check the last reply against the last run named in this session (ADR 0029)."""
+"""Claude Code Stop hook. Check the last reply against the last run named in this session."""
 
 from __future__ import annotations
 

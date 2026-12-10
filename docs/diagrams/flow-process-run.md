@@ -16,7 +16,7 @@ in the bug fix and the incident run, `implement` a task ticket in deliver a feat
 the dependency upgrade, `write-docs` the documents a step drafted in document a repository, plan a feature and plan an
 epic, `iac-change` infrastructure code in the cloud fix, and `write-tests` the first tests of a test-gap record, run
 alone). The words are defined in the
-[glossary](../product/glossary.md); the decisions are ADRs 0010 to 0026 in [adr/](../adr/).
+[glossary](../product/glossary.md); the rules are in [architecture/overview.md](../architecture/overview.md#the-process-model).
 
 ### Levels and families
 
@@ -108,7 +108,7 @@ sequenceDiagram
 
 ## Notes
 
-The steps of one run in words, with the ADR behind each, are in
+The steps of one run in words are in
 [architecture/runtime.md](../architecture/runtime.md#a-run-of-the-process-system).
 
 The Runner above is any of the three ways of carrying out the plan: the `run` skill in the session, the workflow

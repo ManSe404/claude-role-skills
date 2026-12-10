@@ -12,8 +12,7 @@ This is the first shared script that writes. It changes git state, but only the 
 worktree's branch: `create` adds the worktree and the branch run/<run-id> and records the base in the branch's
 config (branch.run/<run-id>.runBase, which git drops together with the branch); `remove` removes that worktree and,
 when it is merged or asked for, that branch. It never commits, pushes, fetches or prunes, never changes the person's
-working copy, and never touches the run folder ($CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/): the records stay
-(ADRs 0013, 0019, 0023).
+working copy, and never touches the run folder ($CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/): the records stay.
 
 The worktree is $CLAUDE_WORKTREES_DIR/<repo>/<run-id>/, where <repo> is the folder name of the repository's main
 working tree and the root defaults to ~/.local/share/claude-worktrees. A run id is <YYYY-MM-DD-HHMM>-<process>.

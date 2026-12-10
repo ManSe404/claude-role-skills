@@ -30,8 +30,8 @@ skills ends in several pages instead of one report ([vision.md](vision.md#the-pr
 
 | User | Problem | Where they go |
 |---|---|---|
-| Another Claude Code session, or Mission Control | continue a run someone else started, without its context | the run folder and its step records ([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md)) |
-| A step's subagent | do one step with a clean context and hand over a record, not prose | the record schema, `shared/record-schema.json` ([ADR 0023](../adr/0023-each-step-runs-in-its-own-subagent.md)) |
+| Another Claude Code session, or Mission Control | continue a run someone else started, without its context | the run folder and its step records |
+| A step's subagent | do one step with a clean context and hand over a record, not prose | the record schema, `shared/record-schema.json` |
 
 ## Maintainers
 

@@ -49,7 +49,7 @@ also gives a run folder, a step number and the records to read.
    try first, which transforms the shapes call for, which rows to drop before training, which split
    fits the data, and which columns must go through `ds-dataset` before anyone trusts them.
 6. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-   level of the decision this research feeds (ADR 0011), `feature` for a prediction one team acts on unless the
+   level of the decision this research feeds, `feature` for a prediction one team acts on unless the
    person names another: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> ds-explore --level feature
    --git REPO` prints the run id and the folder and records the commit REPO is at; the step is `01`. `<repo>`
    is the repository the data belongs to and `REPO` its folder; without one, leave `--git` out.
@@ -64,7 +64,7 @@ also gives a run folder, a step number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

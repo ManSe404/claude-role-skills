@@ -49,7 +49,7 @@ runner also gives a run folder, a step number and the records to read.
 6. Say what you could not check and why: a chart in a screenshot, a number with no query behind it,
    a filter on a table you have no sample of.
 7. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the task
-   level, because one report is checked before it goes out and no contract changes (ADR 0020), unless the person
+   level, because one report is checked before it goes out and no contract changes, unless the person
    names another: `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> report-review --level task --git
    REPO` prints the run id and the folder and records the commit REPO is at; the step is `01`. `<repo>` is the
    repository the report lives in and `REPO` its folder; for a report folder outside a repository, leave `--git` out.
@@ -64,7 +64,7 @@ runner also gives a run folder, a step number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

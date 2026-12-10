@@ -3,7 +3,7 @@
   "run": "2026-11-30-0900-data-product",
   "step": "01",
   "skill": "data-product",
-  "version": "0.5.21",
+  "version": "0.5.22",
   "started": "2026-11-30T09:00:00+01:00",
   "ended": "2026-11-30T09:41:00+01:00",
   "input": {

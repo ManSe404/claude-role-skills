@@ -30,7 +30,7 @@ Everything Claude reads goes into the model's context through the person's Claud
 | Page JSON, page HTML, Markdown note | `$CLAUDE_PAGES_DIR/<repo>/<skill>-<YYYY-MM-DD>.json`, `.html`, `.md` | Claude writes the JSON, `render_page.py` the rest | kept, so a later run can compare |
 | Folder index | `index.html` in the folder `--index` is given, the pages folder: its pages and its runs | `render_page.py --index` | rewritten on every run |
 | Script output | Claude's scratchpad | the skill's scripts | the session's |
-| Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, `summary.md`, `report.md` (a process report, or a requested standalone report), `report.html` only on request, and `mission.toml` when the run has a Mission Control mission | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`), the planner (`records/00-plan.json`, drafted by `process_check.py plan`), the standalone skill (Write saves `summary.md`), `shared/report.py` (the report and any summary supplied by the runner), `shared/mission_from_plan.py write` (`mission.toml`, never written over) | kept after the run ([ADR 0019](../adr/0019-run-folder-and-worktree-layout.md)) |
+| Run folder | `$CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/`: `run.json`, `records/NN-<skill>.json`, `gates.json`, `summary.md`, `report.md` (a process report, or a requested standalone report), `report.html` only on request, and `mission.toml` when the run has a Mission Control mission | `shared/run_folder.py` (`run.json`, the records), `shared/gates.py` (`gates.json`), the planner (`records/00-plan.json`, drafted by `process_check.py plan`), the standalone skill (Write saves `summary.md`), `shared/report.py` (the report and any summary supplied by the runner), `shared/mission_from_plan.py write` (`mission.toml`, never written over) | kept after the run |
 | Run worktree | `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/` on the branch `run/<run-id>`, its base in the branch's git config | `shared/worktree.py` | removed when the run closes; the branch until it is merged |
 | Repository profile | `$CLAUDE_PROCESS_DIR/profiles/`, `$CLAUDE_PROCESS_DIR/remotes.toml`, the repository's `.claude/process.toml` | the person | read by `shared/profile.py` |
 | Guard state | `claude-role-skills-guard/<session>.json` under the system temp folder: the prompt id of each skill's turn | `shared/guard.py` | dropped two days after its session was last touched |
@@ -51,16 +51,14 @@ block type and the rule that a page never holds a path from the machine that mad
 Each page declares its `archetype` (`decision`, `map`, `review`, `incident`, `chain` or `report`), and
 `render_page.py --check` holds it to `shared/page-schema.json` (a JSON Schema of every field, unknown fields refused)
 and to that archetype's rules in `shared/page-archetypes.json`. So pages of one kind have the same structure whoever
-wrote them; a page without an archetype is checked as before and only warned about
-([ADR 0009](../adr/0009-pages-declare-an-archetype-checked-against-a-schema.md)).
+wrote them; a page without an archetype is checked as before and only warned about.
 
 A page embeds its fonts and its script and fetches nothing, so it can be sent to anyone. The JSON is kept beside it so
 a later run can compare.
 
 `facts`, at the top level of the JSON, is not drawn. It holds what a page decided or found in one shape (scope,
 regions, data classes, components, dated costs, decisions, assumptions, open items), so a later skill can join pages:
-`solution-blueprint` reads the specialists' `facts`, and a workflow step reads the previous step's
-([ADR 0003](../adr/0003-a-facts-section-on-every-page.md)). `impact` and `bug-hunt` write no `facts` yet;
+`solution-blueprint` reads the specialists' `facts`, and a workflow step reads the previous step's. `impact` and `bug-hunt` write no `facts` yet;
 `codebase-map`, `code-audit`, `dependency-audit`, `test-gap` and `ai-review` write a step record, which has its own
 `facts` and `open`.
 
@@ -69,9 +67,9 @@ regions, data classes, components, dated costs, decisions, assumptions, open ite
 The step record grows from the page: a section's stats and blocks are the page's, by reference, and the record adds
 what the step read, its findings with their place and tag, its decisions, open items and verdict, the work it did on
 the run's branch (and whether that change was taken back), its status, the step it proposes next and its cost
-([ADR 0012](../adr/0012-step-records-in-a-run-folder.md), [shared/record-format.md](../../shared/record-format.md)).
+([shared/record-format.md](../../shared/record-format.md)).
 Every record, plan and `run.json` names the version of the schema it was written to, `record/1`, so a runner can tell
-which contract wrote a run folder ([ADR 0026](../adr/0026-record-schema-version-and-rollback.md)).
+which contract wrote a run folder.
 `shared/record_check.py` checks it, `shared/run_folder.py add` checks it again before it lands in a run folder, and an
 example run folder is in `tests/data/runs/`. The planner writes the plan record, and the ten steps of the
 architecture assessment (`codebase-map`, `arch-c4`, `code-audit`, `dependency-audit`, `test-gap`, `data-review`,

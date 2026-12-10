@@ -15,10 +15,10 @@ hooks:
 
 The job: turn the cloud-review findings the person accepted into the smallest change to the infrastructure code,
 committed on the run's branch with the checks passing, and show which findings it closed and which not. Its pull
-request description is in its step record; it never pushes, merges, plans or applies (ADRs 0013, 0017, 0022).
+request description is in its step record; it never pushes, merges, plans or applies.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change elsewhere, a push, `gh`, leaving the branch, the cloud
+`run/<run-id>`. Its guard refuses a change elsewhere, a push, `gh`, leaving the branch, the cloud
 command lines, `terraform plan` or `apply`, and reading state, variable files or credentials.
 
 Input: a `cloud-review` record (findings with place, fix and "safe when") or a `cloud-design` record (decisions), and
@@ -38,7 +38,7 @@ run folder, a step number, the records to read and the run's worktree; the scope
 4. The checks before the change, none counted. The repository's own: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py"
    run WORKTREE --profile-json RUN_FOLDER/run.json`; exit 3 or 4 (no usable check, as in a repository with no make
    targets) or a fail on the base is `blocked` with nothing changed, proposing the checks (`terraform fmt -check`,
-   `terraform validate`, `bicep build`, `cfn-lint`) as a separate pull request (ADR 0017). The offline validators:
+   `terraform validate`, `bicep build`, `cfn-lint`) as a separate pull request. The offline validators:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/iac_validate.py" run WORKTREE --files <the files the findings name>` runs
    only what this machine has offline; one missing or skipped is listed with its reason, never a pass, and one that
    fails on the base is a finding, not a gate. `--online` (init may fetch providers) only on the person's own opt-in.
@@ -52,7 +52,7 @@ run folder, a step number, the records to read and the run's worktree; the scope
 7. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`, `iac_validate.py
    run WORKTREE --files <changed files> --run RUN_FOLDER`, `cloud_inventory.py WORKTREE --checks` as `after.json` and
    `iac_validate.py closes before.json after.json`. A fail, a new hit or a file that no longer parses: fix it inside the
-   scope, commit, run again. `blocked` (three failures in a row, ADRs 0015, 0017) ends it: take the change back,
+   scope, commit, run again. `blocked` (three failures in a row) ends it: take the change back,
    `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit, `work.rolled_back` (`at`, `why`, that commit).
 8. What it closed: read each hit `closes` lists. A finding is closed when its hit is gone and the line reads as the
    fix said (or, when no check finds it, the code reads so); every other accepted finding is not, with the reason.
@@ -75,7 +75,7 @@ run folder, a step number, the records to read and the run's worktree; the scope
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description.
+One step record and no page of its own; its section is the pull request's description.
 Read "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

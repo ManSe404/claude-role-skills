@@ -1,8 +1,7 @@
 # claude-role-skills
 
 claude-role-skills is a process system built on Claude Code skills by role: a planner composes a process (one family
-at one level) from the skills, each skill writes a step record, and the process ends in one report (ADRs 0010 to
-0026).
+at one level) from the skills, each skill writes a step record, and the process ends in one report.
 
 Fifty-nine skills in ten role packs write records, including six executors. The planner, the runner, the run folder,
 the gates and the report renderer support all fourteen catalogue templates. A new template stays a draft until its
@@ -36,7 +35,7 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-30 |
 | 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the record, summary and optional report | current | 2026-12-01 |
 | 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the process system's blocks | current | 2026-11-30 |
-| 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, and a run of the process system from the plan to the report, with the ADRs | current | 2026-11-30 |
+| 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, and a run of the process system from the plan to the report | current | 2026-11-30 |
 | 19c | [architecture/data.md](architecture/data.md) | what the skills read, what they write and where it lives, the page JSON and the step record | current | 2026-11-30 |
 | 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-30 |
 | 20 | [architecture/crosscutting.md](architecture/crosscutting.md) | the guard and hand-back hooks, paths, errors, untrusted text | current | 2026-12-02 |
@@ -49,6 +48,7 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 | 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-30 |
 | 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-30 |
 | 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-30 |
+| 22g | [reference/notebook.md](reference/notebook.md) | the project notebook: the bilingual headers, ids, layout and checks | current | 2026-12-05 |
 | 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-30 |
 | 24a | [guides/release.md](guides/release.md) | how the shared version moves (`tools/bump_version.py`), the skills list, CI, and how people get it | current | 2026-12-01 |
@@ -63,51 +63,13 @@ The step record every skill writes, the plan, `run.json` and the report rendered
 
 ## Decisions
 
-One decision per record, in the Nygard form, written down from the plans that record their reasons. A record is not
-edited once accepted; a new one supersedes it.
-
-| # | Decision | Status | Last checked |
-|---|---|---|---|
-| 26 | [0001 Scripts count, Claude reads and tags](adr/0001-scripts-count-claude-reads-and-tags.md) | accepted | 2026-11-16 |
-| 27 | [0002 Shared files are copied into each skill](adr/0002-shared-files-are-copied-into-each-skill.md) | accepted | 2026-11-16 |
-| 28 | [0003 A `facts` section on every page](adr/0003-a-facts-section-on-every-page.md) | accepted | 2026-11-16 |
-| 29 | [0004 A guard hook enforces the Never rules](adr/0004-a-guard-hook-enforces-the-never-rules.md) | accepted | 2026-11-16 |
-| 30 | [0005 code-audit reviews code, arch-review reviews designs](adr/0005-code-audit-reviews-code-arch-review-reviews-designs.md) | accepted | 2026-11-16 |
-| 31 | [0006 One cloud pack, with a pair of files per provider](adr/0006-one-cloud-pack-with-a-pair-of-files-per-provider.md) | accepted | 2026-11-16 |
-| 32 | [0007 Deciding skills rule options out and never choose](adr/0007-deciding-skills-rule-options-out-and-never-choose.md) | accepted | 2026-11-16 |
-| 33 | [0008 Descriptions name their subject, checked with every pack loaded](adr/0008-descriptions-name-their-subject.md) | accepted | 2026-11-16 |
-| 34 | [0009 Pages declare an archetype, checked against a schema](adr/0009-pages-declare-an-archetype-checked-against-a-schema.md) | accepted; the page per skill is superseded by 0010 | 2026-11-29 |
-| 35 | [0010 Processes compose skills; skills write records, processes write reports](adr/0010-processes-compose-skills-skills-write-records.md) | accepted | 2026-11-29 |
-| 36 | [0011 Two axes: family and level, one skeleton per level](adr/0011-two-axes-family-and-level.md) | accepted | 2026-11-29 |
-| 37 | [0012 Step records in a run folder](adr/0012-step-records-in-a-run-folder.md) | accepted; `schema` and `work.rolled_back` added by 0026 | 2026-11-29 |
-| 38 | [0013 Executor skills change code only on a run branch](adr/0013-executor-skills-change-code-only-on-a-run-branch.md) | accepted | 2026-11-29 |
-| 39 | [0014 Reports are rendered from records](adr/0014-reports-are-rendered-from-records.md) | accepted | 2026-11-29 |
-| 40 | [0015 The planner starts from templates](adr/0015-the-planner-starts-from-templates.md) | accepted | 2026-11-29 |
-| 41 | [0016 Where processes run and where work items live](adr/0016-where-processes-run-and-where-work-items-live.md) | accepted | 2026-11-29 |
-| 42 | [0017 Gates, approvals and evals](adr/0017-gates-approvals-and-evals.md) | accepted | 2026-11-29 |
-| 43 | [0018 The repository profile](adr/0018-the-repository-profile.md) | accepted; `tracker.types` added by 0025 | 2026-11-29 |
-| 44 | [0019 The run folder and the worktree](adr/0019-run-folder-and-worktree-layout.md) | accepted | 2026-11-29 |
-| 45 | [0020 Levels by boundary and the planner's choice](adr/0020-levels-by-boundary-and-the-planners-choice.md) | accepted | 2026-11-29 |
-| 46 | [0021 The tracker writer](adr/0021-the-tracker-writer.md) | accepted | 2026-11-29 |
-| 47 | [0022 One runner and one report per run](adr/0022-one-runner-and-one-report-per-run.md) | partly replaced by 0031 (report formats) | 2026-12-05 |
-| 48 | [0023 Each step runs in its own subagent](adr/0023-each-step-runs-in-its-own-subagent.md) | accepted | 2026-11-29 |
-| 49 | [0024 How work enters the process system](adr/0024-how-work-enters-the-process-system.md) | accepted | 2026-11-29 |
-| 50 | [0025 The tracker's item types are mapped in the profile](adr/0025-tracker-item-types-in-the-profile.md) | accepted; amends the field list of 0018 | 2026-11-29 |
-| 51 | [0026 Records name their schema version, and a change taken back says so](adr/0026-record-schema-version-and-rollback.md) | accepted; amends the field list of 0012 | 2026-11-29 |
-| 52 | [0027 Every pack shares one version](adr/0027-every-pack-shares-one-version.md) | accepted | 2026-12-01 |
-| 53 | [0028 One generated overview page of the docs](adr/0028-one-generated-overview-page-of-the-docs.md) | accepted | 2026-12-01 |
-| 54 | [0029 The hand-back is checked at Stop](adr/0029-the-hand-back-is-checked-at-stop.md) | accepted | 2026-12-02 |
-| 55 | [0030 The project notebook](adr/0030-the-project-notebook.md) | accepted | 2026-12-05 |
-| 56 | [0031 Run reports are Markdown, HTML on request and PDF as an export](adr/0031-run-reports-are-markdown.md) | accepted | 2026-12-05 |
-| 57 | [reference/notebook.md](reference/notebook.md) | the bilingual headers, ids, layout and checks | current | 2026-12-05 |
-
-Links into the old plans in accepted records 0001 to 0008 were pointed at the permalinks below when the plans left the
-repository; nothing else in those records changed.
+This repository keeps no decision records of its own: [adr/README.md](adr/README.md) says where its rules and the
+facts about how it works are kept instead. The skills still write ADRs for the repositories they work on.
 
 ## Plans written before building
 
 The plan behind each pack was written before it was built and describes the state at that time. Those plans left the
-repository on 2026-11-29 (planned work now lives one file per item in `product/features/`, ADR 0016) and stay
+repository on 2026-11-29 (planned work now lives one file per item in `product/features/`) and stay
 readable at commit `b1f3804`: [docs/roadmap/ at b1f3804](https://github.com/ManSe404/claude-role-skills/tree/b1f3804/docs/roadmap).
 
 ## Open decisions
@@ -120,7 +82,8 @@ readable at commit `b1f3804`: [docs/roadmap/ at b1f3804](https://github.com/ManS
 
 Every folder and file of the repository standard's base set is here; one that does not apply holds one line saying so
 and why. `product/` holds why and what (`product/features/README.md` is the catalogue, one file per pack or planned
-item), `roadmap.md` what comes next, one line per item, `adr/` the decisions, `design/` the look of the pages,
+item), `roadmap.md` what comes next, one line per item, `adr/` one line saying there are no decision records of
+the repository's own, `design/` the look of the pages,
 `architecture/` how it is built, `diagrams/` the Mermaid drawings (`context.md`, `container.md`, `flow-<flow>.md`),
 `reference/` what exists, checkable against the code, `guides/` how to set up, develop, test and release, and
 `operations/` says why there is nothing to operate. Eval and selection-check results are not kept in the repository.

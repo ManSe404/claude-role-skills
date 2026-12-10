@@ -3,7 +3,7 @@
   "run": "2026-11-30-0954-implement",
   "step": "01",
   "skill": "implement",
-  "version": "0.5.21",
+  "version": "0.5.22",
   "started": "2026-11-30T09:54:00+01:00",
   "ended": "2026-11-30T10:20:00+01:00",
   "input": {
@@ -91,7 +91,7 @@
     }
   ],
   "open": [
-    "The push and the pull request wait for the person's merge approval (ADR 0017): `work.publish` holds the commands; nothing is pushed.",
+    "The push and the pull request wait for the person's merge approval: `work.publish` holds the commands; nothing is pushed.",
     "Who may call the API before the route ships: open in the feature file, and the route now answers any caller (src/acme_orders/server.py:55).",
     "The task storage-totals-tests is not merged; ticket-split put it first, and the order of the two pull requests is the person's.",
     "docs/finance-export.md still describes the nightly copy only: the task finance-doc comes after this one."

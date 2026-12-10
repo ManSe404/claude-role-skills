@@ -46,13 +46,13 @@ records to read; a triage's first error and what changed before it are the place
    the same missing check) across the repo, each place with file:line.
 9. Fix options: two, with their effort and risk, and the one you recommend.
 10. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-    level of the fix (ADR 0020), `task` unless it needs a new contract:
+    level of the fix, `task` unless it needs a new contract:
     `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> bug-hunt --level task --git REPO` prints the
     run id and the folder and records the commit REPO is at; the step is `01`.
 11. Write the record (Output) as `RUN_FOLDER/records/NN-bug-hunt.json`, with that run id and the records you read
     in `input.reads`, check it with `python3 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" RECORD.json`, fix every
     problem, and add it: `run_folder.py add RUN_FOLDER RECORD.json`.
-12. In a process, add to `open` that the regression test and the fix wait for the person's yes (ADR 0013), and
+12. In a process, add to `open` that the regression test and the fix wait for the person's yes, and
     answer with the record's path. Alone, use Write to save `RUN_FOLDER/summary.md` (the root cause and the fix you
     recommend, three to six sentences from the record). Close with `run_folder.py close RUN_FOLDER --status done`.
     In two to four sentences, give the verdict, what to do first, and the record and summary paths. Only if the
@@ -63,7 +63,7 @@ records to read; a triage's first error and what changed before it are the place
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 

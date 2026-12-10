@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check a split, of a feature into tasks or of an epic into features: the work-item plan tracker.py reads, held to the
-level rules of ADR 0020.
+level rules of boundary.py.
 
 Usage: python3 split_check.py PLAN.json --repo REPO [--item-draft FILE]
 
@@ -13,13 +13,13 @@ calls a tracker. The mode comes from the item the plan's item file describes (it
 - the task rule (boundary.py): every path a task's "What it touches" names lies in one deployable; a task names at
   least one path; the contract surfaces a task touches are listed as a warning, because a task adds no contract beyond
   the one its feature file defines;
-- the shape of the plan: parents come before their children, a task's parent is a feature, each level rule is the ADR
-  0020 rule of its level (a warning otherwise), two tasks that touch the same file (a warning: build them in order),
-  and a task that names more than ten paths (a warning: big for one pull request);
+- the shape of the plan: parents come before their children, a task's parent is a feature, each level rule is the
+  boundary.py rule of its level (a warning otherwise), two tasks that touch the same file (a warning: build them in
+  order), and a task that names more than ten paths (a warning: big for one pull request);
 - in the epic mode, the feature rule instead: the split names features and no tasks (each feature's tasks come from
-  its own plan once this one is approved, ADR 0011); a feature's parent is the epic; each feature's body has the
+  its own plan once this one is approved); a feature's parent is the epic; each feature's body has the
   sections of the task ticket with its title as the H1 and names its item file, docs/product/features/<feature>.md,
-  under "What it touches"; the other paths it names lie in one deployable (work across several is an epic, ADR 0020);
+  under "What it touches"; the other paths it names lie in one deployable (work across several is an epic);
   two features that touch the same file are a warning. A feature may add a contract, so its surfaces are listed, not
   warned about.
 
@@ -121,7 +121,7 @@ def touches(facts: dict[str, Any]) -> list[dict[str, Any]]:
 def epic_items(
     boundary: ModuleType, repo: Path, plan: Any, owners: dict[str, list[str]]
 ) -> tuple[list[str], list[Any]]:
-    """The problems of an epic's split and the description of each feature (the feature rule of ADR 0020)."""
+    """The problems of an epic's split and the description of each feature (the feature rule)."""
     problems: list[str] = []
     features: list[dict[str, Any]] = []
     epic = next((i for i in plan.items if i.key == plan.item_key), None) if plan.item_key else None
@@ -130,7 +130,7 @@ def epic_items(
         if item.level == "task":
             problems.append(
                 f"{item.key}: an epic's split names its features, not tasks; each feature's tasks come from its own "
-                "plan (plan-feature) once this one is approved (ADR 0011)"
+                "plan (plan-feature) once this one is approved"
             )
             continue
         if item.level != "feature":
@@ -150,7 +150,7 @@ def epic_items(
         if len(reached) > 1:
             problems.append(
                 f"{item.key}: it reaches {len(reached)} deployables ({', '.join(reached)}); work across several "
-                "deployables is an epic (ADR 0020): make a feature per deployable"
+                "deployables is an epic: make a feature per deployable"
             )
         for path in paths:
             owners.setdefault(path, []).append(item.key)
@@ -200,7 +200,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
     for item in plan.items:
         if squash(rules[item.level]) not in squash(item.level_rule):
             warnings.append(
-                f'{item.key}: the level rule is not the ADR 0020 rule of a {item.level}: "{rules[item.level]}"'
+                f'{item.key}: the level rule is not the boundary.py rule of a {item.level}: "{rules[item.level]}"'
             )
     if mode == "epic":
         problems += feature_body_problems(tracker, plan)
@@ -220,7 +220,7 @@ def check(plan_path: Path, repo: Path, draft: Path | None) -> dict[str, Any]:
         if len(reached) > 1:
             problems.append(
                 f"{item.key}: it reaches {len(reached)} deployables ({', '.join(reached)}); a task is one pull request "
-                "in one deployable (ADR 0020): split it, or the work is a feature or an epic"
+                "in one deployable: split it, or the work is a feature or an epic"
             )
         surfaces = [
             f"{p['path']}:{c['line']}" if c["line"] else p["path"] for p in facts["paths"] for c in p["contracts"]

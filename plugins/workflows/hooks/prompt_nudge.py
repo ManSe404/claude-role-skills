@@ -7,7 +7,7 @@ In a git repository, a request that reads as work for a process (a bug or a stac
 change, a monthly review of a platform, documentation, a failed data load, an incident or an alert, exploratory data
 analysis, a request for a model or a prediction, a brief, a feature or an epic to plan, a dependency upgrade, an
 assessment of a system) gets one line of additional
-context telling Claude to propose the planner with its command (ADR 0024). The word lists are English and Serbian;
+context telling Claude to propose the planner with its command. The word lists are English and Serbian;
 Serbian is matched in Latin and Cyrillic script, with or without diacritics. A small edit (a typo, one line, a
 rename, a comma) gets nothing, and so does a slash command, a request outside a git repository and anything this
 script cannot read.

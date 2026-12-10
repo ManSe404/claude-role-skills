@@ -1,4 +1,4 @@
-"""The worktree helper: one git worktree per run, on run/<run-id>, outside the repositories (ADRs 0013, 0019)."""
+"""The worktree helper: one git worktree per run, on run/<run-id>, outside the repositories."""
 
 from __future__ import annotations
 

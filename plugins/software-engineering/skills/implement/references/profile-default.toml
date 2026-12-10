@@ -1,4 +1,4 @@
-# The built-in default repository profile: the GitHub flow (ADR 0018).
+# The built-in default repository profile: the GitHub flow.
 #
 # Single source: shared/profile-default.toml; never edit a copy under a skill (tools/sync_shared.py).
 #
@@ -37,7 +37,7 @@ project = ""
 write = "locked"
 
 [tracker.types]
-# The tracker's name for each level that has a work item (ADR 0025): on GitHub the label that marks the level, in
+# The tracker's name for each level that has a work item: on GitHub the label that marks the level, in
 # Azure DevOps the work item type of the project's process, such as User Story (Agile) or Product Backlog Item (Scrum).
 # The table merges key by key: a layer that sets only task keeps epic and feature.
 epic = "epic"
@@ -45,5 +45,5 @@ feature = "feature"
 task = "task"
 
 [gates]
-# The commands a gate runs, in order; each must exit 0 (ADR 0017). At least one.
+# The commands a gate runs, in order; each must exit 0. At least one.
 commands = ["make lint", "make typecheck", "make test"]

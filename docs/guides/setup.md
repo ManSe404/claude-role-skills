@@ -77,8 +77,7 @@ the code that reads it: [reference/configuration.md](../reference/configuration.
 ## The repository profile
 
 The process system reads one profile per repository: its git flow, the language of its documents and reports, the
-coding standard, the work tracker and whether a process may write to it, and the gate commands
-([ADR 0018](../adr/0018-the-repository-profile.md)). The run records it in `run.json`; the gate script
+coding standard, the work tracker and whether a process may write to it, and the gate commands. The run records it in `run.json`; the gate script
 (`shared/gates.py`) takes `gates.commands` from it, the tracker writer (`shared/tracker.py`) `tracker`, the report
 renderer `language.reports`, the worktree helper `git.target`, and the executor skills the commit convention and the
 work-item reference. `shared/profile.py` builds it from three layers, each overriding the one before field by field (a
@@ -127,7 +126,7 @@ is one for a team on Azure DevOps. Every file and the merged result are checked 
 | `tracker.kind` | `github`, `azure-devops` or `none` | `github` |
 | `tracker.project` | the project in the tracker; empty on GitHub | empty |
 | `tracker.write` | `locked`: nothing is written to the tracker; `approved`: the tracker writer may write a plan the person approved | `locked` |
-| `tracker.types.epic`, `.feature`, `.task` | the tracker's name for each level ([ADR 0025](../adr/0025-tracker-item-types-in-the-profile.md)): on GitHub the label that marks it, in Azure DevOps the work item type of the project's process, such as `User Story` (Agile) or `Product Backlog Item` (Scrum); a layer that sets one keeps the others | `epic`, `feature`, `task` (the GitHub labels) |
+| `tracker.types.epic`, `.feature`, `.task` | the tracker's name for each level: on GitHub the label that marks it, in Azure DevOps the work item type of the project's process, such as `User Story` (Agile) or `Product Backlog Item` (Scrum); a layer that sets one keeps the others | `epic`, `feature`, `task` (the GitHub labels) |
 | `gates.commands` | the commands a gate runs, in order; at least one | `make lint`, `make typecheck`, `make test` |
 
 What differs per machine never goes into a profile: the pages folder, the notes folder, the worktree root and tokens

@@ -65,7 +65,7 @@ number and the records to read.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws the clickable model from it. Read
+One step record and no page of its own: the report draws the clickable model from it. Read
 [references/record-format.md](references/record-format.md) for the fields,
 [references/page-format.md](references/page-format.md) for the blocks, the `model` one included, and
 [references/example-record.json](references/example-record.json) for a filled record before you write.

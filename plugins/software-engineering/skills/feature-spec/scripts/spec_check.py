@@ -4,10 +4,10 @@
 Usage: python3 spec_check.py FILE [--where docs/product/features/<item>.md] [--repo REPO] [--lang en|sr]
 
 FILE is the draft (in the scratch folder until the person's yes). The check runs doc_check.py --template item from
-beside this script, then what the template cannot say (ADRs 0016, 0020):
+beside this script, then what the template cannot say:
 - the `Level:` line above the first section names `epic` or `feature` and quotes its rule, `by the rule "..."`; the
   architecture level has no item file (its decision is an ADR) and a task lives only in the tracker, so both are
-  problems; a rule that is not the ADR 0020 rule of its level (boundary.py beside this script) is a warning;
+  problems; a rule that is not the rule of its level (boundary.py beside this script) is a warning;
 - the line carries `Tracker:`, where tracker.py writes the item's own link later;
 - every acceptance criterion is `criterion: the test that proves it`, with a test named;
 - the Plan table is there with its four columns and no rows: ticket-split fills it;
@@ -140,17 +140,17 @@ def check(path: Path, where: str | None, repo: Path | None, lang: str | None) ->
         if level == "architecture":
             problems.append(
                 "the architecture level has no item file: its decision is an ADR, and the epics it creates carry the "
-                "label arhitektura and link it (ADR 0016)"
+                "label arhitektura and link it"
             )
         elif level == "task":
-            problems.append("a task lives only in the tracker and its pull request, never as a file (ADR 0016)")
+            problems.append("a task lives only in the tracker and its pull request, never as a file")
         elif level not in ITEM_LEVELS:
             problems.append(f"level {level!r}: an item file is an epic or a feature")
         boundary = sibling("boundary")
         if boundary is not None and level in ITEM_LEVELS:
             wanted = next(r["rule"] for r in boundary.rules() if r["level"] == level)
             if squash(rule) != squash(wanted):
-                warnings.append(f'the rule quoted is not the ADR 0020 rule of the {level} level: "{wanted}"')
+                warnings.append(f'the rule quoted is not the boundary.py rule of the {level} level: "{wanted}"')
     if not any("Tracker:" in line for line in head):
         problems.append("no `Tracker:` above the first section: tracker.py writes the item's own link there")
     found = sections(lines)

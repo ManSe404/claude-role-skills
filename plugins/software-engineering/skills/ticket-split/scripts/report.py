@@ -4,17 +4,17 @@
 Usage:
     python3 report.py RUN_FOLDER [--html auto|yes|no] [--summary FILE|-] [--lang en|sr]
 
-RUN_FOLDER is a run folder (ADR 0019): run.json, records/00-plan.json and records/NN-<skill>.json, and gates.json when
+RUN_FOLDER is a run folder: run.json, records/00-plan.json and records/NN-<skill>.json, and gates.json when
 the gates ran. Every file is checked with record_check.py beside this script, with render_page.py beside it too, so
 the blocks of every record's section have their cross-references checked here, at report time. Then one report model
 is built and drawn by render_page.py as report.md and, only with --html yes, as a self-contained report.html.
-Both --html auto (the default) and --html no write Markdown alone at every level (ADR 0031).
+Both --html auto (the default) and --html no write Markdown alone at every level.
 
 The sections come from report-templates.json beside this script: the base of the plan's family (assessment, decision
 and plan, execution, documentation), the sections of the run's level that fit the family, each naming the record
 fields it reads, and the section template of each step's skill. Problem and approach is always first and the records
 always last; Changes, Conflicts, Decisions and security and Problem appear only when the records hold data for them
-(Problem: a step blocked, a gate at its limit, or a change taken back, work.rolled_back, ADR 0026). A run without a
+(Problem: a step blocked, a gate at its limit, or a change taken back, work.rolled_back). A run without a
 plan is a run of one skill: the header, the problem and approach, its section and the records.
 
 The language is the profile's language.reports in run.json (docs follows language.docs), or --lang; English when
@@ -242,7 +242,7 @@ class Run:
         return limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else FAILURE_LIMIT
 
     def rolled_back(self) -> list[tuple[str, Json]]:
-        """The records whose change was taken back (work.rolled_back, ADR 0026)."""
+        """The records whose change was taken back (work.rolled_back)."""
         return [(n, r) for n, r in self.records if "rolled_back" in r.get("work", {})]
 
     def test_results(self) -> dict[str, str]:
@@ -940,7 +940,7 @@ class Report:
         return ""
 
     def fact_table(self, field: str, found: list[tuple[str, Json]]) -> list[Json]:
-        """A table of one fact (a joining fact of ADR 0003, or a key a level area reads), each row with its step."""
+        """A table of one fact (a fact joining several steps, or a key a level area reads), each row with its step."""
         spec = self.tpl["reads"][field]
         key = field.split(".", 1)[1]
         columns = [self.w.text(c["title"]) for c in spec["columns"]] + self.col("step")

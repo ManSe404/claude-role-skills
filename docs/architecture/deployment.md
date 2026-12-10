@@ -12,8 +12,7 @@ machine of the person who installed it, inside their Claude Code session.
 
 The steps are in [guides/setup.md](../guides/setup.md). Because an installed pack is only its own folder, every file a
 skill needs is inside it, and the shared files are copied in and committed
-([ADR 0002](../adr/0002-shared-files-are-copied-into-each-skill.md),
-[building-blocks.md](building-blocks.md#how-a-shared-file-reaches-a-skill)).
+([building-blocks.md](building-blocks.md#how-a-shared-file-reaches-a-skill)).
 
 ## Where it runs
 
@@ -22,8 +21,7 @@ skill needs is inside it, and the shared files are copied in and committed
   `git` is needed by the scripts that read history and by `worktree.py`.
 - **Mission Control**, which reads the same installed plugins, for long and unattended runs: a run's approved plan
   becomes a mission (`mission_from_plan.py write`) whose checks Mission Control runs once the run has ended, on the
-  newest commit of the run's branch, in its own export of that commit, with the `python3` on its PATH ([ADR 0016](../adr/0016-where-processes-run-and-where-work-items-live.md),
-  phase 3 of the [roadmap](../roadmap.md), [guides/running-a-process.md](../guides/running-a-process.md)). Mission
+  newest commit of the run's branch, in its own export of that commit, with the `python3` on its PATH (phase 3 of the [roadmap](../roadmap.md), [guides/running-a-process.md](../guides/running-a-process.md)). Mission
   Control runs on the person's machine; nothing in this repository starts it.
 - **Claude Code's workflow runtime** runs `plugins/workflows/workflows/run-plan.js` as `/workflows:run-plan`, in the
   background of a session; the plugin ships the script in its `workflows/` folder, where Claude Code finds a plugin's

@@ -1,28 +1,28 @@
-# The model build: a request for a prediction, from framing to the experiment's call (ADRs 0011, 0022).
+# The model build: a request for a prediction, from framing to the experiment's call.
 # One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the plan
 # and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the model-build workflow skill,
-# which stays until this template's eval passes (ADR 0022).
+# which stays until this template's eval passes.
 #
-# Family: assessment. Research (exploratory data analysis, a spike) is assessment work (ADR 0011): it brings the facts
+# Family: assessment. Research (exploratory data analysis, a spike) is assessment work: it brings the facts
 # a decision lacks and feeds the decision of the level that asked. Every step here measures (the frame, the table, the
 # split, the models, the experiment) and none plans children, drafts an ADR or changes anything; the rung, the model
 # and the call it ends in are recommendations for the person, so the assessment base fits (findings worst first, each
 # step's chapter) and the decision-and-plan base, which expects decisions and the plan of the children, does not
-# (ADR 0014).
-# Level: feature. Research rides beside the level whose decision it feeds (ADR 0011); a prediction one team acts on is
-# one capability, the feature level of ADR 0020. A model that would be a new deployable or outside system is
-# architecture work: then no template matches and the planner proposes two (ADR 0020).
+#.
+# Level: feature. Research rides beside the level whose decision it feeds; a prediction one team acts on is
+# one capability, the feature level. A model that would be a new deployable or outside system is
+# architecture work: then no template matches and the planner proposes two.
 
 name = "model-build"
 family = "assessment"
 level = "feature"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-03 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-03
 summary = "Take a request for a prediction on a table to a call: frame it and name the baseline, explore the table, audit the split for leakage, compare the models against the baseline and size or read the experiment, each step on the records before it. Read-only; ends in one report."
 inputs = ["table"]
 changes_code = false
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
-# Read-only, so no gate (ADR 0017: gates guard code changes). A model that never beats the baseline is said in
+# Read-only, so no gate (gates guard code changes). A model that never beats the baseline is said in
 # ds-evaluate's record, and ds-experiment then sizes nothing and says so; the runner never skips a step on a verdict.
 gates = []
 
@@ -56,7 +56,7 @@ steps = [
 ]
 
 [phases.decide]
-none = "Research decides nothing itself (ADR 0011): the rung, the model and the call feed the decision of the level that asked, which the person takes on the report."
+none = "Research decides nothing itself: the rung, the model and the call feed the decision of the level that asked, which the person takes on the report."
 
 [phases.plan]
 none = "The report's Next list names the follow-up (retrain without a leaked column, size or re-run the test); the planner turns it into a plan when the person asks."

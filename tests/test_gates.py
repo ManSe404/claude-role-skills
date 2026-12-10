@@ -1,4 +1,4 @@
-"""The gate script: the repository's own check commands, what is missing, timeouts and the failure count (ADR 0017)."""
+"""The gate script: the repository's own check commands, what is missing, timeouts and the failure count."""
 
 from __future__ import annotations
 

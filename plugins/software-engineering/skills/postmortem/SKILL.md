@@ -63,7 +63,7 @@ also gives a run folder, a step number and the records to read: the triage's, th
    what was searched. Then the records: every record, log and commit the document used.
 10. Check: `python3 "${CLAUDE_SKILL_DIR}/scripts/doc_check.py" FILE --template postmortem`; fix every problem.
 11. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-    level of the fix (ADR 0020), `task` for one pull request in one service:
+    level of the fix, `task` for one pull request in one service:
     `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> postmortem --level task --git REPO` prints the
     run id and the folder and records the commit REPO is at; the step is `01`.
 12. Write the record (Output) as `RUN_FOLDER/records/NN-postmortem.json`, with that run id and the records you read
@@ -78,7 +78,7 @@ also gives a run folder, a step number and the records to read: the triage's, th
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022). The record holds the document and its report section.
+One step record and no page of its own. The record holds the document and its report section.
 Read [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json), a filled record, before you write.
 

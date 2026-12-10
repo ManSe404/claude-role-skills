@@ -1,4 +1,4 @@
-"""The repository profile: three layers, the remote that picks a named profile, and the schema (ADR 0018)."""
+"""The repository profile: three layers, the remote that picks a named profile, and the schema."""
 
 from __future__ import annotations
 

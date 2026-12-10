@@ -1,6 +1,6 @@
 {
  "version": 2,
- "description": "The report templates of report.py (ADRs 0014, 0022): which sections a report has, in which order, and what each step's chapter shows. A base per family, the sections each level adds (each naming the record fields it reads), the tables of those fields, and the section template of every skill. Every word the report writes itself is an en/sr pair, as the headings of shared/templates/ are: titles and intros here, `labels` (the sentences and column names of report.py), `nouns` (counted words: two forms in English, three in Serbian) and `renderer` (the words render_page.py writes around a page). report.py fills each section from the run's records in the language of the profile's language.reports, or of --lang; content from the records stays as written. The prose is record-format.md and docs/design/page-design.md.",
+ "description": "The report templates of report.py: which sections a report has, in which order, and what each step's chapter shows. A base per family, the sections each level adds (each naming the record fields it reads), the tables of those fields, and the section template of every skill. Every word the report writes itself is an en/sr pair, as the headings of shared/templates/ are: titles and intros here, `labels` (the sentences and column names of report.py), `nouns` (counted words: two forms in English, three in Serbian) and `renderer` (the words render_page.py writes around a page). report.py fills each section from the run's records in the language of the profile's language.reports, or of --lang; content from the records stays as written. The prose is record-format.md and docs/design/page-design.md.",
  "languages": [
   "en",
   "sr"
@@ -52,7 +52,7 @@
     "en": "Problem",
     "sr": "Problem"
    },
-   "what": "A short postmortem when a step was blocked, a gate failed three times in a row (gates.json) or a record's work.rolled_back says a change was taken back (ADR 0026): what happened, the timeline from the records, the cause as the records state it, and what now."
+   "what": "A short postmortem when a step was blocked, a gate failed three times in a row (gates.json) or a record's work.rolled_back says a change was taken back: what happened, the timeline from the records, the cause as the records state it, and what now."
   },
   "records": {
    "title": {
@@ -64,7 +64,7 @@
  },
  "bases": {
   "assessment": {
-   "summary": "What exists and what is wrong with it, worst first, research included (ADR 0011).",
+   "summary": "What exists and what is wrong with it, worst first, research included.",
    "from": {
     "review": "findings worst first, each with a fix: the Findings counts, and the findings in each chapter",
     "map": "what exists and how it connects: the Services section of the architecture level, with the components the maps share",
@@ -110,7 +110,7 @@
    ]
   },
   "decision-and-plan": {
-   "summary": "What was chosen, what it rests on, and the plan of the children (ADR 0011).",
+   "summary": "What was chosen, what it rests on, and the plan of the children.",
    "from": {
     "decision": "options ruled out and the choice with what it rests on: Decisions and security, present even when no decision was recorded"
    },
@@ -154,7 +154,7 @@
    ]
   },
   "execution": {
-   "summary": "What was changed on the run's branch, how it was checked, and whether it is done (ADRs 0011, 0013).",
+   "summary": "What was changed on the run's branch, how it was checked, and whether it is done.",
    "from": {
     "chain": "each step, its verdict and whether the run is done: the steps of Problem and approach, and Changes, present even when nothing changed",
     "incident": "a timeline, the cause and what to do now: the Problem section when a step was blocked or a gate failed three times"
@@ -199,10 +199,10 @@
    ]
   },
   "documentation": {
-   "summary": "Which documents were written or brought back in line, where they are, and what is left (ADRs 0011, 0022).",
+   "summary": "Which documents were written or brought back in line, where they are, and what is left.",
    "from": {
     "report": "a result in text and tables: Documents, the files the steps wrote, present even when none",
-    "incident": "the postmortem of a real incident is a document of this family (ADR 0014)"
+    "incident": "the postmortem of a real incident is a document of this family"
    },
    "sections": [
     {
@@ -253,7 +253,7 @@
   }
  },
  "single": {
-  "summary": "A run of one skill on its own, without a plan (ADR 0022): the header, the problem and approach, the skill's section and the records.",
+  "summary": "A run of one skill on its own, without a plan: the header, the problem and approach, the skill's section and the records.",
   "sections": [
    {
     "part": "problem",
@@ -511,8 +511,8 @@
     ],
     "not_covered": [
      {
-      "en": "Each feature's file, tasks and ranges: `ticket-split` in its epic mode names the features, and each is planned in a `plan-feature` run of its own once the epic's plan is approved (ADR 0011).",
-      "sr": "Datoteka, zadaci i rasponi svake funkcionalnosti: `ticket-split` u režimu epika imenuje funkcionalnosti, a svaka se planira u svom pokretanju `plan-feature` kada plan epika bude odobren (ADR 0011)."
+      "en": "Each feature's file, tasks and ranges: `ticket-split` in its epic mode names the features, and each is planned in a `plan-feature` run of its own once the epic's plan is approved.",
+      "sr": "Datoteka, zadaci i rasponi svake funkcionalnosti: `ticket-split` u režimu epika imenuje funkcionalnosti, a svaka se planira u svom pokretanju `plan-feature` kada plan epika bude odobren."
      }
     ]
    },
@@ -1361,8 +1361,8 @@
    "sr": "Pokretanje"
   },
   "kv.run_alone": {
-   "en": "on its own, without a plan (ADR 0022)",
-   "sr": "samostalno, bez plana (ADR 0022)"
+   "en": "on its own, without a plan",
+   "sr": "samostalno, bez plana"
   },
   "kv.process": {
    "en": "Process",
@@ -1581,8 +1581,8 @@
    "sr": "provera `{command}`"
   },
   "pm.intro": {
-   "en": "A short postmortem of what stopped the run or took a change back, from its records (ADR 0014).",
-   "sr": "Kratak postmortem onoga što je zaustavilo pokretanje ili povuklo izmenu, iz njegovih zapisa (ADR 0014)."
+   "en": "A short postmortem of what stopped the run or took a change back, from its records.",
+   "sr": "Kratak postmortem onoga što je zaustavilo pokretanje ili povuklo izmenu, iz njegovih zapisa."
   },
   "pm.none": {
    "en": "No step was blocked, no gate failed and no change was taken back.",
@@ -1653,8 +1653,8 @@
    "sr": "Korak {step} predlaže `{skill}`: {why}"
   },
   "pm.back_to_planner": {
-   "en": "The process goes back to the planner, which decides the next step with the person (ADRs 0015, 0017).",
-   "sr": "Proces se vraća planeru, koji sa korisnikom odlučuje o sledećem koraku (ADR 0015, 0017)."
+   "en": "The process goes back to the planner, which decides the next step with the person.",
+   "sr": "Proces se vraća planeru, koji sa korisnikom odlučuje o sledećem koraku."
   },
   "pm.what_now": {
    "en": "What now",

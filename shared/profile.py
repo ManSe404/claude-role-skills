@@ -7,8 +7,8 @@ Usage: python3 profile.py [REPO] [--profile NAME]   # the merged profile of REPO
 Single source: shared/profile.py, shared/profile-default.toml and shared/profile-schema.json; never edit a copy
 under a skill (tools/sync_shared.py).
 
-The layers (ADR 0018), each overriding the one before field by field, a table inside a section (tracker.types,
-ADR 0025) key by key; a list such as gates.commands is replaced whole:
+The layers, each overriding the one before field by field, a table inside a section (tracker.types) key by key; a
+list such as gates.commands is replaced whole:
 1. the built-in default, profile-default.toml beside this script (in references/ in a skill): the GitHub flow;
 2. a named profile, $CLAUDE_PROCESS_DIR/profiles/<name>.toml (the folder defaults to ~/.claude/process), chosen by
    --profile, else by `extends` in the repository's file, else by matching the repository's git remote against

@@ -15,7 +15,7 @@ hooks:
 
 The job: carry out a plan the person approved, step by step, and end in one report. Each step works in its own
 subagent with a clean context and the records it reads; the runner reads only records, so its own context stays small
-to the last step (ADRs 0022, 0023). It never plans: whatever the plan does not cover goes back to the planner. The
+to the last step. It never plans: whatever the plan does not cover goes back to the planner. The
 same plan also runs as the workflow script `/workflows:run-plan <folder>` (long runs with parallel steps) or under a
 Mission Control mission (unattended runs): `docs/guides/running-a-process.md` in claude-role-skills.
 
@@ -61,17 +61,16 @@ the current repository, from `run_folder.py list <repo>`.
 6. Gates: after a step that a gate of the plan follows, run `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run
    <repository or worktree> --run <folder>`. A fail goes back to that step's subagent with the output, then the gate
    runs again; `blocked` (three failures in a row): step 8. A gate that names a step's verdict passes unless its tone
-   is `bad`. Before the first executor step of a plan, make the run's worktree from the target the remote holds (ADR
-   0013): `git -C <repository> fetch origin <git.target>` (it asks; not allowed or failed: never stop for it, go on from the target as it is here and say so in `summary.md`), then
+   is `bad`. Before the first executor step of a plan, make the run's worktree from the target the remote holds: `git -C <repository> fetch origin <git.target>` (it asks; not allowed or failed: never stop for it, go on from the target as it is here and say so in `summary.md`), then
    `worktree.py create <repository> <run id>`. Refused: still start that step, with what it printed and never the
    checkout; the executor tries the worktree itself and, refused too, records the step `blocked` (step 5).
 7. Approvals: when a pending approval is due (`status` lists the plan's `approvals`, `due` once the step it follows is
    in; `add` and `close --status done` refuse to pass one), stop and ask; the merge stays the person's. On the
    person's own yes, `run_folder.py approve <folder> --point <point> --by "<their name>"`. At the `level` point of a
    run whose `ticket-split` wrote `work-items.json` (`plan-feature`, `plan-epic`), the yes also hands the plan to the
-   tracker (ADR 0021), before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
+   tracker, before the next step: `python3 "${CLAUDE_SKILL_DIR}/scripts/tracker.py" apply
    <folder>/work-items.json --approved-by "<their name>" --repo <repository> --profile-json <folder>/run.json
-   --links-later`; `write-docs`, the next step, writes the item file on the run's branch with those links (ADR 0013).
+   --links-later`; `write-docs`, the next step, writes the item file on the run's branch with those links.
    Exit 4, `tracker.write` locked, writes nothing: give the command for later; its JSON goes into `summary.md`. At a
    `merge` point, show the checks, the review's verdict and each executor's `work.publish`; on the yes run its
    `commands` in the worktree (`body` on stdin for `--body-file -`) and record the address in the executor's record,
@@ -87,14 +86,14 @@ the current repository, from `run_folder.py list <repo>`.
     "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary - <<'END_OF_SUMMARY'`, the summary, `END_OF_SUMMARY`.
     It keeps `summary.md` and writes `report.md` in the profile's `language.reports`. Only when the person asks for
     the HTML page, use `report.py RUN_FOLDER --html yes`. A record that fails its check stops the report. Name any
-    missing records in the summary. Then `worktree.py remove <repository> <run id>`; the branch stays (ADR 0019).
+    missing records in the summary. Then `worktree.py remove <repository> <run id>`; the branch stays.
 
 ## Output
 
 Before the paste, give the Markdown path and the note line. Offer the page or link it if requested. List “Needs a record”
 with page paths and skipped steps with reasons. Paste `run_folder.py reply <folder>` unchanged and end there.
 Give `report.py --summary` the same text. Use the saved status if reading fails. A push, pull request or merge with
-no record is “unverified”. No own page (ADR 0022).
+no record is “unverified”. No own page.
 
 ## Reads
 

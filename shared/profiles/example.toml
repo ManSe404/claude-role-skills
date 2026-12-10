@@ -1,4 +1,4 @@
-# An example named profile: a team that tracks its work in Azure DevOps (ADR 0018).
+# An example named profile: a team that tracks its work in Azure DevOps.
 #
 # Documentation only: nothing loads it from here. To use it, copy it to $CLAUDE_PROCESS_DIR/profiles/<name>.toml
 # (the folder defaults to ~/.claude/process), replace the placeholders, and map your remotes to <name> in

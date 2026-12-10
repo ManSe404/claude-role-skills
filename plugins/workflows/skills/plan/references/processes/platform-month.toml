@@ -1,27 +1,27 @@
-# The platform month: the monthly review of a data platform, its checks, its spend and its served tables (ADRs 0011,
-# 0022). One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the
+# The platform month: the monthly review of a data platform, its checks, its spend and its served tables.
+# One process template: checked by shared/process_check.py against shared/process-schema.json, copied into the
 # plan and run skills by tools/sync_shared.py. Edit it here, never in a copy. It rebuilds the platform-month workflow
-# skill, which stays until this template's eval passes (ADR 0022).
+# skill, which stays until this template's eval passes.
 #
 # Family: assessment. Every step reads and counts (the checks, the bill, the served tables) and none changes,
 # decides or plans: what to stop and what to fix are proposals whose owners decide, so the assessment base fits
-# (findings worst first, each step's chapter), as it fits the architecture assessment (ADR 0014).
-# Level: architecture, by ADR 0020. The highest level that matches wins, and two of its rules hold: the review reads
+# (findings worst first, each step's chapter), as it fits the architecture assessment.
+# Level: architecture. The highest level that matches wins, and two of its rules hold: the review reads
 # the whole platform, every table's checks and the whole bill, as the architecture assessment reads the whole system
 # (the planner's rule "the work reads the whole system"); and its cuts need the yes of several owners, the tables'
-# and the clusters', which is more than one team (ADR 0011). It is not an epic: an epic is several features of work
+# and the clusters', which is more than one team. It is not an epic: an epic is several features of work
 # to plan, and the month plans none and changes nothing.
 
 name = "platform-month"
 family = "assessment"
 level = "architecture"
-status = "catalogue"  # its eval passed three runs out of three on 2026-12-02 (ADR 0017)
+status = "catalogue"  # its eval passed three runs out of three on 2026-12-02
 summary = "Close a month on a data platform: sum up its checks with a verdict per table, break down its spend and find what to cut, and write the consumer guide of a served table that gained consumers, each step on the records before it. Read-only; ends in one report that says what to stop, what to fix and who decides."
 inputs = ["period"]
 changes_code = false
-# One step in its own subagent on a large model: about one to three dollars (ADR 0023); a rough figure for the cost line.
+# One step in its own subagent on a large model: about one to three dollars; a rough figure for the cost line.
 estimate_per_step = { tokens = 200000, money = 2.0, currency = "USD", minutes = 12 }
-# Read-only, so no gate (ADR 0017: gates guard code changes).
+# Read-only, so no gate (gates guard code changes).
 gates = []
 
 # Which tables gained consumers is read from a query log or the served tables' documents; without either there is

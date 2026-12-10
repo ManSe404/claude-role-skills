@@ -52,7 +52,7 @@ and the records to read; an impact's list of what the change reaches is what to 
    each finding with file:line, its scenario, the fix and the test, then the tests to add and what looks good.
    Posting it is a separate step the person takes, or asks for, after reading the report.
 10. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-    level of the change (ADR 0020), `task` for one pull request in one deployable with no new contract:
+    level of the change, `task` for one pull request in one deployable with no new contract:
     `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> change-review --level task --git REPO` prints
     the run id and the folder and records the commit REPO is at; the step is `01`.
 11. Write the record (Output) as `RUN_FOLDER/records/NN-change-review.json`, with that run id and the records you
@@ -66,7 +66,7 @@ and the records to read; an impact's list of what the change reaches is what to 
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022): the report draws this skill's part from it. Read
+One step record and no page of its own: the report draws this skill's part from it. Read
 [references/record-format.md](references/record-format.md) for the fields and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
@@ -83,7 +83,7 @@ record's own fields, never in a block:
 - `decisions`: the verdict (approve, request changes or needs discussion) with the sentence that justifies it;
 - `open`: what the diff cannot settle (a claim against the diff nobody can decide), each with who could;
 - `verdict`: in two sentences whether it can be merged and what must change first; its `tone` is `ok` for approve,
-  `warn` for needs discussion and `bad` for request changes, the tone a process's gate reads (ADR 0017);
+  `warn` for needs discussion and `bad` for request changes, the tone a process's gate reads;
 - `facts`: `scope` (the repo and the range), the counts of `diff_facts.py` (commits, files, hunks, lines added and
   removed, tests touched and removed, rule hits) and `contracts` (each API, message, schema or file format the diff
   changes: `contract`, `change`, `where`), which the feature level of a report reads;

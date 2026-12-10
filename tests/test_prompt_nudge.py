@@ -1,4 +1,4 @@
-"""The workflows plugin's UserPromptSubmit hook: which requests get the nudge toward /workflows:plan (ADR 0024)."""
+"""The workflows plugin's UserPromptSubmit hook: which requests get the nudge toward /workflows:plan."""
 
 from __future__ import annotations
 

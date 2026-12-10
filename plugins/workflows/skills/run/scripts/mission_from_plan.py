@@ -5,9 +5,9 @@ Usage:
     python3 mission_from_plan.py write FOLDER [-o MISSION.toml] [--protect PATH ...]
     python3 mission_from_plan.py check FOLDER (--step NN | --verdict NN | --approval POINT [--after NN])
 
-Way 3 of carrying out a plan (ADR 0022: a Mission Control mission may carry out the same plan file): "done" is decided
+Way 3 of carrying out a plan (a Mission Control mission may carry out the same plan file): "done" is decided
 by checks that Mission Control runs outside the session, on the newest commit of the mission's branch each time it
-moves, in its own export of that commit, once per commit (ADR 0017). FOLDER is a run folder (ADR 0019) whose plan,
+moves, in its own export of that commit, once per commit. FOLDER is a run folder whose plan,
 records/00-plan.json, the person approved.
 
 - write: turns the approved plan into a mission file in Mission Control's format (`name`, `goal`, `branch`,
@@ -15,21 +15,21 @@ records/00-plan.json, the person approved.
   or -o, a file that must not exist yet: a started mission is frozen, and Mission Control warns when its file changes.
   - name: the run id; goal: the plan's ask, on one line.
   - branch: run/<run-id> when the plan changes code, which is when it holds an executor step (EXECUTORS, the skills
-    whose SKILL.md says "Executor skill:", ADR 0013); none for a read-only plan, so Mission Control takes the branch
+    whose SKILL.md says "Executor skill:"); none for a read-only plan, so Mission Control takes the branch
     checked out at the start. An approval decides nothing here: ship-change waits for the person's merge of their own
     branch and writes nothing, and a run branch made for it would hold the target branch, not the change.
-  - protect: repository-relative paths only, from --protect. The run's records live outside the repository
-    (ADR 0019), and Mission Control finds a protected change with `git diff` inside it, where a path outside fails
+  - protect: repository-relative paths only, from --protect. The run's records live outside the repository,
+    and Mission Control finds a protected change with `git diff` inside it, where a path outside fails
     every check after the start; so the records are held by the criteria instead, frozen when the mission starts.
   - criteria: one per step of the plan, "its record exists, passes record_check.py, was added to the run and ended
     done" (this script's check --step); after the step an approval of the plan follows ("After step NN", the scope
     of bugfix and data-incident, the level of plan-feature, the merge), one for the person's yes there (check
     --approval: the plan's approval at that point is approved), so a mission is never done while the run waits for
-    the person, and no session can carry the steps past a point only the person passes (ADR 0017); one per distinct
+    the person, and no session can carry the steps past a point only the person passes; one per distinct
     gate command (a gate on the profile's commands gives one per command of run.json's profile, make lint, make
     typecheck and make test by default, run as they are in Mission Control's export of the commit); one per gate on
     a step's verdict (check --verdict: it passes unless the tone is bad); and one for a nonempty report.md at every
-    level (ADR 0031). One mission holds the whole plan: a run that
+    level. One mission holds the whole plan: a run that
     stops at an approval stays one mission, whose approval criterion fails until the person's yes, rather than two
     missions with a frozen file each.
   The commands name this script, record_check.py and the run folder by their absolute paths on this machine, because
@@ -91,7 +91,7 @@ VERDICT_GATE = re.compile(r"^the verdict of (?P<step>\d{2})-[a-z0-9-]+\.json$")
 PROFILE_GATES = "gates.py run"  # how process_check.py writes a gate on the profile's commands into the plan
 AFTER_STEP = re.compile(r"^After step (?P<step>\d{2})\b")  # how process_check.py places an approval after a step
 POINTS = ("level", "scope", "merge")  # the approvals a mission waits for; the plan's own is given before it is written
-# The executor skills (ADR 0013): the skills whose SKILL.md has the line "Executor skill:". A plan that holds one
+# The executor skills: the skills whose SKILL.md has the line "Executor skill:". A plan that holds one
 # changes code; tests/test_mission_from_plan.py keeps this list equal to the skills, and run-plan.js holds the same.
 EXECUTORS = ("fix", "iac-change", "implement", "upgrade-deps", "write-docs", "write-tests")
 
@@ -157,12 +157,12 @@ def read_run(folder: Path, check: Check) -> tuple[dict[str, Any], dict[str, Any]
 
 
 def approved(plan: Json) -> bool:
-    """Whether the person approved the plan: its approval point `plan` is approved (ADR 0017)."""
+    """Whether the person approved the plan: its approval point `plan` is approved."""
     return any(a["point"] == "plan" and a["status"] == "approved" for a in plan["approvals"])
 
 
 def changes_code(plan: Json) -> bool:
-    """A plan whose steps change code: it holds an executor step (ADR 0013). The approvals decide nothing: a merge or
+    """A plan whose steps change code: it holds an executor step. The approvals decide nothing: a merge or
     scope point alone (ship-change's wait for the person's merge) changes no file."""
     return any(s["skill"] in EXECUTORS for s in plan["steps"])
 
@@ -259,7 +259,7 @@ def criteria(folder: Path, run: Json, plan: Json, script: Path) -> list[dict[str
 
 
 def approval_criterion(folder: Path, script: Path, approval: Json, step: Json | None) -> dict[str, Any]:
-    """The person's yes at an approval point: it holds only once run_folder.py approve recorded it (ADR 0017)."""
+    """The person's yes at an approval point: it holds only once run_folder.py approve recorded it."""
     point = approval["point"]
     where = f" after step {step['step']}, {step['skill']}" if step else ""
     after = ["--after", step["step"]] if step else []

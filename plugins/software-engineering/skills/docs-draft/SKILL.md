@@ -53,7 +53,7 @@ the records it names are sources, cited as such.
    --template NAME --lang LANG`. For a docs set, assemble existing docs and drafts in scratch as doc-kinds.md
    describes. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/docs_page.py" check SCRATCH`, fix every error and list every warning.
 8. The run. In a process the runner gave a run folder and the step `NN`. Alone, make a run of one step at the
-   level of the document's pull request (ADR 0020). For one deployable, run
+   level of the document's pull request. For one deployable, run
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_folder.py" new <repo> docs-draft --level task --git REPO --profile-json profile.json`.
    Use `--level architecture` for the whole docs set. The command prints the run id and folder. The step is `01`.
 9. Write the record (Output) as `RUN_FOLDER/records/NN-docs-draft.json`, with that run id and the records you read
@@ -70,7 +70,7 @@ the records it names are sources, cited as such.
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022). The record holds the document from its template and the
+One step record and no page of its own. The record holds the document from its template and the
 section used when rendering a report. Read [references/record-format.md](references/record-format.md) for the fields
 and [references/example-record.json](references/example-record.json) for a filled record before you write.
 

@@ -16,10 +16,10 @@ hooks:
 The job: make one upgrade wave that `dependency-audit` planned and the person accepted, in the manifests and the lock
 file, with the code changes the wave names and nothing else, committed on the run's branch with the gates passing.
 Its pull request description is in its step record: each package from → to, the advisories it closes and the breaking-change
-notes read. It never pushes, opens the pull request or merges (ADRs 0013, 0017, 0022).
+notes read. It never pushes, opens the pull request or merges.
 
 Executor skill: it changes code only in the run's worktree, `$CLAUDE_WORKTREES_DIR/<repo>/<run-id>/`, on
-`run/<run-id>` (ADRs 0013, 0019). Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
+`run/<run-id>`. Its guard refuses a change anywhere else, a push, `gh`, and leaving the branch.
 
 Input: a `dependency-audit` record and the wave to make (its Upgrade plan `steps` blocks, one per wave). Without one,
 stop and propose `dependency-audit`. In a process the runner also gives a run folder, a step number, the records to
@@ -39,7 +39,7 @@ read and the worktree; the plan's scope approval names the wave the person accep
    `git -C WORKTREE`: never in REPO, never on another branch.
 4. The gates before the change: `python3 "${CLAUDE_SKILL_DIR}/scripts/gates.py" run WORKTREE --profile-json
    RUN_FOLDER/run.json`, without `--run`. Exit 3 or 4: `blocked`, proposing what is missing as a separate pull
-   request (ADR 0017); a gate that fails on the unchanged base: `blocked` with nothing changed.
+   request; a gate that fails on the unchanged base: `blocked` with nothing changed.
 5. The tool: `python3 "${CLAUDE_SKILL_DIR}/scripts/upgrade_facts.py" tool WORKTREE` names the manifests, the lock
    files, the repository's own lock tool and its command (`uv lock`, `npm install --package-lock-only`, `poetry lock`
    and the like). A repository with no lock file changes its manifests only; adding a lock is a wave of its own.
@@ -54,7 +54,7 @@ read and the worktree; the plan's scope approval names the wave the person accep
 9. The gates, counted: `gates.py run WORKTREE --profile-json RUN_FOLDER/run.json --run RUN_FOLDER`. A fail: read its
    output; when one package causes it, narrow the wave: take that package back (its manifest line, its code, the lock
    again), record it in `decisions` with the gate's line, commit, run again. Status `blocked` (three failures in a
-   row, ADRs 0015, 0017) ends it: `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit, `work.rolled_back`
+   row) ends it: `git -C WORKTREE revert --no-commit BASE..HEAD` and one commit, `work.rolled_back`
    (`at`, `why`, that commit), status `blocked`, the gate's last lines in `open`.
 10. The versions: `upgrade_facts.py diff WORKTREE BASE HEAD` lists every declared and locked version that changed,
     the transitive ones among them, so the table holds what the lock really did, not what the wave hoped.
@@ -75,7 +75,7 @@ read and the worktree; the plan's scope approval names the wave the person accep
 
 ## Output
 
-One step record and no page of its own (ADRs 0012, 0022); its section is the pull request's description. Read
+One step record and no page of its own; its section is the pull request's description. Read
 "Writing an executor skill" in [references/record-format.md](references/record-format.md) and
 [references/example-record.json](references/example-record.json) for a filled record before you write.
 
