@@ -256,6 +256,7 @@ run_folder.py status FOLDER
 run_folder.py reply FOLDER
 run_folder.py close FOLDER --status done|blocked|cancelled
 run_folder.py list REPO
+run_folder.py tidy REPO|--all [--days N] [--dry-run]
 ```
 
 | Command or flag | What it does |
@@ -269,6 +270,7 @@ run_folder.py list REPO
 | `reply` | print the `reply` field of `status` as plain Markdown. Its final line gives the path for the run's `summary.md` |
 | `close` | set the final status and end time. With a plan, `done` requires a valid record for each planned step number and skill, a `done` latest attempt and no pending plan approval. A run closed `done` or `cancelled` takes no more records. Prints the `handoff` and `reply` of the closed run, written or not |
 | `list` | the runs of a repository, newest first |
+| `tidy` | reduce the runs closed `done` or `cancelled` more than `--days` ago (default 7) to their output: `run.json`, `summary.md` and `report.md` stay; `records/`, `gates.json`, `report.html`, `mission.toml`, `mission-status.txt` and `work-items.json` go, and `report.md` too when the run opened a pull request, whose address `run.json` keeps in `pull_requests` with the time in `tidied`. Open and blocked runs, runs already tidied and unknown files are left alone; `--all` takes every repository under `$CLAUDE_PAGES_DIR`, `--dry-run` lists what would go. The runner tidies the repository's runs at the end of each run |
 | `REPO` | the repository's name, the folder under `$CLAUDE_PAGES_DIR` |
 | `PROCESS` | the process template, or the skill for a run of one skill |
 | `--level` | `architecture`, `epic`, `feature` or `task` |

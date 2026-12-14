@@ -68,6 +68,7 @@ python3 run_folder.py cost RUN_FOLDER NN --tokens N [--money X] [--minutes M]   
 python3 run_folder.py status RUN_FOLDER                                    # last record, next step, open items, totals
 python3 run_folder.py close RUN_FOLDER --status done|blocked|cancelled
 python3 run_folder.py list REPO                                            # the runs of a repository, newest first
+python3 run_folder.py tidy REPO|--all [--days N] [--dry-run]               # closed runs reduced to their output
 ```
 
 `new` makes the folder under `$CLAUDE_PAGES_DIR` (`~/claude-pages` when it is unset), writes `run.json` with status
@@ -81,6 +82,11 @@ reopens when a record is added. `cost` writes
 what a step spent into its record, as the runner measured it (the Agent tool gives each subagent's usage with its
 answer, while the subagent cannot see it): `--tokens` replaces the record's tokens, `--money` and `--minutes` theirs
 only when given; it checks the record again, sums `run.json`'s totals again and refuses a closed run or the plan.
+`tidy` keeps of a run only what it delivered: a run closed `done` or `cancelled` more than `--days` ago (7 by default)
+keeps `run.json`, `summary.md` and `report.md`, and loses `records/`, `gates.json`, `report.html`, `mission.toml`,
+`mission-status.txt` and `work-items.json`; `report.md` goes too when the run opened a pull request, which is then its
+output. `run.json` gains `tidied` and the pull requests' addresses in `pull_requests` first. Open and blocked runs are
+left as they are; the runner tidies the repository's runs at the end of each run.
 
 ## The record
 
@@ -281,7 +287,8 @@ run id ends in it, or in it and `-N`), `repo` (the repository's name, not its pa
 started, from `new --git`), `branch` (`run/<run-id>` when the run has a worktree), `level` (architecture, epic, feature or task; the
 plan sets it), `records` (the record files in `records/`, in step order) and `cost` (the sum of the records' costs,
 the plan's included). For a block outside a step record, `close --status blocked --reason TEXT` keeps the step and
-reason in `blocked_reason` until the run reopens.
+reason in `blocked_reason` until the run reopens. `tidy` adds `tidied` (when it removed the trail) and `pull_requests`
+(the addresses of the pull requests the run opened) to a closed run; `records` then lists files that are gone.
 
 ## What the check looks at
 

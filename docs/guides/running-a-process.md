@@ -53,7 +53,9 @@ your yes with your name: the runner runs `tracker.py apply --links-later` on the
 run's branch. At the `merge` point it shows the checks, the review's verdict and the pull request the executor wrote;
 on your yes it pushes the branch, opens the pull request and writes its address into the executor's record
 (`run_folder.py published`), so the report shows it. Merging stays yours. It suits a short run: you see each step end
-and can answer at once. Its context stays small, because it reads only the records.
+and can answer at once. Its context stays small, because it reads only the records. Last it runs
+`run_folder.py tidy <repo>`: a run of the repository closed over a week ago keeps only what it delivered, `run.json`,
+`summary.md` and either the pull request's address or `report.md`, while its records and the rest of the trail go.
 
 ### Way 2: the workflow script
 

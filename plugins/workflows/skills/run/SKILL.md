@@ -86,7 +86,8 @@ the current repository, from `run_folder.py list <repo>`.
     "${CLAUDE_SKILL_DIR}/scripts/report.py" <folder> --summary - <<'END_OF_SUMMARY'`, the summary, `END_OF_SUMMARY`.
     It keeps `summary.md` and writes `report.md` in the profile's `language.reports`. Only when the person asks for
     the HTML page, use `report.py RUN_FOLDER --html yes`. A record that fails its check stops the report. Name any
-    missing records in the summary. Then `worktree.py remove <repository> <run id>`; the branch stays.
+    missing records in the summary. Then `worktree.py remove <repository> <run id>`; the branch stays. Last,
+    `run_folder.py tidy <repo>`: the repository's runs closed over 7 days ago keep only their output (record-format.md).
 
 ## Output
 
@@ -105,7 +106,7 @@ no record is “unverified”. No own page.
 ## Writes
 
 - `summary.md` in the run folder through `report.py`, and `mission.toml` when asked; `run.json` and the records only through
-  `run_folder.py`, `gates.json` only through `gates.py`; in the repository nothing of its own: only an executor's changes,
+  `run_folder.py`, which also removes the trail of old closed runs (`tidy`), `gates.json` only through `gates.py`; in the repository nothing of its own: only an executor's changes,
   on the run's branch in its worktree, pushed only after the merge approval; a `level` point's item file is `write-docs`' work
 
 ## Never
