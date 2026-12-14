@@ -5,6 +5,15 @@ Usage, from the `hooks:` block of a SKILL.md:
     python3 guard.py pre SKILL [personal]     on PreToolUse
     python3 guard.py pre SKILL executor       on PreToolUse, for an executor skill
     python3 guard.py post SKILL personal      on PostToolUse
+and from the workflows pack's hooks/hooks.json, for the steps of a process:
+    python3 guard.py step                     on PreToolUse
+    python3 guard.py step-post                on PostToolUse
+
+Claude Code runs a skill's own hooks only in the main conversation, not in a subagent, and a process runs every step
+in a subagent that invokes its skill with the Skill tool. In step mode the guard sees each call of every subagent
+(agent_id): the Skill call names a role skill, and the subagent's later calls are guarded for as long as it lives,
+in that skill's mode (ROLE_SKILLS, PERSONAL_SKILLS, EXECUTOR_SKILLS below), with no turn to step aside from. A call
+in the main conversation passes, because the skill's own hook guards it there.
 
 It reads the hook's JSON on stdin and prints a decision as JSON, or prints nothing and lets the call through.
 
@@ -127,6 +136,36 @@ VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}|\$([A-Za-z_][A-Z
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 STATE_DIR = Path(tempfile.gettempdir()) / "claude-role-skills-guard"
 STATE_DAYS = 2
+# The skills a step of a process runs, by the mode their own hook gives the guard (tests/test_guard.py holds the
+# tables to the SKILL.md files). A step's subagent gets no skill hook, so the workflows pack's hook guards it by these.
+PACKS = frozenset(
+    {
+        "ai-architect", "ai-engineering", "cloud-architect", "data-analyst", "data-architect", "data-engineer",
+        "data-scientist", "software-architect", "software-engineering", "solutions-architect", "workflows",
+    }
+)  # fmt: skip
+ROLE_SKILLS = frozenset(
+    {
+        "ai-architecture", "ai-pattern", "ai-review", "ai-stack", "arch-c4", "arch-evolve", "arch-review", "arch-style",
+        "bug-hunt", "change-review", "cloud-design", "cloud-map", "cloud-review", "code-audit", "codebase-map",
+        "data-cost", "data-map", "data-migration", "data-model", "data-platform", "data-product", "data-quality",
+        "data-review", "dependency-audit", "docs-draft", "ds-dataset", "ds-evaluate", "ds-experiment", "ds-explore",
+        "ds-frame", "error-analysis", "estimate", "feature-spec", "fix", "iac-change", "impact", "implement",
+        "incident-triage", "llm-eval", "metric-spec", "number-moved", "number-reconcile", "pipeline-incident", "plan",
+        "postmortem", "release", "report-review", "retrieval-tune", "run", "security-audit", "solution-blueprint",
+        "solution-brief", "source-contract", "source-profile", "take-over", "test-gap", "threat-model", "ticket-split",
+        "trace-review", "upgrade-deps", "write-docs", "write-tests",
+    }
+)  # fmt: skip
+PERSONAL_SKILLS = frozenset(
+    {
+        "data-model", "data-platform", "data-product", "data-quality", "data-review", "ds-dataset", "ds-evaluate",
+        "ds-experiment", "ds-explore", "ds-frame", "error-analysis", "incident-triage", "llm-eval", "metric-spec",
+        "number-moved", "number-reconcile", "pipeline-incident", "postmortem", "report-review", "retrieval-tune",
+        "source-contract", "source-profile", "trace-review",
+    }
+)  # fmt: skip
+EXECUTOR_SKILLS = frozenset({"fix", "iac-change", "implement", "upgrade-deps", "write-docs", "write-tests"})
 
 
 # ---------------------------------------------------------------------------- the skill's turn
@@ -180,6 +219,32 @@ def in_skill_turn(event: dict[str, Any], skill: str, record: bool) -> bool:
         state[skill] = str(prompt)
         save_state(path, state)
     return state.get(skill, str(prompt)) == str(prompt)
+
+
+# ---------------------------------------------------------------------------- a step of a process
+
+
+def step_skill(event: dict[str, Any], *, record: bool) -> str | None:
+    """The role skill a subagent is running, so its calls are guarded as the skill's own hook would guard them.
+
+    A process runs each step in a subagent that invokes its skill with the Skill tool, and Claude Code runs a skill's
+    own hooks only in the main conversation. The workflows pack's hook sees every call with the subagent's agent_id:
+    the Skill call names the skill, and the subagent's later calls are that skill's work for as long as it lives.
+    The main conversation (no agent_id) is left to the skill's own hook.
+    """
+    agent = str(event.get("agent_id") or "")
+    if not agent:
+        return None
+    path = state_file(f"{event.get('session_id') or ''}-steps")
+    state = load_state(path)
+    if record and event.get("tool_name") == "Skill":
+        name = str((event.get("tool_input") or {}).get("skill", ""))
+        pack = name.rsplit(":", 1)[0] if ":" in name else ""
+        if bare(name) in ROLE_SKILLS and (not pack or pack in PACKS):
+            state[agent] = bare(name)
+            save_state(path, state)
+    skill = state.get(agent)
+    return skill if skill in ROLE_SKILLS else None
 
 
 # ---------------------------------------------------------------------------- paths
@@ -633,9 +698,9 @@ def executor_words(skill: str, env: dict[str, str]) -> str:
 
 
 def pre(
-    event: dict[str, Any], skill: str, personal: bool, env: dict[str, str], executor: bool = False
+    event: dict[str, Any], skill: str, personal: bool, env: dict[str, str], executor: bool = False, *, turn: bool = True
 ) -> dict[str, Any] | None:
-    if not in_skill_turn(event, skill, record=True):
+    if turn and not in_skill_turn(event, skill, record=True):
         return None
     tool = str(event.get("tool_name") or "")
     data = event.get("tool_input") or {}
@@ -740,8 +805,8 @@ def pre(
     return None
 
 
-def post(event: dict[str, Any], skill: str) -> dict[str, Any] | None:
-    if not in_skill_turn(event, skill, record=False):
+def post(event: dict[str, Any], skill: str, *, turn: bool = True) -> dict[str, Any] | None:
+    if turn and not in_skill_turn(event, skill, record=False):
         return None
     tool = event.get("tool_name")
     response = event.get("tool_response")
@@ -773,19 +838,29 @@ def post(event: dict[str, Any], skill: str) -> dict[str, Any] | None:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) < 2 or args[0] not in ("pre", "post"):
-        print("usage: guard.py pre|post SKILL [personal|executor]", file=sys.stderr)
+    steps = len(args) == 1 and args[0] in ("step", "step-post")
+    if not steps and (len(args) < 2 or args[0] not in ("pre", "post")):
+        print("usage: guard.py pre|post SKILL [personal|executor], or guard.py step|step-post", file=sys.stderr)
         return 1
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         event = json.loads(sys.stdin.read() or "{}")
         env = dict(os.environ)
-        skill = bare(args[1])
-        personal, executor = "personal" in args[2:], "executor" in args[2:]
-        if args[0] == "pre":
-            result = pre(event, skill, personal, env, executor)
+        if steps:
+            skill = step_skill(event, record=args[0] == "step")
+            if skill is None:
+                result = None
+            elif args[0] == "step":
+                result = pre(event, skill, skill in PERSONAL_SKILLS, env, skill in EXECUTOR_SKILLS, turn=False)
+            else:
+                result = post(event, skill, turn=False) if skill in PERSONAL_SKILLS else None
         else:
-            result = post(event, skill) if personal else None
+            skill = bare(args[1])
+            personal, executor = "personal" in args[2:], "executor" in args[2:]
+            if args[0] == "pre":
+                result = pre(event, skill, personal, env, executor)
+            else:
+                result = post(event, skill) if personal else None
     except Exception as error:  # a guard that crashes must not block the user's work
         print(f"guard.py: {type(error).__name__}: {error}", file=sys.stderr)
         return 1

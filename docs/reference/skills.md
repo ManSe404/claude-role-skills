@@ -9,17 +9,17 @@ regenerate it (see [How to regenerate](#how-to-regenerate)). What each skill wri
 
 | Pack | Version | Skills | Installs with it |
 |---|---|--:|---|
-| [software-engineering](#software-engineering) | 0.5.23 | 21 | nothing |
-| [ai-architect](#ai-architect) | 0.5.23 | 4 | nothing |
-| [ai-engineering](#ai-engineering) | 0.5.23 | 4 | nothing |
-| [data-architect](#data-architect) | 0.5.23 | 4 | nothing |
-| [data-engineer](#data-engineer) | 0.5.23 | 7 | nothing |
-| [software-architect](#software-architect) | 0.5.23 | 4 | nothing |
-| [cloud-architect](#cloud-architect) | 0.5.23 | 4 | nothing |
-| [solutions-architect](#solutions-architect) | 0.5.23 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
-| [data-analyst](#data-analyst) | 0.5.23 | 4 | nothing |
-| [data-scientist](#data-scientist) | 0.5.23 | 5 | nothing |
-| [workflows](#workflows) | 0.5.23 | 3 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
+| [software-engineering](#software-engineering) | 0.5.24 | 21 | nothing |
+| [ai-architect](#ai-architect) | 0.5.24 | 4 | nothing |
+| [ai-engineering](#ai-engineering) | 0.5.24 | 4 | nothing |
+| [data-architect](#data-architect) | 0.5.24 | 4 | nothing |
+| [data-engineer](#data-engineer) | 0.5.24 | 7 | nothing |
+| [software-architect](#software-architect) | 0.5.24 | 4 | nothing |
+| [cloud-architect](#cloud-architect) | 0.5.24 | 4 | nothing |
+| [solutions-architect](#solutions-architect) | 0.5.24 | 2 | `ai-architect`, `data-architect`, `software-architect`, `cloud-architect` |
+| [data-analyst](#data-analyst) | 0.5.24 | 4 | nothing |
+| [data-scientist](#data-scientist) | 0.5.24 | 5 | nothing |
+| [workflows](#workflows) | 0.5.24 | 3 | `software-engineering`, `ai-architect`, `data-architect`, `data-engineer`, `software-architect`, `cloud-architect`, `solutions-architect`, `data-analyst`, `data-scientist`, `ai-engineering` |
 
 Every skill carries copies of `shared/guard.py` in its `scripts/`. The table lists a skill's own scripts and its other copies from `shared/`. The guard column says how the skill's `hooks:` block calls `guard.py`: `pre` asks before changes and before going online; `pre + personal` also keeps personal data out; `pre + executor`, for a skill that changes code, lets its changes through only in the run's worktree and refuses a push (see [architecture/crosscutting.md](../architecture/crosscutting.md)). The page column is the archetype a skill's page declares and `render_page.py --check` holds it to (see [shared/page-format.md](../../shared/page-format.md)).
 

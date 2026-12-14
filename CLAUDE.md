@@ -85,7 +85,9 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
   `personal` for the skills that ship `data_profile.py` and `executor` for the executor skills.
   `tests/test_skill_files.py` holds its exact form. The command looks for the guard in the plugin, the project and
   `~/.claude`, and exits 0 when it is missing: a script python cannot open exits 2, and exit 2 blocks the call.
-  `${CLAUDE_SKILL_DIR}` does not expand in hook commands.
+  `${CLAUDE_SKILL_DIR}` does not expand in hook commands. Claude Code runs a skill's hooks only in the main
+  conversation, so the workflows pack's `hooks/hooks.json` guards a process step's subagent with `guard.py step`;
+  a new skill or a changed guard mode goes into the tables in `shared/guard.py` (`tests/test_guard.py` holds them).
 - A page declares its `archetype`; SKILL.md names it and runs `render_page.py PAGE.json --check` before
   the page is done. This holds until a process takes the skill in: then the skill writes a step record instead and
   the report is rendered from the records as `report.md`.

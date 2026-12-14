@@ -1,5 +1,5 @@
 {
-  "description": "Nudges process work toward /workflows:plan and checks the final hand-back of a run on Stop.",
+  "description": "Nudges process work toward /workflows:plan, guards each step's subagent as its skill's own hook would, and checks the final hand-back of a run on Stop.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -18,6 +18,30 @@
           {
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/handback_check.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Skill|Read|Write|Edit|MultiEdit|NotebookEdit|Bash|WebFetch|WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/guard.py\"; i=$(cat); case \"$i\" in *'\"agent_id\"'*) [ -f \"$f\" ] && printf '%s' \"$i\" | exec python3 \"$f\" step;; esac; true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/guard.py\"; i=$(cat); case \"$i\" in *'\"agent_id\"'*) [ -f \"$f\" ] && printf '%s' \"$i\" | exec python3 \"$f\" step-post;; esac; true",
             "timeout": 10
           }
         ]

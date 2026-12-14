@@ -386,11 +386,14 @@ Prints `{"md": path, "html": path or null, "summary": path or null, "lang": "en"
 ### guard.py
 
 The hook behind every skill's Never rules ([architecture/crosscutting.md](../architecture/crosscutting.md)). Claude
-Code runs it from the `hooks:` block of a `SKILL.md`; it is not run by hand.
+Code runs it from the `hooks:` block of a `SKILL.md`, and from the workflows pack's `hooks/hooks.json` for the
+steps of a process; it is not run by hand.
 
 ```text
-guard.py pre SKILL [personal]      # on PreToolUse
-guard.py post SKILL personal       # on PostToolUse, the data skills only
+guard.py pre SKILL [personal|executor]   # on PreToolUse
+guard.py post SKILL personal             # on PostToolUse, the data skills only
+guard.py step                            # on PreToolUse in a subagent: guards a process step as its skill
+guard.py step-post                       # on PostToolUse in a subagent, for the data skills' steps
 ```
 
 It reads the hook's JSON on stdin and prints a decision as JSON (`ask` or `deny`), or the cleaned tool output for

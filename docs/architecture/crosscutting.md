@@ -46,6 +46,9 @@ permissions. In `claude -p` nobody can answer a prompt, so "asks first" means no
 What it does not do:
 
 - Nothing is guarded before the skill is invoked, even in the same turn.
+- A step of a process runs in a subagent, where Claude Code does not run a skill's own hooks. The workflows pack's
+  hook guards it instead (below); a role skill invoked by a subagent outside a process, with the workflows pack not
+  installed, runs without the guard.
 - Code run by an interpreter, such as a Python heredoc that writes a file or opens a socket, is not parsed.
 - Personal values that no pattern recognises, such as names, are kept out only by refusing the raw reads.
 - If your organization locks hooks to plugins (`strictPluginOnlyCustomization`), skills copied into a project run
@@ -66,6 +69,15 @@ What it does not do:
   gives the turn's prompt id, which it records per session in a small state file in the temp folder; a new call of the
   Skill tool for the same skill records it again. A call from a later prompt is let through. Without a prompt id it
   guards.
+- **A step of a process.** Claude Code runs a skill's `hooks:` only in the main conversation, not in a subagent, and
+  the runner starts every step in a subagent that invokes its skill with the Skill tool. The workflows pack's
+  `hooks/hooks.json` therefore runs `guard.py step` on the same `PreToolUse` matcher and `guard.py step-post` on
+  `Bash|Read`, for subagent calls only (the hook's JSON has an `agent_id`; the shell skips Python for the main
+  conversation). The subagent's Skill call names a role skill of one of the eleven packs, which the guard records per
+  session and agent; from then on it guards every call of that subagent in that skill's mode, taken from
+  `ROLE_SKILLS`, `PERSONAL_SKILLS` and `EXECUTOR_SKILLS` in `guard.py`, until the subagent ends. A subagent has no
+  later prompt, so there is no turn to step aside from. `tests/test_guard.py` holds the tables to the skills' own
+  hooks.
 - **Decisions.** It prints a decision as JSON (`ask` or `deny`), or prints nothing and lets the call through. For
   `post` it returns the tool output with the values removed and a note to Claude not to recover them.
 - **Failing open.** On an error of its own it exits 1: Claude Code shows the error and nothing is blocked.
