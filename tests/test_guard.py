@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -611,3 +612,133 @@ def test_an_error_of_its_own_never_blocks() -> None:
     assert broken.returncode == 1
     assert broken.stdout == ""
     assert run(["sideways"], "{}").returncode == 1
+
+
+# ---------------------------------------------------------------------------- a step of a process
+
+
+def step_event(cwd: Path, tool: str, agent: str | None, session: str = "s1", **tool_input: Any) -> dict[str, Any]:
+    data = event(cwd, tool, "turn-1", session, **tool_input)
+    if agent is not None:
+        data.update(agent_id=agent, agent_type="general-purpose")
+    return data
+
+
+def step(data: dict[str, Any], environ: dict[str, str] | None = None) -> Any:
+    skill = guard.step_skill(data, record=True)
+    if skill is None:
+        return None
+    personal, executor = skill in guard.PERSONAL_SKILLS, skill in guard.EXECUTOR_SKILLS
+    return guard.pre(data, skill, personal, environ or env(), executor, turn=False)
+
+
+def test_a_steps_subagent_is_guarded_as_its_skill(repo: Path, worktrees: Path) -> None:
+    """A process runs each step in a subagent, where a skill's own hook does not run: the workflows pack's hook
+    learns the step's skill from its Skill call and guards the subagent's later calls in that skill's mode."""
+    write = {"file_path": str(repo / "src" / "app.py"), "content": "x"}
+    assert step(step_event(repo, "Write", "a1", **write)) is None, "before its Skill call a subagent is not a step"
+    assert step(step_event(repo, "Skill", "a1", skill="software-engineering:code-audit")) is None
+    assert kind(step(step_event(repo, "Write", "a1", **write))) == "ask", "an analysis changes nothing"
+    assert kind(step(step_event(repo, "Bash", "a1", command="curl https://example.com"))) == "ask"
+    assert step(step_event(repo, "Bash", "a1", command="git status")) is None
+
+    root = env(CLAUDE_WORKTREES_DIR=str(worktrees))
+    assert step(step_event(repo, "Skill", "a2", skill="software-engineering:fix"), root) is None
+    tree = worktrees / "acme" / RUN_ID
+    assert step(step_event(repo, "Write", "a2", file_path=str(tree / "src" / "app.py"), content="x"), root) is None
+    assert kind(step(step_event(repo, "Write", "a2", **write), root)) == "deny", "an executor stays in its worktree"
+    assert kind(step(step_event(tree, "Bash", "a2", command="git push origin HEAD"), root)) == "deny"
+
+    assert step(step_event(repo, "Skill", "a3", skill="data-scientist:ds-explore")) is None
+    assert kind(step(step_event(repo, "Read", "a3", file_path=str(repo / "people.csv")))) == "deny"
+    read = step_event(repo, "Read", "a3", file_path=str(repo / "numbers.csv"))
+    read["tool_response"] = {"type": "text", "file": {"filePath": "x", "content": "ana@example.com\n"}}
+    skill = guard.step_skill(read, record=False)
+    assert skill == "ds-explore" and guard.post(read, skill, turn=False) is not None, "its output is cleaned"
+
+
+def test_the_step_guard_leaves_the_main_conversation_and_other_skills_alone(repo: Path) -> None:
+    write = {"file_path": str(repo / "a.py"), "content": "x"}
+    assert step(step_event(repo, "Skill", None, skill="software-engineering:code-audit")) is None
+    assert step(step_event(repo, "Write", None, **write)) is None, "the skill's own hook guards the main conversation"
+    assert step(step_event(repo, "Skill", "b1", skill="supabase:supabase")) is None
+    assert step(step_event(repo, "Write", "b1", **write)) is None, "a skill of another plugin is not a step"
+    assert step(step_event(repo, "Skill", "b2", skill="other-pack:code-audit")) is None
+    assert step(step_event(repo, "Write", "b2", **write)) is None, "a name alone does not make a role skill"
+    assert step(step_event(repo, "Skill", "b3", skill="code-audit")) is None
+    assert kind(step(step_event(repo, "Write", "b3", **write))) == "ask", "a skill copied into a project has no pack"
+    assert step(step_event(repo, "Write", "b4", session="s2", **write)) is None, "another agent is not that step"
+
+
+def test_the_step_tables_match_the_skills_own_hooks() -> None:
+    hook = re.compile(r'guard\.py" pre ([a-z0-9-]+)(?: (personal|executor))?')
+    modes = {}
+    for path in sorted(ROOT.glob("plugins/*/skills/*/SKILL.md")):
+        found = hook.search(path.read_text(encoding="utf-8"))
+        assert found and found.group(1) == path.parent.name, path
+        modes[path.parent.name] = found.group(2) or ""
+    assert set(modes) == guard.ROLE_SKILLS
+    assert {s for s, m in modes.items() if m == "personal"} == guard.PERSONAL_SKILLS
+    assert {s for s, m in modes.items() if m == "executor"} == guard.EXECUTOR_SKILLS
+    assert {p.parent.name for p in ROOT.glob("plugins/*/.claude-plugin")} == guard.PACKS
+
+
+def test_the_workflows_pack_runs_the_step_guard_and_skips_python_in_the_main_conversation(tmp_path: Path) -> None:
+    hooks = json.loads((ROOT / "plugins" / "workflows" / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    pre_command = hooks["PreToolUse"][0]["hooks"][0]["command"]
+    post_command = hooks["PostToolUse"][0]["hooks"][0]["command"]
+    assert "guard.py" in pre_command and pre_command.endswith("step;; esac; true")
+    assert post_command.endswith("step-post;; esac; true")
+    assert "Skill" in hooks["PreToolUse"][0]["matcher"].split("|")
+    assert (ROOT / "plugins" / "workflows" / "skills" / "run" / "scripts" / "guard.py").is_file()
+    root = str(ROOT / "plugins" / "workflows")
+    shell = {**os.environ, "CLAUDE_PLUGIN_ROOT": root, "TMPDIR": str(tmp_path)}
+    main_thread = json.dumps({"tool_name": "Write", "tool_input": {"file_path": "/etc/x", "content": "x"}})
+    done = subprocess.run(
+        ["bash", "-c", pre_command],
+        input=main_thread,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        env=shell,
+        check=False,
+    )
+    assert (done.returncode, done.stdout) == (0, "")
+    for payload in (
+        {
+            "agent_id": "c1",
+            "session_id": "s",
+            "tool_name": "Skill",
+            "tool_input": {"skill": "software-engineering:fix"},
+        },
+        {
+            "agent_id": "c1",
+            "session_id": "s",
+            "cwd": str(tmp_path),
+            "tool_name": "Bash",
+            "tool_input": {"command": "git push"},
+        },
+    ):
+        done = subprocess.run(
+            ["bash", "-c", pre_command],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env=shell,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    nowhere = {**shell, "CLAUDE_PLUGIN_ROOT": str(tmp_path / "nowhere")}
+    done = subprocess.run(
+        ["bash", "-c", pre_command], input=json.dumps(payload), capture_output=True, text=True, timeout=30, env=nowhere,
+        check=False,
+    )  # fmt: skip
+    assert (done.returncode, done.stdout) == (0, ""), "without its guard the hook steps aside"
+
+
+def test_main_takes_the_step_modes() -> None:
+    assert run(["step"], "{}").returncode == 0
+    assert run(["step-post"], "{}").returncode == 0
+    assert run(["step", "extra"], "{}").returncode == 1

@@ -14,7 +14,9 @@ See [the skill run diagram](../diagrams/flow-skill-run.md).
    Read, Write, Edit, MultiEdit, NotebookEdit, Bash, WebFetch and WebSearch call. It lets the call through, makes
    Claude Code ask the person (a change outside the pages folder, going online) or refuses it (a raw read of personal
    data). The data skills also pass Bash and Read output through `guard.py post SKILL personal`, which removes
-   e-mail addresses, IBANs and JMBGs ([crosscutting.md](crosscutting.md#the-guard-hook)).
+   e-mail addresses, IBANs and JMBGs ([crosscutting.md](crosscutting.md#the-guard-hook)). A step of a process runs
+   in a subagent, where the skill's own hook does not run; there the workflows pack's hook runs `guard.py step` and
+   guards the subagent in the same mode for as long as it lives.
 3. **Count.** The steps run the skill's scripts as `python3 "${CLAUDE_SKILL_DIR}/scripts/NAME.py"`; they read the
    repository or the data the person points at and print JSON, which most skills keep in Claude's scratchpad, never in
    the repository. The numbers in the record come from the scripts.
