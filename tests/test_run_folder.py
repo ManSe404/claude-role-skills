@@ -933,3 +933,71 @@ def test_no_marker_is_found_inside_the_reference_to_another_script() -> None:
         for script in scripts:
             if marker in f"${{CLAUDE_SKILL_DIR}}/{script}":
                 assert script in files.values(), f"{marker!r} is inside {script}"
+
+
+def closed_run(pages: Path, repo: str, run_id: str, *, status: str = "done", ended: str | None = None) -> Path:
+    """The example run copied under pages/<repo>/runs/, closed with status and ended, with the trail a run leaves."""
+    folder = pages / repo / "runs" / run_id
+    shutil.copytree(EXAMPLE, folder)
+    data = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    data.update(run=run_id, repo=repo, status=status)
+    if ended is not None:
+        data["ended"] = ended
+    write(folder / "run.json", data)
+    for name in ("00-plan.json", "02-code-audit.json"):
+        path = folder / "records" / name
+        write(path, {**json.loads(path.read_text(encoding="utf-8")), "run": run_id})
+    for name in ("summary.md", "report.md", "report.html", "gates.json", "work-items.json"):
+        (folder / name).write_text("x\n", encoding="utf-8")
+    return folder
+
+
+def test_tidy_keeps_only_what_a_finished_run_delivered(tmp_path: Path) -> None:
+    """A run closed over a week ago keeps run.json, summary.md and its output: the report when no pull request carries
+    the work, the pull request's address when one does. Open, blocked and recent runs are left as they are."""
+    old = "2026-11-29T12:00:00+01:00"
+    report_run = closed_run(tmp_path, "acme-index", "2026-11-29-1015-architecture-assessment", ended=old)
+    pr_run = closed_run(tmp_path, "acme-orders", "2026-11-29-1015-architecture-assessment", ended=old)
+    url = "https://github.example.com/acme/acme-orders/pull/15"
+    fix = executor_record(pr_run.name)
+    fix["work"]["pull_request"] = url
+    write(pr_run / "records" / "03-fix.json", fix)
+    recent = closed_run(
+        tmp_path, "acme-index", "2026-12-08-0900-architecture-assessment", ended="2026-12-08T10:00:00+01:00"
+    )
+    blocked = closed_run(tmp_path, "acme-index", "2026-11-20-0900-architecture-assessment", status="blocked", ended=old)
+    running = closed_run(tmp_path, "acme-index", "2026-11-21-0900-architecture-assessment", status="running")
+    now = datetime.datetime(2026, 12, 10, 9, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
+    check = rf.Check()
+
+    dry = rf.tidy_runs(tmp_path, None, 7, now, check, dry_run=True)
+    assert dry["ok"] and [t["repo"] for t in dry["tidied"]] == ["acme-index", "acme-orders"], dry
+    assert (report_run / "records").is_dir() and "tidied" not in json.loads((report_run / "run.json").read_text())
+
+    out = rf.tidy_runs(tmp_path, None, 7, now, check)
+    assert out["ok"] and out["left"] == 3, out
+    assert sorted(p.name for p in report_run.iterdir()) == ["report.md", "run.json", "summary.md"]
+    assert sorted(p.name for p in pr_run.iterdir()) == ["run.json", "summary.md"], "the pull request is the output"
+    data = assert_run_json_valid(pr_run)
+    assert data["pull_requests"] == [url] and data["tidied"] == "2026-12-10T09:00:00+01:00"
+    assert "pull_requests" not in assert_run_json_valid(report_run)
+    for untouched in (recent, blocked, running):
+        assert (untouched / "records").is_dir() and (untouched / "gates.json").is_file()
+    assert rf.tidy_runs(tmp_path, None, 7, now, check)["tidied"] == [], "a tidied run is not tidied again"
+    listed = rf.list_runs(tmp_path, "acme-index", check)
+    assert {r["run"]: r["records"] for r in listed["runs"]}[report_run.name] == 0
+
+
+def test_tidy_from_the_command_line_takes_a_repository_or_all(tmp_path: Path) -> None:
+    folder = closed_run(
+        tmp_path, "acme-index", "2026-11-29-1015-architecture-assessment", ended="2026-11-29T12:00:00+01:00"
+    )
+    proc = run_cli(tmp_path, "tidy")
+    assert proc.returncode == 2 and "a repository's name or --all" in proc.stderr
+    assert run_cli(tmp_path, "tidy", "acme-index", "--all").returncode == 2
+    code, out = cli(tmp_path, "tidy", "../acme-index")
+    assert code == 1 and "not a path" in out["problems"][0]
+    code, out = cli(tmp_path, "tidy", "acme-index", "--dry-run")
+    assert code == 0 and out["tidied"][0]["removed"][0] == "records/" and (folder / "records").is_dir(), out
+    code, out = cli(tmp_path, "tidy", "--all", "--days", "0")
+    assert code == 0 and out["tidied"][0]["kept"] == ["report.md", "run.json", "summary.md"], out

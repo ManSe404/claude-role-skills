@@ -11,6 +11,7 @@ Usage:
     python3 run_folder.py reply FOLDER
     python3 run_folder.py close FOLDER --status done|blocked|cancelled [--reason TEXT]
     python3 run_folder.py list REPO
+    python3 run_folder.py tidy REPO|--all [--days N] [--dry-run]
 
 A run is one folder, $CLAUDE_PAGES_DIR/<repo>/runs/<run-id>/ (~/claude-pages when the variable is unset), holding
 run.json and records/NN-<skill>.json. The run id is <YYYY-MM-DD-HHMM>-<process> in local time; a second run of the
@@ -56,6 +57,12 @@ same process started in the same minute gets -2 after it, a third -3.
   on the latest attempt and no pending approval to close done. A run closed done or cancelled takes no more records;
   one closed blocked reopens when a record is added. It prints the handoff and the reply of the closed run.
 - list: the runs of a repository, newest first.
+- tidy: what stays of a finished run is its output. A run closed done or cancelled more than --days ago (default 7)
+  keeps run.json, summary.md and report.md; records/, gates.json, report.html, mission.toml, mission-status.txt and
+  work-items.json go, and so does report.md when the run opened a pull request, because the pull request is then the
+  output and its description carries the report. run.json records when (tidied) and the pull requests' addresses
+  (pull_requests), so the run still says what it delivered. Open and blocked runs, runs already tidied and other files
+  are left as they are. --all takes every repository under the pages folder; --dry-run lists what would go.
 
 add, cost, published, approve and close print written true. When the file system refuses a write (a shell that may not
 write files, as in an eval sandbox), they print ok false, written false and writes, each file's path and the content
@@ -64,8 +71,8 @@ it should hold, for a file tool to write; the check has passed, so this is not a
 JSON on stdout except for reply. Exit 1 for a refused change, a write the file system refused, or a failed file check
 by status or reply.
 Exit 2 when the folder is not a run folder or a file cannot be read. Writes only inside the run folder, and replaces
-each file whole; new --git only reads git. Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in
-shared/.
+each file whole; tidy deletes only the trail files named above, inside closed run folders; new --git only reads git.
+Standard library only. CLAUDE_PAGES_DIR is read here and nowhere else in shared/.
 
 Single source: shared/run_folder.py; never edit a copy under a skill (tools/sync_shared.py).
 """
@@ -79,6 +86,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -108,6 +116,9 @@ COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 URL = re.compile(r"^https?://\S+$")
 AFTER_STEP = re.compile(r"^After step (?P<step>\d{2})\b")  # how process_check.py places an approval after a step
 GIT_TIMEOUT = 10  # seconds for git rev-parse
+TIDY_DAYS = 7  # a closed run keeps its trail this long, then only its output
+REPORT_FILE = "report.md"
+TRAIL_FILES = ("gates.json", "report.html", "mission.toml", "mission-status.txt", "work-items.json")
 
 
 class Refused(Exception):
@@ -895,6 +906,90 @@ def list_runs(root: Path, repo: str, check: Check) -> dict[str, Any]:
     return {"repo": repo, "runs_folder": str(runs), "runs": [entry for _, _, entry in found]}
 
 
+def _pull_requests(folder: Path) -> list[str]:
+    """The addresses of the pull requests a run opened, from its executors' records, in step order."""
+    found: list[str] = []
+    for path in record_files(folder):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        work = data.get("work") if isinstance(data, dict) else None
+        url = work.get("pull_request") if isinstance(work, dict) else None
+        if isinstance(url, str) and URL.fullmatch(url) and url not in found:
+            found.append(url)
+    return found
+
+
+def _tidy_one(folder: Path, cutoff: datetime.datetime, now: datetime.datetime, check: Check, *, dry_run: bool) -> Json:
+    """One run reduced to its output when it is closed and ended before cutoff; None when it is left as it is."""
+    data = _read(folder / RUN_FILE)
+    if check(data, "run", RUN_FILE)[0] or data["status"] not in CLOSED or "tidied" in data or "ended" not in data:
+        return None
+    if _time(data["ended"]) > cutoff:
+        return None
+    pull_requests = _pull_requests(folder)
+    trail = [name for name in TRAIL_FILES if (folder / name).is_file()]
+    if pull_requests and (folder / REPORT_FILE).is_file():
+        trail.append(REPORT_FILE)  # the pull request is the output; its description carries the report
+    if (folder / RECORDS).is_dir():
+        trail.insert(0, f"{RECORDS}/")
+    data["tidied"] = _stamp(now)
+    if pull_requests:
+        data["pull_requests"] = pull_requests
+    problems, _ = check(data, "run", RUN_FILE)
+    if problems:
+        raise Refused([f"{folder.name}/{RUN_FILE}: {p}" for p in problems])
+    if not dry_run:
+        _write(folder / RUN_FILE, _dump(data))  # first, so a run whose records are gone still says why
+        for name in trail:
+            path = folder / name.rstrip("/")
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+    kept = sorted(p.name + ("/" if p.is_dir() else "") for p in folder.iterdir()) if not dry_run else None
+    return {"run": folder.name, "removed": trail, "pull_requests": pull_requests, "kept": kept}
+
+
+def tidy_runs(
+    root: Path, repo: str | None, days: int, now: datetime.datetime, check: Check, *, dry_run: bool = False
+) -> dict[str, Any]:
+    """Reduce the runs closed done or cancelled more than `days` ago to their output: run.json, summary.md and, when
+    no pull request carries the work, report.md. The records, the gates and the rest of the trail go."""
+    if days < 0:
+        raise Refused(["tidy: --days is zero or more"])
+    if repo is not None and not REPO_NAME.match(repo):
+        raise Refused([f"repo: {repo!r} must be the repository's name, not a path"])
+    repos = [repo] if repo else sorted(p.name for p in root.iterdir() if (p / "runs").is_dir()) if root.is_dir() else []
+    cutoff = now - datetime.timedelta(days=days)
+    tidied: list[Json] = []
+    problems: list[str] = []
+    left = 0
+    for name in repos:
+        runs = root / name / "runs"
+        for folder in sorted(runs.iterdir()) if runs.is_dir() else []:
+            if not (folder / RUN_FILE).is_file():
+                continue
+            try:
+                entry = _tidy_one(folder, cutoff, now, check, dry_run=dry_run)
+            except (CannotRead, Refused, OSError) as exc:
+                problems.append(f"{name}/{folder.name}: {exc}")
+                continue
+            if entry is None:
+                left += 1
+            else:
+                tidied.append({"repo": name, **entry})
+    return {
+        "ok": not problems,
+        "dry_run": dry_run,
+        "days": days,
+        "tidied": tidied,
+        "left": left,
+        "problems": problems,
+    }
+
+
 def _profile(path: Path | None) -> Json:
     """run.json's profile: from what profile.py printed, from {"name", "settings"}, or the name default alone."""
     if path is None:
@@ -948,7 +1043,14 @@ def main(argv: list[str] | None = None) -> int:
     close.add_argument("--reason", help="the step and reason when the runner blocks outside a step record")
     listing = commands.add_parser("list", help="the runs of a repository, newest first")
     listing.add_argument("repo", help="the repository's name")
+    tidy = commands.add_parser("tidy", help="reduce the closed runs to their output once they are old enough")
+    tidy.add_argument("repo", nargs="?", help="the repository's name; every repository with --all")
+    tidy.add_argument("--all", action="store_true", help="every repository under $CLAUDE_PAGES_DIR")
+    tidy.add_argument("--days", type=int, default=TIDY_DAYS, help=f"days after the run closed (default {TIDY_DAYS})")
+    tidy.add_argument("--dry-run", action="store_true", help="say what would go and change nothing")
     args = parser.parse_args(argv)
+    if args.command == "tidy" and (args.repo is None) == (not args.all):
+        parser.error("tidy takes a repository's name or --all, not both")
     now = datetime.datetime.now().astimezone()
     try:
         check = Check()
@@ -969,6 +1071,8 @@ def main(argv: list[str] | None = None) -> int:
             result = run_status(args.folder, check)
         elif args.command == "close":
             result = close_run(args.folder, args.status, now, check, args.reason)
+        elif args.command == "tidy":
+            result = tidy_runs(pages_dir(), args.repo, args.days, now, check, dry_run=args.dry_run)
         else:
             result = list_runs(pages_dir(), args.repo, check)
     except Refused as exc:

@@ -4829,7 +4829,7 @@ def render_markdown(page: Json, *, words: dict[str, str] | None = None) -> str:
 
 
 RUN_FILE = "run.json"
-RUN_REPORTS = ("report.html", "report.md")  # the report of a run (report.py); the page first, the note without it
+RUN_REPORTS = ("report.html", "report.md", "summary.md")  # the report of a run (report.py), then a tidied run's summary
 
 
 def _run_folders(root: Path) -> list[Path]:

@@ -75,7 +75,9 @@
         "ended": {"$ref": "#/$defs/time"},
         "blocked_reason": {"type": "string", "minLength": 1, "description": "The blocking step and reason when the runner stops outside a step record."},
         "records": {"type": "array", "items": {"$ref": "#/$defs/record_file"}, "description": "The record files in records/, in step order, the plan included; run_folder.py add keeps it."},
-        "cost": {"$ref": "#/$defs/cost", "description": "The sum of the records' costs, the plan's included; run_folder.py add keeps it."}
+        "cost": {"$ref": "#/$defs/cost", "description": "The sum of the records' costs, the plan's included; run_folder.py add keeps it."},
+        "tidied": {"$ref": "#/$defs/time", "description": "When run_folder.py tidy reduced the closed run to its output; the files of records stay listed, but are gone."},
+        "pull_requests": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^https?://\\S+$"}, "description": "The pull requests the run opened, kept by run_folder.py tidy from the executors' records before it removes them."}
       },
       "additionalProperties": false,
       "required": ["schema", "run", "process", "repo", "profile", "status", "started"]
