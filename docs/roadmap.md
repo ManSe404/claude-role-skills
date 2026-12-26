@@ -287,6 +287,15 @@ takes; none needs code first.
    repository went from the plan through the run's branch, its gates and the merge approval to the push and an open
    pull request, whose merge stays the owner's; the defects it met are fixed. The other templates that change a
    repository have not run on one yet.
+6. **Decide whether `shared/render_page.py` is split.** It is one file of about 5,000 lines, and the reason it stays
+   one is in [risks](architecture/risks.md#technical-debt): sixty skills carry a copy and other repositories fetch it
+   as one file at a pinned commit. A split needs the sync to copy a folder, the fetch to take several files and a
+   version at which those repositories move, so it is the owner's call.
+7. **Move the building blocks into component files.** `docs/architecture/building-blocks.md` and
+   `docs/reference/services/` become `docs/architecture/components/<id>.md`, one per component, which gives the
+   notebook its component graph. It runs through `docs-draft` and `write-docs` with a fate for every existing
+   document, the hand-drawn diagrams in `docs/diagrams/` included, and nothing is merged or replaced without the
+   owner's yes.
 
 ## Versions and release channels
 

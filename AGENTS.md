@@ -50,6 +50,11 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 - The page design is a hive (honey on dark amber, hexagons) and dark only; it lives in the CSS of `render_page.py` and in
   `_hex_plate`. Check a change by rendering an `example.json` and looking at it (headless Chrome `--screenshot` does).
   `render_page.py` also writes a folder index of pages and runs (`--index`) and a Markdown note of a page (`--md`).
+- `shared/render_page.py` stays one file of about 5,000 lines on purpose (about 950 of them the page's CSS and
+  JavaScript as text): every skill that draws carries its own copy, and repositories outside this one fetch the
+  renderer as that one file at a pinned commit to build their notebook, so its path and its being one file are a
+  contract. A split multiplies the sixty copies by the number of modules and breaks those fetches; it is a decision
+  for the owner ([risks](docs/architecture/risks.md#technical-debt)), never a side effect of another change.
 - `fixtures/<name>/` is a made-up project: `files/` (state after the last commit, `.fixture`
   suffix dropped on build), `history.py` (the commits) and `extras/` (logs and data, not committed).
 - A change updates the documents it makes wrong in the same commit: the pack's page in `docs/product/features/` and
@@ -118,6 +123,6 @@ marked by `scripts/entry_points.py` and copied with `containers.py`, which it im
 
 ## Checks
 
-`make lint` (ruff format check, ruff check, the shared-file sync, the skills reference and the project notebook checks), `make typecheck` (mypy), `make test` (pytest), or
+`make lint` (ruff format check, ruff check, the shared-file sync, the skills reference and the project notebook checks, which `make docs-check` runs alone), `make typecheck` (mypy), `make test` (pytest), or
 `make check` for all three, then `claude plugin validate .`. CI runs the make targets. Evals cost money: run
 them only when asked, and keep their results out of the repository.
