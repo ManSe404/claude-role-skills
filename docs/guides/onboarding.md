@@ -15,7 +15,7 @@ page only gives the order.
    `python3 fixtures/build_fixture.py acme-orders "$(mktemp -d)/acme-orders"`; the commands are in
    [reference/cli.md](../reference/cli.md) and in the skill's `SKILL.md`.
 6. **How it fits together.** [architecture/overview.md](../architecture/overview.md), then
-   [building-blocks.md](../architecture/building-blocks.md) and [runtime.md](../architecture/runtime.md).
+   [the components](../architecture/overview.md#components) and [runtime.md](../architecture/runtime.md).
 7. **What comes next.** [roadmap.md](../roadmap.md): pick an item; the rules of the process system are in
    [architecture/overview.md](../architecture/overview.md#the-process-model).
 

@@ -1,7 +1,7 @@
 # Runtime: the flows that matter
 
 How a skill runs today, and how a run of the process system goes. The parts are in
-[building-blocks.md](building-blocks.md); the words are in the [glossary](../product/glossary.md).
+[overview.md](overview.md#components); the words are in the [glossary](../product/glossary.md).
 
 ## A skill run, today
 

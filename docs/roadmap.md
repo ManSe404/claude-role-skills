@@ -135,7 +135,8 @@ Done. Every item is built and tested offline.
 10. **Small fixes.** Done: the cloud description, the single-source line and mypy coverage (both tested), and the
     workflow skills in the copy command of [guides/setup.md](guides/setup.md).
 11. **The base set of documents.** Done: every folder and file of the layout is in `docs/`, with a not-applicable line
-    where it does not apply (`reference/api.md`, `reference/services/`, `operations/`); the diagrams follow the Mermaid
+    where it does not apply (`reference/api.md`, `operations/`; `reference/services/` until it was merged into
+    `architecture/components/`); the diagrams follow the Mermaid
     conventions and pass `doc_check.py`.
 12. **Repository profile.** Done: `shared/profile.py` merges `shared/profile-default.toml`, the named profile in
     `$CLAUDE_PROCESS_DIR` that the git remote picks, and the repository's `.claude/process.toml`, checks the result
@@ -291,11 +292,14 @@ takes; none needs code first.
    one is in [risks](architecture/risks.md#technical-debt): sixty skills carry a copy and other repositories fetch it
    as one file at a pinned commit. A split needs the sync to copy a folder, the fetch to take several files and a
    version at which those repositories move, so it is the owner's call.
-7. **Move the building blocks into component files.** `docs/architecture/building-blocks.md` and
-   `docs/reference/services/` become `docs/architecture/components/<id>.md`, one per component, which gives the
-   notebook its component graph. It runs through `docs-draft` and `write-docs` with a fate for every existing
-   document, the hand-drawn diagrams in `docs/diagrams/` included, and nothing is merged or replaced without the
-   owner's yes.
+7. **Move the building blocks into component files.** Done on 2026-12-26 with the owner's yes for the move as a
+   whole: `docs/architecture/building-blocks.md` and `docs/reference/services/` are merged into
+   `docs/architecture/components/<id>.md`, one per component, listed in
+   [architecture/overview.md](architecture/overview.md#components); `docs/README.md` carries the project header and
+   `architecture/personal-data.md` the empty register, so the notebook draws the component graph. The hand-drawn
+   diagrams in `docs/diagrams/` are kept as they were. Still open, the owner's call: whether the generator writes its
+   context and container Mermaid sources beside the hand-drawn ones under other names (today it writes neither, see
+   [risks](architecture/risks.md#technical-debt)), and the `flows` header of `architecture/runtime.md`.
 
 ## Versions and release channels
 
