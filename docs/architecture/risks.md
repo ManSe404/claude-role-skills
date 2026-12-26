@@ -24,5 +24,17 @@ fix is tracked. Each row is checked against the code or a document; a guess says
 
 - The renderer keeps the page archetypes, `chain` among them, though no skill draws a page of its own any more: they
   hold for the pages people already have and for the report templates that start from them.
+- `shared/render_page.py` is one file of about 5,000 lines (161 functions; about 950 lines are the page's CSS and
+  JavaScript as text), far over the size at which a file is split. It stays one file because the file is the unit that
+  travels: `tools/sync_shared.py` copies it into sixty skills, an installed skill has nothing outside its own folder,
+  and other repositories build their notebook by fetching `shared/render_page.py` at a pinned commit. A package would
+  put every module into each of those skills and break every pinned fetch until its repository is changed. What a
+  split would need first: the sync and its check copying a folder, the notebook's fetch taking a list of files, and a
+  version at which the outside repositories move ([roadmap](../roadmap.md#what-is-left-for-the-owner)).
+- `docs/architecture/building-blocks.md` and `docs/reference/services/` are the earlier names of what the notebook
+  keeps as one file per component in `docs/architecture/components/`. The notebook checks pass without component
+  files, so the page draws no component graph for this repository. Moving is a merge of existing documents, and the
+  generated diagrams would take the paths of the hand-drawn ones in `docs/diagrams/`, so it waits for the owner's
+  yes on each document ([roadmap](../roadmap.md#what-is-left-for-the-owner)).
 - The version of a pack is set in both `plugin.json` and `marketplace.json`; Claude Code reads `plugin.json` when both
   are set and recommends one place ([guides/release.md](../guides/release.md#open)).

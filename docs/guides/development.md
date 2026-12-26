@@ -25,7 +25,7 @@ claude plugin validate .
 ```
 
 `make check` runs the first three, as CI does; `make format` applies formatting and safe lint fixes; `make install`
-runs `uv sync --frozen`. Each target is one line in the `Makefile`, so CI, the gate script of the process system and
+runs `uv sync --frozen`; `make docs-check` runs the notebook checks of `make lint` alone. There is no `dev` or `run` target, because nothing here runs as a process. Each target is one line in the `Makefile`, so CI, the gate script of the process system and
 people run the same commands. The process system runs this repository's gates the same way, through the default
 profile: `python3 shared/gates.py run .` runs `make lint`, `make typecheck` and `make test` (`check` only asks whether
 each can run, `--only lint,test` picks some).
