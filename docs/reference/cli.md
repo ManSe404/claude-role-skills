@@ -21,7 +21,8 @@ One command per verb; CI calls the same targets ([guides/development.md](../guid
 | `make help` | lists the targets |
 | `make install` | `uv sync --frozen`: the dev tooling from the lockfile |
 | `make docs` | builds [the project notebook](../index.html) from the Markdown under `docs/` |
-| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check`, `python3 tools/skills_reference.py --check`, `python3 shared/docs_page.py check .`, `python3 shared/docs_page.py . --check` |
+| `make docs-check` | `python3 shared/docs_page.py check .`, `python3 shared/docs_page.py . --check`: the notebook's sources are valid and the page was built after the last change under `docs/` |
+| `make lint` | `ruff format --check .`, `ruff check .`, `python3 tools/sync_shared.py --check`, `python3 tools/skills_reference.py --check`, then `make docs-check` |
 | `make format` | `ruff format .`, `ruff check --fix .` |
 | `make typecheck` | `mypy`, strict, over the files listed in `pyproject.toml` |
 | `make test` | `pytest -q`: the offline tests |
