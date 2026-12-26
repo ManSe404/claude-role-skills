@@ -31,10 +31,11 @@ fix is tracked. Each row is checked against the code or a document; a guess says
   put every module into each of those skills and break every pinned fetch until its repository is changed. What a
   split would need first: the sync and its check copying a folder, the notebook's fetch taking a list of files, and a
   version at which the outside repositories move ([roadmap](../roadmap.md#what-is-left-for-the-owner)).
-- `docs/architecture/building-blocks.md` and `docs/reference/services/` are the earlier names of what the notebook
-  keeps as one file per component in `docs/architecture/components/`. The notebook checks pass without component
-  files, so the page draws no component graph for this repository. Moving is a merge of existing documents, and the
-  generated diagrams would take the paths of the hand-drawn ones in `docs/diagrams/`, so it waits for the owner's
-  yes on each document ([roadmap](../roadmap.md#what-is-left-for-the-owner)).
+- The context and container views in `docs/diagrams/` are drawn by hand and hold the file names the notebook's
+  generator would write (`context.md`, `container.md`), so the generator leaves them alone and writes no Mermaid
+  source of its own for those two views: the generated component graph is on the [notebook page](../index.html)
+  only. The hand-drawn views can lag the component files in `components/`, because nothing compares them.
+  `runtime.md` has no `flows` header yet, so the page draws no flow
+  ([roadmap](../roadmap.md#what-is-left-for-the-owner)).
 - The version of a pack is set in both `plugin.json` and `marketplace.json`; Claude Code reads `plugin.json` when both
   are set and recommends one place ([guides/release.md](../guides/release.md#open)).

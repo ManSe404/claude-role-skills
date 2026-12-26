@@ -87,5 +87,5 @@ flowchart LR
   `mission_from_plan.py` writes into the run folder and Mission Control checks once the run has ended. Both are
   partial: each has run on real runs, but way 2 leaves each step's tokens at 0 and a mission cannot watch a run while
   it works, because Mission Control checks a commit once, so the mission's arrows are dotted.
-- What each part does is in [architecture/building-blocks.md](../architecture/building-blocks.md); the people and
+- What each part does is in [architecture/overview.md](../architecture/overview.md#components); the people and
   outside systems are in the [context view](context.md).

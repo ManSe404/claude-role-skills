@@ -12,7 +12,7 @@ machine of the person who installed it, inside their Claude Code session.
 
 The steps are in [guides/setup.md](../guides/setup.md). Because an installed pack is only its own folder, every file a
 skill needs is inside it, and the shared files are copied in and committed
-([building-blocks.md](building-blocks.md#how-a-shared-file-reaches-a-skill)).
+([components/sync.md](components/sync.md#workflow)).
 
 ## Where it runs
 

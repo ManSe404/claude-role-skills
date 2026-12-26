@@ -1,3 +1,12 @@
+---
+project: "claude-role-skills"
+prefix: "CRS"
+valid_as_of: "2026-12-26"
+version: "0.5.24"
+owner: "Stefan"
+sources: ["the code at the commit this page was built from", "make check on 2026-12-26"]
+not_checked: ["the evals: they cost money and were not run for this page", "documents not touched since their last-checked date in the reading order"]
+---
 # claude-role-skills
 
 claude-role-skills is a process system built on Claude Code skills by role: a planner composes a process (one family
@@ -34,7 +43,8 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 | 16 | [diagrams/context.md](diagrams/context.md) | who uses the skills, what they run in and what they reach | current | 2026-11-30 |
 | 17 | [diagrams/container.md](diagrams/container.md) | the parts of the repository and how they connect | current | 2026-11-30 |
 | 18 | [diagrams/flow-skill-run.md](diagrams/flow-skill-run.md) | a skill run from the request to the record, summary and optional report | current | 2026-12-01 |
-| 19a | [architecture/building-blocks.md](architecture/building-blocks.md) | every part of the repository and what it does, how a shared file reaches a skill, the process system's blocks | current | 2026-11-30 |
+| 19a | [architecture/components/](architecture/overview.md#components) | one file per component: what it does, where it runs, its code and how it is operated; [sync](architecture/components/sync.md#workflow) says how a shared file reaches a skill | current | 2026-12-26 |
+| 19a1 | [architecture/personal-data.md](architecture/personal-data.md) | the personal-data register: none is kept | current | 2026-12-26 |
 | 19b | [architecture/runtime.md](architecture/runtime.md) | a skill run, and a run of the process system from the plan to the report | current | 2026-11-30 |
 | 19c | [architecture/data.md](architecture/data.md) | what the skills read, what they write and where it lives, the page JSON and the step record | current | 2026-11-30 |
 | 19d | [architecture/deployment.md](architecture/deployment.md) | how a pack reaches a machine, where it runs, versions, CI | current | 2026-11-30 |
@@ -47,7 +57,6 @@ eval passes. The [roadmap](roadmap.md) lists the open work and the owner's next 
 | 22c | [reference/data-model.md](reference/data-model.md) | the file formats the repository defines, each with its schema, prose and check | current | 2026-11-30 |
 | 22d | [reference/ai.md](reference/ai.md) | which model runs, what it may do, how it is measured, what data reaches the provider | current | 2026-11-30 |
 | 22e | [reference/api.md](reference/api.md) | not applicable: no API is served; where the file contracts are | current | 2026-11-30 |
-| 22f | [reference/services/](reference/services/README.md) | not applicable: nothing runs as a service | current | 2026-11-30 |
 | 22g | [reference/notebook.md](reference/notebook.md) | the project notebook: the bilingual headers, ids, layout and checks | current | 2026-12-05 |
 | 23 | [reference/skills.md](reference/skills.md) | every pack and skill, generated from the manifests and the SKILL.md files by `tools/skills_reference.py` | current, checked by `make lint` | 2026-11-30 |
 | 24 | [guides/development.md](guides/development.md) | the checks, shared files, adding a skill, a provider or a fixture | current | 2026-11-30 |
